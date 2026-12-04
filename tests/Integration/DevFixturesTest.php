@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Domain\Player\RegistrationStatus;
+use App\Entity\Player;
+use App\Entity\Season;
 use App\Factory\ClubFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
+use App\Repository\PlayerRepository;
 use App\Story\AppStory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -29,11 +32,33 @@ final class DevFixturesTest extends KernelTestCase
         AppStory::load();
 
         self::assertSame(10, ClubFactory::repository()->count());
-        self::assertSame(140, PlayerFactory::repository()->count());
-        self::assertSame(280, PlayerRegistrationFactory::repository()->count([
+        self::assertSame(152, PlayerFactory::repository()->count());
+        self::assertSame(286, PlayerRegistrationFactory::repository()->count([
             'status' => RegistrationStatus::Confirmed,
         ]));
-        self::assertSame(0, PlayerFactory::repository()->count(['licenceNumber' => null]));
-        self::assertSame('2027-28', SeasonFactory::repository()->findOneBy(['current' => true])?->slug);
+        self::assertSame(3, PlayerFactory::repository()->count(['licenceNumber' => null]));
+        $current = SeasonFactory::repository()->findOneBy(['current' => true]);
+        self::assertInstanceOf(Season::class, $current);
+        self::assertSame('2027-28', $current->slug);
+
+        $players = self::getContainer()->get(PlayerRepository::class);
+        self::assertInstanceOf(PlayerRepository::class, $players);
+        $unregistered = $players->findNotRegisteredIn($current);
+        self::assertCount(12, $unregistered, 'Examples for registering an existing player.');
+        self::assertCount(9, array_filter(
+            $unregistered,
+            static fn(Player $player): bool => null !== $player->licenceNumber,
+        ));
+
+        $previous = SeasonFactory::repository()->findOneBy(['slug' => '2026-27']);
+        self::assertInstanceOf(Season::class, $previous);
+
+        foreach (ClubFactory::repository()->findAll() as $club) {
+            self::assertCount(
+                $club->number <= 3 ? 2 : 0,
+                $players->findRegisteredButNotIn($club, $previous, $current),
+                sprintf('Carry-over candidates of club %d', $club->number),
+            );
+        }
     }
 }
