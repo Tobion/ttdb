@@ -31,6 +31,9 @@ final class ClubAdminPagesTest extends WebTestCase
         yield 'carry over' => ['/players/carry-over'];
         yield 'new player' => ['/players/new'];
         yield 'register existing player' => ['/players/register'];
+        yield 'teams' => ['/teams'];
+        yield 'new league team' => ['/teams/new/{league}'];
+        yield 'edit team' => ['/teams/{team}/edit'];
         yield 'venues' => ['/venues'];
         yield 'new venue' => ['/venues/new'];
     }
@@ -43,7 +46,14 @@ final class ClubAdminPagesTest extends WebTestCase
         $client->loginUser(PagesStory::clubAdmin());
 
         $client->enableProfiler();
-        $client->request('GET', '/club-admin/muster' . $path);
+        $client->request(
+            'GET',
+            '/club-admin/muster'
+                . strtr($path, [
+                    '{league}' => PagesStory::league()->id->toRfc4122(),
+                    '{team}' => PagesStory::team()->id->toRfc4122(),
+                ]),
+        );
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($client);

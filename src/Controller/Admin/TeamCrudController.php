@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Entity\Player;
+use App\Entity\Team;
+use App\Form\Admin\CompetitionChoiceType;
+use App\Form\Admin\TeamAssignmentData;
+use App\Form\Admin\TeamAssignmentType;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
+use Override;
+
+/**
+ * Teams of all clubs: the TK assigns category and group (league) or category and seed (cup). Teams and
+ * their players are registered by the clubs (club admin area, where the TK has access to every club).
+ *
+ * @extends DtoCrudController<Team, TeamAssignmentData>
+ */
+final class TeamCrudController extends DtoCrudController
+{
+    #[Override]
+    public static function getEntityFqcn(): string
+    {
+        return Team::class;
+    }
+
+    #[Override]
+    public function configureCrud(Crud $crud): Crud
+    {
+        return $crud
+            ->setEntityLabelInSingular('team.singular')
+            ->setEntityLabelInPlural('team.plural')
+            ->setDefaultSort(['competition' => 'DESC', 'category' => 'ASC', 'slug' => 'ASC'])
+            ->setSearchFields(['slug', 'club.name', 'club.shortName']);
+    }
+
+    #[Override]
+    public function configureFields(string $pageName): iterable
+    {
+        yield TextField::new('competitionLabel', 'team.competition')
+            ->setVirtual(true)
+            ->setValue('')
+            ->setSortable(false)
+            ->formatValue(static fn(
+                mixed $value,
+                Team $team,
+            ): string => CompetitionChoiceType::label($team->competition));
+        yield TextField::new('name', 'team.name')->setSortable(false);
+        yield TextField::new('category.name', 'team.category')->setSortable(false);
+        yield TextField::new('group.code', 'team.group')->setSortable(false);
+        yield IntegerField::new('seed', 'team.seed')->hideOnIndex();
+        yield TextField::new('players', 'team.players')
+            ->setVirtual(true)
+            ->setValue('')
+            ->setSortable(false)
+            ->formatValue(static fn(mixed $value, Team $team): string => implode(', ', array_map(
+                static fn(Player $player): string => $player->person->sortName,
+                $team->players(),
+            )));
+        yield TextField::new('captain.fullName', 'team.captain')->hideOnIndex();
+        yield TextField::new('venue.name', 'team.venue')->hideOnIndex();
+        yield DateField::new('withdrawnAt', 'team.withdrawn_at')->hideOnIndex();
+    }
+
+    #[Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters->add(EntityFilter::new('competition', 'team.competition')->setFormTypeOption(
+            'value_type_options.choice_label',
+            CompetitionChoiceType::label(...),
+        ))->add(EntityFilter::new('club', 'team.club')->setFormTypeOption('value_type_options.choice_label', 'name'));
+    }
+
+    #[Override]
+    public function configureActions(Actions $actions): Actions
+    {
+        return $actions->add(Crud::PAGE_INDEX, Action::DETAIL)->disable(
+            Action::NEW,
+            Action::DELETE,
+            Action::BATCH_DELETE,
+        );
+    }
+
+    #[Override]
+    protected function formType(): string
+    {
+        return TeamAssignmentType::class;
+    }
+
+    #[Override]
+    protected function formOptions(?object $entity): array
+    {
+        return null === $entity ? [] : ['competition' => $entity->competition];
+    }
+
+    #[Override]
+    protected function newFormData(): object
+    {
+        throw new \LogicException('Teams are registered by the clubs.');
+    }
+
+    #[Override]
+    protected function editFormData(object $entity): object
+    {
+        return TeamAssignmentData::fromEntity($entity);
+    }
+
+    #[Override]
+    protected function createFromFormData(object $data): object
+    {
+        throw new \LogicException('Teams are registered by the clubs.');
+    }
+
+    #[Override]
+    protected function updateFromFormData(object $entity, object $data): void
+    {
+        $data->applyTo($entity);
+    }
+}

@@ -79,7 +79,7 @@ abstract class DtoCrudController extends AbstractCrudController
     public function new(AdminContext $context): Response
     {
         $data = $this->newFormData();
-        $form = $this->createForm($this->formType(), $data, ['edit' => false]);
+        $form = $this->createForm($this->formType(), $data, ['edit' => false, ...$this->formOptions(null)]);
 
         return $this->handleDtoForm(
             $context,
@@ -98,7 +98,7 @@ abstract class DtoCrudController extends AbstractCrudController
         /** @var TEntity $entity */
         $entity = $context->getEntity()->getInstance() ?? throw $this->createNotFoundException();
         $data = $this->editFormData($entity);
-        $form = $this->createForm($this->formType(), $data, ['edit' => true]);
+        $form = $this->createForm($this->formType(), $data, ['edit' => true, ...$this->formOptions($entity)]);
 
         return $this->handleDtoForm(
             $context,
@@ -109,6 +109,18 @@ abstract class DtoCrudController extends AbstractCrudController
             title: 'page.edit',
             flash: 'flash.saved',
         );
+    }
+
+    /**
+     * Additional options of the form type.
+     *
+     * @param TEntity|null $entity null when creating
+     *
+     * @return array<string, mixed>
+     */
+    protected function formOptions(?object $entity): array
+    {
+        return [];
     }
 
     protected function indexUrl(): string

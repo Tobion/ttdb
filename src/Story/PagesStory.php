@@ -6,11 +6,17 @@ namespace App\Story;
 
 use App\Domain\Player\RegistrationConfirmer;
 use App\Entity\AppUser;
+use App\Entity\Competition;
+use App\Entity\Team;
 use App\Factory\AppUserFactory;
+use App\Factory\CategoryFactory;
 use App\Factory\ClassificationFactory;
 use App\Factory\ClubFactory;
+use App\Factory\CompetitionFactory;
+use App\Factory\MatchGroupFactory;
 use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
+use App\Factory\TeamFactory;
 use App\Factory\VenueFactory;
 use Override;
 use Zenstruck\Foundry\Story;
@@ -55,6 +61,45 @@ final class PagesStory extends Story
 
         $pending = PlayerRegistrationFactory::createOne(['club' => $club, 'season' => $season]);
         ClassificationFactory::createOne(['player' => $pending->player, 'season' => $season, 'provisional' => true]);
+
+        $league = CompetitionFactory::createOne(['season' => $season]);
+        $this->addState('league', $league);
+        $this->addState('cup', CompetitionFactory::new()->cup()->create(['season' => $season]));
+        $group = MatchGroupFactory::createOne(['category' => CategoryFactory::new([
+            'competition' => $league,
+            'code' => 'A',
+        ])]);
+        $team = TeamFactory::createOne([
+            'competition' => $league,
+            'club' => $club,
+            'number' => 1,
+            'slug' => 'muster-1',
+        ]);
+        $team->replacePlayers([$pending->player]);
+        $team->assignTo($group->category, $group);
+        $this->addState('team', $team);
+    }
+
+    public static function team(): Team
+    {
+        return self::asTeam(self::get('team'));
+    }
+
+    private static function asTeam(mixed $team): Team
+    {
+        return $team instanceof Team ? $team : throw new \LogicException('Story state is not a team.');
+    }
+
+    public static function league(): Competition
+    {
+        return self::asCompetition(self::get('league'));
+    }
+
+    private static function asCompetition(mixed $competition): Competition
+    {
+        return $competition instanceof Competition
+            ? $competition
+            : throw new \LogicException('Story state is not a competition.');
     }
 
     private static function asUser(mixed $user): AppUser

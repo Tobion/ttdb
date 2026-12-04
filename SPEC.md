@@ -138,29 +138,23 @@ manual standings/PDFs.
   Walkover games have no sets (counted 3:0). Format-specific (best-of-N, points per set) values come
   from the `MatchFormat` definition.
 - **Match result** = games won, e.g. 7:3 or 5:5 (draws possible). All 10 games are always played.
-- **Scoring mode (configurable per league/group when creating it)** — enum `ScoringMode`:
-  - `GamesWon` (**Firmensport**, current default): match points = games won (7:3 → 7 and 3 points).
-  - `Stt` (**Swiss Table Tennis** style), by games won by a team:
+- **Rule set (one setting per group)** — enum **`RuleSet`**, chosen when the group is created
+  (default **`Firmensport`**). It determines both the match points and the ranking order:
 
-    | Games won | 0–2 | 3–4 | 5 | 6–7 | 8–10 |
-    |---|---|---|---|---|---|
-    | Points | 0 | 1 | 2 | 3 | 4 |
+  | | `Firmensport` (WR 14.4, default) | `Stt` (Swiss Table Tennis) |
+  |---|---|---|
+  | Match points | games won (7:3 → 7 and 3 points) | by games won: 0–2 → 0, 3–4 → 1, 5 → 2, 6–7 → 3, 8–10 → 4 (5:5 → 2:2, 6:4 → 3:1, 8:2 → 4:0) |
+  | Ranking | 1. points; 2. for teams with equal points, a **mini-table of their matches against each other** (first and second half): a) game difference, b) set difference, c) ball difference | 1. points; 2. game difference; 3. set difference; 4. ball difference – all over all matches |
 
-    (5:5 → 2:2, 6:4 → 3:1, 7:3 → 3:1, 8:2 → 4:0, 10:0 → 4:0)
-  - Implemented as a strategy (enum method / tagged service) so further modes can be added.
+  - Teams equal on all criteria **share the rank** (the decision matches that both rule sets then
+    prescribe are not part of the app, see below).
+  - Firmensport mini-table: computed **once** for all teams with equal points; teams still equal in
+    it share the rank (no further re-comparison of a remaining subgroup – the WR does not prescribe one).
+  - Differences, not ratios (the WR says "Verhältnis"; decided to use differences like STT).
+  - Implemented as enum methods (points per match result, ranking) so a further rule set can be added.
 - **Standings** columns: rank, team, matches played, won / drawn / lost, games won:lost, points.
   Sets won:lost and balls won:lost are **not shown as columns**, but appear as a **tooltip on the
   games cell** (hover on desktop; tap/focus on mobile – must be accessible, not hover-only).
-  **Ranking order**: points first, then a **configurable tie-breaker chain**. Background: WR 14.4
-  uses the *direct encounters* (Vor- und Rückrunde) between the tied teams first (their wins ratio,
-  then sets ratio, then points ratio); the TK's current practice is set difference → ball difference
-  → head-to-head; WR 15.3 (Entscheidungsspiele) uses set difference, set-points difference, doubles.
-  If all tie-breakers are equal: shared rank.
-  **Decided: configurable tie-breaker chain** per league (ordered list of a `TieBreaker` enum), e.g.
-  `Points`, `SetDifference`, `BallDifference`, `HeadToHead(Points|Sets|Balls)`, `Doubles`.
-  Presets: "Firmensport ZH" (points → sets → balls → head-to-head) and "WR 14.4"
-  (points → head-to-head points → head-to-head sets → head-to-head balls → overall sets → overall balls).
-  **Default for new leagues: "WR 14.4".**
 - **Decision matches (Entscheidungsspiele, WR 15)**: **not in v1** (rare; TK communicates the outcome
   via news). Later: extra match type in a group, excluded from regular standings.
 - **Player usage & eligibility** (WR 12): per team the club registers **3 regular players
@@ -208,7 +202,11 @@ free selection from the club's registered players for the season (own team's pla
 no eligibility checks). If the player who actually played cannot be found, the user selects
 **"Unbekannter Spieler"** (see 2.2.2). Then 10 rows with 5 set inputs each: **free text per set**
 in the form `11:5` (home:away; tolerant parsing of `11-5`, `11 5`, `11.5`, `11,5` so that mobile
-numeric keyboards without ":" work), validated per strict ITTF rules; or only the set score per game (e.g. `3:1`)
+numeric keyboards without ":" work), validated per strict ITTF rules.
+**Shorthand**: only the loser's points with a sign – `5` → 11:5 (home won), `-5` → 5:11 (away won);
+from 10 on deuce applies (`10` → 12:10, `-13` → 13:15); `0`/`-0` → 11:0/0:11. JavaScript expands the
+shorthand when leaving the field (immediate feedback; treat the input as text so `-0` keeps its sign),
+and the backend parser accepts the shorthand as well (works without JavaScript; one tested set of rules); or only the set score per game (e.g. `3:1`)
 when ball points are not known; or "w.o." per game. Live totals; mobile-friendly (often entered right after the match in the hall).
 
 #### 2.2.2 Unknown player
@@ -341,13 +339,13 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `player_registration` | player_id, season_id, club_id, status (`Pending`/`Confirmed`), registered_by/at, confirmed_by/at | unique (player, season) – one club per season |
 | `classification` | player_id, season_id, value (smallint), provisional, valid_from, set_by, set_at | history; current = latest valid |
 | `venue` | club_id, name, slug, address_street/zip/city (embedded `Address`), phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
-| `competition` | season_id, type (`League`/`Cup`), name, match_format, scoring_mode, tie_breakers (jsonb list), first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
+| `competition` | season_id, type (`League`/`Cup`), name, match_format, first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
 | `category` | competition_id, code (`A`…/cup `A`,`B`), name, sort | |
-| `match_group` | category_id, code (`A1`) | league only |
-| `team` | competition_id, club_id, number, category_id, group_id?, captain_person_id, venue_id?, seed?, withdrawn_at? | league and cup teams |
-| `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 registered players |
-| `match` | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), started_at_time, ended_at_time, remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
+| `match_group` | category_id, code (`A1`), rule_set (`Firmensport`/`Stt`) | league only |
+| `team` | competition_id, club_id, number, slug (`{club-slug}-{number}`, unique per competition), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered by the clubs in the same window as player registrations, category/group assigned by the TK |
+| `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
+| `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), started_at_time, ended_at_time, remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
 | `match_lineup` | match_id, side (`Home`/`Away`), position (`A`,`B`,`C`/`X`,`Y`,`Z`), player_id? | singles positions; null = unknown player |
 | `game` | match_id, number, type (`Single`/`Double`), label (`A-X`, `Doppel`), status (`Played`/`Walkover`/`NotPlayed`), home_sets, away_sets | |
@@ -357,7 +355,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `document` | title, file path, published | rules PDF etc. |
 | `audit_log` | entity, entity_id, user_id, at, action, changes (jsonb) | report corrections, admin changes |
 
-Derived (SQL views/queries → readonly DTOs): standings per group (with tie-breaker chain applied in
+Derived (SQL views/queries → readonly DTOs): standings per group (with the group's rule set applied in
 PHP), team usage table (G/S/E), player game list, cup bracket.
 
 ## 3. Users & Roles
@@ -479,7 +477,7 @@ team `swiss-life-1`.
 
 - **Frontend**: server-rendered Twig + Symfony UX (Turbo, Stimulus, Live Components for the match
   report form); no SPA.
-- **Testing**: PHPUnit (latest), unit tests for domain logic (scoring modes, tie-breakers, set
+- **Testing**: PHPUnit (latest), unit tests for domain logic (rule sets: points and ranking, set
   validation, schedule generator, cup seeding), functional tests with Symfony's WebTestCase, DB tests
   against a real PostgreSQL (Docker).
 - **Code hosting & CI**: **GitHub** + **GitHub Actions**: `mago fmt --check`, `mago lint`,

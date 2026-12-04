@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Form\Club;
+
+use App\Entity\Person;
+use App\Entity\Player;
+use App\Entity\Venue;
+use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\QueryBuilder;
+use Override;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+final class TeamType extends AbstractType
+{
+    #[Override]
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        /** @var list<Player> $players */
+        $players = $options['players'];
+        /** @var list<Venue> $venues */
+        $venues = $options['venues'];
+        $playerCount = is_int($options['player_count']) ? $options['player_count'] : 0;
+
+        for ($slot = 1; $slot <= $playerCount; ++$slot) {
+            $builder->add('player' . $slot, EntityType::class, [
+                'label' => 'club_admin.team.player',
+                'label_translation_parameters' => ['%number%' => $slot],
+                'class' => Player::class,
+                'choices' => $players,
+                'choice_label' => static fn(Player $player): string => $player->person->sortName,
+                'required' => false,
+                'placeholder' => 'club_admin.team.no_player',
+            ]);
+        }
+
+        if ($options['with_venue']) {
+            $builder->add('venue', EntityType::class, [
+                'label' => 'club_admin.team.venue',
+                'class' => Venue::class,
+                'choices' => $venues,
+                'choice_label' => 'name',
+                'required' => false,
+                'placeholder' => 'club_admin.team.no_venue',
+            ]);
+        }
+
+        $builder->add('captain', EntityType::class, [
+            'label' => 'club_admin.team.captain',
+            'help' => 'club_admin.team.captain_help',
+            'class' => Person::class,
+            'choice_label' => static fn(Person $person): string => $person->sortName,
+            'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository
+                ->createQueryBuilder('p')
+                ->orderBy('p.lastName')
+                ->addOrderBy('p.firstName'),
+            'required' => false,
+            'placeholder' => 'club_admin.team.no_captain',
+        ]);
+    }
+
+    #[Override]
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults(['data_class' => TeamData::class, 'with_venue' => true]);
+        $resolver->setRequired(['players', 'venues', 'player_count']);
+        $resolver->setAllowedTypes('players', 'array');
+        $resolver->setAllowedTypes('venues', 'array');
+        $resolver->setAllowedTypes('player_count', 'int');
+        $resolver->setAllowedTypes('with_venue', 'bool');
+    }
+}

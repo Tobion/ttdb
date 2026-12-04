@@ -1,0 +1,45 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ 'club_admin.team.title'|trans({'%season%': season.name}) }}</h1>
+
+    {% if competitions is empty %}
+        <p>{{ 'club_admin.team.no_competitions'|trans }}</p>
+    {% endif %}
+
+    {% for competition in competitions %}
+        <h2>{{ competition.name }}</h2>
+        {% set competition_teams = teams|filter(t => t.competition.id == competition.id) %}
+        {% if competition_teams is empty %}
+            <p>{{ 'club_admin.team.none'|trans }}</p>
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{{ 'club_admin.team.name'|trans }}</th>
+                            <th>{{ 'club_admin.team.category'|trans }}</th>
+                            <th>{{ 'club_admin.team.players'|trans }}</th>
+                            <th>{{ 'club_admin.team.captain'|trans }}</th>
+                            <th><span class="visually-hidden">{{ 'club_admin.actions'|trans }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for team in competition_teams %}
+                            <tr>
+                                <td>{{ team.name }}</td>
+                                <td>{{ team.group ? team.group.code : (team.category ? team.category.name : 'club_admin.team.not_assigned'|trans) }}</td>
+                                <td>{{ team.players|map(p => p.person.sortName)|join('; ') ?: '–' }}</td>
+                                <td>{{ team.captain ? team.captain.fullName : '–' }}</td>
+                                <td><a href="{{ path('club_admin_teams_edit', {clubSlug: club.slug, id: team.id}) }}">{{ 'club_admin.edit'|trans }}</a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        {% if can_register %}
+            <p class="actions"><a class="button" href="{{ path('club_admin_teams_new', {clubSlug: club.slug, competition: competition.id}) }}">{{ 'club_admin.team.new'|trans({'%competition%': competition.name}) }}</a></p>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

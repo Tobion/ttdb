@@ -39,8 +39,7 @@ dependency; each ends with green CI and a demoable state.
 src/
   Domain/            # all logic, grouped by subdomain (no generic Service namespace)
     Match/           # MatchFormat (enum + definitions), GameType, GameStatus, SetScore, SetScoreParser, SetValidator
-    Scoring/         # ScoringMode enum (GamesWon, Stt) with points calculation
-    Standings/       # StandingsCalculator, TieBreaker enum, TieBreakerPreset
+    Standings/       # RuleSet enum (Firmensport, Stt: match points + ranking), StandingsCalculator
     Schedule/        # RoundRobinGenerator, DateProposer, BlockedPeriod, VenueCapacity
     Cup/             # BracketBuilder (seeding, byes, home right)
     Player/          # LicenceNumberAllocator (PostgreSQL sequence from 5000), registration confirmation
@@ -160,23 +159,35 @@ per club). Domain: `Player\PlayerRegistrar`, `Venue\VenueCreator`.
   cup teams (2 players) – the team UI depends on M5 entities, so this part lands with/after M5.
 - **Done when**: a TK-Chef can complete their club's season registration end-to-end.
 
-## M5 – Competitions, formats & scoring (domain core)
+## M5 – Competitions, formats & scoring (domain core) ✅ (done 2026-12-05)
 
-- Entities: `Competition` (type, match format, scoring mode, tie-breaker list, half-season periods),
+Result: framework-free core in `Domain/Match` (`SetScore`, `SetScoreParser` incl. shorthand,
+`GameResult`, `MatchFormat` with `GameDefinition`s, enums) and `Domain/Standings` (`RuleSet`,
+`StandingsCalculator` with the Firmensport mini-table and shared ranks); entities `Competition`,
+`Category`, `MatchGroup` (rule set), `Team`/`TeamPlayer`, `TeamMatch` (named so because `match` is
+reserved in PHP) with `MatchLineup`, `Game`, `GamePlayer`, `GameSet`, `MatchScheduleChange`; admin for
+competitions, categories, groups and team assignment (category/group/seed/withdrawal); club admin
+"Mannschaften" (register/edit league teams with 3 regular players, venue, captain; cup teams with 2
+players), `TeamCreator` (number + slug `{club}-{number}`) and `TeamRoster` (a player belongs to one team
+per competition). Not done here: showing last season's final standings when assigning teams (needs the
+standings query, M8); translations of score errors (with the match report form, M7).
+
+- Entities: `Competition` (type, match format, half-season periods),
   `Category`, `MatchGroup`, `Team`, `TeamPlayer`, `Match`, `MatchScheduleChange`, `MatchLineup`,
   `Game`, `GamePlayer`, `GameSet` (§2.2 generic storage: games reference players; nullable player =
   "Unbekannter Spieler").
 - `MatchFormat` definitions: `League3v3` (10 games, WR 14.1 order, doubles = game 7, free doubles
   players) and `Cup2v2` (5 games, WR 22 order, doubles = A+B vs Y+Z); best of 5.
-- `SetScoreParser` (accepts `11:5`, `11-5`, `11 5`, `11.5`, `11,5`), `SetValidator` (strict ITTF:
+- `SetScoreParser` (accepts `11:5`, `11-5`, `11 5`, `11.5`, `11,5` and the shorthand `5`/`-5` = loser's points with sign, deuce from 10), `SetValidator` (strict ITTF:
   11 with 2-point lead, deuce; game ends at 3 won sets), set-score-only mode (`3:1`), walkover.
-- `ScoringMode`: `GamesWon`, `Stt` (0–2→0, 3–4→1, 5→2, 6–7→3, 8–10→4).
-- `TieBreaker` chain + presets "WR 14.4" (default) and "Firmensport ZH"; head-to-head on the
-  subset of tied teams; shared rank when all equal.
+- `RuleSet` per group: `Firmensport` (default; points = games won) and `Stt` (0–2→0, 3–4→1, 5→2, 6–7→3, 8–10→4).
+- Ranking by `RuleSet`: `Firmensport` = points, then a mini-table of the matches among all teams with
+  equal points (game, set, ball difference), computed once; `Stt` = points, then overall game, set and
+  ball difference; equal after all criteria → shared rank.
 - Admin: create competitions for a season, categories/groups, assign teams to groups (TK, manual;
   last season's final standings shown for reference), cup category assignment.
 - **Tests** (extensive unit tests): parser/validator edge cases (deuce, 3:0 early end, invalid
-  4th set), scoring tables, tie-breakers incl. 3-way ties and head-to-head subsets, walkover
+  4th set), scoring tables, rule sets incl. 3-way ties in the Firmensport mini-table, walkover
   counting (3:0 sets, no balls).
 
 ## M6 – League schedule
@@ -196,7 +207,7 @@ per club). Domain: `Player\PlayerRegistrar`, `Venue\VenueCreator`.
 
 ## M7 – Match report entry & display
 
-- `/match/{uuid}/report` Live Component form (§2.2.1): lineups per side (A–C / X–Z singles, 2 doubles
+- `/match/{uuid}/report` Live Component form (§2.2.1), JavaScript expands the set shorthand on blur: lineups per side (A–C / X–Z singles, 2 doubles
   players per side, free selection from the club's registered players of the season, own team first,
   "Unbekannter Spieler" option), 10 game rows with 5 free-text set inputs or set-score-only, "w.o."
   per game, start/end time, remarks; live totals (balls, sets, games); mobile-first layout.
@@ -213,14 +224,14 @@ per club). Domain: `Player\PlayerRegistrar`, `Venue\VenueCreator`.
 ## M8 – Standings & public competition pages
 
 - `StandingsQuery` (SQL aggregates per team: played, W/D/L, games, sets, balls, points by scoring
-  mode) + `StandingsCalculator` applying the tie-breaker chain; withdrawn teams last (WR 13.3).
+  mode) + `StandingsCalculator` applying the tie-break rule; withdrawn teams last (WR 13.3).
 - Pages: `/` (news, latest results, upcoming), `/season/{season}`, `/league/{uuid}`,
   `/league/{uuid}/group/{code}` (standings with sets/balls tooltip – accessible on tap/focus –
   + schedule/results), `/season/{season}/team/{team-slug}` (schedule, regular players, captain,
   usage table G/S/E with substitute counts), `/season/{season}/schedule` (filters club/team/
   category/date range).
 - Redirects: season-less URLs → current season.
-- **Tests**: standings against hand-calculated fixtures (incl. both scoring modes and presets),
+- **Tests**: standings against hand-calculated fixtures (both rule sets, incl. 3-way ties),
   usage table classification G/S/E.
 
 ## M9 – Clubs & players pages

@@ -42,6 +42,15 @@ final class AdminPagesTest extends WebTestCase
         yield 'registration filters' => ['/admin/player-registration/render-filters'];
         yield 'blocked date filters' => ['/admin/blocked-date/render-filters'];
         yield 'players' => ['/admin/player'];
+        yield 'competitions' => ['/admin/competition'];
+        yield 'new competition' => ['/admin/competition/new'];
+        yield 'categories' => ['/admin/category'];
+        yield 'new category' => ['/admin/category/new'];
+        yield 'groups' => ['/admin/match-group'];
+        yield 'new group' => ['/admin/match-group/new'];
+        yield 'teams' => ['/admin/team'];
+        yield 'team filters' => ['/admin/team/render-filters'];
+        yield 'team edit' => ['/admin/team/{team}/edit'];
     }
 
     #[Test]
@@ -52,7 +61,7 @@ final class AdminPagesTest extends WebTestCase
         $client->loginUser(PagesStory::tk());
 
         $client->enableProfiler();
-        $client->request('GET', $url);
+        $client->request('GET', str_replace('{team}', PagesStory::team()->id->toRfc4122(), $url));
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($client);

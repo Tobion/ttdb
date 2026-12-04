@@ -2,9 +2,14 @@ menu:
     dashboard: Übersicht
     section:
         season: Saison
+        competitions: Wettbewerbe
         players: Spieler
         clubs: Vereine und Personen
     seasons: Saisons
+    competitions: Wettbewerbe
+    categories: Kategorien
+    groups: Gruppen
+    teams: Mannschaften
     blocked_dates: Sperrdaten
     registrations: Anmeldungen
     players: Spieler
@@ -132,3 +137,54 @@ classification:
     provisional: Provisorisch
     provisional_help: Provisorische Klassierungen (z. B. vom Verein für neue Spieler) sind noch nicht von der TK bestätigt.
     valid_from: Gültig ab
+
+competition:
+    singular: Wettbewerb
+    plural: Wettbewerbe
+    season: Saison
+    type: Art
+    type_league: Meisterschaft
+    type_cup: Cup
+    name: Name
+    first_half_from: Vorrunde von
+    first_half_to: Vorrunde bis
+    second_half_from: Rückrunde von
+    second_half_to: Rückrunde bis
+
+category:
+    singular: Kategorie
+    plural: Kategorien
+    competition: Wettbewerb
+    code: Kürzel
+    code_help: 'Z. B. «A» (Stärkeklasse, WR Art. 11).'
+    name: Name
+    sort: Reihenfolge
+    sort_help: Stärkste Kategorie zuerst (1).
+
+group:
+    singular: Gruppe
+    plural: Gruppen
+    competition: Wettbewerb
+    category: Kategorie
+    code: Kürzel
+    code_help: 'Z. B. «A1».'
+    rule_set: Regelwerk
+    rule_set_help: 'Firmensport: Punkte = gewonnene Spiele, bei Gleichstand zählen die Direktbegegnungen. STT: 4-3-2-1-0 Punkte, bei Gleichstand Spiel-, Satz- und Balldifferenz.'
+    rule_set_firmensport: Firmensport
+    rule_set_stt: STT
+
+team:
+    singular: Mannschaft
+    plural: Mannschaften
+    competition: Wettbewerb
+    club: Verein
+    name: Mannschaft
+    category: Kategorie
+    group: Gruppe
+    not_assigned: '– nicht zugeteilt –'
+    seed: Setzung
+    players: Spieler
+    captain: Captain
+    venue: Spiellokal
+    withdrawn_at: Zurückgezogen am
+    withdrawn_at_help: Zurückgezogene Mannschaften werden in der Tabelle zuletzt aufgeführt (WR Art. 13 Abs. 3).

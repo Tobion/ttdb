@@ -1,0 +1,219 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Domain\Audit\Auditable;
+use App\Domain\Match\Forfeit;
+use App\Domain\Match\GameDefinition;
+use App\Domain\Match\GameResult;
+use App\Domain\Match\MatchStatus;
+use App\Domain\Match\Side;
+use App\Repository\TeamMatchRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * A match between two teams (Begegnung) of the league (in a group) or the cup (in a bracket round).
+ * The storage is format-agnostic: the games reference their players (SPEC §2.2). Named TeamMatch
+ * because "match" is a reserved word in PHP.
+ */
+#[ORM\Entity(repositoryClass: TeamMatchRepository::class)]
+#[ORM\Index(name: 'team_match_scheduled_idx', columns: ['scheduled_at'])]
+#[Auditable]
+final class TeamMatch
+{
+    #[ORM\Id]
+    #[ORM\Column(type: UuidType::NAME)]
+    public private(set) Uuid $id;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    public private(set) Competition $competition;
+
+    #[ORM\ManyToOne]
+    public private(set) ?MatchGroup $group = null;
+
+    /** Cup: round (1 = first round) and position in the bracket. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $cupRound = null;
+
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $bracketSlot = null;
+
+    /** Null in the cup until the team is known (or for a bye). */
+    #[ORM\ManyToOne]
+    public private(set) ?Team $homeTeam;
+
+    #[ORM\ManyToOne]
+    public private(set) ?Team $awayTeam;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $scheduledAt;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?Venue $venue;
+
+    #[ORM\Column(length: 20, enumType: MatchStatus::class)]
+    public private(set) MatchStatus $status = MatchStatus::Scheduled;
+
+    #[ORM\Column(length: 10, nullable: true, enumType: Forfeit::class)]
+    public private(set) ?Forfeit $forfeit = null;
+
+    /** Games won (denormalised for lists and standings). */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $homeGames = null;
+
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $awayGames = null;
+
+    #[ORM\Column(type: Types::TIME_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $startedAt = null;
+
+    #[ORM\Column(type: Types::TIME_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $endedAt = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    public private(set) ?string $remarks = null;
+
+    /** Note shown with the result, e.g. "Forfait" or "unter Protest". */
+    #[ORM\Column(length: 255, nullable: true)]
+    public private(set) ?string $publicNote = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?AppUser $enteredBy = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $enteredAt = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?AppUser $adminChangedBy = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $adminChangedAt = null;
+
+    /** @var Collection<int, MatchLineup> */
+    #[ORM\OneToMany(targetEntity: MatchLineup::class, mappedBy: 'match', cascade: ['persist'], orphanRemoval: true)]
+    public private(set) Collection $lineup;
+
+    /** @var Collection<int, Game> */
+    #[ORM\OneToMany(targetEntity: Game::class, mappedBy: 'match', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['number' => 'ASC'])]
+    public private(set) Collection $games;
+
+    public function __construct(
+        Competition $competition,
+        ?Team $homeTeam,
+        ?Team $awayTeam,
+        ?\DateTimeImmutable $scheduledAt = null,
+        ?Venue $venue = null,
+    ) {
+        if (null !== $homeTeam && null !== $awayTeam && $homeTeam->id->equals($awayTeam->id)) {
+            throw new \InvalidArgumentException('A team cannot play against itself.');
+        }
+
+        $this->id = Uuid::v7();
+        $this->competition = $competition;
+        $this->homeTeam = $homeTeam;
+        $this->awayTeam = $awayTeam;
+        $this->scheduledAt = $scheduledAt;
+        $this->venue = $venue;
+        $this->lineup = new ArrayCollection();
+        $this->games = new ArrayCollection();
+    }
+
+    public function placeInGroup(MatchGroup $group): void
+    {
+        $this->group = $group;
+    }
+
+    public function placeInBracket(int $cupRound, int $bracketSlot): void
+    {
+        $this->cupRound = $cupRound;
+        $this->bracketSlot = $bracketSlot;
+    }
+
+    /**
+     * Sets the player of a singles lineup position (A, B, C / X, Y, Z); null = unknown player.
+     */
+    public function lineUp(Side $side, string $position, ?Player $player): void
+    {
+        if (!in_array($position, $this->competition->format->positions($side), strict: true)) {
+            throw new \InvalidArgumentException(sprintf(
+                'Position %s does not exist for the %s team.',
+                $position,
+                $side->value,
+            ));
+        }
+
+        foreach ($this->lineup as $entry) {
+            if (!($entry->side === $side && $entry->position === $position)) {
+                continue;
+            }
+
+            $this->lineup->removeElement($entry);
+        }
+
+        $this->lineup->add(new MatchLineup($this, $side, $position, $player));
+    }
+
+    public function lineupPlayer(Side $side, string $position): ?Player
+    {
+        foreach ($this->lineup as $entry) {
+            if ($entry->side === $side && $entry->position === $position) {
+                return $entry->player;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Records a game of the format (replacing an earlier record of the same game).
+     *
+     * @param list<Player|null> $homePlayers null = unknown player
+     * @param list<Player|null> $awayPlayers
+     */
+    public function recordGame(
+        GameDefinition $definition,
+        GameResult $result,
+        array $homePlayers,
+        array $awayPlayers,
+    ): Game {
+        foreach ($this->games as $game) {
+            if ($game->number !== $definition->number) {
+                continue;
+            }
+
+            $this->games->removeElement($game);
+        }
+
+        $game = new Game($this, $definition, $result, $homePlayers, $awayPlayers);
+        $this->games->add($game);
+
+        return $game;
+    }
+
+    /**
+     * Marks the match as played and stores the games won by each team.
+     */
+    public function complete(): void
+    {
+        if ($this->games->isEmpty()) {
+            throw new \LogicException('A match without games cannot be completed.');
+        }
+
+        $this->homeGames = $this->games->filter(static fn(Game $game): bool => Side::Home === $game->winner())->count();
+        $this->awayGames = $this->games->filter(static fn(Game $game): bool => Side::Away === $game->winner())->count();
+        $this->status = MatchStatus::Played;
+        $this->forfeit = null;
+    }
+}

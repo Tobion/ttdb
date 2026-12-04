@@ -82,6 +82,12 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(SeasonCrudController::class, 'menu.seasons', 'fa fa-calendar');
         yield MenuItem::linkTo(BlockedDateCrudController::class, 'menu.blocked_dates', 'fa fa-calendar-xmark');
 
+        yield MenuItem::section('menu.section.competitions');
+        yield MenuItem::linkTo(CompetitionCrudController::class, 'menu.competitions', 'fa fa-trophy');
+        yield MenuItem::linkTo(CategoryCrudController::class, 'menu.categories', 'fa fa-layer-group');
+        yield MenuItem::linkTo(MatchGroupCrudController::class, 'menu.groups', 'fa fa-table-cells');
+        yield MenuItem::linkTo(TeamCrudController::class, 'menu.teams', 'fa fa-people-group');
+
         yield MenuItem::section('menu.section.players');
         yield MenuItem::linkTo(PlayerRegistrationCrudController::class, 'menu.registrations', 'fa fa-clipboard-check');
         yield MenuItem::linkTo(PlayerCrudController::class, 'menu.players', 'fa fa-table-tennis-paddle-ball');

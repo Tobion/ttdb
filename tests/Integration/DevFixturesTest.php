@@ -11,6 +11,7 @@ use App\Factory\ClubFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
+use App\Factory\TeamFactory;
 use App\Repository\PlayerRepository;
 use App\Story\AppStory;
 use PHPUnit\Framework\Attributes\Test;
@@ -49,6 +50,9 @@ final class DevFixturesTest extends KernelTestCase
             $unregistered,
             static fn(Player $player): bool => null !== $player->licenceNumber,
         ));
+
+        self::assertSame(22, TeamFactory::repository()->count(), '14 league teams, 8 cup teams');
+        self::assertSame(0, TeamFactory::repository()->count(['category' => null]), 'All teams are assigned.');
 
         $previous = SeasonFactory::repository()->findOneBy(['slug' => '2026-27']);
         self::assertInstanceOf(Season::class, $previous);

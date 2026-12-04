@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Domain\Audit\Auditable;
+use App\Domain\Competition\CompetitionType;
+use App\Repository\TeamRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * A team of a club in a competition, named after the club's short name and its number ("Swiss Life 1").
+ * League teams have 3 regular players (Stammspieler, WR 12), cup teams 2 players (WR 19). Category and
+ * group are assigned by the TK.
+ */
+#[ORM\Entity(repositoryClass: TeamRepository::class)]
+#[ORM\UniqueConstraint(name: 'team_competition_slug', columns: ['competition_id', 'slug'])]
+#[ORM\UniqueConstraint(name: 'team_competition_club_number', columns: ['competition_id', 'club_id', 'number'])]
+#[Auditable]
+final class Team
+{
+    #[ORM\Id]
+    #[ORM\Column(type: UuidType::NAME)]
+    public private(set) Uuid $id;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    public private(set) Competition $competition;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    public private(set) Club $club;
+
+    #[ORM\Column(type: Types::SMALLINT)]
+    public private(set) int $number;
+
+    #[ORM\Column(length: 70)]
+    public private(set) string $slug;
+
+    #[ORM\ManyToOne]
+    public private(set) ?Category $category = null;
+
+    #[ORM\ManyToOne]
+    public private(set) ?MatchGroup $group = null;
+
+    /** Contact person of the team (any person, SPEC §3). */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?Person $captain = null;
+
+    /** Home venue (league). */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?Venue $venue = null;
+
+    /** Position in the cup seeding list. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $seed = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $withdrawnAt = null;
+
+    /** @var Collection<int, TeamPlayer> */
+    #[ORM\OneToMany(targetEntity: TeamPlayer::class, mappedBy: 'team', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sort' => 'ASC'])]
+    public private(set) Collection $teamPlayers;
+
+    /**
+     * @internal use {@see \App\Domain\Team\TeamCreator}, which assigns number and slug
+     */
+    public function __construct(Competition $competition, Club $club, int $number, string $slug)
+    {
+        if ($number < 1) {
+            throw new \InvalidArgumentException('The team number must be positive.');
+        }
+
+        $this->id = Uuid::v7();
+        $this->competition = $competition;
+        $this->club = $club;
+        $this->number = $number;
+        $this->slug = $slug;
+        $this->teamPlayers = new ArrayCollection();
+    }
+
+    /** "Swiss Life 1" */
+    public string $name {
+        get => $this->club->shortName . ' ' . $this->number;
+    }
+
+    public function changeContact(?Person $captain, ?Venue $venue): void
+    {
+        if (null !== $venue && !$venue->club->id->equals($this->club->id)) {
+            throw new \InvalidArgumentException('The venue must belong to the team\'s club.');
+        }
+
+        $this->captain = $captain;
+        $this->venue = $venue;
+    }
+
+    /**
+     * TK: assigns the strength category and (league) the group of the team.
+     */
+    public function assignTo(?Category $category, ?MatchGroup $group): void
+    {
+        if (null !== $category && !$category->competition->id->equals($this->competition->id)) {
+            throw new \InvalidArgumentException('The category must belong to the team\'s competition.');
+        }
+
+        if (null !== $group && (null === $category || !$group->category->id->equals($category->id))) {
+            throw new \InvalidArgumentException('The group must belong to the team\'s category.');
+        }
+
+        if (null !== $group && CompetitionType::League !== $this->competition->type) {
+            throw new \InvalidArgumentException('Only league teams are assigned to groups.');
+        }
+
+        $this->category = $category;
+        $this->group = $group;
+    }
+
+    public function changeSeed(?int $seed): void
+    {
+        $this->seed = $seed;
+    }
+
+    public function withdraw(?\DateTimeImmutable $on): void
+    {
+        $this->withdrawnAt = $on;
+    }
+
+    /**
+     * @return list<Player>
+     */
+    public function players(): array
+    {
+        return array_values(
+            $this->teamPlayers->map(static fn(TeamPlayer $teamPlayer): Player => $teamPlayer->player)->toArray(),
+        );
+    }
+
+    /**
+     * Sets the regular players (league: up to 3) or the cup players (up to 2) in the given order.
+     *
+     * @param list<Player> $players
+     */
+    public function replacePlayers(array $players): void
+    {
+        $maximum = count($this->competition->format->positions(\App\Domain\Match\Side::Home));
+
+        if (count($players) > $maximum) {
+            throw new \InvalidArgumentException(sprintf('A team has at most %d players.', $maximum));
+        }
+
+        $ids = array_map(static fn(Player $player): string => $player->id->toRfc4122(), $players);
+
+        if (count($ids) !== count(array_unique($ids))) {
+            throw new \InvalidArgumentException('A player can only be listed once.');
+        }
+
+        $this->teamPlayers->clear();
+
+        foreach (array_values($players) as $sort => $player) {
+            $this->teamPlayers->add(new TeamPlayer($this, $player, $sort + 1));
+        }
+    }
+}

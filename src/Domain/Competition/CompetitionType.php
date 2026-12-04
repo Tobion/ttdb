@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Competition;
+
+use App\Domain\Match\MatchFormat;
+
+enum CompetitionType: string
+{
+    /** Team championship (Mannschaftsmeisterschaft): categories with groups, double round robin. */
+    case League = 'league';
+
+    /** Team cup (Mannschaftscup): categories A/B, knockout bracket. */
+    case Cup = 'cup';
+
+    public function defaultFormat(): MatchFormat
+    {
+        return match ($this) {
+            self::League => MatchFormat::League3v3,
+            self::Cup => MatchFormat::Cup2v2,
+        };
+    }
+}

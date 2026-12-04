@@ -57,6 +57,7 @@ club_admin:
     navigation: Vereinsverwaltung
     overview: Übersicht
     players: Spieler
+    teams: Mannschaften
     venues: Spiellokale
     choose_club: 'Wähle einen Verein:'
     no_clubs: Du verwaltest keinen Verein.
@@ -106,6 +107,27 @@ club_admin:
         email: E-Mail
         phone_mobile: Mobile
         classification_help: Provisorische Klassierung (1–20). Hat der Spieler eine STT-Klassierung, ist diese zu übernehmen (WR Art. 28).
+    team:
+        title: 'Mannschaften Saison %season%'
+        no_competitions: Die TK hat für diese Saison noch keine Wettbewerbe erfasst.
+        none: Noch keine Mannschaften angemeldet.
+        new: '%competition%: Mannschaft anmelden'
+        edit_title: '%team% bearbeiten'
+        created: '%team% wurde angemeldet. Die TK teilt die Mannschaft einer Kategorie zu.'
+        saved: '%team% wurde gespeichert.'
+        intro_league: Pro Mannschaft meldet der Verein drei Stammspieler (WR Art. 12). Stammspieler sind für tiefer klassierte Mannschaften des Vereins nicht spielberechtigt.
+        intro_cup: Eine Cupmannschaft besteht aus zwei Spielern (WR Art. 19); ein Spieler kann nur in einer Cupmannschaft spielen.
+        name: Mannschaft
+        category: Kategorie / Gruppe
+        not_assigned: noch nicht zugeteilt
+        players: Spieler
+        player: 'Spieler %number%'
+        no_player: '– kein Spieler –'
+        venue: Spiellokal
+        no_venue: '– kein Spiellokal –'
+        captain: Captain
+        captain_help: Ansprechperson der Mannschaft, z. B. für Spielverschiebungen.
+        no_captain: '– kein Captain –'
     venue:
         title: Spiellokale
         none: Noch keine Spiellokale erfasst.

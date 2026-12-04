@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\Entity\Club;
+use App\Entity\Competition;
+use App\Entity\Player;
+use App\Entity\Season;
+use App\Entity\Team;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * @extends ServiceEntityRepository<Team>
+ */
+final class TeamRepository extends ServiceEntityRepository
+{
+    use TypedResultsTrait;
+
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Team::class);
+    }
+
+    public function highestNumber(Competition $competition, Club $club): int
+    {
+        $numbers = array_map(static fn(Team $team): int => $team->number, $this->findBy([
+            'competition' => $competition,
+            'club' => $club,
+        ]));
+
+        return [] === $numbers ? 0 : max($numbers);
+    }
+
+    public function findTeamOfPlayer(Competition $competition, Player $player): ?Team
+    {
+        $query = $this
+            ->createQueryBuilder('t')
+            ->join('t.teamPlayers', 'tp')
+            ->andWhere('t.competition = :competition')
+            ->andWhere('tp.player = :player')
+            ->setParameter('competition', $competition)
+            ->setParameter('player', $player)
+            ->setMaxResults(1)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Team::class)[0] ?? null;
+    }
+
+    /**
+     * @return list<Team> sorted by competition type and number
+     */
+    public function findByClubAndSeason(Club $club, Season $season): array
+    {
+        $query = $this
+            ->createQueryBuilder('t')
+            ->join('t.competition', 'c')
+            ->addSelect('c')
+            ->andWhere('t.club = :club')
+            ->andWhere('c.season = :season')
+            ->setParameter('club', $club)
+            ->setParameter('season', $season)
+            ->orderBy('c.type', 'DESC')
+            ->addOrderBy('t.number', 'ASC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Team::class);
+    }
+}

@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\Domain\Competition\CompetitionType;
 use App\Domain\Player\LicenceNumberAllocator;
 use App\Domain\Player\RegistrationConfirmer;
+use App\Domain\Team\TeamCreator;
+use App\Domain\Team\TeamRoster;
 use App\Domain\Venue\Weekday;
+use App\Entity\Category;
 use App\Entity\Club;
+use App\Entity\Competition;
+use App\Entity\MatchGroup;
 use App\Entity\Player;
 use App\Entity\Season;
 use App\Factory\AppUserFactory;
@@ -17,6 +23,7 @@ use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\VenueFactory;
+use Doctrine\ORM\EntityManagerInterface;
 use Override;
 use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
@@ -42,6 +49,9 @@ final class AppStory extends Story
     public function __construct(
         private readonly RegistrationConfirmer $registrationConfirmer,
         private readonly LicenceNumberAllocator $licenceNumbers,
+        private readonly TeamCreator $teamCreator,
+        private readonly TeamRoster $roster,
+        private readonly EntityManagerInterface $entityManager,
     ) {}
 
     #[Override]
@@ -61,6 +71,9 @@ final class AppStory extends Story
 
         AppUserFactory::new()->tk()->create(['email' => 'tk@example.com']);
 
+        $playersByClub = [];
+        $clubs = [];
+
         foreach (ClubFactory::createSequence(static fn(): iterable => array_map(
             static fn(int $number): array => ['number' => $number],
             range(1, self::CLUBS),
@@ -77,6 +90,8 @@ final class AppStory extends Story
 
             for ($i = 0; $i < self::PLAYERS_PER_CLUB; ++$i) {
                 $player = PlayerFactory::createOne();
+                $playersByClub[$club->number][] = $player;
+                $clubs[$club->number] = $club;
 
                 foreach ([$previous, $current] as $season) {
                     $this->register($player, $season, $club);
@@ -92,6 +107,109 @@ final class AppStory extends Story
         }
 
         $this->createUnregisteredPlayers($previous);
+        $this->createCompetitions($current, $clubs, $playersByClub);
+    }
+
+    /**
+     * League 2027/28 (categories A–D with one Firmensport group each, 14 teams: 4 in A1 and B1, 3 in C1
+     * and D1) and cup (categories A/B, 8 teams). Clubs 1–4 have two league teams.
+     *
+     * @param array<int, Club> $clubs by number
+     * @param array<int, list<Player>> $playersByClub
+     */
+    private function createCompetitions(Season $season, array $clubs, array $playersByClub): void
+    {
+        $groups = $this->createLeagueGroups($season);
+        $groupOfTeam = [
+            ...array_fill(start_index: 0, count: 4, value: $groups[0]),
+            ...array_fill(start_index: 0, count: 4, value: $groups[1]),
+            ...array_fill(start_index: 0, count: 3, value: $groups[2]),
+            ...array_fill(start_index: 0, count: 3, value: $groups[3]),
+        ];
+        $cupCategories = $this->createCupCategories($season);
+
+        foreach ($playersByClub as $number => $players) {
+            $teams = $number <= 4 ? [$players, array_slice($players, offset: 3)] : [$players];
+
+            foreach ($teams as $teamPlayers) {
+                $this->createLeagueTeam($clubs[$number], array_shift($groupOfTeam) ?? $groups[3], $teamPlayers);
+            }
+
+            if ($number <= 8) {
+                $this->createCupTeam($clubs[$number], $cupCategories[$number <= 4 ? 0 : 1], $players);
+            }
+        }
+
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @return list<MatchGroup> A1, B1, C1, D1
+     */
+    private function createLeagueGroups(Season $season): array
+    {
+        $league = new Competition($season, CompetitionType::League, 'Mannschaftsmeisterschaft');
+        $league->changeHalves(
+            new \DateTimeImmutable('2027-08-16'),
+            new \DateTimeImmutable('2027-12-18'),
+            new \DateTimeImmutable('2028-01-10'),
+            new \DateTimeImmutable('2028-05-20'),
+        );
+        $this->persist($league);
+
+        $groups = [];
+
+        foreach (['A', 'B', 'C', 'D'] as $sort => $code) {
+            $category = new Category($league, $code, 'Kategorie ' . $code, $sort + 1);
+            $group = new MatchGroup($category, $code . '1');
+            $this->persist($category, $group);
+            $groups[] = $group;
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @return array{Category, Category} A and B
+     */
+    private function createCupCategories(Season $season): array
+    {
+        $cup = new Competition($season, CompetitionType::Cup, 'Mannschaftscup');
+        $categories = [new Category($cup, 'A', 'Kategorie A', 1), new Category($cup, 'B', 'Kategorie B', 2)];
+        $this->persist($cup, ...$categories);
+
+        return $categories;
+    }
+
+    /**
+     * @param list<Player> $players the first three become regular players, the first one captain
+     */
+    private function createLeagueTeam(Club $club, MatchGroup $group, array $players): void
+    {
+        $team = $this->teamCreator->create($group->category->competition, $club);
+        $this->roster->assign($team, array_slice($players, offset: 0, length: 3));
+        $venue = $club->venues->first();
+        $team->changeContact($players[0]->person, false === $venue ? null : $venue);
+        $team->assignTo($group->category, $group);
+        // The next team number of the club is read from the database.
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @param list<Player> $players players 7 and 8 of the club form the cup team
+     */
+    private function createCupTeam(Club $club, Category $category, array $players): void
+    {
+        $team = $this->teamCreator->create($category->competition, $club);
+        $this->roster->assign($team, array_slice($players, offset: 6, length: 2));
+        $team->assignTo($category, null);
+    }
+
+    private function persist(object ...$entities): void
+    {
+        foreach ($entities as $entity) {
+            $this->entityManager->persist($entity);
+        }
     }
 
     /**
