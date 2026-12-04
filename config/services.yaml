@@ -18,6 +18,22 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        exclude:
+            # dev/test-only code depending on dev dependencies (Foundry, fixtures), registered below
+            - '../src/Factory/'
+            - '../src/Story/'
+            - '../src/Kernel.php'
 
-    # add more service definitions when explicit configuration is needed
-    # please note that last definitions always *replace* previous ones
+when@dev: &dev
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        App\Factory\:
+            resource: '../src/Factory/'
+
+        App\Story\:
+            resource: '../src/Story/'
+
+when@test: *dev

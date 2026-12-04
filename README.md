@@ -14,6 +14,7 @@ Requirements: Docker with Compose (PHP runs only inside the container).
 make up        # build and start php-fpm, nginx, PostgreSQL 19, Mailpit
 make install   # composer install (first run)
 make db        # create/migrate the dev database
+make fixtures  # reset the dev database and load fake development data
 ```
 
 - App: http://localhost:8080

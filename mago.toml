@@ -5,7 +5,8 @@ php-version = "8.6"
 [source]
 paths = ["src", "tests", "config", "public"]
 includes = ["vendor"]
-excludes = ["config/reference.php"]
+# Flex-generated files that are rewritten by `composer require`.
+excludes = ["config/reference.php", "config/bundles.php"]
 
 [formatter]
 print-width = 120
@@ -13,6 +14,11 @@ print-width = 120
 [linter]
 minimum-fail-level = "note"
 integrations = ["symfony", "phpunit", "doctrine"]
+
+[linter.rules]
+# Doctrine entities mirror table columns and take all required fields in the constructor.
+too-many-properties = { threshold = 15 }
+excessive-parameter-list = { threshold = 5, constructor-threshold = 8 }
 
 [analyzer]
 minimum-fail-level = "note"

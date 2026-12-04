@@ -318,13 +318,13 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 |---|---|---|
 | `season` | name (`2027/28`), starts_on, ends_on, registration_deadline, late_registration_deadline (31.1.), substitute_limit, is_current | |
 | `club` | number (unique), name, short_name, legacy_id | |
-| `person` | last_name, first_name, email, phone_mobile, phone_business, phone_private, company, department, street, zip, city, gender?, birth_year? | contact data private |
+| `person` | last_name, first_name, email, phone_mobile, phone_business, phone_private, company, department, address_street/zip/city (embedded `Address`), gender?, birth_year? | contact data private |
 | `app_user` | person_id (unique), email (unique, login), is_tk, last_login_at | account; magic-link login |
 | `club_admin` | user_id, club_id | TK-Chef rights (`ROLE_CLUB_ADMIN` voter) |
 | `player` | person_id (unique), licence_number (unique, nullable until confirmed) | licence number sequence starts at 5000 |
 | `player_registration` | player_id, season_id, club_id, status (`Pending`/`Confirmed`), registered_by/at, confirmed_by/at | unique (player, season) – one club per season |
 | `classification` | player_id, season_id, value (smallint), provisional, valid_from, set_by, set_at | history; current = latest valid |
-| `venue` | club_id, name, street, zip, city, phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
+| `venue` | club_id, name, slug, address_street/zip/city (embedded `Address`), phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
 | `competition` | season_id, type (`League`/`Cup`), name, match_format, scoring_mode, tie_breakers (jsonb list), first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
 | `category` | competition_id, code (`A`…/cup `A`,`B`), name, sort | |

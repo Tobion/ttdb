@@ -81,11 +81,7 @@ jobs:
 
       - uses: ramsey/composer-install@v3
 
-      - name: Prepare test database
-        run: |
-          bin/console doctrine:database:create --env=test --if-not-exists
-          bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
-          bin/console doctrine:schema:validate --env=test
-
+      # Foundry's ResetDatabase creates the test database and runs the migrations;
+      # tests/Integration/SchemaTest.php verifies they match the entity mapping.
       - name: PHPUnit
         run: vendor/bin/phpunit

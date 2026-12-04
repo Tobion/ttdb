@@ -4,7 +4,7 @@ COMPOSE := docker compose
 PHP     := $(COMPOSE) exec php
 CONSOLE := $(PHP) bin/console
 
-.PHONY: help up down sh install db db-test test qa fix
+.PHONY: help up down sh install db fixtures test qa fix
 
 help: ## Show available targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -25,11 +25,10 @@ db: ## Create/migrate the dev database
 	$(CONSOLE) doctrine:database:create --if-not-exists
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration
 
-db-test: ## Create/migrate the test database
-	$(CONSOLE) doctrine:database:create --if-not-exists --env=test
-	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test
+fixtures: ## Reset the dev database and load fake development data
+	$(CONSOLE) foundry:load-fixtures main --no-interaction
 
-test: db-test ## Run PHPUnit
+test: ## Run PHPUnit (Foundry resets the test database via migrations)
 	$(PHP) vendor/bin/phpunit
 
 qa: ## Run all static checks (same as CI)

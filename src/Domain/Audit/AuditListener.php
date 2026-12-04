@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Audit;
+
+use App\Entity\AuditLog;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Event\OnFlushEventArgs;
+use Doctrine\ORM\Events;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Records inserts, updates and deletes of {@see Auditable} entities. The log entries are persisted
+ * within the same flush, i.e. in the same transaction as the change itself.
+ */
+#[AsDoctrineListener(event: Events::onFlush)]
+final class AuditListener
+{
+    /** @var array<class-string, bool> */
+    private array $auditableClasses = [];
+
+    public function __construct(
+        private readonly AuditActorProvider $actorProvider,
+        private readonly ClockInterface $clock,
+    ) {}
+
+    public function onFlush(OnFlushEventArgs $args): void
+    {
+        $entityManager = $args->getObjectManager();
+        $unitOfWork = $entityManager->getUnitOfWork();
+        $normalizer = new ChangeNormalizer($entityManager);
+        $actorId = $this->actorProvider->currentActorId();
+        $now = $this->clock->now();
+
+        $scheduled = [
+            [AuditAction::Create, $unitOfWork->getScheduledEntityInsertions()],
+            [AuditAction::Update, $unitOfWork->getScheduledEntityUpdates()],
+            [AuditAction::Delete, $unitOfWork->getScheduledEntityDeletions()],
+        ];
+        $logMetadata = $entityManager->getClassMetadata(AuditLog::class);
+
+        foreach ($scheduled as [$action, $entities]) {
+            foreach (array_filter($entities, $this->isAuditable(...)) as $entity) {
+                $changes = $normalizer->changes($action, $unitOfWork->getEntityChangeSet($entity));
+
+                if (AuditAction::Update === $action && [] === $changes) {
+                    continue;
+                }
+
+                $log = new AuditLog(
+                    $entityManager->getClassMetadata($entity::class)->getName(),
+                    $normalizer->entityId($entity),
+                    $action,
+                    $changes,
+                    $actorId,
+                    $now,
+                );
+                $entityManager->persist($log);
+                $unitOfWork->computeChangeSet($logMetadata, $log);
+            }
+        }
+    }
+
+    private function isAuditable(object $entity): bool
+    {
+        return $this->auditableClasses[$entity::class] ??= [] !== new \ReflectionClass($entity)->getAttributes(
+            Auditable::class,
+        );
+    }
+}

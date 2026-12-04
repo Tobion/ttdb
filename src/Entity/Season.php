@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Domain\Audit\Auditable;
+use App\Repository\SeasonRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * A season, e.g. "2027/28" (slug "2027-28"), running roughly from August to May.
+ * Exactly one season is the current one (enforced by a partial unique index).
+ */
+#[ORM\Entity(repositoryClass: SeasonRepository::class)]
+#[ORM\UniqueConstraint(name: 'season_single_current', columns: ['is_current'], options: ['where' => 'is_current'])]
+#[Auditable]
+final class Season
+{
+    public const int DEFAULT_SUBSTITUTE_LIMIT = 3;
+
+    #[ORM\Id]
+    #[ORM\Column(type: UuidType::NAME)]
+    public private(set) Uuid $id;
+
+    #[ORM\Column(length: 7, unique: true)]
+    public private(set) string $name;
+
+    #[ORM\Column(length: 7, unique: true)]
+    public private(set) string $slug;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    public private(set) \DateTimeImmutable $startsOn;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    public private(set) \DateTimeImmutable $endsOn;
+
+    /** Deadline for the clubs' player registration (Meldeliste, WR 27.1). */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $registrationDeadline = null;
+
+    /** Last day for late registrations (WR 27.3: 31 January). */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $lateRegistrationDeadline = null;
+
+    /** How often a player may substitute in a team (WR 12.5, amended by OV 2025). Informational only in v1. */
+    #[ORM\Column(type: Types::SMALLINT)]
+    public private(set) int $substituteLimit = self::DEFAULT_SUBSTITUTE_LIMIT;
+
+    #[ORM\Column(name: 'is_current')]
+    public private(set) bool $current = false;
+
+    /** @var Collection<int, BlockedDate> */
+    #[ORM\OneToMany(targetEntity: BlockedDate::class, mappedBy: 'season', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['dateFrom' => 'ASC'])]
+    public private(set) Collection $blockedDates;
+
+    public function __construct(int $startYear, \DateTimeImmutable $startsOn, \DateTimeImmutable $endsOn)
+    {
+        if ($startYear < 2000 || $startYear > 2998) {
+            throw new \InvalidArgumentException(sprintf('Invalid season start year %d.', $startYear));
+        }
+
+        $this->id = Uuid::v7();
+        $endYear = sprintf('%02d', ($startYear + 1) % 100);
+        $this->name = $startYear . '/' . $endYear;
+        $this->slug = $startYear . '-' . $endYear;
+        $this->blockedDates = new ArrayCollection();
+        $this->changeDates($startsOn, $endsOn);
+    }
+
+    public function changeDates(\DateTimeImmutable $startsOn, \DateTimeImmutable $endsOn): void
+    {
+        if ($endsOn <= $startsOn) {
+            throw new \InvalidArgumentException('A season must end after it starts.');
+        }
+
+        $this->startsOn = $startsOn;
+        $this->endsOn = $endsOn;
+    }
+
+    public function changeRegistrationDeadlines(
+        ?\DateTimeImmutable $registrationDeadline,
+        ?\DateTimeImmutable $lateRegistrationDeadline,
+    ): void {
+        if (
+            null !== $registrationDeadline
+            && null !== $lateRegistrationDeadline
+            && $lateRegistrationDeadline < $registrationDeadline
+        ) {
+            throw new \InvalidArgumentException('The late registration deadline cannot be before the regular one.');
+        }
+
+        $this->registrationDeadline = $registrationDeadline;
+        $this->lateRegistrationDeadline = $lateRegistrationDeadline;
+    }
+
+    public function changeSubstituteLimit(int $substituteLimit): void
+    {
+        if ($substituteLimit < 0) {
+            throw new \InvalidArgumentException('The substitute limit cannot be negative.');
+        }
+
+        $this->substituteLimit = $substituteLimit;
+    }
+
+    public function addBlockedDate(
+        \DateTimeImmutable $dateFrom,
+        \DateTimeImmutable $dateTo,
+        string $reason,
+    ): BlockedDate {
+        $blockedDate = new BlockedDate($this, $dateFrom, $dateTo, $reason);
+        $this->blockedDates->add($blockedDate);
+
+        return $blockedDate;
+    }
+
+    public function removeBlockedDate(BlockedDate $blockedDate): void
+    {
+        $this->blockedDates->removeElement($blockedDate);
+    }
+
+    /**
+     * Use {@see \App\Domain\Season\CurrentSeason::switchTo()} to switch the current season.
+     *
+     * @internal
+     */
+    public function markCurrent(bool $current): void
+    {
+        $this->current = $current;
+    }
+}

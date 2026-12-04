@@ -17,6 +17,13 @@ Project conventions (in addition to the Symfony ones below):
   Never start a route with a wildcard segment: use a static prefix (`/season/{season}/…`).
 - Primary keys are UUIDv7; seasons, clubs and teams additionally have slugs.
 - Dev/test data must be fake – never copy personal data from the legacy site.
+- Entities: `final`, UUIDv7 id set in the constructor, properties `public private(set)`, changes only
+  through intention-revealing methods (`rename()`, `confirm…()`); invariants are checked there and,
+  where possible, by DB constraints (CHECKs/unique indexes added by hand to the generated migration).
+  Mark entities `#[Auditable]` to record changes in `audit_log`.
+- Schema changes: `bin/console doctrine:migrations:diff`, then review/extend the generated migration.
+- Tests touching the database use Foundry's `ResetDatabase` + `Factories` traits (DAMA wraps each test
+  in a rolled-back transaction). Dev data: `make fixtures` (`src/Story/AppStory.php`).
 
 ## Symfony basics
 

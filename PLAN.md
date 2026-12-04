@@ -80,7 +80,14 @@ smoke tests. Foundry is added in M1 together with the first entities.
   formatting (Intl), error pages.
 - **Done when**: `docker compose up` serves a styled hello page; CI green on a PR.
 
-## M1 – Core data model
+## M1 – Core data model ✅ (done 2026-12-04)
+
+Result: entities + one migration (sequence `licence_number_seq` from 5000, CHECK constraints for enums and
+ranges, partial unique index for the current season), `Address` embeddable (person, venue), domain
+services (`Slug\SlugGenerator`, `Player\LicenceNumberAllocator`, `Player\RegistrationConfirmer`,
+`Season\SeasonResolver`, `Season\CurrentSeason`, `Audit\AuditListener` with `#[Auditable]`), Foundry
+factories + `AppStory` dev fixtures (`make fixtures`), unit and integration tests (DAMA transactions).
+Foundry's own fixture loader replaces doctrine-fixtures-bundle. The audit actor is null until M2.
 
 - Entities + migrations (§2.8): `Season` (+ `BlockedDate`), `Club`, `Person`, `Player`,
   `PlayerRegistration`, `Classification`, `Venue`, `AppUser`, `ClubAdmin`, `AuditLog`.

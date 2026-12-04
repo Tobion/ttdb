@@ -2,6 +2,9 @@
     "carthage-software/mago": {
         "version": "1.63.2"
     },
+    "dama/doctrine-test-bundle": {
+        "version": "v8.8.0"
+    },
     "doctrine/deprecations": {
         "version": "1.2",
         "recipe": {
@@ -138,6 +141,15 @@
             "config/packages/monolog.yaml"
         ]
     },
+    "symfony/property-info": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "46c0212530169ce92351ce7d58336db04f77c2a6"
+        }
+    },
     "symfony/routing": {
         "version": "8.1",
         "recipe": {
@@ -228,5 +240,18 @@
     },
     "twig/extra-bundle": {
         "version": "v3.31.0"
+    },
+    "zenstruck/foundry": {
+        "version": "2.17",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "2.15",
+            "ref": "ce0c9d62f1d5192dcd958c2f2f21fd8d9c23dcaa"
+        },
+        "files": [
+            "config/packages/zenstruck_foundry.yaml",
+            "src/Story/AppStory.php"
+        ]
     }
 }
