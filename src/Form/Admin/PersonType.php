@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Admin;
 
+use App\Form\AddressType;
 use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -28,7 +29,7 @@ final class PersonType extends AbstractType
             ->add('phonePrivate', TelType::class, ['label' => 'person.phone_private', ...$optional])
             ->add('company', TextType::class, ['label' => 'person.company', ...$optional])
             ->add('department', TextType::class, ['label' => 'person.department', ...$optional])
-            ->add('address', AddressType::class, ['label' => 'person.address']);
+            ->add('address', AddressType::class);
     }
 
     #[Override]

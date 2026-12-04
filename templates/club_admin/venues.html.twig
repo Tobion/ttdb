@@ -1,0 +1,38 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ 'club_admin.venue.title'|trans }}</h1>
+    <p class="actions"><a class="button" href="{{ path('club_admin_venues_new', {clubSlug: club.slug}) }}">{{ 'club_admin.venue.new'|trans }}</a></p>
+    {% if club.venues is empty %}
+        <p>{{ 'club_admin.venue.none'|trans }}</p>
+    {% else %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ 'club_admin.venue.name'|trans }}</th>
+                        <th>{{ 'club_admin.venue.address'|trans }}</th>
+                        <th>{{ 'club_admin.venue.weekday'|trans }}</th>
+                        <th>{{ 'club_admin.venue.start_time'|trans }}</th>
+                        <th class="numeric">{{ 'club_admin.venue.max_parallel_matches_short'|trans }}</th>
+                        <th>{{ 'club_admin.venue.status'|trans }}</th>
+                        <th><span class="visually-hidden">{{ 'club_admin.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for venue in club.venues %}
+                        <tr>
+                            <td>{{ venue.name }}</td>
+                            <td>{{ [venue.address.street, [venue.address.zip, venue.address.city]|filter(p => p)|join(' ')]|filter(p => p)|join(', ') }}</td>
+                            <td>{{ ('weekday.' ~ venue.weekday.value)|trans }}</td>
+                            <td>{{ venue.defaultStartTime|date('H:i') }}</td>
+                            <td class="numeric">{{ venue.maxParallelMatches }}</td>
+                            <td>{{ (venue.active ? 'club_admin.venue.active' : 'club_admin.venue.inactive')|trans }}</td>
+                            <td><a href="{{ path('club_admin_venues_edit', {clubSlug: club.slug, venueSlug: venue.slug}) }}">{{ 'club_admin.edit'|trans }}</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

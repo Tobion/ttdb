@@ -20,6 +20,12 @@
                     <ul>
                         {% block navigation %}
                             <li><a href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>{{ 'nav.home'|trans }}</a></li>
+                            {% if is_granted('ROLE_CLUB_ADMIN') %}
+                                <li><a href="{{ path('club_admin_index') }}" {{ app.current_route starts with 'club_admin' ? 'aria-current="page"' }}>{{ 'nav.club_admin'|trans }}</a></li>
+                            {% endif %}
+                            {% if is_granted('ROLE_TK') %}
+                                <li><a href="{{ path('admin') }}">{{ 'nav.admin'|trans }}</a></li>
+                            {% endif %}
                         {% endblock %}
                     </ul>
                 </nav>
@@ -38,6 +44,11 @@
         </header>
 
         <main id="main" class="container">
+            {% for type, messages in app.flashes(['success', 'error']) %}
+                {% for message in messages %}
+                    <p class="alert alert--{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message|trans }}</p>
+                {% endfor %}
+            {% endfor %}
             {% block body %}{% endblock %}
         </main>
 

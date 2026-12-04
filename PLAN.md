@@ -140,14 +140,23 @@ seasons, blocked dates, news), custom pages for workflows (registrations, schedu
   No bulk editing: returning players' classifications carry over to the new season automatically.
 - **Done when**: TK can prepare a season and onboard TK-Chefs who receive a login link.
 
-## M4 – Club admin (TK-Chef)
+## M4 – Club admin (TK-Chef) ✅ players & venues (done 2026-12-04); teams move to M5
+
+Result: `/club-admin/{club-slug}` in the site layout (ClubVoter::MANAGE; TK sees all clubs):
+player registrations per season with "Spieler aus Vorsaison übernehmen" (multi-select, classification
+carried over), "Neuen Spieler erfassen" (provisional classification, licence by TK) and "Bestehenden
+Spieler anmelden" (players without registration in the season, e.g. from other clubs); withdraw
+pending registrations; registration window = newest season whose late deadline has not passed
+(`SeasonVoter::REGISTER_PLAYERS`, TK may always register); venues (create/edit/deactivate, slug unique
+per club). Domain: `Player\PlayerRegistrar`, `Venue\VenueCreator`.
 
 - `/club-admin/…` scoped to the user's club(s) via voter.
 - Register players for a season: pick existing player (from previous seasons) or create new
   person + player with provisional classification; late registration allowed until the season's
   deadline (31 Jan), after that blocked (TK can still add).
 - Venues: CRUD (weekday, hall times, default start time, max parallel matches, active).
-- League teams (number, venue, captain = any person; add new person inline), 3 regular players;
+- League teams (number, venue, captain = select any existing person – no inline person creation),
+  3 regular players; → implemented in M5 together with the competition entities;
   cup teams (2 players) – the team UI depends on M5 entities, so this part lands with/after M5.
 - **Done when**: a TK-Chef can complete their club's season registration end-to-end.
 

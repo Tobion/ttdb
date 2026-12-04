@@ -80,6 +80,20 @@ final class Season
     }
 
     /**
+     * Clubs may register players until the late registration deadline (WR 27.3) and never after the
+     * season ended. Afterwards only the TK registers players.
+     */
+    public function isRegistrationOpen(\DateTimeImmutable $now): bool
+    {
+        $today = $now->setTime(hour: 0, minute: 0);
+
+        return (
+            $today <= $this->endsOn
+            && (null === $this->lateRegistrationDeadline || $today <= $this->lateRegistrationDeadline)
+        );
+    }
+
+    /**
      * The given day if it lies within the season, otherwise the season's first or last day.
      */
     public function clampDate(\DateTimeImmutable $date): \DateTimeImmutable

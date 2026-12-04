@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Form\Admin;
 
 use App\Entity\Person;
+use App\Form\AddressData;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class PersonData

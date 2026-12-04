@@ -42,7 +42,7 @@ qa: ## Run all static checks (same as CI)
 	$(CONSOLE) lint:twig templates
 	$(CONSOLE) doctrine:schema:validate --skip-sync
 
-fix: ## Auto-format PHP and Twig, apply safe lint fixes
+fix: ## Apply safe lint fixes, then auto-format PHP and Twig
+	-$(PHP) vendor/bin/mago lint --fix
 	$(PHP) vendor/bin/mago format
 	$(PHP) vendor/bin/mago twig:fmt templates
-	$(PHP) vendor/bin/mago lint --fix

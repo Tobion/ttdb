@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Admin;
 
 use App\Factory\AppUserFactory;
-use App\Story\AppStory;
+use App\Story\PagesStory;
+use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -18,6 +19,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 final class AdminPagesTest extends WebTestCase
 {
     use Factories;
+    use NoMissingTranslationsTrait;
     use ResetDatabase;
 
     /**
@@ -47,12 +49,13 @@ final class AdminPagesTest extends WebTestCase
     public function tkCanOpenPage(string $url): void
     {
         $client = static::createClient();
-        AppStory::load();
-        $client->loginUser(AppUserFactory::repository()->findOneBy(['email' => 'tk@example.com']) ?? self::fail());
+        $client->loginUser(PagesStory::tk());
 
+        $client->enableProfiler();
         $client->request('GET', $url);
 
         self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($client);
     }
 
     #[Test]
@@ -69,13 +72,9 @@ final class AdminPagesTest extends WebTestCase
     public function clubAdminsAndOtherUsersAreDenied(): void
     {
         $client = static::createClient();
-        AppStory::load();
-
-        foreach (['tk-chef-1@example.com'] as $email) {
-            $client->loginUser(AppUserFactory::repository()->findOneBy(['email' => $email]) ?? self::fail());
-            $client->request('GET', '/admin');
-            self::assertResponseStatusCodeSame(403);
-        }
+        $client->loginUser(PagesStory::clubAdmin());
+        $client->request('GET', '/admin');
+        self::assertResponseStatusCodeSame(403);
 
         $client->loginUser(AppUserFactory::createOne());
         $client->request('GET', '/admin/club');

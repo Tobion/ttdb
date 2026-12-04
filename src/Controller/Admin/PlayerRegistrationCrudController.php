@@ -114,7 +114,7 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
         )->setChoices([
             'registration.status_pending' => RegistrationStatus::Pending->value,
             'registration.status_confirmed' => RegistrationStatus::Confirmed->value,
-        ]));
+        ])->setFormTypeOption('value_type_options.choice_translation_domain', 'admin'));
     }
 
     #[Override]

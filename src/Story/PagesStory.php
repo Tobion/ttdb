@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Story;
+
+use App\Domain\Player\RegistrationConfirmer;
+use App\Entity\AppUser;
+use App\Factory\AppUserFactory;
+use App\Factory\ClassificationFactory;
+use App\Factory\ClubFactory;
+use App\Factory\PlayerRegistrationFactory;
+use App\Factory\SeasonFactory;
+use App\Factory\VenueFactory;
+use Override;
+use Zenstruck\Foundry\Story;
+
+/**
+ * Small but complete data set for page smoke tests: every list has entries in every state (pending and
+ * confirmed registrations, provisional classification, venue, blocked date, TK and club admin).
+ * Much faster than {@see AppStory}.
+ */
+final class PagesStory extends Story
+{
+    public function __construct(
+        private readonly RegistrationConfirmer $registrationConfirmer,
+    ) {}
+
+    public static function tk(): AppUser
+    {
+        return self::asUser(self::get('tk'));
+    }
+
+    public static function clubAdmin(): AppUser
+    {
+        return self::asUser(self::get('clubAdmin'));
+    }
+
+    #[Override]
+    public function build(): void
+    {
+        $previous = SeasonFactory::new()->forYear(2026)->create();
+        $season = SeasonFactory::new()->forYear(2027)->current()->create();
+        $season->addBlockedDate(new \DateTimeImmutable('2027-12-20'), new \DateTimeImmutable('2028-01-07'), 'Ferien');
+
+        $club = ClubFactory::createOne(['slug' => 'muster']);
+        VenueFactory::createOne(['club' => $club]);
+        $this->addState('club', $club);
+        $this->addState('tk', AppUserFactory::new()->tk()->create(['email' => 'tk@example.com']));
+        $this->addState('clubAdmin', AppUserFactory::new()->adminOf($club)->create(['email' => 'chef@example.com']));
+
+        $confirmed = PlayerRegistrationFactory::createOne(['club' => $club, 'season' => $previous]);
+        $this->registrationConfirmer->confirm($confirmed);
+        ClassificationFactory::createOne(['player' => $confirmed->player, 'season' => $previous, 'value' => 7]);
+
+        $pending = PlayerRegistrationFactory::createOne(['club' => $club, 'season' => $season]);
+        ClassificationFactory::createOne(['player' => $pending->player, 'season' => $season, 'provisional' => true]);
+    }
+
+    private static function asUser(mixed $user): AppUser
+    {
+        if (!$user instanceof AppUser) {
+            throw new \LogicException('Story state is not a user.');
+        }
+
+        return $user;
+    }
+}

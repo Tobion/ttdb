@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Form\Admin;
+namespace App\Form;
 
 use App\Entity\Embeddable\Address;
 use Symfony\Component\Validator\Constraints as Assert;

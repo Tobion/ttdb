@@ -16,3 +16,9 @@ account:
     email_unique: Für diese E-Mail-Adresse gibt es bereits ein Konto.
     person_unique: Diese Person hat bereits ein Konto.
     name_required: Bitte Vor- und Nachname eingeben oder eine bestehende Person wählen.
+
+venue:
+    closes_after_opening: Die Halle muss nach der Öffnung schliessen.
+
+club_admin:
+    select_at_least_one: Bitte mindestens einen Spieler auswählen.

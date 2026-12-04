@@ -1,0 +1,10 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ venue ? 'club_admin.venue.edit_title'|trans({'%venue%': venue.name}) : 'club_admin.venue.new'|trans }}</h1>
+    {{ form_start(form, {attr: {class: 'form narrow', novalidate: 'novalidate'}}) }}
+        {{ form_widget(form) }}
+        <button type="submit" class="button">{{ 'club_admin.save'|trans }}</button>
+    {{ form_end(form) }}
+    <p><a href="{{ path('club_admin_venues', {clubSlug: club.slug}) }}">{{ 'club_admin.back'|trans }}</a></p>
+{% endblock %}

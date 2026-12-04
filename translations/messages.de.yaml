@@ -11,6 +11,8 @@ nav:
     login: Anmelden
     logout: Abmelden
     logged_in_as: 'Angemeldet als %name%'
+    club_admin: Mein Verein
+    admin: Administration
 
 login:
     title: Anmelden
@@ -34,3 +36,94 @@ error:
     not_found:
         title: Seite nicht gefunden
         text: Die gesuchte Seite existiert nicht oder wurde verschoben.
+
+address:
+    label: Adresse
+    street: Strasse
+    zip: PLZ
+    city: Ort
+
+weekday:
+    monday: Montag
+    tuesday: Dienstag
+    wednesday: Mittwoch
+    thursday: Donnerstag
+    friday: Freitag
+    saturday: Samstag
+    sunday: Sonntag
+
+club_admin:
+    title: Vereinsverwaltung
+    navigation: Vereinsverwaltung
+    overview: Übersicht
+    players: Spieler
+    venues: Spiellokale
+    choose_club: 'Wähle einen Verein:'
+    no_clubs: Du verwaltest keinen Verein.
+    no_season: Es gibt noch keine Saison.
+    registered_players: '{0} Saison %season%: noch keine Spieler angemeldet.|{1} Saison %season%: 1 Spieler angemeldet.|]1,Inf[ Saison %season%: %count% Spieler angemeldet.'
+    pending_players: '{1} 1 Anmeldung ist noch nicht von der TK bestätigt.|]1,Inf[ %count% Anmeldungen sind noch nicht von der TK bestätigt.'
+    deadlines: 'Meldeschluss: %deadline%, Nachmeldungen bis %late_deadline%.'
+    manage_players: Spieler verwalten
+    venue_count: '{0} Keine aktiven Spiellokale.|{1} 1 aktives Spiellokal.|]1,Inf[ %count% aktive Spiellokale.'
+    manage_venues: Spiellokale verwalten
+    season: Saison
+    show: Anzeigen
+    actions: Aktionen
+    back: Zurück
+    edit: Bearbeiten
+    save: Speichern
+    player:
+        title: 'Spieler Saison %season%'
+        none: Noch keine Spieler angemeldet.
+        name: Name
+        licence: Lizenz
+        classification: Klassierung
+        status: Status
+        provisional: provisorisch
+        confirmed: bestätigt
+        pending: offen
+        withdraw: Zurückziehen
+        withdrawn: 'Die Anmeldung von %player% wurde zurückgezogen.'
+        registration_closed: Die Anmeldefrist für diese Saison ist abgelaufen. Für Nachmeldungen wende dich an die TK.
+        carry_over: Spieler aus Vorsaison übernehmen
+        carry_over_title: 'Spieler aus Vorsaison übernehmen (Saison %season%)'
+        carry_over_intro: 'Diese Spieler waren in der Saison %previous% für deinen Verein gemeldet. Ihre bisherige Klassierung wird übernommen.'
+        carry_over_none: Es gibt keine Spieler aus der Vorsaison, die noch nicht angemeldet sind.
+        carry_over_select: Spieler
+        new: Neuen Spieler erfassen
+        new_title: 'Neuen Spieler erfassen (Saison %season%)'
+        new_intro: Für Spieler, die noch nie im Firmensport gespielt haben. Die Lizenznummer vergibt die TK bei der Bestätigung.
+        register_existing: Bestehenden Spieler anmelden
+        register_existing_title: 'Bestehenden Spieler anmelden (Saison %season%)'
+        register_existing_intro: Für Spieler, die schon einmal im Firmensport gespielt haben, z. B. bei einem anderen Verein. Die bisherige Klassierung wird übernommen.
+        select: Spieler
+        select_placeholder: '– Spieler wählen –'
+        register: Anmelden
+        registered_count: '{1} 1 Spieler angemeldet. Die TK bestätigt die Anmeldung.|]1,Inf[ %count% Spieler angemeldet. Die TK bestätigt die Anmeldungen.'
+        first_name: Vorname
+        last_name: Nachname
+        email: E-Mail
+        phone_mobile: Mobile
+        classification_help: Provisorische Klassierung (1–20). Hat der Spieler eine STT-Klassierung, ist diese zu übernehmen (WR Art. 28).
+    venue:
+        title: Spiellokale
+        none: Noch keine Spiellokale erfasst.
+        new: Spiellokal erfassen
+        edit_title: '%venue% bearbeiten'
+        created: '%venue% wurde erfasst.'
+        saved: '%venue% wurde gespeichert.'
+        name: Name
+        address: Adresse
+        phone: Telefon
+        weekday: Spieltag
+        start_time: Spielbeginn
+        opens_at: Hallenöffnung
+        closes_at: Hallenschliessung
+        max_parallel_matches: Gleichzeitige Spiele
+        max_parallel_matches_short: Spiele/Abend
+        max_parallel_matches_help: Wie viele Heimspiele an einem Abend gleichzeitig stattfinden können (wird bei der Spielplanerstellung berücksichtigt).
+        status: Status
+        active: aktiv
+        inactive: nicht mehr benutzt
+        active_help: Nicht mehr benutzte Spiellokale werden nicht mehr angezeigt.

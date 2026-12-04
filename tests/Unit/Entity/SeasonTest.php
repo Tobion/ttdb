@@ -28,6 +28,25 @@ final class SeasonTest extends TestCase
     }
 
     #[Test]
+    public function registrationIsOpenUntilLateDeadline(): void
+    {
+        $season = self::season(2027);
+        self::assertTrue(
+            $season->isRegistrationOpen(new \DateTimeImmutable('2028-05-31 23:00')),
+            'No deadline: until season end.',
+        );
+        self::assertFalse($season->isRegistrationOpen(new \DateTimeImmutable('2028-06-01')));
+
+        $season->changeRegistrationDeadlines(
+            new \DateTimeImmutable('2027-06-30'),
+            new \DateTimeImmutable('2028-01-31'),
+        );
+        self::assertTrue($season->isRegistrationOpen(new \DateTimeImmutable('2027-05-01')));
+        self::assertTrue($season->isRegistrationOpen(new \DateTimeImmutable('2028-01-31 22:00')));
+        self::assertFalse($season->isRegistrationOpen(new \DateTimeImmutable('2028-02-01 08:00')));
+    }
+
+    #[Test]
     public function clampsDatesToSeason(): void
     {
         $season = self::season(2027);

@@ -1,0 +1,19 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ club.name }}</h1>
+    {% if season %}
+        <p>
+            {{ 'club_admin.registered_players'|trans({'%season%': season.name, '%count%': registrations|length}) }}
+            {% set pending = registrations|filter(r => not r.confirmed)|length %}
+            {% if pending > 0 %}{{ 'club_admin.pending_players'|trans({'%count%': pending}) }}{% endif %}
+        </p>
+        {% if season.lateRegistrationDeadline %}
+            <p class="hint">{{ 'club_admin.deadlines'|trans({'%deadline%': season.registrationDeadline ? season.registrationDeadline|date : '–', '%late_deadline%': season.lateRegistrationDeadline|date}) }}</p>
+        {% endif %}
+        <p><a class="button" href="{{ path('club_admin_players', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.manage_players'|trans }}</a></p>
+    {% else %}
+        <p>{{ 'club_admin.no_season'|trans }}</p>
+    {% endif %}
+    <p>{{ 'club_admin.venue_count'|trans({'%count%': club.venues|filter(v => v.active)|length}) }} <a href="{{ path('club_admin_venues', {clubSlug: club.slug}) }}">{{ 'club_admin.manage_venues'|trans }}</a></p>
+{% endblock %}

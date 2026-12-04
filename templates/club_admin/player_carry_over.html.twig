@@ -1,0 +1,15 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ 'club_admin.player.carry_over_title'|trans({'%season%': season.name}) }}</h1>
+    {% if has_candidates %}
+        <p class="lead">{{ 'club_admin.player.carry_over_intro'|trans({'%previous%': previous.name}) }}</p>
+        {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_row(form.players) }}
+            <button type="submit" class="button">{{ 'club_admin.player.register'|trans }}</button>
+        {{ form_end(form) }}
+    {% else %}
+        <p>{{ 'club_admin.player.carry_over_none'|trans }}</p>
+    {% endif %}
+    <p><a href="{{ path('club_admin_players', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.back'|trans }}</a></p>
+{% endblock %}

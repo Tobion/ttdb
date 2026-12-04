@@ -1,0 +1,65 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ 'club_admin.player.title'|trans({'%season%': season.name}) }}</h1>
+
+    <form method="get" class="inline-form">
+        <label for="season">{{ 'club_admin.season'|trans }}</label>
+        <select id="season" name="season" onchange="this.form.requestSubmit()">
+            {% for s in seasons %}
+                <option value="{{ s.slug }}" {{ s.id == season.id ? 'selected' }}>{{ s.name }}</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="button">{{ 'club_admin.show'|trans }}</button></noscript>
+    </form>
+
+    {% if can_register %}
+        <p class="actions">
+            <a class="button" href="{{ path('club_admin_players_carry_over', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.player.carry_over'|trans }}</a>
+            <a class="button" href="{{ path('club_admin_players_new', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.player.new'|trans }}</a>
+            <a class="button" href="{{ path('club_admin_players_register', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.player.register_existing'|trans }}</a>
+        </p>
+    {% else %}
+        <p class="hint">{{ 'club_admin.player.registration_closed'|trans }}</p>
+    {% endif %}
+
+    {% if registrations is empty %}
+        <p>{{ 'club_admin.player.none'|trans }}</p>
+    {% else %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ 'club_admin.player.name'|trans }}</th>
+                        <th class="numeric">{{ 'club_admin.player.licence'|trans }}</th>
+                        <th class="numeric">{{ 'club_admin.player.classification'|trans }}</th>
+                        <th>{{ 'club_admin.player.status'|trans }}</th>
+                        <th><span class="visually-hidden">{{ 'club_admin.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for registration in registrations %}
+                        {% set classification = classifications[loop.index0] %}
+                        <tr>
+                            <td>{{ registration.player.person.sortName }}</td>
+                            <td class="numeric">{{ registration.player.licenceNumber ?? '–' }}</td>
+                            <td class="numeric">
+                                {{ classification ? classification.value : '–' }}
+                                {% if classification and classification.provisional %}<span class="badge">{{ 'club_admin.player.provisional'|trans }}</span>{% endif %}
+                            </td>
+                            <td>{{ (registration.confirmed ? 'club_admin.player.confirmed' : 'club_admin.player.pending')|trans }}</td>
+                            <td>
+                                {% if not registration.confirmed %}
+                                    <form method="post" action="{{ path('club_admin_players_withdraw', {clubSlug: club.slug, id: registration.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('withdraw-' ~ registration.id) }}">
+                                        <button type="submit" class="button button--link">{{ 'club_admin.player.withdraw'|trans }}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

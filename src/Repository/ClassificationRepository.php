@@ -10,6 +10,7 @@ use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\Common\Collections\Order;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -17,9 +18,34 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class ClassificationRepository extends ServiceEntityRepository
 {
+    use TypedResultsTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Classification::class);
+    }
+
+    /**
+     * The final classification of the latest earlier season in which the player was classified
+     * (carried over when the player is registered again, SPEC §2.5).
+     */
+    public function findFinalBefore(Player $player, Season $season): ?Classification
+    {
+        $query = $this
+            ->createQueryBuilder('c')
+            ->join('c.season', 's')
+            ->andWhere('c.player = :player')
+            ->andWhere('s.startsOn < :startsOn')
+            ->andWhere('c.validFrom <= s.endsOn')
+            ->setParameter('player', $player)
+            ->setParameter('startsOn', $season->startsOn, Types::DATE_IMMUTABLE)
+            ->orderBy('s.startsOn', 'DESC')
+            ->addOrderBy('c.setAt', 'DESC')
+            ->addOrderBy('c.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Classification::class)[0] ?? null;
     }
 
     /**

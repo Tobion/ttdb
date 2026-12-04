@@ -62,6 +62,11 @@ manual standings/PDFs.
   Veteranen categories, WR 24 – only needed later, optional in v1), eligibility status.
   - WR 27: clubs register players before the season (Meldeliste) by a deadline set by the TK;
     late registrations allowed until **31 January**; after that no new eligibility for the season.
+    In the app, clubs can register players for every season whose late registration deadline has not
+    passed (default selection: the newest such season); afterwards only the TK. Clubs can withdraw
+    their registrations as long as the TK has not confirmed them. Ways to register: carry over last
+    season's players (several at once), register a player who played before (any club), or enter a
+    new player with a provisional classification.
   - WR 28: returning players are classified by the TK; new players are classified by their club
     (STT classification adopted if available) → **provisional** until confirmed by the TK.
   - WR 30: not eligible if not registered, no licence number, suspended or boycotted.
@@ -362,7 +367,7 @@ PHP), team usage table (G/S/E), player game list, cup bracket.
 | Public (anonymous) | Browse everything except personal contact data |
 | Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Reschedule any league/cup match** (new date/time; schedule history shows who changed what). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
-| TK-Chef (club admin) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select an existing person or add a new one with name + contact data), and cup teams; maintain venues, weekdays, start times |
+| TK-Chef (club admin) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, news, report corrections, forfeits |
 
 **Authentication: personal accounts** (one login per person, no shared club logins). A person

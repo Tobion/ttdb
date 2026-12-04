@@ -21,6 +21,8 @@ too-many-properties = { threshold = 15 }
 # EasyAdmin CRUD controllers consist of many small configure*() hooks.
 too-many-methods = { threshold = 15 }
 excessive-parameter-list = { threshold = 5, constructor-threshold = 8 }
+# Controllers group several small actions of one resource.
+cyclomatic-complexity = { threshold = 25 }
 
 [analyzer]
 minimum-fail-level = "note"

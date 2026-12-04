@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ club.name }} – {{ 'club_admin.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <p class="breadcrumb"><a href="{{ path('club_admin_index') }}">{{ 'club_admin.title'|trans }}</a> › {{ club.name }}</p>
+    <nav class="tabs" aria-label="{{ 'club_admin.navigation'|trans }}">
+        <a href="{{ path('club_admin_club', {clubSlug: club.slug}) }}" {{ app.current_route == 'club_admin_club' ? 'aria-current="page"' }}>{{ 'club_admin.overview'|trans }}</a>
+        <a href="{{ path('club_admin_players', {clubSlug: club.slug}) }}" {{ app.current_route starts with 'club_admin_players' ? 'aria-current="page"' }}>{{ 'club_admin.players'|trans }}</a>
+        <a href="{{ path('club_admin_venues', {clubSlug: club.slug}) }}" {{ app.current_route starts with 'club_admin_venues' ? 'aria-current="page"' }}>{{ 'club_admin.venues'|trans }}</a>
+    </nav>
+    {% block content %}{% endblock %}
+{% endblock %}

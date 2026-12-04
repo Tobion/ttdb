@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'club_admin.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'club_admin.title'|trans }}</h1>
+    {% if clubs is empty %}
+        <p>{{ 'club_admin.no_clubs'|trans }}</p>
+    {% else %}
+        <p>{{ 'club_admin.choose_club'|trans }}</p>
+        <ul>
+            {% for club in clubs %}
+                <li><a href="{{ path('club_admin_club', {clubSlug: club.slug}) }}">{{ club.name }}</a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}
