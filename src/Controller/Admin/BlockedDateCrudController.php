@@ -55,7 +55,7 @@ final class BlockedDateCrudController extends DtoCrudController
     #[Override]
     public function configureFilters(Filters $filters): Filters
     {
-        return $filters->add('season');
+        return $filters->add(SeasonFilter::new('season', 'blocked_date.season'));
     }
 
     #[Override]

@@ -23,6 +23,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Override;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -104,7 +105,10 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
     #[Override]
     public function configureFilters(Filters $filters): Filters
     {
-        return $filters->add('season')->add('club')->add(ChoiceFilter::new(
+        return $filters->add(SeasonFilter::new('season', 'registration.season'))->add(EntityFilter::new(
+            'club',
+            'registration.club',
+        )->setFormTypeOption('value_type_options.choice_label', 'name'))->add(ChoiceFilter::new(
             'status',
             'registration.status',
         )->setChoices([

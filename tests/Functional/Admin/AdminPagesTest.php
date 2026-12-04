@@ -37,6 +37,8 @@ final class AdminPagesTest extends WebTestCase
         yield 'accounts' => ['/admin/app-user'];
         yield 'new account' => ['/admin/app-user/new'];
         yield 'registrations' => ['/admin/player-registration'];
+        yield 'registration filters' => ['/admin/player-registration/render-filters'];
+        yield 'blocked date filters' => ['/admin/blocked-date/render-filters'];
         yield 'players' => ['/admin/player'];
     }
 
