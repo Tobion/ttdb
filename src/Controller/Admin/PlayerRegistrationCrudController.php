@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Domain\Player\CurrentClassification;
 use App\Domain\Player\RegistrationConfirmer;
 use App\Domain\Player\RegistrationStatus;
 use App\Entity\AppUser;
 use App\Entity\PlayerRegistration;
 use App\Entity\Season;
-use App\Repository\ClassificationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -42,7 +42,7 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
 {
     public function __construct(
         private readonly RegistrationConfirmer $confirmer,
-        private readonly ClassificationRepository $classifications,
+        private readonly CurrentClassification $currentClassification,
         private readonly EntityManagerInterface $entityManager,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
@@ -192,7 +192,7 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
 
     private function formatClassification(mixed $value, PlayerRegistration $registration): string
     {
-        $classification = $this->classifications->findCurrent($registration->player, $registration->season);
+        $classification = $this->currentClassification->of($registration->player, $registration->season);
 
         if (null === $classification) {
             return '–';

@@ -295,6 +295,10 @@ match/game/set model (see 2.2), with its own fixed entry form format.
   - New players get a provisional classification from their club (WR 28.2) until the TK confirms it.
   - The TK changes single players' classifications one by one (player admin page); each change is a
     new history entry (who, when, valid from).
+  - **Which classification applies on a day**: the newest decision (latest "set at") among the entries
+    already valid on that day – a later decision replaces earlier ones from its "valid from" on, and a
+    planned change applies only from its date. The "current" classification of a season uses today,
+    clamped to the season (not started yet → first day; past season → last day = final classification).
 - **Later version**: classifications might be calculated automatically from an **Elo-style rating**
   based on all results. The game history (with opponent and their classification) and the
   classification history are kept so this can be added without remodelling.

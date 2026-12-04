@@ -28,6 +28,16 @@ final class SeasonTest extends TestCase
     }
 
     #[Test]
+    public function clampsDatesToSeason(): void
+    {
+        $season = self::season(2027);
+
+        self::assertSame('2027-08-01', $season->clampDate(new \DateTimeImmutable('2026-12-04 15:00'))->format('Y-m-d'));
+        self::assertSame('2027-11-03', $season->clampDate(new \DateTimeImmutable('2027-11-03 20:30'))->format('Y-m-d'));
+        self::assertSame('2028-05-31', $season->clampDate(new \DateTimeImmutable('2028-09-01'))->format('Y-m-d'));
+    }
+
+    #[Test]
     public function mustEndAfterItStarts(): void
     {
         $this->expectException(\InvalidArgumentException::class);

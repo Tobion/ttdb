@@ -13,7 +13,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * A player's classification (Klassierung) in a season; higher = stronger. Every change creates a new
- * row so the history is kept; the current value is the one with the latest validFrom (then setAt).
+ * row so the history is kept; on a given day the newest decision (latest setAt) that is already valid applies, see
+ * {@see \App\Domain\Player\CurrentClassification}.
  * New players are classified provisionally by their club until the TK confirms (WR 28.2).
  */
 #[ORM\Entity(repositoryClass: ClassificationRepository::class)]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Domain\Player\CurrentClassification;
 use App\Entity\AppUser;
 use App\Entity\Classification;
 use App\Entity\Player;
@@ -38,6 +39,7 @@ final class PlayerCrudController extends AbstractCrudController
     public function __construct(
         private readonly ClockInterface $clock,
         private readonly ClassificationRepository $classifications,
+        private readonly CurrentClassification $currentClassification,
         private readonly SeasonRepository $seasons,
         private readonly EntityManagerInterface $entityManager,
     ) {}
@@ -99,9 +101,7 @@ final class PlayerCrudController extends AbstractCrudController
         $data = new ClassificationData();
         $data->season = $this->seasons->findCurrent();
         $data->validFrom = new \DateTimeImmutable('today');
-        $data->value = null === $data->season
-            ? null
-            : $this->classifications->findCurrent($player, $data->season)?->value;
+        $data->value = null === $data->season ? null : $this->currentClassification->of($player, $data->season)?->value;
 
         $form = $this->createForm(ClassificationType::class, $data);
         $form->handleRequest($request);
@@ -148,14 +148,14 @@ final class PlayerCrudController extends AbstractCrudController
     private function formatCurrentClassification(mixed $value, Player $player): string
     {
         $season = $this->seasons->findCurrent();
-        $classification = null === $season ? null : $this->classifications->findCurrent($player, $season);
+        $classification = null === $season ? null : $this->currentClassification->of($player, $season);
 
         return null === $classification ? '–' : self::describe($classification);
     }
 
     private function formatClassificationHistory(mixed $value, Player $player): string
     {
-        $history = $this->classifications->findBy(['player' => $player], ['validFrom' => 'DESC', 'setAt' => 'DESC']);
+        $history = $this->classifications->findBy(['player' => $player], ['setAt' => 'DESC', 'id' => 'DESC']);
 
         if ([] === $history) {
             return '–';

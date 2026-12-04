@@ -79,6 +79,16 @@ final class Season
         get => (int) substr($this->name, offset: 0, length: 4);
     }
 
+    /**
+     * The given day if it lies within the season, otherwise the season's first or last day.
+     */
+    public function clampDate(\DateTimeImmutable $date): \DateTimeImmutable
+    {
+        $day = $date->setTime(hour: 0, minute: 0);
+
+        return max($this->startsOn, min($this->endsOn, $day));
+    }
+
     public function changeDates(\DateTimeImmutable $startsOn, \DateTimeImmutable $endsOn): void
     {
         if ($endsOn <= $startsOn) {
