@@ -34,6 +34,8 @@ final class PersonAndBlockedDateAdminTest extends WebTestCase
     public function createsPersonWithAddress(): void
     {
         $this->client->request('GET', '/admin/person/new');
+        self::assertSelectorExists('label.required[for="person_lastName"]');
+        self::assertSelectorNotExists('legend.required');
         $this->client->submitForm('Speichern', [
             'person[firstName]' => 'Anna',
             'person[lastName]' => 'Muster',

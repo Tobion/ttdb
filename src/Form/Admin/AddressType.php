@@ -30,6 +30,8 @@ final class AddressType extends AbstractType
         $resolver->setDefaults([
             'data_class' => AddressData::class,
             'translation_domain' => 'admin',
+            // An address is always optional (all parts nullable); also hides the "required" marker.
+            'required' => false,
         ]);
     }
 }
