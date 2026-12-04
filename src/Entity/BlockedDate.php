@@ -43,12 +43,23 @@ final class BlockedDate
         \DateTimeImmutable $dateTo,
         string $reason,
     ) {
+        $this->id = Uuid::v7();
+        $this->season = $season;
+        $this->change($dateFrom, $dateTo, $reason);
+    }
+
+    public function change(\DateTimeImmutable $dateFrom, \DateTimeImmutable $dateTo, string $reason): void
+    {
         if ($dateTo < $dateFrom) {
             throw new \InvalidArgumentException('A blocked period cannot end before it starts.');
         }
 
-        $this->id = Uuid::v7();
-        $this->season = $season;
+        $reason = trim($reason);
+
+        if ('' === $reason) {
+            throw new \InvalidArgumentException('A blocked period needs a reason.');
+        }
+
         $this->dateFrom = $dateFrom;
         $this->dateTo = $dateTo;
         $this->reason = $reason;

@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Entity\AppUser;
+use App\Entity\Classification;
+use App\Entity\Player;
+use App\Form\Admin\ClassificationData;
+use App\Form\Admin\ClassificationType;
+use App\Repository\ClassificationRepository;
+use App\Repository\SeasonRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use Override;
+use Psr\Clock\ClockInterface;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+use function Symfony\Component\Translation\t;
+
+/**
+ * Players with their classification history. Classifications are changed one by one (SPEC §2.5);
+ * players and registrations are created by the clubs (M4).
+ *
+ * @extends AbstractCrudController<Player>
+ */
+final class PlayerCrudController extends AbstractCrudController
+{
+    public function __construct(
+        private readonly ClockInterface $clock,
+        private readonly ClassificationRepository $classifications,
+        private readonly SeasonRepository $seasons,
+        private readonly EntityManagerInterface $entityManager,
+    ) {}
+
+    #[Override]
+    public static function getEntityFqcn(): string
+    {
+        return Player::class;
+    }
+
+    #[Override]
+    public function configureCrud(Crud $crud): Crud
+    {
+        return $crud
+            ->setEntityLabelInSingular('player.singular')
+            ->setEntityLabelInPlural('player.plural')
+            ->setDefaultSort(['licenceNumber' => 'ASC'])
+            ->setSearchFields(['person.lastName', 'person.firstName', 'licenceNumber']);
+    }
+
+    #[Override]
+    public function configureFields(string $pageName): iterable
+    {
+        yield TextField::new('person.sortName', 'player.name')->setSortable(false);
+        yield IntegerField::new('licenceNumber', 'player.licence_number');
+        yield TextField::new('currentClassification', 'player.current_classification')
+            ->setVirtual(true)
+            ->setValue('')
+            ->setSortable(false)
+            ->formatValue($this->formatCurrentClassification(...));
+        yield TextField::new('classificationHistory', 'player.classification_history')
+            ->setVirtual(true)
+            ->setValue('')
+            ->onlyOnDetail()
+            ->renderAsHtml()
+            ->formatValue($this->formatClassificationHistory(...));
+    }
+
+    #[Override]
+    public function configureActions(Actions $actions): Actions
+    {
+        $changeClassification = Action::new(
+            'changeClassification',
+            'player.change_classification',
+            'fa fa-ranking-star',
+        )->linkToRoute('admin_player_change_classification', static fn(Player $player): array => [
+            'id' => $player->id->toRfc4122(),
+        ]);
+
+        return $actions->disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE)->add(
+            Crud::PAGE_INDEX,
+            Action::DETAIL,
+        )->add(Crud::PAGE_INDEX, $changeClassification)->add(Crud::PAGE_DETAIL, $changeClassification);
+    }
+
+    #[AdminRoute('/{id}/classification', name: 'change_classification', options: ['methods' => ['GET', 'POST']])]
+    public function changeClassification(#[MapEntity(id: 'id')] Player $player, Request $request): Response
+    {
+        $data = new ClassificationData();
+        $data->season = $this->seasons->findCurrent();
+        $data->validFrom = new \DateTimeImmutable('today');
+        $data->value = null === $data->season
+            ? null
+            : $this->classifications->findCurrent($player, $data->season)?->value;
+
+        $form = $this->createForm(ClassificationType::class, $data);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid() && null !== $data->season && null !== $data->validFrom) {
+            $user = $this->getUser();
+            // Every change is a new history row; confirming means setting it again without "provisional".
+            $this->entityManager->persist(
+                new Classification(
+                    $player,
+                    $data->season,
+                    (int) $data->value,
+                    $data->provisional,
+                    $data->validFrom,
+                    $this->clock->now(),
+                    $user instanceof AppUser ? $user : null,
+                ),
+            );
+            $this->entityManager->flush();
+            $this->addFlash('success', t(
+                'player.classification_changed',
+                ['%player%' => $player->person->fullName],
+                domain: 'admin',
+            ));
+
+            return $this->redirectToRoute('admin_player_index');
+        }
+
+        return $this->render(
+            'admin/form.html.twig',
+            [
+                'form' => $form,
+                'title' => t(
+                    'player.change_classification_of',
+                    ['%player%' => $player->person->fullName],
+                    domain: 'admin',
+                ),
+                'back_url' => $this->generateUrl('admin_player_index'),
+            ],
+            new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
+        );
+    }
+
+    private function formatCurrentClassification(mixed $value, Player $player): string
+    {
+        $season = $this->seasons->findCurrent();
+        $classification = null === $season ? null : $this->classifications->findCurrent($player, $season);
+
+        return null === $classification ? '–' : self::describe($classification);
+    }
+
+    private function formatClassificationHistory(mixed $value, Player $player): string
+    {
+        $history = $this->classifications->findBy(['player' => $player], ['validFrom' => 'DESC', 'setAt' => 'DESC']);
+
+        if ([] === $history) {
+            return '–';
+        }
+
+        $items = array_map(static fn(Classification $classification): string => sprintf(
+            '<li>%s: %s (gültig ab %s, gesetzt %s)</li>',
+            htmlspecialchars($classification->season->name),
+            htmlspecialchars(self::describe($classification)),
+            $classification->validFrom->format('d.m.Y'),
+            $classification->setAt->format('d.m.Y H:i'),
+        ), $history);
+
+        return '<ul>' . implode('', $items) . '</ul>';
+    }
+
+    private static function describe(Classification $classification): string
+    {
+        return $classification->provisional
+            ? $classification->value . ' (provisorisch)'
+            : (string) $classification->value;
+    }
+}

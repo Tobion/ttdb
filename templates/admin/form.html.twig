@@ -1,0 +1,17 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% form_theme form '@EasyAdmin/crud/form_theme.html.twig' %}
+
+{% block content_title %}{{ title|trans }}{% endblock %}
+
+{% block main %}
+    <div class="ea-not-prose">
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_widget(form) }}
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">{{ 'action.save'|trans({}, 'admin') }}</button>
+                <a class="btn btn-secondary" href="{{ back_url }}">{{ 'action.cancel'|trans({}, 'admin') }}</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

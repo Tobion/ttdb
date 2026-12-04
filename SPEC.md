@@ -288,9 +288,16 @@ match/game/set model (see 2.2), with its own fixed entry form format.
   **simple list of all games** (date, competition, own team, opponent, opponent's classification,
   result). The legacy "Klassierungsauswertung" table (wins/losses per opponent classification +
   cumulative balance) is **not** reproduced.
-- **Re-classification is decided manually by the TK** (no formula). The app provides the stats and an
-  admin screen to set new classifications (bulk edit per club / overall), effective from a date or
-  for the next season; classification history is kept per player.
+- **Re-classification is decided manually by the TK** (no formula), usually **once a year before the
+  season**, and only a **few players** change. Hence **no bulk editing**:
+  - When a returning player is registered for a new season, the last classification is **carried
+    over** automatically (not provisional).
+  - New players get a provisional classification from their club (WR 28.2) until the TK confirms it.
+  - The TK changes single players' classifications one by one (player admin page); each change is a
+    new history entry (who, when, valid from).
+- **Later version**: classifications might be calculated automatically from an **Elo-style rating**
+  based on all results. The game history (with opponent and their classification) and the
+  classification history are kept so this can be added without remodelling.
 
 ### 2.6 Individual championships & other tournaments (Einzelmeisterschaften, WR 24) – later version
 

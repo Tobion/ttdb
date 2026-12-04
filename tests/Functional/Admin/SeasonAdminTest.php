@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Admin;
+
+use App\Entity\Season;
+use App\Factory\AppUserFactory;
+use App\Factory\SeasonFactory;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\refresh;
+
+final class SeasonAdminTest extends WebTestCase
+{
+    use Factories;
+    use ResetDatabase;
+
+    private KernelBrowser $client;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+    }
+
+    #[Test]
+    public function proposesNextSeasonAndCreatesIt(): void
+    {
+        SeasonFactory::new()->forYear(2027)->current()->create();
+
+        $crawler = $this->client->request('GET', '/admin/season/new');
+        self::assertInputValueSame('season[startYear]', '2028');
+        self::assertInputValueSame('season[startsOn]', '2028-08-01');
+        $this->client->submit($crawler
+            ->selectButton('Speichern')
+            ->form([
+                'season[substituteLimit]' => '2',
+            ]));
+
+        self::assertResponseRedirects();
+        $season = SeasonFactory::repository()->findOneBy(['name' => '2028/29']);
+        self::assertInstanceOf(Season::class, $season);
+        self::assertSame('2028-29', $season->slug);
+        self::assertSame(2, $season->substituteLimit);
+        self::assertSame('2029-01-31', $season->lateRegistrationDeadline?->format('Y-m-d'));
+        self::assertFalse($season->current);
+    }
+
+    #[Test]
+    public function rejectsExistingSeasonAndInvalidDates(): void
+    {
+        SeasonFactory::new()->forYear(2027)->create();
+
+        $this->client->request('GET', '/admin/season/new');
+        $this->client->submitForm('Speichern', [
+            'season[startYear]' => '2027',
+            'season[startsOn]' => '2027-08-01',
+            'season[endsOn]' => '2027-07-01',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Diese Saison existiert bereits.');
+        self::assertSelectorTextContains('body', 'Das Ende muss nach dem Beginn liegen.');
+    }
+
+    #[Test]
+    public function editsSeasonButNotItsYear(): void
+    {
+        $season = SeasonFactory::new()->forYear(2027)->create();
+
+        $this->client->request('GET', sprintf('/admin/season/%s/edit', $season->id));
+        self::assertSelectorExists('input[name="season[startYear]"][disabled]');
+        $this->client->submitForm('Speichern', ['season[substituteLimit]' => '4']);
+
+        self::assertResponseRedirects();
+        self::assertSame(4, refresh($season)->substituteLimit);
+    }
+
+    #[Test]
+    public function makesSeasonCurrent(): void
+    {
+        $previous = SeasonFactory::new()->forYear(2026)->current()->create();
+        $next = SeasonFactory::new()->forYear(2027)->create();
+
+        $crawler = $this->client->request('GET', '/admin/season');
+        $form = $crawler->filter(sprintf('form[action*="/admin/season/%s/make-current"]', $next->id))->form();
+        $this->client->submit($form);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('body', '2027/28 ist jetzt die aktuelle Saison.');
+        self::assertTrue(refresh($next)->current);
+        self::assertFalse(refresh($previous)->current);
+    }
+}

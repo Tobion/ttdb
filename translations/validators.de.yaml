@@ -1,0 +1,18 @@
+validation:
+    unique: Dieser Wert ist bereits vergeben.
+
+season:
+    unique: Diese Saison existiert bereits.
+    ends_after_start: Das Ende muss nach dem Beginn liegen.
+    late_deadline_after_deadline: Der Nachmeldeschluss darf nicht vor dem Meldeschluss liegen.
+
+blocked_date:
+    ends_after_start: Das Enddatum darf nicht vor dem Startdatum liegen.
+
+club:
+    number_unique: Diese Vereinsnummer ist bereits vergeben.
+
+account:
+    email_unique: Für diese E-Mail-Adresse gibt es bereits ein Konto.
+    person_unique: Diese Person hat bereits ein Konto.
+    name_required: Bitte Vor- und Nachname eingeben oder eine bestehende Person wählen.

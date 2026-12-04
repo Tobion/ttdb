@@ -18,6 +18,8 @@ integrations = ["symfony", "phpunit", "doctrine"]
 [linter.rules]
 # Doctrine entities mirror table columns and take all required fields in the constructor.
 too-many-properties = { threshold = 15 }
+# EasyAdmin CRUD controllers consist of many small configure*() hooks.
+too-many-methods = { threshold = 15 }
 excessive-parameter-list = { threshold = 5, constructor-threshold = 8 }
 
 [analyzer]

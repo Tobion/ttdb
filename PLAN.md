@@ -118,7 +118,15 @@ remember-me (60 days), CSRF-protected POST logout; `/login` form with rate limit
 - Contact data visibility helper (Twig function/filter): only for logged-in users.
 - **Tests**: login flow with Mailpit/MailerAssertions, link expiry/reuse, voter decisions.
 
-## M3 – TK admin: base data
+## M3 – TK admin: base data ✅ (done 2026-12-04)
+
+Result: EasyAdmin 5 dashboard at `/admin` (ROLE_TK) with seasons (create with proposed next season,
+edit, "Als aktuelle Saison setzen"), blocked dates, clubs (slug from short name, stable), persons,
+accounts (new or existing person, TK flag, club admin assignments, "Anmeldelink senden"),
+registration queue (confirm single / selected → licence number) and players (classification history,
+change classification). Create/edit forms use DTOs (`App\Controller\Admin\DtoCrudController`,
+`src/Form/Admin`) so entities keep their methods; `UniqueField` constraint for DTOs; anonymous users
+are redirected to `/login` (`LoginEntryPoint`). Admin texts in `translations/admin.de.yaml`.
 
 Decision to confirm at start of M3: **custom admin (Symfony Forms + Twig)** vs. **EasyAdmin**
 for plain CRUD screens. Recommendation: EasyAdmin for simple CRUD (clubs, persons/accounts,
@@ -128,7 +136,8 @@ seasons, blocked dates, news), custom pages for workflows (registrations, schedu
 - Clubs, persons, **accounts** (create user for a person, TK flag, club-admin assignment) – accounts
   only created by TK (§3).
 - Registration queue: pending player registrations → confirm (assigns licence number), set/confirm
-  classification (provisional flag), bulk classification editing per club/overall with history (§2.5).
+  classification (provisional flag), change a single player's classification (history kept, §2.5).
+  No bulk editing: returning players' classifications carry over to the new season automatically.
 - **Done when**: TK can prepare a season and onboard TK-Chefs who receive a login link.
 
 ## M4 – Club admin (TK-Chef)
@@ -253,11 +262,12 @@ seasons, blocked dates, news), custom pages for workflows (registrations, schedu
 - Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
 - Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).
 - Decision matches (WR 15), PDF match sheets.
+- Automatic classification from an Elo-style rating (§2.5).
 
 ## Open decisions to take during implementation
 
 | Decision | When | Default if not decided |
 |---|---|---|
-| EasyAdmin vs. custom admin for CRUD screens | start of M3 | EasyAdmin for CRUD, custom for workflows |
+| ~~EasyAdmin vs. custom admin for CRUD screens~~ | decided | EasyAdmin for simple CRUD, custom pages for workflows |
 | Production hosting/deployment | by M8 | portable Docker image |
 | Legacy data source | before phase 2 | – |

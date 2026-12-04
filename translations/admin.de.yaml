@@ -1,0 +1,134 @@
+menu:
+    dashboard: Übersicht
+    section:
+        season: Saison
+        players: Spieler
+        clubs: Vereine und Personen
+    seasons: Saisons
+    blocked_dates: Sperrdaten
+    registrations: Anmeldungen
+    players: Spieler
+    clubs: Vereine
+    persons: Personen
+    accounts: Konten
+    website: Zur Website
+
+dashboard:
+    title: Übersicht
+    current_season: 'Aktuelle Saison: %season%'
+    pending_registrations: '{1} 1 offene Spieleranmeldung bestätigen|]1,Inf[ %count% offene Spieleranmeldungen bestätigen'
+    no_pending_registrations: Keine offenen Spieleranmeldungen.
+    clubs: '%count% Vereine'
+    no_season: Es gibt noch keine aktuelle Saison.
+    create_season: Saison erfassen
+
+page:
+    new: '%entity% erfassen'
+    edit: '%entity% bearbeiten'
+
+action:
+    save: Speichern
+    cancel: Abbrechen
+
+flash:
+    created: Erfasst.
+    saved: Gespeichert.
+
+season:
+    singular: Saison
+    plural: Saisons
+    name: Saison
+    current: Aktuell
+    start_year: Startjahr
+    start_year_help: 'Z. B. 2027 für die Saison 2027/28.'
+    starts_on: Beginn
+    ends_on: Ende
+    registration_deadline: Meldeschluss
+    late_registration_deadline: Nachmeldeschluss
+    substitute_limit: Ersatzeinsätze
+    substitute_limit_help: Wie oft ein Spieler in einer Mannschaft als Ersatz spielen darf (WR Art. 12 Abs. 5).
+    make_current: Als aktuelle Saison setzen
+    made_current: '%season% ist jetzt die aktuelle Saison.'
+
+blocked_date:
+    singular: Sperrdatum
+    plural: Sperrdaten
+    season: Saison
+    date_from: Von
+    date_to: Bis
+    reason: Grund
+
+club:
+    singular: Verein
+    plural: Vereine
+    number: Nummer
+    name: Name
+    name_help: 'Vollständiger Name, z. B. «TTC Swiss Life».'
+    short_name: Kurzname
+    short_name_help: 'Für Mannschaftsnamen, z. B. «Swiss Life» → «Swiss Life 1».'
+    slug: URL-Kürzel
+
+person:
+    singular: Person
+    plural: Personen
+    first_name: Vorname
+    last_name: Nachname
+    email: E-Mail
+    phone_mobile: Mobile
+    phone_business: Telefon Geschäft
+    phone_private: Telefon Privat
+    company: Firma
+    department: Abteilung
+    address: Adresse
+    street: Strasse
+    zip: PLZ
+    city: Ort
+
+account:
+    singular: Konto
+    plural: Konten
+    person: Person
+    person_help: Bestehende Person wählen (z. B. einen Spieler) oder leer lassen und unten Vor- und Nachname eingeben.
+    new_person: '– neue Person –'
+    email: E-Mail (Login)
+    email_help: An diese Adresse werden die Anmeldelinks geschickt.
+    tk: TK-Mitglied (volle Administration)
+    clubs: TK-Chef von
+    clubs_help: Darf Spieler, Mannschaften und Spiellokale dieser Vereine verwalten.
+    last_login: Letzte Anmeldung
+    send_login_link: Anmeldelink senden
+    login_link_sent: 'Anmeldelink an %email% gesendet.'
+
+registration:
+    singular: Spieleranmeldung
+    plural: Spieleranmeldungen
+    player: Spieler
+    licence_number: Lizenz
+    club: Verein
+    season: Saison
+    status: Status
+    status_pending: offen
+    status_confirmed: bestätigt
+    classification: Klassierung
+    registered_at: Angemeldet am
+    confirm: Bestätigen
+    confirm_selected: Ausgewählte bestätigen
+    confirmed: '{0} Keine offenen Anmeldungen ausgewählt.|{1} 1 Anmeldung bestätigt.|]1,Inf[ %count% Anmeldungen bestätigt.'
+
+player:
+    singular: Spieler
+    plural: Spieler
+    name: Name
+    licence_number: Lizenz
+    current_classification: Klassierung (aktuelle Saison)
+    classification_history: Klassierungsverlauf
+    change_classification: Klassierung ändern
+    change_classification_of: 'Klassierung von %player% ändern'
+    classification_changed: 'Klassierung von %player% gespeichert.'
+
+classification:
+    season: Saison
+    value: Klassierung
+    provisional: Provisorisch
+    provisional_help: Provisorische Klassierungen (z. B. vom Verein für neue Spieler) sind noch nicht von der TK bestätigt.
+    valid_from: Gültig ab

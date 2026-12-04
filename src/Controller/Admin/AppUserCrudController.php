@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Domain\Account\AccountManager;
+use App\Domain\Authentication\LoginLinkSender;
+use App\Entity\AppUser;
+use App\Entity\Club;
+use App\Form\Admin\AccountData;
+use App\Form\Admin\AccountType;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use Override;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+
+use function Symfony\Component\Translation\t;
+
+/**
+ * Login accounts, created by the TK only (SPEC §3). "Anmeldelink senden" emails a login link, e.g. to
+ * onboard a new TK-Chef.
+ *
+ * @extends DtoCrudController<AppUser, AccountData>
+ */
+final class AppUserCrudController extends DtoCrudController
+{
+    public function __construct(
+        private readonly AccountManager $accountManager,
+        private readonly LoginLinkSender $loginLinkSender,
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
+    ) {}
+
+    #[Override]
+    public static function getEntityFqcn(): string
+    {
+        return AppUser::class;
+    }
+
+    #[Override]
+    public function configureCrud(Crud $crud): Crud
+    {
+        return $crud
+            ->setEntityLabelInSingular('account.singular')
+            ->setEntityLabelInPlural('account.plural')
+            ->setDefaultSort(['email' => 'ASC'])
+            ->setSearchFields(['email', 'person.lastName', 'person.firstName']);
+    }
+
+    #[Override]
+    public function configureFields(string $pageName): iterable
+    {
+        yield EmailField::new('email', 'account.email');
+        yield TextField::new('person.sortName', 'account.person')->setSortable(false);
+        yield BooleanField::new('tk', 'account.tk')->renderAsSwitch(false);
+        yield TextField::new('clubs', 'account.clubs')
+            ->setVirtual(true)
+            ->setValue('')
+            ->setSortable(false)
+            ->formatValue(static fn(mixed $value, AppUser $user): string => implode(', ', array_map(
+                static fn(Club $club): string => $club->name,
+                $user->administeredClubs(),
+            )));
+        yield DateTimeField::new('lastLoginAt', 'account.last_login');
+    }
+
+    #[Override]
+    public function configureActions(Actions $actions): Actions
+    {
+        $sendLoginLink = Action::new(
+            'sendLoginLink',
+            'account.send_login_link',
+            'fa fa-envelope',
+        )->linkToRoute('admin_app_user_send_login_link', fn(AppUser $user): array => [
+            'id' => $user->id->toRfc4122(),
+            'token' => $this->csrfTokenManager->getToken('send-login-link-' . $user->id->toRfc4122())->getValue(),
+        ])->renderAsForm();
+
+        return $actions->add(Crud::PAGE_INDEX, $sendLoginLink)->disable(Action::BATCH_DELETE);
+    }
+
+    #[AdminRoute('/{id}/send-login-link', name: 'send_login_link', options: ['methods' => ['POST']])]
+    public function sendLoginLink(#[MapEntity(id: 'id')] AppUser $user, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid(
+            'send-login-link-' . $user->id->toRfc4122(),
+            $request->query->getString('token'),
+        )) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $this->loginLinkSender->send($user->email, $request);
+        $this->addFlash('success', t('account.login_link_sent', ['%email%' => $user->email], domain: 'admin'));
+
+        return $this->redirect($this->indexUrl());
+    }
+
+    #[Override]
+    protected function formType(): string
+    {
+        return AccountType::class;
+    }
+
+    #[Override]
+    protected function newFormData(): object
+    {
+        return new AccountData();
+    }
+
+    #[Override]
+    protected function editFormData(object $entity): object
+    {
+        return AccountData::fromEntity($entity);
+    }
+
+    #[Override]
+    protected function createFromFormData(object $data): object
+    {
+        return $this->accountManager->create($data->personToUse(), (string) $data->email, $data->tk, $data->clubs);
+    }
+
+    #[Override]
+    protected function updateFromFormData(object $entity, object $data): void
+    {
+        $this->accountManager->update($entity, (string) $data->email, $data->tk, $data->clubs);
+    }
+}

@@ -52,7 +52,7 @@ final class AppUser implements UserInterface
     public private(set) ?\DateTimeImmutable $lastLoginAt = null;
 
     /** @var Collection<int, ClubAdmin> */
-    #[ORM\OneToMany(targetEntity: ClubAdmin::class, mappedBy: 'user', cascade: ['persist'])]
+    #[ORM\OneToMany(targetEntity: ClubAdmin::class, mappedBy: 'user', cascade: ['persist'], orphanRemoval: true)]
     public private(set) Collection $clubAdmins;
 
     public function __construct(Person $person, string $email)
@@ -96,6 +96,25 @@ final class AppUser implements UserInterface
         $this->clubAdmins->add($clubAdmin);
 
         return $clubAdmin;
+    }
+
+    public function removeAdminOf(Club $club): void
+    {
+        foreach ($this->clubAdmins as $clubAdmin) {
+            if (!$clubAdmin->club->id->equals($club->id)) {
+                continue;
+            }
+
+            $this->clubAdmins->removeElement($clubAdmin);
+        }
+    }
+
+    /**
+     * @return list<Club>
+     */
+    public function administeredClubs(): array
+    {
+        return array_values($this->clubAdmins->map(static fn(ClubAdmin $admin): Club => $admin->club)->toArray());
     }
 
     public function isAdminOf(Club $club): bool

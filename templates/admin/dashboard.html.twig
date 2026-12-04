@@ -1,0 +1,22 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}{{ 'dashboard.title'|trans({}, 'admin') }}{% endblock %}
+
+{% block main %}
+    {% if season %}
+        <p>{{ 'dashboard.current_season'|trans({'%season%': season.name}, 'admin') }}</p>
+        <ul>
+            <li>
+                {% if pending_registrations > 0 %}
+                    <a href="{{ pending_registrations_url }}">{{ 'dashboard.pending_registrations'|trans({'%count%': pending_registrations}, 'admin') }}</a>
+                {% else %}
+                    {{ 'dashboard.no_pending_registrations'|trans({}, 'admin') }}
+                {% endif %}
+            </li>
+            <li>{{ 'dashboard.clubs'|trans({'%count%': clubs}, 'admin') }}</li>
+        </ul>
+    {% else %}
+        <p>{{ 'dashboard.no_season'|trans({}, 'admin') }}</p>
+        <p><a href="{{ new_season_url }}">{{ 'dashboard.create_season'|trans({}, 'admin') }}</a></p>
+    {% endif %}
+{% endblock %}

@@ -19,6 +19,7 @@ security:
             lazy: true
             provider: app_users
             user_checker_on_refresh: true
+            entry_point: App\Security\LoginEntryPoint
 
             # Passwordless login via magic link (SPEC §3). Links are single use: lastLoginAt is part of
             # the signature and is updated on every login (RecordLoginListener).

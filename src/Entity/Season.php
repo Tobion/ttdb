@@ -74,6 +74,11 @@ final class Season
         $this->changeDates($startsOn, $endsOn);
     }
 
+    /** 2027 for the season "2027/28". */
+    public int $startYear {
+        get => (int) substr($this->name, offset: 0, length: 4);
+    }
+
     public function changeDates(\DateTimeImmutable $startsOn, \DateTimeImmutable $endsOn): void
     {
         if ($endsOn <= $startsOn) {

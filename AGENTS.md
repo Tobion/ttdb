@@ -23,6 +23,10 @@ Project conventions (in addition to the Symfony ones below):
   Mark entities `#[Auditable]` to record changes in `audit_log`.
 - Authorization: voters in `src/Security/Voter` (`ClubVoter::MANAGE` for club data,
   `ContactDataVoter::VIEW` for phones/emails/addresses – use `is_granted()` in Twig/controllers).
+- Admin (`/admin`, EasyAdmin 5): read `vendor/easycorp/easyadmin-bundle/skills/easyadmin/SKILL.md`
+  before changing it (the 5.x API differs from 4.x). CRUD controllers that create/edit entities extend
+  `DtoCrudController`: the form binds a DTO from `src/Form/Admin`, the controller applies it via entity
+  methods or domain services. Labels are keys of the `admin` translation domain.
 - Schema changes: `bin/console doctrine:migrations:diff`, then review/extend the generated migration.
 - Tests touching the database use Foundry's `ResetDatabase` + `Factories` traits (DAMA wraps each test
   in a rolled-back transaction). Dev data: `make fixtures` (`src/Story/AppStory.php`).
@@ -118,7 +122,9 @@ a controller or a service call for a service, not just "it didn't throw."
 ## Code style
 
 **Mago** (`mago.toml`) formats, lints and analyzes PHP and Twig; CI fails on any issue,
-including notes and help (no baseline). Run `make qa` before pushing and `make fix` to
+including notes and help (no baseline). Size/complexity thresholds (number of properties,
+parameters, methods, …) may be raised in `mago.toml` when a violation occurs and the code is
+otherwise reasonable; correctness and type findings must be fixed, not silenced. Run `make qa` before pushing and `make fix` to
 auto-format. Every PHP file starts with `declare(strict_types=1);`; classes are `final`
 unless designed for extension.
 

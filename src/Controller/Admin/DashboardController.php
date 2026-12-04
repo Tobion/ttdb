@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Domain\Player\RegistrationStatus;
+use App\Repository\ClubRepository;
+use App\Repository\PlayerRegistrationRepository;
+use App\Repository\SeasonRepository;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
+use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
+use Override;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * TK administration (ROLE_TK, see access_control). Texts use the "admin" translation domain.
+ */
+#[AdminDashboard(routePath: '/admin', routeName: 'admin')]
+final class DashboardController extends AbstractDashboardController
+{
+    public function __construct(
+        private readonly SeasonRepository $seasons,
+        private readonly ClubRepository $clubs,
+        private readonly PlayerRegistrationRepository $registrations,
+        private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
+    ) {}
+
+    #[Override]
+    public function index(): Response
+    {
+        $season = $this->seasons->findCurrent();
+        $pending = null === $season
+            ? 0
+            : $this->registrations->count([
+                'season' => $season,
+                'status' => RegistrationStatus::Pending,
+            ]);
+
+        return $this->render('admin/dashboard.html.twig', [
+            'season' => $season,
+            'pending_registrations' => $pending,
+            'pending_registrations_url' => null === $season
+                ? null
+                : PlayerRegistrationCrudController::pendingUrl($this->adminUrlGenerator->unsetAll(), $season),
+            'clubs' => $this->clubs->count(),
+            'new_season_url' => $this->adminUrlGenerator
+                ->unsetAll()
+                ->setController(SeasonCrudController::class)
+                ->setAction(Action::NEW)
+                ->generateUrl(),
+        ]);
+    }
+
+    #[Override]
+    public function configureDashboard(): Dashboard
+    {
+        return Dashboard::new()->setTitle('Firmensport TT Zürich')->setTranslationDomain('admin');
+    }
+
+    #[Override]
+    public function configureCrud(): Crud
+    {
+        return Crud::new()
+            ->setDateFormat('dd.MM.yyyy')
+            ->setDateTimeFormat('dd.MM.yyyy HH:mm')
+            ->setTimezone('Europe/Zurich')
+            ->setPaginatorPageSize(50);
+    }
+
+    #[Override]
+    public function configureMenuItems(): iterable
+    {
+        yield MenuItem::linkToDashboard('menu.dashboard', 'fa fa-home');
+
+        yield MenuItem::section('menu.section.season');
+        yield MenuItem::linkTo(SeasonCrudController::class, 'menu.seasons', 'fa fa-calendar');
+        yield MenuItem::linkTo(BlockedDateCrudController::class, 'menu.blocked_dates', 'fa fa-calendar-xmark');
+
+        yield MenuItem::section('menu.section.players');
+        yield MenuItem::linkTo(PlayerRegistrationCrudController::class, 'menu.registrations', 'fa fa-clipboard-check');
+        yield MenuItem::linkTo(PlayerCrudController::class, 'menu.players', 'fa fa-table-tennis-paddle-ball');
+
+        yield MenuItem::section('menu.section.clubs');
+        yield MenuItem::linkTo(ClubCrudController::class, 'menu.clubs', 'fa fa-building');
+        yield MenuItem::linkTo(PersonCrudController::class, 'menu.persons', 'fa fa-address-book');
+        yield MenuItem::linkTo(AppUserCrudController::class, 'menu.accounts', 'fa fa-user-lock');
+
+        yield MenuItem::section();
+        yield MenuItem::linkToRoute('menu.website', 'fa fa-globe', 'app_home');
+    }
+}

@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Domain\Club\ClubCreator;
+use App\Entity\Club;
+use App\Form\Admin\ClubData;
+use App\Form\Admin\ClubType;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use Override;
+
+/**
+ * @extends DtoCrudController<Club, ClubData>
+ */
+final class ClubCrudController extends DtoCrudController
+{
+    public function __construct(
+        private readonly ClubCreator $clubCreator,
+    ) {}
+
+    #[Override]
+    public static function getEntityFqcn(): string
+    {
+        return Club::class;
+    }
+
+    #[Override]
+    public function configureCrud(Crud $crud): Crud
+    {
+        return $crud
+            ->setEntityLabelInSingular('club.singular')
+            ->setEntityLabelInPlural('club.plural')
+            ->setDefaultSort(['name' => 'ASC'])
+            ->setSearchFields(['name', 'shortName']);
+    }
+
+    #[Override]
+    public function configureFields(string $pageName): iterable
+    {
+        yield IntegerField::new('number', 'club.number');
+        yield TextField::new('name', 'club.name');
+        yield TextField::new('shortName', 'club.short_name');
+        yield TextField::new('slug', 'club.slug');
+    }
+
+    #[Override]
+    public function configureActions(Actions $actions): Actions
+    {
+        return $actions->disable(Action::DELETE, Action::BATCH_DELETE);
+    }
+
+    #[Override]
+    protected function formType(): string
+    {
+        return ClubType::class;
+    }
+
+    #[Override]
+    protected function newFormData(): object
+    {
+        return new ClubData();
+    }
+
+    #[Override]
+    protected function editFormData(object $entity): object
+    {
+        return ClubData::fromEntity($entity);
+    }
+
+    #[Override]
+    protected function createFromFormData(object $data): object
+    {
+        return $this->clubCreator->create((int) $data->number, (string) $data->name, (string) $data->shortName);
+    }
+
+    #[Override]
+    protected function updateFromFormData(object $entity, object $data): void
+    {
+        $data->applyTo($entity);
+    }
+}

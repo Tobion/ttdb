@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Admin;
+
+use App\Entity\BlockedDate;
+use App\Entity\Person;
+use App\Factory\AppUserFactory;
+use App\Factory\PersonFactory;
+use App\Factory\SeasonFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+final class PersonAndBlockedDateAdminTest extends WebTestCase
+{
+    use Factories;
+    use ResetDatabase;
+
+    private KernelBrowser $client;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+    }
+
+    #[Test]
+    public function createsPersonWithAddress(): void
+    {
+        $this->client->request('GET', '/admin/person/new');
+        $this->client->submitForm('Speichern', [
+            'person[firstName]' => 'Anna',
+            'person[lastName]' => 'Muster',
+            'person[email]' => 'Anna@Example.com',
+            'person[address][city]' => 'Zürich',
+        ]);
+
+        self::assertResponseRedirects();
+        $person = PersonFactory::repository()->findOneBy(['lastName' => 'Muster']);
+        self::assertInstanceOf(Person::class, $person);
+        self::assertSame('anna@example.com', $person->email);
+        self::assertSame('Zürich', $person->address->city);
+    }
+
+    #[Test]
+    public function createsBlockedDateForCurrentSeason(): void
+    {
+        $season = SeasonFactory::new()->forYear(2027)->current()->create();
+
+        $this->client->request('GET', '/admin/blocked-date/new');
+        $this->client->submitForm('Speichern', [
+            'blocked_date[dateFrom]' => '2027-12-20',
+            'blocked_date[dateTo]' => '2028-01-07',
+            'blocked_date[reason]' => 'Weihnachtsferien',
+        ]);
+
+        self::assertResponseRedirects();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $blocked = $entityManager->getRepository(BlockedDate::class)->findOneBy(['reason' => 'Weihnachtsferien']);
+        self::assertInstanceOf(BlockedDate::class, $blocked);
+        self::assertTrue($blocked->season->id->equals($season->id));
+    }
+}
