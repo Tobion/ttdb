@@ -1,0 +1,18 @@
+# Mago configuration – https://mago.carthage.software
+version = "1"
+php-version = "8.6"
+
+[source]
+paths = ["src", "tests", "config", "public"]
+includes = ["vendor"]
+excludes = ["config/reference.php"]
+
+[formatter]
+print-width = 120
+
+[linter]
+minimum-fail-level = "note"
+integrations = ["symfony", "phpunit", "doctrine"]
+
+[analyzer]
+minimum-fail-level = "note"

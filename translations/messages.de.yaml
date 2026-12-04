@@ -1,0 +1,21 @@
+app:
+    name: Firmensport Tischtennis Zürich
+    organisation: SFFS Tischtennis Region Zürich
+
+layout:
+    skip_to_content: Zum Inhalt springen
+    main_navigation: Hauptnavigation
+
+nav:
+    home: Start
+
+home:
+    intro: Resultate, Tabellen und Spielpläne der Firmensport-Tischtennismeisterschaft und des Mannschaftscups.
+
+error:
+    title: Es ist ein Fehler aufgetreten
+    text: Bitte versuche es später noch einmal.
+    back_home: Zur Startseite
+    not_found:
+        title: Seite nicht gefunden
+        text: Die gesuchte Seite existiert nicht oder wurde verschoben.

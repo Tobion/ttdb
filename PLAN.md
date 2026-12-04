@@ -1,0 +1,248 @@
+# TTDB Zürich – Implementation Plan (v1)
+
+Based on [SPEC.md](SPEC.md) v1.6. References like "§2.2.1" point to spec sections.
+
+## Goal & timeline anchor
+
+Go-live with season **2027/28** (spec §4 item 7). Backwards from the season calendar:
+
+| When (approx.) | What must work | Milestones |
+|---|---|---|
+| **May 2027** | TK sets up the season, creates accounts; TK-Chefs register players, teams, venues | M0–M4 |
+| **July 2027** | TK generates & publishes the league schedule; public schedule/team pages | M5, M6, M8 (partly) |
+| **Mid-Aug 2027** (first matches) | Match report entry, standings, public pages, iCal | M7–M9 |
+| **Oct 2027** (cup registration/draw) | Cup | M10 |
+| any time before go-live | News/documents, hardening, deployment | M11, M12 |
+
+Dates are a sketch – the TK's actual season calendar decides. Milestones are ordered by
+dependency; each ends with green CI and a demoable state.
+
+## Working conventions
+
+- Repository on GitHub, `main` protected; work via pull requests; CI must pass (§6).
+- Every PR: `mago fmt --check`, `mago lint`, `mago analyze` (zero issues, no baseline),
+  `bin/console doctrine:schema:validate`, PHPUnit (unit + functional against PostgreSQL).
+- PHP: `declare(strict_types=1)`, `final`/`readonly` by default, backed enums, attributes for
+  routing/ORM/validation/DI/commands, `#[\Override]`, property hooks where they simplify.
+- All application logic lives in `src/Domain/<Subdomain>/` – **no generic `Service` namespace**; every
+  class belongs to the domain it serves (or a new, purpose-named domain). Calculation logic (scoring,
+  tie-breakers, set validation, formats, schedule generation, cup seeding) is plain PHP without
+  framework dependencies → fast unit tests. Classes that need infrastructure (DB sequence, Doctrine
+  events, HTTP output) sit in the same domain namespace but stay thin.
+- Read models (standings, usage table, player games, bracket) = SQL via DBAL → `readonly` DTOs.
+- All UI text through Symfony Translation (`de` only, `translations/messages.de.yaml`).
+- Dev/test data: **fake fixtures only** (Faker / Foundry) – never copy personal data from the legacy site.
+
+### Proposed code layout
+
+```
+src/
+  Domain/            # all logic, grouped by subdomain (no generic Service namespace)
+    Match/           # MatchFormat (enum + definitions), GameType, GameStatus, SetScore, SetScoreParser, SetValidator
+    Scoring/         # ScoringMode enum (GamesWon, Stt) with points calculation
+    Standings/       # StandingsCalculator, TieBreaker enum, TieBreakerPreset
+    Schedule/        # RoundRobinGenerator, DateProposer, BlockedPeriod, VenueCapacity
+    Cup/             # BracketBuilder (seeding, byes, home right)
+    Player/          # LicenceNumberAllocator (PostgreSQL sequence from 5000), registration confirmation
+    Slug/            # SlugGenerator (wraps Symfony AsciiSlugger, umlaut transliteration, uniqueness)
+    Audit/           # AuditLogger + Doctrine listener writing audit_log
+    Calendar/        # ICalExporter (RFC 5545, Europe/Zurich, stable UIDs)
+  Entity/            # Doctrine entities (attribute mapping, UUIDv7 ids)
+  Repository/
+  Query/             # read models: StandingsQuery, UsageTableQuery, PlayerGamesQuery, ScheduleQuery, BracketQuery (+ DTOs)
+  Controller/        # Public/, ClubAdmin/, Admin/, Security/, Calendar/
+  Form/
+  Twig/Components/   # Live Components (match report form, schedule editor)
+  Security/Voter/    # ClubAdminVoter, MatchReportVoter
+templates/  assets/styles/ (plain CSS, @layer)  translations/  tests/{Unit,Functional}
+```
+
+---
+
+## M0 – Project foundation ✅ (done 2026-12-04)
+
+Result: PHP 8.6.0, Symfony 8.2.0, PostgreSQL 19, PHPUnit 13, Mago 1.63; `compose.yaml` (php-fpm,
+nginx, postgres, mailpit), `Makefile`, `mago.toml` (fail on any issue incl. notes), GitHub Actions
+`.github/workflows/ci.yaml`, base layout + plain CSS, de_CH locale, error pages, home page and
+smoke tests. Foundry is added in M1 together with the first entities.
+
+- `composer create-project symfony/skeleton` (latest Symfony 8.x) + `webapp` pieces actually needed
+  (twig, orm, migrations, form, validator, security, mailer, translation, asset-mapper, ux-turbo,
+  stimulus, ux-live-component, uid, intl).
+- Docker Compose (§6): `php` (PHP-FPM, latest PHP, extensions pdo_pgsql, intl, mbstring, opcache),
+  `nginx`, `postgres` (latest), `mailpit` (dev mail catcher for magic links). Makefile / `compose.yaml`
+  shortcuts (`make up`, `make test`, `make qa`).
+- Mago installed (Composer dev-dependency or binary), `mago.toml` with strict rules; PHPUnit config
+  with separate test database; Zenstruck Foundry for fixtures/factories.
+- GitHub Actions workflow: QA job (Mago fmt/lint/analyze) + test job (PostgreSQL service).
+- Base layout: Twig base template, navigation, season switcher placeholder, plain CSS foundation
+  (custom properties, `@layer reset, base, components, utilities`, responsive tables), de-CH date
+  formatting (Intl), error pages.
+- **Done when**: `docker compose up` serves a styled hello page; CI green on a PR.
+
+## M1 – Core data model
+
+- Entities + migrations (§2.8): `Season` (+ `BlockedDate`), `Club`, `Person`, `Player`,
+  `PlayerRegistration`, `Classification`, `Venue`, `AppUser`, `ClubAdmin`, `AuditLog`.
+- UUIDv7 ids; slugs for season/club (`Domain\Slug\SlugGenerator` with umlaut transliteration, unique); enums
+  (`RegistrationStatus`, …).
+- `Domain\Player\LicenceNumberAllocator`: PostgreSQL sequence **starting at 5000** (legacy numbers are all
+  below 4500, so a later legacy import cannot collide), assigned on TK confirmation.
+- Current season resolution (`is_current`) + `SeasonResolver` (route param / `?season=` / default).
+- Audit log via Doctrine listener for selected entities (who/when/what changed, jsonb diff).
+- Foundry factories + dev fixtures (fake clubs, players, venues for a season).
+- **Tests**: slug generation, licence allocation (concurrency-safe via sequence), registration
+  uniqueness (one club per season).
+
+## M2 – Authentication & authorization
+
+- `AppUser` provider by email; Symfony **login link** authenticator (magic link, short lifetime,
+  single use via `max_uses: 1`), remember-me; login page `/login`, `/login/check`, `/logout`.
+- Mailer templates (German) for the login link; rate limiting of link requests (RateLimiter).
+- Roles: `ROLE_USER`, `ROLE_TK` (from `is_tk`), club admin via `ClubAdminVoter` (user ↔ club).
+- Contact data visibility helper (Twig function/filter): only for logged-in users.
+- **Tests**: login flow with Mailpit/MailerAssertions, link expiry/reuse, voter decisions.
+
+## M3 – TK admin: base data
+
+Decision to confirm at start of M3: **custom admin (Symfony Forms + Twig)** vs. **EasyAdmin**
+for plain CRUD screens. Recommendation: EasyAdmin for simple CRUD (clubs, persons/accounts,
+seasons, blocked dates, news), custom pages for workflows (registrations, schedule, cup).
+
+- Seasons (create, set current, deadlines, substitute limit, blocked dates).
+- Clubs, persons, **accounts** (create user for a person, TK flag, club-admin assignment) – accounts
+  only created by TK (§3).
+- Registration queue: pending player registrations → confirm (assigns licence number), set/confirm
+  classification (provisional flag), bulk classification editing per club/overall with history (§2.5).
+- **Done when**: TK can prepare a season and onboard TK-Chefs who receive a login link.
+
+## M4 – Club admin (TK-Chef)
+
+- `/club-admin/…` scoped to the user's club(s) via voter.
+- Register players for a season: pick existing player (from previous seasons) or create new
+  person + player with provisional classification; late registration allowed until the season's
+  deadline (31 Jan), after that blocked (TK can still add).
+- Venues: CRUD (weekday, hall times, default start time, max parallel matches, active).
+- League teams (number, venue, captain = any person; add new person inline), 3 regular players;
+  cup teams (2 players) – the team UI depends on M5 entities, so this part lands with/after M5.
+- **Done when**: a TK-Chef can complete their club's season registration end-to-end.
+
+## M5 – Competitions, formats & scoring (domain core)
+
+- Entities: `Competition` (type, match format, scoring mode, tie-breaker list, half-season periods),
+  `Category`, `MatchGroup`, `Team`, `TeamPlayer`, `Match`, `MatchScheduleChange`, `MatchLineup`,
+  `Game`, `GamePlayer`, `GameSet` (§2.2 generic storage: games reference players; nullable player =
+  "Unbekannter Spieler").
+- `MatchFormat` definitions: `League3v3` (10 games, WR 14.1 order, doubles = game 7, free doubles
+  players) and `Cup2v2` (5 games, WR 22 order, doubles = A+B vs Y+Z); best of 5.
+- `SetScoreParser` (accepts `11:5`, `11-5`, `11 5`, `11.5`, `11,5`), `SetValidator` (strict ITTF:
+  11 with 2-point lead, deuce; game ends at 3 won sets), set-score-only mode (`3:1`), walkover.
+- `ScoringMode`: `GamesWon`, `Stt` (0–2→0, 3–4→1, 5→2, 6–7→3, 8–10→4).
+- `TieBreaker` chain + presets "WR 14.4" (default) and "Firmensport ZH"; head-to-head on the
+  subset of tied teams; shared rank when all equal.
+- Admin: create competitions for a season, categories/groups, assign teams to groups (TK, manual;
+  last season's final standings shown for reference), cup category assignment.
+- **Tests** (extensive unit tests): parser/validator edge cases (deuce, 3:0 early end, invalid
+  4th set), scoring tables, tie-breakers incl. 3-way ties and head-to-head subsets, walkover
+  counting (3:0 sets, no balls).
+
+## M6 – League schedule
+
+- `RoundRobinGenerator`: circle method, Vorrunde + mirrored Rückrunde, balanced home/away, odd team
+  counts (bye rounds).
+- `DateProposer`: per round, home venue weekday + default start time within the half-season period,
+  skipping blocked dates, respecting `max_parallel_matches` per venue/evening; hint if a team plays
+  twice in a week.
+- Admin schedule editor (Live Component): generate → preview (table per group, conflicts highlighted)
+  → edit dates/times/venues → regenerate or **publish**. After publishing: edits recorded in
+  `MatchScheduleChange`.
+- Public reschedule form `/match/{uuid}/reschedule` for any logged-in user (history: who/when,
+  "verschoben vom …").
+- **Tests**: generator properties (every pair meets twice, home/away swapped, no team twice per
+  round), date proposer with blocked dates and venue capacity.
+
+## M7 – Match report entry & display
+
+- `/match/{uuid}/report` Live Component form (§2.2.1): lineups per side (A–C / X–Z singles, 2 doubles
+  players per side, free selection from the club's registered players of the season, own team first,
+  "Unbekannter Spieler" option), 10 game rows with 5 free-text set inputs or set-score-only, "w.o."
+  per game, start/end time, remarks; live totals (balls, sets, games); mobile-first layout.
+- Saving: any logged-in user, only while no result exists; afterwards read-only for non-TK (§3).
+  Computes and stores `home_games`/`away_games`, match status `Played`.
+- Cup variant (Cup2v2 format; doubles fixed to the two players).
+- Public report page `/match/{uuid}` (§2.2.1 layout: header, lineups with team rank "1.1"/"2.1",
+  games table, totals, info, audit footer "Letzte Änderung Verein/Admin").
+- TK correction: edit any report, set forfeit (home/away/both, 0:10, public note), postpone/cancel,
+  replace unknown players; admin filter "Spiele mit unbekannten Spielern"; all changes audited.
+- **Tests**: functional tests for entry (happy path, validation errors, unknown player, walkover,
+  double submission blocked), permission tests, TK correction.
+
+## M8 – Standings & public competition pages
+
+- `StandingsQuery` (SQL aggregates per team: played, W/D/L, games, sets, balls, points by scoring
+  mode) + `StandingsCalculator` applying the tie-breaker chain; withdrawn teams last (WR 13.3).
+- Pages: `/` (news, latest results, upcoming), `/season/{season}`, `/league/{uuid}`,
+  `/league/{uuid}/group/{code}` (standings with sets/balls tooltip – accessible on tap/focus –
+  + schedule/results), `/season/{season}/team/{team-slug}` (schedule, regular players, captain,
+  usage table G/S/E with substitute counts), `/season/{season}/schedule` (filters club/team/
+  category/date range).
+- Redirects: season-less URLs → current season.
+- **Tests**: standings against hand-calculated fixtures (incl. both scoring modes and presets),
+  usage table classification G/S/E.
+
+## M9 – Clubs & players pages
+
+- `/clubs`, `/club/{club-slug}` (TK-Chef, venues inline with `#venue-{slug}` anchors and map link,
+  teams & players with `?season=` selector, contacts only when logged in).
+- `/season/{season}/players` (search, club filter, classification), `/player/{uuid}` (season
+  selector, teams, games count per competition, simple games list; unknown-player games excluded).
+- **Tests**: contact data hidden for anonymous users; season selector behaviour.
+
+## M10 – Cup
+
+- Cup team registration (TK-Chef, M4 UI), seeding list sorted by classification sum, TK assigns
+  category A/B.
+- `BracketBuilder`: bracket size = next power of two, standard seeding positions, byes to top seeds,
+  lower seed is home team (first-named); TK adjusts pairings, then publishes; round deadlines.
+- Winner advancement: after a cup report is saved, the winner is placed into the next round's match
+  (byes advance automatically); TK can override.
+- `/cup/{uuid}`: seeding list with players, bracket per category (responsive bracket view in CSS
+  grid), links to reports.
+- **Tests**: seeding/bye placement for 8, 11, 14, 16 teams; advancement; home-right rule.
+
+## M11 – Content & calendars
+
+- News (Markdown via league/commonmark, raw HTML disabled, safe links), documents (upload PDFs,
+  e.g. Wettspielreglement), shown on home page / footer.
+- iCal feeds: `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (current
+  season), stable event UIDs (match UUID) so reschedules update calendar entries; `Cache-Control`.
+- **Tests**: ICS validity (RFC 5545 line folding, timezone Europe/Zurich).
+
+## M12 – Hardening & go-live
+
+- Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall
+  scenario (match entry on a phone), basic print stylesheet for match reports (nice-to-have).
+- Performance: indexes for read queries, HTTP caching for public pages, N+1 checks.
+- Security: CSRF on all forms, rate limits, security headers (CSP), `symfony security:check` /
+  `composer audit` in CI, privacy review (nDSG: contact data, audit log retention).
+- Production Docker image (multi-stage, opcache preload), env-based config, DB backups and restore
+  test, error monitoring/logging. **Deployment target still undecided (§6)** → decide by ~M8.
+- TK onboarding: short German admin guide (season setup, schedule, corrections, cup), test run with
+  the TK on a staging instance using a copy of the planned 2027/28 setup.
+
+---
+
+## Later versions (not in v1, design must not block them)
+
+- Legacy data import (DB dump or HTML scraper – source to be clarified), legacy seasons browsable.
+- Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
+- Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).
+- Decision matches (WR 15), PDF match sheets.
+
+## Open decisions to take during implementation
+
+| Decision | When | Default if not decided |
+|---|---|---|
+| EasyAdmin vs. custom admin for CRUD screens | start of M3 | EasyAdmin for CRUD, custom for workflows |
+| Production hosting/deployment | by M8 | portable Docker image |
+| Legacy data source | before phase 2 | – |

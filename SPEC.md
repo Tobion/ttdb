@@ -1,0 +1,474 @@
+# TTDB Zürich – Modern Results Service: Specification
+
+Status: **v1.7** – agreed specification for v1. Remaining ❓ concern later versions only.
+
+Rules source: *Wettspielreglement Tischtennis, Ausgabe 2019* (WR, `reference/Wettspielreglement 2019.pdf`)
+plus later amendments (e.g. OV 2025). References like "WR 14.1" = Artikel 14 Absatz 1.
+
+## 1. Purpose & Context
+
+A modern replacement for the results database of the **SFFS Tischtennis Region Zürich**
+(Schweizerischer Firmen- und Freizeitsport, table tennis, Zurich region), currently at
+<https://www.zuerich.ttdb.ch/> (legacy PHP/Apache app, ~2007 era, HTML tables, Latin-1/UTF-8 mixed).
+
+The service publishes fixtures, results, standings, players and classifications for the
+company-sports table tennis competitions, and lets clubs enter match reports.
+
+### 1.1 Legacy app — observed features (season 26/27)
+
+| Legacy page | Content |
+|---|---|
+| `index` | News/announcements (free text, maintained by TK), links to rules PDF, archives, external Etherpad/forms |
+| `uebersicht_mm.php` | Standings tables of the team championship (Gruppe A–D) |
+| `res_kat.php?MKat=n` | Full fixture list/results of a group (match no., date, home – away, score or start time, link to details) |
+| `res_mann.php?MKat&MClNr&MNr` | Fixtures of one team + registered players + usage statistics (per player per match: G=gemeldet, S=played, E=Ersatz/substitute, -=not played) |
+| `mreport1.php?EvNr=n` | Match report: lineup (3 vs 3 with classification), 9 singles + 1 doubles with set score (e.g. 3:1) |
+| `clubs.php` | Clubs: club no., TK-Chef (club contact), venues (day, start time, which teams play there), teams |
+| `lokal.php` | Venue: name, club, weekday, hall open/close, address, phone |
+| `mannschaft.php` | Team captains per team |
+| `person.php` | Contact details (company, address, phones, emails) – currently rendered empty publicly |
+| `showlizall.php` / `showliz.php` / `showliztotal.php` | Player lists per club / alphabetical: name, licence no., classification, club |
+| `res_spieler*.php` | Player stats: teams played in, record vs. each opponent classification (wins/losses + cumulative balance), match count by competition (MM / RL / MC), list of all individual games |
+| `rangliste.php`, `res_rang.php` | Ranking tournament (Ranglistenturnier): rounds (date ranges), categories 1–3, groups of 3–6 players playing round robin; table (club, name, class, wins, set ratio), games, points per placement, cumulative total; per-group PDF "MB" (Matchblatt) |
+| `show_cup.php` | Team cup entry/seeding list: Kategorie A / B, 2-player teams, seeded by sum of classifications |
+| `cup_a.php`, `cup_b.php` | Cup knockout brackets (pasted Excel HTML!), home right marked with `*`, deadlines |
+| `adminc/matchinputc.php` | Match report entry by clubs (HTTP Basic Auth) |
+| Archives | One full static copy per season (`zuerich2526.ttdb.ch`, `archiv.ttdb.ch/zuerich2425`, …) |
+
+Pain points of the legacy app (to address): no mobile layout, frames, Excel-generated brackets,
+encoding issues, no per-user login, archives as separate copies, no direct links/search,
+manual standings/PDFs.
+
+## 2. Domain Model
+
+### 2.1 Core entities
+
+- **Season** – e.g. `2026/27` (runs ~August to May). All competition data is scoped to a season;
+  past seasons remain browsable in the same app (replaces separate archive sites).
+- **Club (Verein)** – number (legacy `ClNr`, e.g. 27), name (e.g. "TTC Swiss Life"), short name used for
+  teams ("Swiss Life"), contact person (TK-Chef). The legacy pseudo-club "Gäste" (99) is
+  **not** carried over.
+  WR 5 combined teams of two clubs: **not supported in v1** (rare; TK can model as one club if needed).
+- **Venue (Spiellokal)** – name, address (street, ZIP, city), phone, weekday, hall opening/closing
+  time, default match start time; belongs to a club (not season-scoped; an `active` flag hides venues no longer in use); teams assigned to it.
+- **Person** – name, contact data (company, department, address, phones, emails) – private.
+  Roles: player, captain, club contact (TK-Chef), TK member/admin.
+- **Player licence** – SFFS licence number (e.g. 4279, stable across seasons; **auto-assigned by the
+  app** as the next free number **when the TK confirms the registration** – sequence **starts at
+  5000** (all legacy numbers are below 4500), so a later legacy import doesn't collide; per WR 29.1 the player is
+  eligible from then on. Registration status: `Pending` (entered by TK-Chef) → `Confirmed` (TK)), club per season
+  (WR 27.2: only one club per season), **classification (Klassierung)** per season (integer,
+  observed range 1–12; higher = stronger), gender and birth year (needed for Damen/Senioren/
+  Veteranen categories, WR 24 – only needed later, optional in v1), eligibility status.
+  - WR 27: clubs register players before the season (Meldeliste) by a deadline set by the TK;
+    late registrations allowed until **31 January**; after that no new eligibility for the season.
+  - WR 28: returning players are classified by the TK; new players are classified by their club
+    (STT classification adopted if available) → **provisional** until confirmed by the TK.
+  - WR 30: not eligible if not registered, no licence number, suspended or boycotted.
+- **Team (Mannschaft)** – club + number ("Swiss Life 1"), season, group, captain (any **person**,
+  not necessarily a player),
+  registered (gemeldete) players.
+
+### 2.2 Team championship (Mannschaftsmeisterschaft, MM)
+
+- **Categories (Stärkeklassen)** A, B, C, D, … (WR 11). Every category except A *may* be split into
+  **groups** (e.g. C1, C2). Today each category has exactly one group (legacy shows "Gruppe A1").
+  Model: Category → 1..n Groups; standings per group.
+- Assignment of teams to categories by TK, based on last season's standings (WR 11.3/11.5).
+  **Max. 2 teams of the same club per category**, except the lowest category (WR 11.4) – TK's
+  responsibility; at most a non-blocking hint in the admin.
+- Group of ~7 teams, **double round robin** (Vor- und Rückrunde, WR 13.1) → 12 matches per team, 42 per group.
+- Winner of category A = **Regionalmeister** (WR 16), qualifies for the Swiss team championship.
+- **Team withdrawal** after entry deadline (WR 13.3): all its matches are scored 0:10, team is placed
+  last and relegated.
+- **Promotion/relegation** between categories for the next season: **TK assigns teams to
+  categories/groups manually** when setting up the new season (no automation; last season's final
+  standings are shown for reference).
+- **Match (Begegnung)**: date, start time, venue (home team's), home team, away team.
+- **Match format** (WR 14.1, fixed for the league entry form): 3 vs 3 players, **9 singles + 1 doubles
+  = 10 games**, each best of 5 (3 sets to win). Home players A, B, C – away players X, Y, Z.
+  Order may never be changed (WR 14.3):
+
+  | # | 1 | 2 | 3 | 4 | 5 | 6 | **7** | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Game | A–X | B–Y | C–Z | B–X | A–Z | C–Y | **Doubles** | B–Z | C–X | A–Y |
+
+  **Doubles players are chosen freely**: they need not be among A, B, C / X, Y, Z. A doubles pair
+  can be two singles players, one singles player + an extra doubles-only player, or two
+  doubles-only players. So a team may use 3–5 players in a match.
+  **Decided**: new app follows the WR order (doubles = game 7), as in the STT/OTTV report example
+  (see 2.2.1); the legacy app's "doubles last" display is not kept.
+- **Incomplete teams** (WR 14.2): a team may play with only 2 players; a 3rd listed player arriving
+  later may join, but skipped games count as lost. A team playing with 2 can win at most 7:3; if both
+  play with 2, max. 7:2 (one game not played at all). → games need a **status**: `Played`,
+  `Walkover` (w.o.), `NotPlayed`. A walkover counts as **3:0 sets, no balls** (as in the STT example:
+  "Hinnen, Oliver (wo)" → 3:0 sets, 1:0 games, no set points; included in the set total 21:10).
+- **Forfeit** (WR 31/33): match not played / not finished by a team's fault → **0:10**. Also 0:10
+  if a not-eligible player was used (all games of that player lost, WR 31.2), and for the home club
+  if no result is entered 16 days after a postponed date without approval (WR 10.2).
+  All of these are **set manually by the TK** (nothing automatic in v1).
+  → match has a status: `Scheduled`, `Played`, `Forfeit(home|away|both)`, `Postponed`, `Cancelled`;
+  TK can set a forfeit with a public note. Partial forfeits (single games lost, WR 31.1/31.2) are
+  done by the TK editing the games (status `Walkover`).
+- **Postponements** (WR 10): bringing forward = both teams agree, TK informed; postponing <14 days =
+  both agree + inform Technischer Leiter; >14 days needs TK approval. **Any logged-in user may enter an
+  agreed new date/time for any match** (the rules about agreement/approval are handled
+  outside the app); TK can change any match. Every change is kept in a **schedule history**
+  (old/new date, who, when) visible to the TK and shown on the match ("verschoben vom …").
+- **Start time**: default per venue (usually 20:00, WR 8.1); 15 min tolerance.
+- **Storage is format-agnostic**: a match has N games (ordered, each `Single` or `Double`, with
+  1–2 players per side), each game has N sets. **Each game references its players directly**
+  (no hard coupling to lineup positions); lineup positions (A/B/C, X/Y/Z) are stored for the singles
+  players to render the report, doubles players are just selected players. Nothing in the schema assumes 10 games, 3 players
+  or best-of-5. The *format* (number of players per side, game order/pairings, doubles, best-of-N)
+  is a code-level definition (e.g. a `MatchFormat` enum/class) bound to the competition type; the
+  entry form is generated from it. Changing the format later = new/changed format definition
+  (form rows, player selection), no schema change.
+- **Ball points per set are optional.** Entry form offers either per-set points (11:7, 9:11, …;
+  set score derived) or only the game's set score (3:1). Legacy/imported data has set scores only.
+  For the ball-difference tie-breaker, missing ball points count as 0.
+  **Validation (strict ITTF)** when ball points are entered: a set is won by reaching 11 with at
+  least 2 points lead (11:x with x ≤ 9, or deuce 12:10, 13:11, …); a game ends as soon as one side has
+  3 sets (no further sets allowed). Set-score-only entry: one side exactly 3, the other 0–2.
+  Walkover games have no sets (counted 3:0). Format-specific (best-of-N, points per set) values come
+  from the `MatchFormat` definition.
+- **Match result** = games won, e.g. 7:3 or 5:5 (draws possible). All 10 games are always played.
+- **Scoring mode (configurable per league/group when creating it)** — enum `ScoringMode`:
+  - `GamesWon` (**Firmensport**, current default): match points = games won (7:3 → 7 and 3 points).
+  - `Stt` (**Swiss Table Tennis** style), by games won by a team:
+
+    | Games won | 0–2 | 3–4 | 5 | 6–7 | 8–10 |
+    |---|---|---|---|---|---|
+    | Points | 0 | 1 | 2 | 3 | 4 |
+
+    (5:5 → 2:2, 6:4 → 3:1, 7:3 → 3:1, 8:2 → 4:0, 10:0 → 4:0)
+  - Implemented as a strategy (enum method / tagged service) so further modes can be added.
+- **Standings** columns: rank, team, matches played, won / drawn / lost, games won:lost, points.
+  Sets won:lost and balls won:lost are **not shown as columns**, but appear as a **tooltip on the
+  games cell** (hover on desktop; tap/focus on mobile – must be accessible, not hover-only).
+  **Ranking order**: points first, then a **configurable tie-breaker chain**. Background: WR 14.4
+  uses the *direct encounters* (Vor- und Rückrunde) between the tied teams first (their wins ratio,
+  then sets ratio, then points ratio); the TK's current practice is set difference → ball difference
+  → head-to-head; WR 15.3 (Entscheidungsspiele) uses set difference, set-points difference, doubles.
+  If all tie-breakers are equal: shared rank.
+  **Decided: configurable tie-breaker chain** per league (ordered list of a `TieBreaker` enum), e.g.
+  `Points`, `SetDifference`, `BallDifference`, `HeadToHead(Points|Sets|Balls)`, `Doubles`.
+  Presets: "Firmensport ZH" (points → sets → balls → head-to-head) and "WR 14.4"
+  (points → head-to-head points → head-to-head sets → head-to-head balls → overall sets → overall balls).
+  **Default for new leagues: "WR 14.4".**
+- **Decision matches (Entscheidungsspiele, WR 15)**: **not in v1** (rare; TK communicates the outcome
+  via news). Later: extra match type in a group, excluded from regular standings.
+- **Player usage & eligibility** (WR 12): per team the club registers **3 regular players
+  (Stammspieler)** by a TK deadline. Per match the lineup can change within these rules:
+  - Regular players of a higher team are **not eligible for lower teams** of the same club (12.2).
+  - A substitute (Ersatz) may substitute in **only one team** (12.4).
+  - A substitute may play max. **2× (WR 2019) / 3× (OV 2025 amendment, legacy homepage)** in a team;
+    after the limit he becomes bound to that team (12.5). → limit configurable per season.
+  - Categories B + C: substitute may play in the same category, but only in a team with a
+    "tieferen Mannschaftsnummer" (12.7) (reference only – not enforced in v1).
+  - Category D: substitutes within D regardless of team number (12.8).
+  - No requirement to play in a higher category anymore (12.6).
+  - The usage table shows per player and match: G (registered), S (played as regular), E (substitute),
+    - (not played).
+  - **Decided: no rule enforcement in v1.** Eligibility rules (substitute limits, regular players in
+    lower teams, cup point caps, …) **never prevent saving** a result, and v1 does **not detect**
+    violations at all. The TK checks manually (helped by the public usage statistics G/S/E) and edits
+    the result, e.g. sets a forfeit. Automatic detection/warnings may come in a later version
+    (non-blocking only).
+
+#### 2.2.1 League match report (Matchblatt) – layout & content
+
+Modelled on the STT/OTTV match sheet example (`reference/Match report example STT.pdf`, click-tt/nuLiga style).
+The same structure is used for the **entry form** and the **public report page**.
+**No PDF export in v1** (a basic print stylesheet is nice-to-have).
+
+1. **Header**: competition + season ("Mannschaftsmeisterschaft 2027/28"), category/group
+   ("Kategorie A, Gruppe A1"), match status if not regular (e.g. "Forfait",
+   "verschoben"); no approval status ("genehmigt") since there is no approval workflow. "Home : Away – 7 : 3", date and start time, venue.
+2. **Lineups**, side by side: position (A, B, C / X, Y, Z), team rank of the player
+   ("1.1" = team 1, player 1; "2.1" = player from team 2 → visibly a substitute), "Name, Vorname",
+   classification; plus the doubles pair per side ("Doppel: Name/Name, Kl./Kl.") – may include
+   players not in A–C / X–Z.
+3. **Games table**: per row: game label (A-X, B-Y, C-Z, B-X, A-Z, C-Y, Doppel, B-Z, C-X, A-Y), home
+   player(s), away player(s), set 1–5 points ("11:5"), sets ("3:1"), games ("1:0"). Walkover marked
+   "(wo)" behind the absent player. Doubles row shows both players per side.
+4. **Totals**: balls ("Bälle: 310:232"), sets ("21:10"), games ("7:3" = match result).
+5. **Match info**: start and end time, free-text remarks (e.g. "X ist 25 Minuten zu spät erschienen",
+   "unter Protest").
+   (The STT checklist – jerseys, court boundaries, scoreboards – is **not** used.)
+6. **Audit footer**: "Letzte Änderung Verein: dd.mm.yy hh:mm", "Letzte Änderung Admin: …".
+
+**Entry form UX**: select the 3 singles players per side and the 2 doubles players per side, each a
+free selection from the club's registered players for the season (own team's players listed first,
+no eligibility checks). If the player who actually played cannot be found, the user selects
+**"Unbekannter Spieler"** (see 2.2.2). Then 10 rows with 5 set inputs each: **free text per set**
+in the form `11:5` (home:away; tolerant parsing of `11-5`, `11 5`, `11.5`, `11,5` so that mobile
+numeric keyboards without ":" work), validated per strict ITTF rules; or only the set score per game (e.g. `3:1`)
+when ball points are not known; or "w.o." per game. Live totals; mobile-friendly (often entered right after the match in the hall).
+
+#### 2.2.2 Unknown player
+
+- Every player slot (singles position, doubles player, in league and cup; later also RL) can be set to
+  **"Unbekannter Spieler"** instead of a registered player, so a result can always be saved.
+- Storage: the game participant has a nullable player reference (`null` = unknown player).
+  No free-text hint – details are communicated to the TK by other means (e.g. email).
+- Display: "Unbekannter Spieler" on reports; results count normally for the
+  team (games, sets, balls, standings) but are excluded from player statistics and classification
+  records until the TK replaces the unknown player with a real one (editing the report).
+- TK admin has a filter "Spiele mit unbekannten Spielern" to find and resolve them.
+
+#### 2.2.3 Report entry rules
+
+- Match report entry (WR 7.3): the **home club (Platzclub, first-named team)** must enter the result
+  **within 48 h** – by rule; technically **any logged-in user** can enter it (see 3). The report is
+  **published immediately**; after saving only the TK can change it. Paper match form kept by the club until
+  season end. Errors: home club emails TK; away club may object within **7 days by email** to
+  TK president + Technischer Leiter (outside the app). After 7 days the result is final.
+  TK can correct any report in the admin (audit log keeps who changed what).
+  Late entry is fined (WR 7.4) – **no overdue tracking/reminders in v1**; TK checks the schedule
+  manually (the schedule shows matches in the past without result anyway).
+- **Protests** (WR 34–37) and **fines** (Bussen, WR 38) are **handled outside the app** (not tracked). A match can carry a public note (e.g. "unter Protest", "Forfait").
+
+### 2.3 Ranking tournament (Ranglistenturnier, RL) – later version
+
+**Decided: not in v1.** Notes below are kept from the legacy analysis for a later version; the
+generic match/game/set storage and the player statistics should not preclude it.
+
+- Several **rounds** per season (e.g. 3 rounds + final), each a date range (e.g. 21.–24.09.2026).
+- Per round: **categories 1–3**, each with several groups of 3–6 players.
+- Group = round robin; table: club, name, classification, wins, set ratio; list of games with set scores.
+- Placement points: 1st = 6, 2nd = 5, 3rd = 4, … ; cumulative total across rounds.
+  Open for later: promotion/relegation between categories across rounds (see "RL Modus.pdf").
+- Match sheet (Matchblatt) PDF per group – app should generate printable sheets.
+- **Result entry** (decided for later): like the league – any logged-in user, TK corrects.
+  "Unbekannter Spieler" possible (2.2.2).
+
+### 2.4 Team cup (Mannschaftscup, MC)
+
+Knockout tournament between teams of two players. Stored with the same generic
+match/game/set model (see 2.2), with its own fixed entry form format.
+
+- **Cup team** (WR 19/20): 2 players, named club + number (e.g. "Swiss Life 1"), independent from
+  MM teams; unlimited teams per club (18.1). Held only if **≥ 8 teams** enter (18.2).
+- **Categories**: Kategorie **A** (strong) and **B** – **the TK assigns each cup team** to a category.
+  The assignment criteria change over time (WR 19.2 originally capped classification points per
+  team; the latest cup decision puts the **top 8 teams by classification sum into the highest
+  category**), so the app does not encode any rule and stores no point cap. The seeding list
+  (sorted by classification sum) helps the TK assign.
+- **Entry list / seeding list** (Melde-/Setzliste): teams ordered by sum of classifications.
+- **Lineup changes per round** (20.1): allowed if at least one originally registered player remains
+  and the total classification points do not exceed the registered total.
+  A player registered for or used as substitute in a cup team is not eligible for any other cup
+  team (20.2). → not enforced or detected in v1 (see 2.2); TK checks manually.
+- **Draw / bracket**: the app builds a **full seeded bracket** from the seeding list (per category,
+  seeded by sum of classifications) when the TK starts the cup: bracket size = next power of two,
+  standard seeding positions (1 vs 16, 8 vs 9, …), **byes (Freilos) go to the top seeds**. TK can
+  adjust pairings before publishing. Home right: the **lower-seeded (weaker) team plays at home**
+  and is listed first (21.1: first-named = Platzclub); TK can swap. Loser is eliminated (21.2).
+  Rounds have a deadline ("bis Fr. 29.1.2027"). Semi-finals and final are organised by the TK (23.1),
+  e.g. on a final evening. Cup winner qualifies for the Swiss cup final (23.2).
+- **Match format** (WR 22): home A, B – away Y, Z, 5 games, order fixed:
+
+  | # | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|
+  | Game | A–Y | B–Z | **Doubles A+B – Y+Z** | A–Z | B–Y |
+
+  **Entry form**: 2 players per side; the doubles is always formed by these two (A+B vs Y+Z), no free
+  selection in the cup form. Storage is the same generic model (each game references its players), so
+  a different pairing is representable if ever needed. Report layout analogous to 2.2.1.
+  Best of 5 sets. All 5 games are played even if decided (legacy example: 1:4). Winner = more games won
+  (no draw possible). ⚠ Legacy report shows the doubles last; new app follows the WR.
+- **Result entry**: like the league – any logged-in user enters the report (rule: home club); only TK can edit afterwards.
+- **Bracket view** replaces the Excel HTML: rounds, pairings, results, home right, links to reports.
+
+### 2.5 Player statistics
+
+- All individual games of a player across MM and MC (later also RL), with opponent and opponent's classification.
+- Player page: teams played in this season, number of games per competition (MM / MC), and a
+  **simple list of all games** (date, competition, own team, opponent, opponent's classification,
+  result). The legacy "Klassierungsauswertung" table (wins/losses per opponent classification +
+  cumulative balance) is **not** reproduced.
+- **Re-classification is decided manually by the TK** (no formula). The app provides the stats and an
+  admin screen to set new classifications (bulk edit per club / overall), effective from a date or
+  for the next season; classification history is kept per player.
+
+### 2.6 Individual championships & other tournaments (Einzelmeisterschaften, WR 24) – later version
+
+WR 24 mentions TK-organised individual championships: singles Herren / Damen / Senioren (turning 40
+in the season) / Veteranen (turning 50); doubles Herren / Damen / Mixed. Ladies may play in the
+men's category if no ladies' event takes place. Tournaments like the season-opening tournament or the
+Rheumaliga handicap tournament are currently only news items.
+**Decided: not in v1** (results published as news). Planned for a later version → keep the
+model open for generic tournaments (events with categories, groups/KO, singles & doubles; the
+generic match/game/set storage already supports this).
+
+### 2.7 Content
+
+- News / announcements on the homepage (Markdown, by TK), documents (rules PDF, Modus PDFs),
+  external links.
+
+### 2.8 Persistence model (draft proposal)
+
+PostgreSQL, snake_case, primary keys **UUIDv7** (Symfony Uid, PostgreSQL `uuid` type), timestamps
+`timestamptz`. Additionally **slugs** (unique columns) for season (`2027-28`), club (`swiss-life`)
+and team (`swiss-life-1`, unique per competition).
+Enums are PHP backed enums stored as `text` (+ CHECK constraint).
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `season` | name (`2027/28`), starts_on, ends_on, registration_deadline, late_registration_deadline (31.1.), substitute_limit, is_current | |
+| `club` | number (unique), name, short_name, legacy_id | |
+| `person` | last_name, first_name, email, phone_mobile, phone_business, phone_private, company, department, street, zip, city, gender?, birth_year? | contact data private |
+| `app_user` | person_id (unique), email (unique, login), is_tk, last_login_at | account; magic-link login |
+| `club_admin` | user_id, club_id | TK-Chef rights (`ROLE_CLUB_ADMIN` voter) |
+| `player` | person_id (unique), licence_number (unique, nullable until confirmed) | licence number sequence starts at 5000 |
+| `player_registration` | player_id, season_id, club_id, status (`Pending`/`Confirmed`), registered_by/at, confirmed_by/at | unique (player, season) – one club per season |
+| `classification` | player_id, season_id, value (smallint), provisional, valid_from, set_by, set_at | history; current = latest valid |
+| `venue` | club_id, name, street, zip, city, phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
+| `competition` | season_id, type (`League`/`Cup`), name, match_format, scoring_mode, tie_breakers (jsonb list), first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
+| `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
+| `category` | competition_id, code (`A`…/cup `A`,`B`), name, sort | |
+| `match_group` | category_id, code (`A1`) | league only |
+| `team` | competition_id, club_id, number, category_id, group_id?, captain_person_id, venue_id?, seed?, withdrawn_at? | league and cup teams |
+| `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 registered players |
+| `match` | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), started_at_time, ended_at_time, remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
+| `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
+| `match_lineup` | match_id, side (`Home`/`Away`), position (`A`,`B`,`C`/`X`,`Y`,`Z`), player_id? | singles positions; null = unknown player |
+| `game` | match_id, number, type (`Single`/`Double`), label (`A-X`, `Doppel`), status (`Played`/`Walkover`/`NotPlayed`), home_sets, away_sets | |
+| `game_player` | game_id, side, slot (1/2), player_id? | null = "Unbekannter Spieler" |
+| `game_set` | game_id, number, home_points, away_points | optional (ball points) |
+| `news` | title, body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), published_at, author_id | |
+| `document` | title, file path, published | rules PDF etc. |
+| `audit_log` | entity, entity_id, user_id, at, action, changes (jsonb) | report corrections, admin changes |
+
+Derived (SQL views/queries → readonly DTOs): standings per group (with tie-breaker chain applied in
+PHP), team usage table (G/S/E), player game list, cup bracket.
+
+## 3. Users & Roles
+
+| Role | Capabilities |
+|---|---|
+| Public (anonymous) | Browse everything except personal contact data |
+| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Reschedule any league/cup match** (new date/time; schedule history shows who changed what). See contact data. |
+| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
+| TK-Chef (club admin) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select an existing person or add a new one with name + contact data), and cup teams; maintain venues, weekdays, start times |
+| TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, news, report corrections, forfeits |
+
+**Authentication: personal accounts** (one login per person, no shared club logins). A person
+can have several roles (e.g. TK-Chef of a club + captain + TK admin). Roles are scoped to a club
+(and season where relevant). **Login via magic link** (passwordless, link sent by email; Symfony
+Security login link authenticator; short expiry, single use; "remember me" long-lived session).
+**Accounts are created only by the TK** (name, email, club, role); the person then logs in via magic
+link. No self-signup, no invitations by clubs. Roles: `ROLE_USER` (every account), `ROLE_CLUB_ADMIN`
+scoped to a club (TK-Chef, checked via a Symfony security voter), `ROLE_TK`.
+
+**Contact data** (phones, emails, addresses of captains, TK-Chefs, TK members): visible to
+**logged-in users only**; the public sees names and roles only.
+
+## 4. Functional Requirements (draft)
+
+1. Public: standings, group schedules, team pages, match reports, clubs, venues (with map link),
+   player lists & player pages, cup brackets, news, season switcher/archive.
+2. Match report entry form (league + cup): player selection from the club's registered players or
+   "Unbekannter Spieler", no eligibility checks; set score validation (strict ITTF); auto-computed result.
+3. Automatic standings and player usage statistics (G/S/E table per team, incl. substitute counts as
+   information for the TK – no rule checks).
+4. **Schedule generation** (league): the app generates the double round robin for a group and
+   proposes dates; the TK reviews and edits before publishing.
+   - Pairings via circle method; Rückrunde = Vorrunde with home/away swapped; balanced home/away.
+   - Dates proposed from the home team's venue weekday and default start time, within the season's
+     Vorrunde/Rückrunde periods, skipping blocked dates (holidays, school holidays, cup final evening
+     – maintained by the TK per season).
+   - Each venue has a **max. number of parallel matches** per evening (default 1); the generator
+     respects it when proposing dates. Non-blocking hint for a team playing twice in a week.
+   - **No match numbers**: matches are identified by UUID and listed by date.
+   - TK can regenerate before publishing; after publishing changes are edits (with history).
+5. **Schedule page** across all groups and the cup: matches by date, filters by club, team,
+   category, date range ("diese Woche"). **iCal feeds** (`.ics`) per team and per club so players can
+   subscribe in their calendar (updates on rescheduling).
+6. No PDF generation in v1 (match sheets, reports).
+7. **Go-live**: fresh start with season **2027/28** (no initial import).
+8. **Later (phase 2)**: import legacy seasons (26/27 and archives 25/26, 24/25, 23/24, …) and display
+   them as regular past seasons. Source still unknown (legacy DB dump vs. scraping public HTML) ❓.
+   Design implication: the model must be able to represent legacy data (licence numbers, legacy club
+   numbers kept as `legacy_id`, games with set scores only, possibly incomplete data).
+
+### 4.1 Pages & URLs
+
+**URL paths are in English** (route segments, anchors, query parameters); only the UI text is German.
+Slugs are derived from names/years and may therefore look German (e.g. `zueri-nord`), which is fine.
+**Readable slugs** for seasons, clubs and teams; **UUIDv7** for players, matches and competitions
+(leagues, cups, later tournaments). URLs without a season redirect to the current season. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
+Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. season `2027-28`, club `swiss-life`,
+team `swiss-life-1`.
+
+| URL | Page |
+|---|---|
+| `/` | News, latest results, upcoming matches |
+| `/season/{season}` | Season overview: competitions (league, cup), links to standings, schedule, clubs |
+| `/league/{uuid}` | League: all group standings |
+| `/league/{uuid}/group/{code}` | Group (e.g. `A1`): standings + full schedule/results |
+| `/cup/{uuid}` | Cup: entry/seeding list with players, bracket per category (A/B tabs); **no separate cup team pages** |
+| `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" / "Verschieben" when logged in |
+| `/match/{uuid}/report` | Match report entry form (logged in) |
+| `/match/{uuid}/reschedule` | Reschedule form (logged in) |
+| `/season/{season}/team/{team-slug}` | League team (e.g. `swiss-life-1`): schedule/results, regular players, captain, usage table (G/S/E), iCal link |
+| `/clubs` | List of all clubs – not season-scoped |
+| `/club/{club-slug}` | Club (not season-scoped): TK-Chef (club admin), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=2026-27`), same as the player page. Contacts if logged in. |
+| `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
+| `/season/{season}/players` | Player list (filter by club, search), classification |
+| `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |
+| `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
+| `/login` | Magic-link request; `/login/check` link target; `/logout` |
+| `/club-admin/...` (TK-Chef) | Player registrations, teams, cup teams, venues of own club |
+| `/admin/...` (TK) | Seasons (incl. blocked dates), competitions, categories/groups, schedule generation, registrations & classifications, cup bracket, report corrections, unknown players, accounts, news, documents |
+
+## 5. Non-functional Requirements
+
+- Mobile-first, responsive, fast; stable, shareable URLs.
+- UI language: **German only** (de-CH conventions: dates `dd.mm.yyyy`, no ß). Texts still go through
+  Symfony Translation (single `de` locale) so a second language could be added later cheaply.
+- Privacy: comply with Swiss nDSG; personal contact data not public.
+
+## 6. Technology
+
+### 6.1 Decided
+
+- **Scope v1**: team championship (MM), team cup (MC), player statistics & classification,
+  news/content, administration.
+  **Later versions**: ranking tournament (RL, 2.3), individual championships & other tournaments (2.6),
+  import of legacy seasons (4, item 8), optional non-blocking rule-violation warnings.
+- **Language/runtime**: latest stable **PHP** (8.6 at project start; always target the newest
+  stable release), using modern features throughout:
+  attributes (routing, validation, DI, ORM mapping, console commands, event listeners),
+  `readonly` classes/properties, enums (backed enums for e.g. group level, competition type, match status,
+  usage type G/S/E), property hooks & asymmetric visibility, first-class callables, `#[\Override]`,
+  pipe operator, `declare(strict_types=1)` everywhere, constructor property promotion.
+- **Framework**: latest stable **Symfony** (8.2 at project start), full-stack (Twig, Forms, Validator, Security,
+  Messenger, Mailer, Translation, AssetMapper).
+- **Database**: latest **PostgreSQL** (19 at project start).
+- **Static analysis / lint / formatting**: **Mago** (`mago lint`, `mago analyze`, `mago fmt`),
+  enforced in CI; zero-error baseline from the start.
+- **Persistence**: Doctrine ORM with attribute mapping for the write model (entities,
+  forms), Doctrine Migrations for schema; read-heavy views (standings, player stats, usage statistics)
+  as plain SQL via Doctrine DBAL hydrated into `readonly` DTOs, possibly backed by PostgreSQL views.
+- **CSS**: **plain modern CSS** (nesting, custom properties, cascade layers, container queries),
+  served via AssetMapper – no CSS framework, no Node build step.
+- **Local development**: **Docker Compose** with a simple **PHP-FPM** container and **PostgreSQL**
+  (plus a minimal web server container, e.g. nginx, in front of PHP-FPM).
+- **Deployment/hosting**: **undecided** – keep the app portable (12-factor config via env vars,
+  Docker images usable in production, no provider-specific services).
+
+- **Frontend**: server-rendered Twig + Symfony UX (Turbo, Stimulus, Live Components for the match
+  report form); no SPA.
+- **Testing**: PHPUnit (latest), unit tests for domain logic (scoring modes, tie-breakers, set
+  validation, schedule generator, cup seeding), functional tests with Symfony's WebTestCase, DB tests
+  against a real PostgreSQL (Docker).
+- **Code hosting & CI**: **GitHub** + **GitHub Actions**: `mago fmt --check`, `mago lint`,
+  `mago analyze`, Doctrine schema validation, PHPUnit against a PostgreSQL service container;
+  required to pass on pull requests.
+- **PDF**: not needed in v1.
+
+## 7. Open Questions Log
+
+See ❓ markers above. Resolved answers are recorded in the respective section.

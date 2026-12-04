@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../schema.json
+twig:
+    file_name_pattern: '*.twig'
+    date:
+        format: 'd.m.Y'
+        interval_format: '%%d Tage'
+        timezone: Europe/Zurich
+
+when@test:
+    twig:
+        strict_variables: true
