@@ -20,6 +20,10 @@ make fixtures  # reset the dev database and load fake development data
 - App: http://localhost:8080
 - Mailpit (outgoing mail, e.g. login links): http://localhost:8025
 
+Login is passwordless: enter an address on `/login` and open the link from Mailpit. The dev fixtures
+contain `tk@example.com` (TK) and `tk-chef-1@example.com` … `tk-chef-10@example.com` (club admins).
+Create further accounts with `bin/console app:user:create <email> <first-name> <last-name> [--tk] [--club=<slug>]`.
+
 Without `make`, use the commands from the `Makefile`, e.g.
 `docker compose exec php vendor/bin/phpunit`.
 

@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schema.json
+framework:
+    rate_limiter:
+        # Login link requests (protects mailboxes and the mail sender reputation).
+        login_link_per_email:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+        login_link_per_ip:
+            policy: sliding_window
+            limit: 20
+            interval: '15 minutes'
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # Fresh limits for every test (the default cache.rate_limiter pool is persistent).
+                cache.rate_limiter:
+                    adapter: cache.adapter.array

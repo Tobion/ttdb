@@ -17,8 +17,8 @@ use Psr\Clock\ClockInterface;
 #[AsDoctrineListener(event: Events::onFlush)]
 final class AuditListener
 {
-    /** @var array<class-string, bool> */
-    private array $auditableClasses = [];
+    /** @var array<class-string, Auditable|null> */
+    private array $auditable = [];
 
     public function __construct(
         private readonly AuditActorProvider $actorProvider,
@@ -41,8 +41,17 @@ final class AuditListener
         $logMetadata = $entityManager->getClassMetadata(AuditLog::class);
 
         foreach ($scheduled as [$action, $entities]) {
-            foreach (array_filter($entities, $this->isAuditable(...)) as $entity) {
-                $changes = $normalizer->changes($action, $unitOfWork->getEntityChangeSet($entity));
+            foreach ($entities as $entity) {
+                $auditable = $this->auditable($entity);
+
+                if (null === $auditable) {
+                    continue;
+                }
+
+                $changes = array_diff_key(
+                    $normalizer->changes($action, $unitOfWork->getEntityChangeSet($entity)),
+                    array_flip($auditable->ignoredFields),
+                );
 
                 if (AuditAction::Update === $action && [] === $changes) {
                     continue;
@@ -62,10 +71,13 @@ final class AuditListener
         }
     }
 
-    private function isAuditable(object $entity): bool
+    private function auditable(object $entity): ?Auditable
     {
-        return $this->auditableClasses[$entity::class] ??= [] !== new \ReflectionClass($entity)->getAttributes(
-            Auditable::class,
-        );
+        if (!array_key_exists($entity::class, $this->auditable)) {
+            $attributes = new \ReflectionClass($entity)->getAttributes(Auditable::class);
+            $this->auditable[$entity::class] = [] === $attributes ? null : $attributes[0]->newInstance();
+        }
+
+        return $this->auditable[$entity::class];
     }
 }

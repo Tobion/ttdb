@@ -21,7 +21,7 @@ final class ClubAdmin
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'clubAdmins')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     public private(set) AppUser $user;
 
@@ -29,6 +29,9 @@ final class ClubAdmin
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     public private(set) Club $club;
 
+    /**
+     * @internal use {@see AppUser::makeAdminOf()} to keep both sides of the relation in sync
+     */
     public function __construct(AppUser $user, Club $club)
     {
         $this->id = Uuid::v7();

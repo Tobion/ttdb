@@ -21,6 +21,8 @@ Project conventions (in addition to the Symfony ones below):
   through intention-revealing methods (`rename()`, `confirm…()`); invariants are checked there and,
   where possible, by DB constraints (CHECKs/unique indexes added by hand to the generated migration).
   Mark entities `#[Auditable]` to record changes in `audit_log`.
+- Authorization: voters in `src/Security/Voter` (`ClubVoter::MANAGE` for club data,
+  `ContactDataVoter::VIEW` for phones/emails/addresses – use `is_granted()` in Twig/controllers).
 - Schema changes: `bin/console doctrine:migrations:diff`, then review/extend the generated migration.
 - Tests touching the database use Foundry's `ResetDatabase` + `Factories` traits (DAMA wraps each test
   in a rolled-back transaction). Dev data: `make fixtures` (`src/Story/AppStory.php`).

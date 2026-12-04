@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'login.sent.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="narrow">
+        <h1>{{ 'login.sent.title'|trans }}</h1>
+        <p class="lead">{{ 'login.sent.text'|trans }}</p>
+        <p class="hint">{{ 'login.sent.hint'|trans }}</p>
+    </div>
+{% endblock %}

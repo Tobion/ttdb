@@ -21,8 +21,9 @@ use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
 
 /**
- * Fake development data: two seasons (2026/27 past, 2027/28 current), clubs with venues, TK-Chefs,
- * players with licence numbers, registrations and classifications. Load with
+ * Fake development data: two seasons (2026/27 past, 2027/28 current), clubs with venues, players with
+ * licence numbers, registrations and classifications. Accounts (login via magic link, see Mailpit):
+ * tk@example.com (TK) and tk-chef-{club number}@example.com (club admin of club 1–10). Load with
  * `bin/console foundry:load-fixtures main`. Contains no real personal data.
  */
 #[AsFixture(name: 'main')]
@@ -56,6 +57,11 @@ final class AppStory extends Story
             static fn(int $number): array => ['number' => $number],
             range(1, self::CLUBS),
         )) as $club) {
+            AppUserFactory::new()->adminOf($club)->create(['email' => sprintf(
+                'tk-chef-%d@example.com',
+                $club->number,
+            )]);
+
             VenueFactory::createOne([
                 'club' => $club,
                 'weekday' => Weekday::cases()[$club->number % 4],

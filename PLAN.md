@@ -101,7 +101,15 @@ Foundry's own fixture loader replaces doctrine-fixtures-bundle. The audit actor 
 - **Tests**: slug generation, licence allocation (concurrency-safe via sequence), registration
   uniqueness (one club per season).
 
-## M2 – Authentication & authorization
+## M2 – Authentication & authorization ✅ (done 2026-12-04)
+
+Result: `AppUser` is the Symfony user (roles from TK flag and club admin assignments); login link
+authenticator (15 min, single use via `lastLoginAt` in the signature, `RecordLoginListener`),
+remember-me (60 days), CSRF-protected POST logout; `/login` form with rate limits (5 per address,
+20 per IP per 15 min) that never reveals whether an address has an account; German email templates;
+`ClubVoter` (CLUB_MANAGE) and `ContactDataVoter` (CONTACT_DATA_VIEW); access control for `/admin`
+(ROLE_TK) and `/club-admin` (ROLE_CLUB_ADMIN); audit log records the logged-in user as actor
+(login timestamps are not audited); `app:user:create` command to create the first TK account.
 
 - `AppUser` provider by email; Symfony **login link** authenticator (magic link, short lifetime,
   single use via `max_uses: 1`), remember-me; login page `/login`, `/login/check`, `/logout`.

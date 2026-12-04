@@ -23,6 +23,17 @@
                         {% endblock %}
                     </ul>
                 </nav>
+                <div class="site-account">
+                    {% if app.user %}
+                        <span class="site-account__name">{{ 'nav.logged_in_as'|trans({'%name%': app.user.person.fullName}) }}</span>
+                        <form method="post" action="{{ path('app_logout') }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
+                            <button type="submit" class="button button--link">{{ 'nav.logout'|trans }}</button>
+                        </form>
+                    {% else %}
+                        <a href="{{ path('app_login') }}" {{ app.current_route == 'app_login' ? 'aria-current="page"' }}>{{ 'nav.login'|trans }}</a>
+                    {% endif %}
+                </div>
             </div>
         </header>
 

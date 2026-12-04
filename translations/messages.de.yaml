@@ -8,6 +8,21 @@ layout:
 
 nav:
     home: Start
+    login: Anmelden
+    logout: Abmelden
+    logged_in_as: 'Angemeldet als %name%'
+
+login:
+    title: Anmelden
+    intro: Gib deine E-Mail-Adresse ein. Wir senden dir einen Link, mit dem du dich ohne Passwort anmelden kannst.
+    email: E-Mail-Adresse
+    submit: Anmeldelink senden
+    no_account: Ein Konto erhältst du von der Technischen Kommission (TK). Für das Anschauen von Resultaten brauchst du kein Konto.
+    rate_limited: Zu viele Anfragen. Bitte versuche es in einigen Minuten noch einmal.
+    sent:
+        title: Schau in dein Postfach
+        text: Falls zu dieser Adresse ein Konto existiert, haben wir dir einen Anmeldelink geschickt. Er ist 15 Minuten gültig und kann einmal verwendet werden.
+        hint: Keine E-Mail erhalten? Prüfe den Spam-Ordner oder fordere einen neuen Link an.
 
 home:
     intro: Resultate, Tabellen und Spielpläne der Firmensport-Tischtennismeisterschaft und des Mannschaftscups.

@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../schema.json
+security:
+    providers:
+        app_users:
+            entity:
+                class: App\Entity\AppUser
+                property: email
+
+    role_hierarchy:
+        ROLE_TK: [ROLE_CLUB_ADMIN, ROLE_USER]
+        ROLE_CLUB_ADMIN: [ROLE_USER]
+
+    firewalls:
+        dev:
+            # Ensure dev tools and static assets are always allowed
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        main:
+            lazy: true
+            provider: app_users
+            user_checker_on_refresh: true
+
+            # Passwordless login via magic link (SPEC §3). Links are single use: lastLoginAt is part of
+            # the signature and is updated on every login (RecordLoginListener).
+            login_link:
+                check_route: app_login_check
+                signature_properties: ['id', 'email', 'lastLoginAt']
+                lifetime: 900 # 15 minutes
+
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 5184000 # 60 days
+                always_remember_me: true
+                signature_properties: ['id', 'email']
+
+            logout:
+                path: app_logout
+                enable_csrf: true
+
+    # Note: Only the *first* matching rule is applied
+    access_control:
+        - { path: ^/admin, roles: ROLE_TK }
+        - { path: ^/club-admin, roles: ROLE_CLUB_ADMIN }

@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'login.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="narrow">
+        <h1>{{ 'login.title'|trans }}</h1>
+        <p class="lead">{{ 'login.intro'|trans }}</p>
+
+        {% if rate_limited is defined and rate_limited %}
+            <p class="alert alert--error" role="alert">{{ 'login.rate_limited'|trans }}</p>
+        {% endif %}
+
+        {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_row(form.email) }}
+            <button type="submit" class="button">{{ 'login.submit'|trans }}</button>
+        {{ form_end(form) }}
+
+        <p class="hint">{{ 'login.no_account'|trans }}</p>
+    </div>
+{% endblock %}

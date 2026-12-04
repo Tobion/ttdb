@@ -10,7 +10,6 @@ services:
       - ./:/app
     environment:
       DATABASE_URL: postgresql://app:app@database:5432/app?serverVersion=19&charset=utf8
-      MAILER_DSN: smtp://mailpit:1025
     depends_on:
       database:
         condition: service_healthy

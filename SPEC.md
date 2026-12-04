@@ -357,7 +357,9 @@ PHP), team usage table (G/S/E), player game list, cup bracket.
 **Authentication: personal accounts** (one login per person, no shared club logins). A person
 can have several roles (e.g. TK-Chef of a club + captain + TK admin). Roles are scoped to a club
 (and season where relevant). **Login via magic link** (passwordless, link sent by email; Symfony
-Security login link authenticator; short expiry, single use; "remember me" long-lived session).
+Security login link authenticator; valid 15 minutes, single use; "remember me" session of 60 days;
+requests rate-limited; the form never reveals whether an address has an account).
+The first TK account after deployment is created with `bin/console app:user:create <email> <first> <last> --tk`.
 **Accounts are created only by the TK** (name, email, club, role); the person then logs in via magic
 link. No self-signup, no invitations by clubs. Roles: `ROLE_USER` (every account), `ROLE_CLUB_ADMIN`
 scoped to a club (TK-Chef, checked via a Symfony security voter), `ROLE_TK`.

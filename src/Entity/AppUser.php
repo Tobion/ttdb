@@ -6,18 +6,29 @@ namespace App\Entity;
 
 use App\Domain\Audit\Auditable;
 use App\Repository\AppUserRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Override;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * A login account of a person. Accounts are created by the TK only; login via magic link (M2).
+ * A login account of a person. Accounts are created by the TK only; login via magic link.
+ *
+ * Roles: every account has ROLE_USER, TK members ROLE_TK, club admins (TK-Chefs) ROLE_CLUB_ADMIN.
+ * Which club a club admin may manage is decided by {@see \App\Security\Voter\ClubVoter}.
  */
 #[ORM\Entity(repositoryClass: AppUserRepository::class)]
-#[Auditable]
-final class AppUser
+#[Auditable(ignoredFields: ['lastLoginAt'])]
+final class AppUser implements UserInterface
 {
+    public const string ROLE_USER = 'ROLE_USER';
+    public const string ROLE_CLUB_ADMIN = 'ROLE_CLUB_ADMIN';
+    public const string ROLE_TK = 'ROLE_TK';
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
@@ -34,13 +45,21 @@ final class AppUser
     #[ORM\Column(name: 'is_tk')]
     public private(set) bool $tk = false;
 
+    /**
+     * Part of the login link signature: a successful login invalidates all outstanding links.
+     */
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $lastLoginAt = null;
+
+    /** @var Collection<int, ClubAdmin> */
+    #[ORM\OneToMany(targetEntity: ClubAdmin::class, mappedBy: 'user', cascade: ['persist'])]
+    public private(set) Collection $clubAdmins;
 
     public function __construct(Person $person, string $email)
     {
         $this->id = Uuid::v7();
         $this->person = $person;
+        $this->clubAdmins = new ArrayCollection();
         $this->changeEmail($email);
     }
 
@@ -63,5 +82,56 @@ final class AppUser
     public function recordLogin(\DateTimeImmutable $at): void
     {
         $this->lastLoginAt = $at;
+    }
+
+    public function makeAdminOf(Club $club): ClubAdmin
+    {
+        foreach ($this->clubAdmins as $clubAdmin) {
+            if ($clubAdmin->club->id->equals($club->id)) {
+                return $clubAdmin;
+            }
+        }
+
+        $clubAdmin = new ClubAdmin($this, $club);
+        $this->clubAdmins->add($clubAdmin);
+
+        return $clubAdmin;
+    }
+
+    public function isAdminOf(Club $club): bool
+    {
+        return $this->clubAdmins->exists(static fn(int $_, ClubAdmin $admin): bool => $admin
+            ->club
+            ->id
+            ->equals($club->id));
+    }
+
+    #[Override]
+    public function getRoles(): array
+    {
+        $roles = [self::ROLE_USER];
+
+        if (!$this->clubAdmins->isEmpty()) {
+            $roles[] = self::ROLE_CLUB_ADMIN;
+        }
+
+        if ($this->tk) {
+            $roles[] = self::ROLE_TK;
+        }
+
+        return $roles;
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    #[Override]
+    public function getUserIdentifier(): string
+    {
+        if ('' === $this->email) {
+            throw new \LogicException('A user must have an email address.');
+        }
+
+        return $this->email;
     }
 }

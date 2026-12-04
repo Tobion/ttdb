@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Factory;
 
 use App\Entity\AppUser;
+use App\Entity\Club;
 use Override;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -22,6 +23,11 @@ final class AppUserFactory extends PersistentObjectFactory
     public function tk(): self
     {
         return $this->afterInstantiate(static fn(AppUser $user) => $user->grantTk());
+    }
+
+    public function adminOf(Club $club): self
+    {
+        return $this->afterInstantiate(static fn(AppUser $user) => $user->makeAdminOf($club));
     }
 
     #[Override]
