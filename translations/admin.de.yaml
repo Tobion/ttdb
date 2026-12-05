@@ -78,6 +78,8 @@ club:
     short_name: Kurzname
     short_name_help: 'Für Mannschaftsnamen, z. B. «Swiss Life» → «Swiss Life 1».'
     slug: URL-Kürzel
+    logo: Logo
+    homepage: Website
 
 person:
     singular: Person

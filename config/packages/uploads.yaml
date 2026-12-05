@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../schema.json
+parameters:
+    # Public, so the web server serves the files directly; must persist across deployments.
+    app.club_logo_dir: '%kernel.project_dir%/public/uploads/club-logos'
+
+when@test:
+    parameters:
+        app.club_logo_dir: '%kernel.project_dir%/var/test/club-logos'

@@ -38,6 +38,14 @@ final class Club
     #[ORM\Column(length: 60, unique: true)]
     public private(set) string $slug;
 
+    /** Club website (http/https URL). */
+    #[ORM\Column(length: 255, nullable: true)]
+    public private(set) ?string $homepage = null;
+
+    /** File name of the logo, see {@see \App\Domain\Club\ClubLogoStorage}. */
+    #[ORM\Column(length: 100, nullable: true)]
+    public private(set) ?string $logo = null;
+
     /** Id in the legacy database, for the later import of past seasons. */
     #[ORM\Column(nullable: true, unique: true)]
     public private(set) ?int $legacyId = null;
@@ -71,6 +79,25 @@ final class Club
 
         $this->name = $name;
         $this->shortName = $shortName;
+    }
+
+    public function changeHomepage(?string $homepage): void
+    {
+        $homepage = trim((string) $homepage);
+
+        if ('' !== $homepage && !preg_match('~^https?://~i', $homepage)) {
+            throw new \InvalidArgumentException('The homepage must be an http(s) URL.');
+        }
+
+        $this->homepage = '' === $homepage ? null : $homepage;
+    }
+
+    /**
+     * @internal use {@see \App\Domain\Club\ClubLogoStorage}, which also stores the file
+     */
+    public function changeLogo(?string $logo): void
+    {
+        $this->logo = $logo;
     }
 
     public function linkLegacyId(int $legacyId): void

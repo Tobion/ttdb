@@ -10,6 +10,8 @@ blocked_date:
     ends_after_start: Das Enddatum darf nicht vor dem Startdatum liegen.
 
 club:
+    homepage_invalid: Bitte eine gültige Website-Adresse eingeben (z. B. https://www.example.ch).
+    logo_type: Das Logo muss ein PNG-, JPEG- oder WebP-Bild sein.
     number_unique: Diese Vereinsnummer ist bereits vergeben.
 
 account:

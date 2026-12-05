@@ -349,3 +349,16 @@ club:
     players: Spieler
     no_players: Keine Spieler gemeldet.
     regular_in: Stammspieler in
+
+club_profile:
+    tab: Vereinsangaben
+    title: Vereinsangaben
+    homepage: Website
+    homepage_help: 'Z. B. https://www.example.ch – wird auf der Vereinsseite verlinkt.'
+    logo: Logo
+    logo_help: PNG, JPEG oder WebP, max. 1 MB. Am besten quadratisch oder mit transparentem Hintergrund.
+    remove_logo: Logo entfernen
+    current_logo: 'Aktuelles Logo von %club%'
+    logo_alt: 'Logo von %club%'
+    saved: Die Vereinsangaben wurden gespeichert.
+    public_page: Öffentliche Vereinsseite anzeigen

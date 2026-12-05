@@ -9,7 +9,12 @@
     {% else %}
         <ul class="club-list">
             {% for club in clubs %}
-                <li><a href="{{ path('app_club_show', {slug: club.slug}) }}">{{ club.name }}</a></li>
+                <li>
+                    <a href="{{ path('app_club_show', {slug: club.slug}) }}">
+                        {%- if club.logo %}<img class="club-logo" src="{{ club_logo_url(club) }}" alt="" loading="lazy">{% else %}<span class="club-logo club-logo--placeholder" data-initial="{{ club.shortName|first }}"></span>{% endif -%}
+                        {{ club.name }}
+                    </a>
+                </li>
             {% endfor %}
         </ul>
     {% endif %}

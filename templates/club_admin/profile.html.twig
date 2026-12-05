@@ -1,0 +1,13 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ 'club_profile.title'|trans }}</h1>
+    {% if club.logo %}
+        <p><img class="club-logo club-logo--large" src="{{ club_logo_url(club) }}" alt="{{ 'club_profile.current_logo'|trans({'%club%': club.name}) }}"></p>
+    {% endif %}
+    {{ form_start(form, {attr: {class: 'form narrow', novalidate: 'novalidate'}}) }}
+        {{ form_widget(form) }}
+        <button type="submit" class="button">{{ 'club_admin.save'|trans }}</button>
+    {{ form_end(form) }}
+    <p><a href="{{ path('app_club_show', {slug: club.slug}) }}">{{ 'club_profile.public_page'|trans }}</a></p>
+{% endblock %}

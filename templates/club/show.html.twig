@@ -6,7 +6,13 @@
 
 {% block body %}
     <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}"><a href="{{ path('app_club_index') }}">{{ 'club.title'|trans }}</a></nav>
-    <h1>{{ club.name }}</h1>
+    <header class="club-header">
+        {% if club.logo %}<img class="club-logo club-logo--large" src="{{ club_logo_url(club) }}" alt="{{ 'club_profile.logo_alt'|trans({'%club%': club.name}) }}">{% endif %}
+        <div>
+            <h1>{{ club.name }}</h1>
+            {% if club.homepage %}<p><a href="{{ club.homepage }}" rel="noopener" target="_blank">{{ club.homepage|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a></p>{% endif %}
+        </div>
+    </header>
 
     <h2>{{ 'club.contact'|trans }}</h2>
     {% for person in contacts %}

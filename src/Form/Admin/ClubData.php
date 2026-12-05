@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Form\Admin;
 
+use App\Domain\Club\ClubLogoStorage;
 use App\Entity\Club;
+use App\Form\Club\ClubProfileData;
 use App\Validator\UniqueField;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -26,6 +28,14 @@ final class ClubData
     #[Assert\Length(max: 50)]
     public ?string $shortName = null;
 
+    #[Assert\Valid]
+    public ClubProfileData $profile;
+
+    public function __construct()
+    {
+        $this->profile = new ClubProfileData();
+    }
+
     public static function fromEntity(Club $club): self
     {
         $data = new self();
@@ -33,12 +43,14 @@ final class ClubData
         $data->number = $club->number;
         $data->name = $club->name;
         $data->shortName = $club->shortName;
+        $data->profile = ClubProfileData::fromEntity($club);
 
         return $data;
     }
 
-    public function applyTo(Club $club): void
+    public function applyTo(Club $club, ClubLogoStorage $logos): void
     {
         $club->rename((string) $this->name, (string) $this->shortName);
+        $this->profile->applyTo($club, $logos);
     }
 }

@@ -20,6 +20,8 @@
 ###< phpunit/phpunit ###
 
 ###> project ###
+# Uploaded files (club logos)
+/public/uploads/
 # Reference documents (rules, sample match report) – local only, not committed
 /reference/
 ###< project ###

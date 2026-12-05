@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Domain\Club\ClubLogoStorage;
 use App\Domain\Match\MatchStatus;
 use App\Domain\Player\RegistrationStatus;
+use App\Entity\Club;
 use App\Entity\MatchScheduleChange;
 use App\Entity\Player;
 use App\Entity\Season;
@@ -38,6 +40,16 @@ final class DevFixturesTest extends KernelTestCase
         AppStory::load();
 
         self::assertSame(10, ClubFactory::repository()->count());
+        $clubs = ClubFactory::repository()->findAll();
+        self::assertCount(4, array_filter($clubs, static fn(Club $club): bool => null !== $club->homepage));
+        $withLogo = array_filter($clubs, static fn(Club $club): bool => null !== $club->logo);
+        self::assertCount(4, $withLogo);
+        $logos = self::getContainer()->get(ClubLogoStorage::class);
+        \assert($logos instanceof ClubLogoStorage, description: 'club logo storage');
+
+        foreach ($withLogo as $club) {
+            self::assertSame('image/png', getimagesize((string) $logos->path($club))['mime'] ?? null);
+        }
         self::assertSame(152, PlayerFactory::repository()->count());
         self::assertSame(286, PlayerRegistrationFactory::repository()->count([
             'status' => RegistrationStatus::Confirmed,

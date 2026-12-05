@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Admin;
 
+use App\Form\Club\ClubProfileType;
 use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -22,7 +23,13 @@ final class ClubType extends AbstractType
         ])->add('name', TextType::class, [
             'label' => 'club.name',
             'help' => 'club.name_help',
-        ])->add('shortName', TextType::class, ['label' => 'club.short_name', 'help' => 'club.short_name_help']);
+        ])->add('shortName', TextType::class, [
+            'label' => 'club.short_name',
+            'help' => 'club.short_name_help',
+        ])->add('profile', ClubProfileType::class, [
+            'label' => false,
+            'has_logo' => $options['has_logo'],
+        ]);
     }
 
     #[Override]
@@ -32,7 +39,9 @@ final class ClubType extends AbstractType
             'data_class' => ClubData::class,
             'translation_domain' => 'admin',
             'edit' => false,
+            'has_logo' => false,
         ]);
         $resolver->setAllowedTypes('edit', 'bool');
+        $resolver->setAllowedTypes('has_logo', 'bool');
     }
 }

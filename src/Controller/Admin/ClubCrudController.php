@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Domain\Club\ClubCreator;
+use App\Domain\Club\ClubLogoStorage;
 use App\Entity\Club;
 use App\Form\Admin\ClubData;
 use App\Form\Admin\ClubType;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\UrlField;
 use Override;
 
 /**
@@ -22,6 +25,7 @@ final class ClubCrudController extends DtoCrudController
 {
     public function __construct(
         private readonly ClubCreator $clubCreator,
+        private readonly ClubLogoStorage $logos,
     ) {}
 
     #[Override]
@@ -47,6 +51,8 @@ final class ClubCrudController extends DtoCrudController
         yield TextField::new('name', 'club.name');
         yield TextField::new('shortName', 'club.short_name');
         yield TextField::new('slug', 'club.slug');
+        yield ImageField::new('logo', 'club.logo')->setBasePath(ClubLogoStorage::PUBLIC_PATH)->onlyOnIndex();
+        yield UrlField::new('homepage', 'club.homepage')->onlyOnIndex();
     }
 
     #[Override]
@@ -74,14 +80,23 @@ final class ClubCrudController extends DtoCrudController
     }
 
     #[Override]
+    protected function formOptions(?object $entity): array
+    {
+        return ['has_logo' => null !== $entity?->logo];
+    }
+
+    #[Override]
     protected function createFromFormData(object $data): object
     {
-        return $this->clubCreator->create((int) $data->number, (string) $data->name, (string) $data->shortName);
+        $club = $this->clubCreator->create((int) $data->number, (string) $data->name, (string) $data->shortName);
+        $data->profile->applyTo($club, $this->logos);
+
+        return $club;
     }
 
     #[Override]
     protected function updateFromFormData(object $entity, object $data): void
     {
-        $data->applyTo($entity);
+        $data->applyTo($entity, $this->logos);
     }
 }

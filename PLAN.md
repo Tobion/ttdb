@@ -318,6 +318,7 @@ Postponed: the per-season player list `/season/{season}/players` (search, club f
   `composer audit` in CI, privacy review (nDSG: contact data, audit log retention).
 - Production Docker image (multi-stage, opcache preload), env-based config, DB backups and restore
   test, error monitoring/logging. **Deployment target still undecided (§6)** → decide by ~M8.
+  Uploaded files (`public/uploads/`, club logos) on a persistent volume and included in backups.
 - TK onboarding: short German admin guide (season setup, schedule, corrections, cup), test run with
   the TK on a staging instance using a copy of the planned 2027/28 setup.
 
