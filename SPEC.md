@@ -295,7 +295,7 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
   privacy statement has a section on it. No extra consent click.
 - **Who**: the same users as report entry – any logged-in user while the match has no result, the TK
   always (correction).
-- **Robustness and cost**: one Claude request per upload (Claude Opus 5.5, structured output against a
+- **Robustness and cost**: one Claude request per upload (Claude Sonnet 5.5 at effort medium, structured output against a
   fixed JSON schema, refusal fallback enabled); a few cents per photo. Per-user rate limit; size and
   type limits on the upload (JPEG/PNG/WebP). Without an API key, or when the API fails or declines,
   the button is hidden or shows "Erkennung nicht möglich – bitte manuell erfassen"; manual entry
@@ -561,7 +561,7 @@ team `swiss-life-1`.
   required to pass on pull requests.
 - **PDF**: not needed in v1.
 - **AI**: scoresheet photo recognition (2.2.4) via the **Claude API** with the official Anthropic PHP
-  SDK (`anthropic-ai/sdk`), model **Claude Opus 5.5**, structured outputs; API key from the secrets
+  SDK (`anthropic-ai/sdk`), model **Claude Sonnet 5.5** at effort **medium**, structured outputs; API key from the secrets
   vault / env (`ANTHROPIC_API_KEY`). The feature is optional: the app runs without a key.
 
 ## 7. Open Questions Log

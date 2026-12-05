@@ -109,7 +109,7 @@ final class MatchScoresheetTest extends WebTestCase
         $this->client->request('GET', '/admin');
         self::assertSelectorTextContains(
             'body',
-            'Fotoerkennung seit Saisonbeginn: 1 Foto (1 erkannt), 2’100 / 1’300 Tokens, ca. USD 0.03.',
+            'Fotoerkennung seit Saisonbeginn: 1 Foto (1 erkannt), 2’100 / 1’300 Tokens, ca. USD 0.02.',
         );
         $this->client->back();
 

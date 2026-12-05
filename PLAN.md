@@ -341,7 +341,7 @@ privacy statement section (there is no privacy page yet – with M11 content pag
   match (team names, category, date) and its written totals. The prompt carries the reading rules from
   SPEC §2.2.4 (match by name, licence number/classification only as optional help when the name is
 ambiguous, rows drift, struck-through scores and names = correction – the remaining name counts, w.o. without
-sets). The evaluation set includes sheets with crossed-out names. Claude Opus 5.5, adaptive thinking, server-side refusal fallback,
+sets). The evaluation set includes sheets with crossed-out names. Claude Sonnet 5.5 at effort medium (decided 2026-12-05), adaptive thinking, server-side refusal fallback,
   check `stop_reason` (refusal, max_tokens) before using the result. Verify the SDK's image content
   block keys against the SDK repo when implementing.
 - **Never trust the output**: the reading is validated and mapped in PHP onto `MatchReportData`

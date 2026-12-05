@@ -15,14 +15,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Reads scoresheet photos with Claude (one Messages API request, structured output). The server-side
- * refusal fallback lets another model answer if Claude Opus 5.5 declines.
+ * refusal fallback lets another model answer if Claude Sonnet 5.5 declines.
  */
 final class ClaudeScoresheetReader implements ScoresheetReader
 {
-    public const string MODEL = 'claude-opus-5-5';
+    public const string MODEL = 'claude-sonnet-5-5';
 
     /** USD per million tokens of {@see MODEL} (input, output) – for cost estimates only. */
-    public const array PRICE_PER_MILLION = [4.0, 20.0];
+    public const array PRICE_PER_MILLION = [2.0, 10.0];
 
     public static function estimatedCost(int $inputTokens, int $outputTokens): float
     {
@@ -31,8 +31,8 @@ final class ClaudeScoresheetReader implements ScoresheetReader
 
     private const string FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
-    /** Reading handwriting and checking the totals benefits from thinking; tuned with the evaluation set. */
-    private const string EFFORT = 'high';
+    /** Decided 2026-12-05 (cost); measure with the evaluation set before changing. */
+    private const string EFFORT = 'medium';
 
     private ?Client $client = null;
 
