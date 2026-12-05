@@ -14,7 +14,10 @@
                     <th class="numeric"><abbr title="{{ 'standings.drawn'|trans }}">{{ 'standings.drawn_short'|trans }}</abbr></th>
                     <th class="numeric"><abbr title="{{ 'standings.lost'|trans }}">{{ 'standings.lost_short'|trans }}</abbr></th>
                     <th class="numeric">{{ 'standings.games'|trans }}</th>
-                    <th class="numeric">{{ 'standings.points'|trans }}</th>
+                    <th class="numeric">
+                        <button type="button" class="details-trigger" popovertarget="points-help-{{ group.id }}">{{ 'standings.points'|trans }}</button>
+                        <div id="points-help-{{ group.id }}" popover class="details-popover details-popover--wrap">{{ ('standings.rule_set.' ~ group.ruleSet.value)|trans }}</div>
+                    </th>
                 </tr>
             </thead>
             <tbody>

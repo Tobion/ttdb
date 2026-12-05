@@ -426,9 +426,46 @@
         margin-block-end: var(--space-2);
     }
 
-    .match-result {
-        margin-inline-start: var(--space-3);
+    /* Match title as a scoreboard: home team, score, away team. */
+    .scoreboard {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: var(--space-3) var(--space-4);
+        margin-block: var(--space-4);
+    }
+
+    .scoreboard__team {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+
+        /* Text colour, underlined on hover like all links. */
+        a {
+            color: inherit;
+        }
+    }
+
+    .scoreboard__team--home {
+        text-align: end;
+    }
+
+    .scoreboard__team--winner {
+        font-weight: 800;
+    }
+
+    .scoreboard__score {
+        display: flex;
+        gap: 0.2em;
+        padding: var(--space-1) var(--space-4);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-surface);
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .scoreboard__score--open {
+        color: var(--color-text-muted);
     }
 
     .match-meta {
@@ -561,6 +598,14 @@
         white-space: nowrap;
         position-area: block-start;
         position-try-fallbacks: flip-block;
+    }
+
+    /* Longer explanations wrap instead of overflowing small screens. */
+    .details-popover--wrap {
+        max-inline-size: min(22rem, 90vw);
+        white-space: normal;
+        text-align: start;
+        font-weight: normal;
     }
 
     table.usage tbody th[scope='rowgroup'] {

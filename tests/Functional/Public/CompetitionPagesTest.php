@@ -72,11 +72,13 @@ final class CompetitionPagesTest extends WebTestCase
 
         self::assertSelectorTextSame('h1', 'Kategorie A – Gruppe A1');
         self::assertSelectorTextSame('nav.breadcrumb', 'Saison 2027/28 › Mannschaftsmeisterschaft');
+        self::assertSelectorTextContains('table.standings thead [popover]', 'Punkte = gewonnene Spiele');
+        self::assertSelectorNotExists('main > p.hint', 'The rule set is only explained in the column header');
         $rows = $crawler->filter('table.standings tbody tr');
         self::assertCount(2, $rows);
         self::assertSame(['1', 'Heim 1', '1', '1', '0', '0', '7:3', '7'], self::cells($rows->eq(0)));
         self::assertSame(['2', 'Gast 1', '1', '0', '0', '1', '3:7', '3'], self::cells($rows->eq(1)));
-        self::assertSelectorTextContains('table.standings [popover]', 'Sätze 21:9 · Bälle 0:0');
+        self::assertSelectorTextContains('table.standings tbody [popover]', 'Sätze 21:9 · Bälle 0:0');
         self::assertSelectorTextContains('table.match-list', '7:3');
 
         $this->client->request('GET', '/league/' . $group->category->competition->id->toRfc4122());

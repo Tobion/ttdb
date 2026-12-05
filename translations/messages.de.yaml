@@ -161,6 +161,8 @@ club_admin:
 
 match:
     team_open: offen
+    score_separator: zu
+    versus: gegen
     unknown_player: Unbekannter Spieler
     no_player: Nicht angetreten
     side:

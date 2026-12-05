@@ -45,7 +45,9 @@ final class MatchPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('h1', 'Heim 1 : Gast 1');
+        self::assertSelectorTextSame('h1', 'Heim 1 –:– gegen Gast 1');
+        self::assertSelectorExists('h1 a[href="/season/2027-28/team/heim-1"]');
+        self::assertSelectorExists('h1 a[href="/season/2027-28/team/gast-1"]');
         self::assertSelectorTextSame(
             'nav.breadcrumb',
             'Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1',
@@ -94,7 +96,8 @@ final class MatchPageTest extends WebTestCase
         $this->client->enableProfiler();
         $this->client->followRedirect();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('h1', '9 : 1');
+        self::assertSelectorTextSame('h1', 'Heim 1 9: zu 1 Gast 1');
+        self::assertSelectorTextSame('h1 .scoreboard__team--winner', 'Heim 1');
         self::assertSelectorTextContains('table.games', '11:5');
         self::assertSelectorNotExists('.map-link', 'Map link only before the match');
         self::assertSelectorTextContains('table.games', '12:10');

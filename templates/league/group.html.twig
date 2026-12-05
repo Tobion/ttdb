@@ -7,7 +7,6 @@
 {% block body %}
     {% include 'competition/_breadcrumb.html.twig' with {competition: league} only %}
     <h1>{{ group.category.name }} – {{ group.name }}</h1>
-    <p class="hint">{{ ('standings.rule_set.' ~ group.ruleSet.value)|trans }}</p>
 
     <h2>{{ 'standings.title'|trans }}</h2>
     {% include 'competition/_standings.html.twig' with {standings: standings, group: group} %}
