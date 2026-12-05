@@ -34,6 +34,9 @@ final class AdminPagesTest extends WebTestCase
         yield 'new blocked date' => ['/admin/blocked-date/new'];
         yield 'clubs' => ['/admin/club'];
         yield 'new club' => ['/admin/club/new'];
+        yield 'venues' => ['/admin/venue'];
+        yield 'new venue' => ['/admin/venue/new'];
+        yield 'venue filters' => ['/admin/venue/render-filters'];
         yield 'persons' => ['/admin/person'];
         yield 'new person' => ['/admin/person/new'];
         yield 'accounts' => ['/admin/app-user'];

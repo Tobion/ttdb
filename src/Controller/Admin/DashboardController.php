@@ -105,6 +105,7 @@ final class DashboardController extends AbstractDashboardController
 
         yield MenuItem::section('menu.section.clubs');
         yield MenuItem::linkTo(ClubCrudController::class, 'menu.clubs', 'fa fa-building');
+        yield MenuItem::linkTo(VenueCrudController::class, 'menu.venues', 'fa fa-location-dot');
         yield MenuItem::linkTo(PersonCrudController::class, 'menu.persons', 'fa fa-address-book');
         yield MenuItem::linkTo(AppUserCrudController::class, 'menu.accounts', 'fa fa-user-lock');
 

@@ -16,6 +16,7 @@ menu:
     registrations: Anmeldungen
     players: Spieler
     clubs: Vereine
+    venues: Spiellokale
     persons: Personen
     accounts: Konten
     website: Zur Website
@@ -81,6 +82,18 @@ club:
     slug: URL-Kürzel
     logo: Logo
     homepage: Website
+
+venue:
+    singular: Spiellokal
+    plural: Spiellokale
+    club: Verein
+    choose_club: '– Verein wählen –'
+    name: Name
+    city: Ort
+    weekday: Spieltag
+    start_time: Spielbeginn
+    max_parallel_matches: Spiele/Abend
+    active: Aktiv
 
 person:
     singular: Person
