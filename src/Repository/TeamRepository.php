@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Domain\Competition\CompetitionType;
 use App\Entity\Club;
 use App\Entity\Competition;
 use App\Entity\Player;
@@ -67,5 +68,24 @@ final class TeamRepository extends ServiceEntityRepository
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class);
+    }
+
+    public function findLeagueTeam(Season $season, string $slug): ?Team
+    {
+        $query = $this
+            ->createQueryBuilder('t')
+            ->join('t.competition', 'c')
+            ->join('t.club', 'club')
+            ->addSelect('c', 'club')
+            ->andWhere('c.season = :season')
+            ->andWhere('c.type = :league')
+            ->andWhere('t.slug = :slug')
+            ->setParameter('season', $season)
+            ->setParameter('league', CompetitionType::League)
+            ->setParameter('slug', $slug)
+            ->setMaxResults(1)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Team::class)[0] ?? null;
     }
 }

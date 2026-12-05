@@ -1,0 +1,49 @@
+{# Match list: "matches" (list of TeamMatch); "show_group" adds the category/group column. #}
+{% import 'match/_macros.html.twig' as m %}
+{% if matches is empty %}
+    <p class="hint">{{ 'schedule.no_matches'|trans }}</p>
+{% else %}
+    <div class="table-scroll">
+        <table class="match-list">
+            <thead>
+                <tr>
+                    <th>{{ 'schedule.date'|trans }}</th>
+                    {% if show_group|default(false) %}<th>{{ 'schedule.group'|trans }}</th>{% endif %}
+                    <th>{{ 'schedule.home'|trans }}</th>
+                    <th>{{ 'schedule.away'|trans }}</th>
+                    <th class="numeric">{{ 'schedule.result'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for match in matches %}
+                    <tr>
+                        <td class="nowrap">
+                            {% if match.scheduledAt %}
+                                <time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time>
+                            {% else %}
+                                {{ 'match.no_date'|trans }}
+                            {% endif %}
+                        </td>
+                        {% if show_group|default(false) %}
+                            <td>
+                                {% if match.group %}<a href="{{ path('app_group_show', {id: match.group.id}) }}">{{ match.group.name }}</a>{% elseif match.cupRound %}{{ match.competition.name }}, {{ 'match.cup_round'|trans({'%round%': match.cupRound}) }}{% endif %}
+                            </td>
+                        {% endif %}
+                        <td>{{ m.team_link(match.homeTeam) }}</td>
+                        <td>{{ m.team_link(match.awayTeam) }}</td>
+                        <td class="numeric nowrap">
+                            <a href="{{ path('app_match_show', {id: match.id}) }}">
+                                {%- if match.hasResult() -%}
+                                    {{ match.homeGames }}:{{ match.awayGames }}
+                                {%- else -%}
+                                    {{ ('match.state.' ~ match.status.value)|trans }}
+                                {%- endif -%}
+                            </a>
+                            {% if match.status.value == 'forfeit' %}<span class="badge">{{ 'match.state.forfeit'|trans }}</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}

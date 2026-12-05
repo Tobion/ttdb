@@ -29,7 +29,7 @@ M7 → M8 → M9 → M6 → M10 → M11 → M12. Milestones are ordered by depen
   tie-breakers, set validation, formats, schedule generation, cup seeding) is plain PHP without
   framework dependencies → fast unit tests. Classes that need infrastructure (DB sequence, Doctrine
   events, HTTP output) sit in the same domain namespace but stay thin.
-- Read models (standings, usage table, player games, bracket) = SQL via DBAL → `readonly` DTOs.
+- Read models (standings, player usage, player games, bracket) = SQL via DBAL → `readonly` DTOs.
 - All UI text through Symfony Translation (`de` only, `translations/messages.de.yaml`).
 - Dev/test data: **fake fixtures only** (Faker / Foundry) – never copy personal data from the legacy site.
 
@@ -243,18 +243,31 @@ Matches can be entered by hand in the pairing admin (M7) until the generator exi
 - **Tests**: generator properties (every pair meets twice, home/away swapped, no team twice per
   round), date proposer with blocked dates and venue capacity.
 
-## M8 – Standings & public competition pages
+## M8 – Standings & public competition pages ✅ (done 2026-12-05)
+
+Result: `Query/StandingsQuery` (set/ball totals per match in SQL, `StandingsCalculator` with the
+group's rule set; withdrawn teams lose all their matches 0:10 and are placed last),
+`Query/PlayerUsageQuery` (Stammspieler incl. 0 matches, Ersatzspieler, singles score and doubles
+pairs without walkovers or unknown players), match lists in `TeamMatchRepository`. Pages: home
+(latest results, upcoming matches; news in M11), `/season/{season}` (competitions, groups, season
+archive), `/league/{uuid}`, `/group/{uuid}` (standings with sets/balls in a popover – Popover API, works
+on tap and keyboard – plus schedule/results), `/season/{season}/team/{team-slug}`,
+`/season/{season}/schedule` (GET filter form: club, team, category, from/to, "Diese Woche").
+Navigation "Tabellen"/"Spielplan" for the current season (`current_season()` Twig function).
+Dev fixtures: some matches with a substitute from the club's second team. Not done here: cup pages
+(M10), iCal links (M11).
 
 - `StandingsQuery` (SQL aggregates per team: played, W/D/L, games, sets, balls, points by scoring
   mode) + `StandingsCalculator` applying the tie-break rule; withdrawn teams last (WR 13.3).
 - Pages: `/` (news, latest results, upcoming), `/season/{season}`, `/league/{uuid}`,
   `/group/{uuid}` (standings with sets/balls tooltip – accessible on tap/focus –
-  + schedule/results), `/season/{season}/team/{team-slug}` (schedule, regular players, captain,
-  usage table G/S/E with substitute counts and the players' Rang "1.2"), `/season/{season}/schedule` (filters club/team/
+  + schedule/results), `/season/{season}/team/{team-slug}` (schedule, captain,
+  player usage: Stammspieler and Ersatzspieler visually distinguished, each with team matches and
+  singles score won:lost; doubles pairs with number of doubles and score), `/season/{season}/schedule` (filters club/team/
   category/date range).
-- Redirects: season-less URLs → current season.
 - **Tests**: standings against hand-calculated fixtures (both rule sets, incl. 3-way ties),
-  usage table classification G/S/E.
+  player usage (regular players without matches listed, substitutes marked, singles and doubles
+  scores without walkovers, pairs independent of the order of the two players).
 
 ## M9 – Clubs & players pages
 

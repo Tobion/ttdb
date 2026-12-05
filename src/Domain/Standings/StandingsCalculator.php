@@ -6,17 +6,19 @@ namespace App\Domain\Standings;
 
 /**
  * Ranks the teams of a group by its rule set (SPEC §2.2). Teams equal on all criteria share the rank
- * (e.g. 1, 2, 2, 4) and keep the order in which they were passed in (e.g. by name).
+ * (e.g. 1, 2, 2, 4) and keep the order in which they were passed in (e.g. by name). Withdrawn teams are
+ * placed last (WR 13.3).
  */
 final class StandingsCalculator
 {
     /**
      * @param list<string> $teams team ids
      * @param list<MatchSummary> $matches finished matches of the group
+     * @param list<string> $withdrawn ids of withdrawn teams
      *
      * @return list<StandingsRow>
      */
-    public static function calculate(RuleSet $rules, array $teams, array $matches): array
+    public static function calculate(RuleSet $rules, array $teams, array $matches, array $withdrawn = []): array
     {
         $totals = self::totals($rules, $teams, $matches);
         $keys = match ($rules) {
@@ -28,6 +30,10 @@ final class StandingsCalculator
                 $total->ballDifference,
             ], $totals),
         };
+
+        foreach ($keys as $team => $key) {
+            $keys[$team] = [(int) !in_array($team, $withdrawn, strict: true), ...$key];
+        }
 
         $order = $teams;
         usort($order, static fn(string $a, string $b): int => $keys[$b] <=> $keys[$a]);

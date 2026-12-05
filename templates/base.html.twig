@@ -20,6 +20,11 @@
                     <ul>
                         {% block navigation %}
                             <li><a href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>{{ 'nav.home'|trans }}</a></li>
+                            {% set nav_season = current_season() %}
+                            {% if nav_season %}
+                                <li><a href="{{ path('app_season_show', {season: nav_season.slug}) }}" {{ app.current_route in ['app_season_show', 'app_league_show', 'app_group_show', 'app_team_show'] ? 'aria-current="page"' }}>{{ 'nav.standings'|trans }}</a></li>
+                                <li><a href="{{ path('app_season_schedule', {season: nav_season.slug}) }}" {{ app.current_route == 'app_season_schedule' ? 'aria-current="page"' }}>{{ 'nav.schedule'|trans }}</a></li>
+                            {% endif %}
                             {% if is_granted('ROLE_CLUB_ADMIN') %}
                                 <li><a href="{{ path('club_admin_index') }}" {{ app.current_route starts with 'club_admin' ? 'aria-current="page"' }}>{{ 'nav.club_admin'|trans }}</a></li>
                             {% endif %}

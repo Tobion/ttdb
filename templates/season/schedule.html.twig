@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'schedule.title'|trans({'%season%': season.name}) }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <p class="breadcrumb"><a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a></p>
+    <h1>{{ 'schedule.title'|trans({'%season%': season.name}) }}</h1>
+
+    {{ form_start(form, {attr: {class: 'filter-form'}}) }}
+        {{ form_row(form.club) }}
+        {{ form_row(form.team) }}
+        {{ form_row(form.category) }}
+        {{ form_row(form.from) }}
+        {{ form_row(form.to) }}
+        <div class="filter-form__actions">
+            <button type="submit" class="button">{{ 'schedule.filter'|trans }}</button>
+            <a href="{{ path('app_season_schedule', {season: season.slug, from: 'monday this week'|date('Y-m-d'), to: 'sunday this week'|date('Y-m-d')}) }}">{{ 'schedule.this_week'|trans }}</a>
+            <a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'schedule.reset'|trans }}</a>
+        </div>
+    {{ form_end(form) }}
+
+    {% include 'competition/_match_list.html.twig' with {matches: matches, show_group: true} %}
+{% endblock %}

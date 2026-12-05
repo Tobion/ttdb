@@ -1,0 +1,46 @@
+{# Standings table of a group: "standings" (list of StandingsEntry), "group". #}
+{% import 'match/_macros.html.twig' as m %}
+{% if standings is empty %}
+    <p class="hint">{{ 'standings.no_teams'|trans }}</p>
+{% else %}
+    <div class="table-scroll">
+        <table class="standings">
+            <thead>
+                <tr>
+                    <th class="numeric"><abbr title="{{ 'standings.rank'|trans }}">{{ 'standings.rank_short'|trans }}</abbr></th>
+                    <th>{{ 'standings.team'|trans }}</th>
+                    <th class="numeric"><abbr title="{{ 'standings.played'|trans }}">{{ 'standings.played_short'|trans }}</abbr></th>
+                    <th class="numeric"><abbr title="{{ 'standings.won'|trans }}">{{ 'standings.won_short'|trans }}</abbr></th>
+                    <th class="numeric"><abbr title="{{ 'standings.drawn'|trans }}">{{ 'standings.drawn_short'|trans }}</abbr></th>
+                    <th class="numeric"><abbr title="{{ 'standings.lost'|trans }}">{{ 'standings.lost_short'|trans }}</abbr></th>
+                    <th class="numeric">{{ 'standings.games'|trans }}</th>
+                    <th class="numeric">{{ 'standings.points'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in standings %}
+                    {% set totals = entry.totals %}
+                    {% set details = 'standings-' ~ group.id ~ '-' ~ entry.team.id %}
+                    <tr{% if entry.withdrawn %} class="withdrawn"{% endif %}>
+                        <td class="numeric">{{ entry.rank }}</td>
+                        <td>
+                            {{ m.team_link(entry.team) }}
+                            {% if entry.withdrawn %}<span class="badge">{{ 'standings.withdrawn'|trans }}</span>{% endif %}
+                        </td>
+                        <td class="numeric">{{ totals.played }}</td>
+                        <td class="numeric">{{ totals.won }}</td>
+                        <td class="numeric">{{ totals.drawn }}</td>
+                        <td class="numeric">{{ totals.lost }}</td>
+                        <td class="numeric">
+                            <button type="button" class="details-trigger" popovertarget="{{ details }}" aria-label="{{ 'standings.details_label'|trans({'%team%': entry.team.name, '%games%': totals.gamesWon ~ ':' ~ totals.gamesLost}) }}">{{ totals.gamesWon }}:{{ totals.gamesLost }}</button>
+                            <div id="{{ details }}" popover class="details-popover">
+                                {{ 'standings.sets'|trans }} {{ totals.setsWon }}:{{ totals.setsLost }} · {{ 'standings.balls'|trans }} {{ totals.ballsWon }}:{{ totals.ballsLost }}
+                            </div>
+                        </td>
+                        <td class="numeric"><strong>{{ totals.points }}</strong></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}

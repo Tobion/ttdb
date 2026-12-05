@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Domain\Match\MatchStatus;
+use App\Entity\MatchGroup;
+use App\Entity\Season;
+use App\Entity\Team;
 use App\Entity\TeamMatch;
+use App\Form\Schedule\ScheduleFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -18,5 +24,122 @@ final class TeamMatchRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, TeamMatch::class);
+    }
+
+    /**
+     * @return list<TeamMatch> by date (matches without date last)
+     */
+    public function findByGroup(MatchGroup $group): array
+    {
+        $query = $this->listQuery()->andWhere('m.group = :group')->setParameter('group', $group)->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * @return list<TeamMatch> by date (matches without date last)
+     */
+    public function findByTeam(Team $team): array
+    {
+        $query = $this
+            ->listQuery()
+            ->andWhere('m.homeTeam = :team OR m.awayTeam = :team')
+            ->setParameter('team', $team)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * @return list<TeamMatch> by date (matches without date last)
+     */
+    public function findForSchedule(Season $season, ScheduleFilter $filter): array
+    {
+        $builder = $this->listQuery()->andWhere('c.season = :season')->setParameter('season', $season);
+
+        if (null !== $filter->club) {
+            $builder->andWhere('home.club = :club OR away.club = :club')->setParameter('club', $filter->club);
+        }
+
+        if (null !== $filter->team) {
+            $builder->andWhere('m.homeTeam = :team OR m.awayTeam = :team')->setParameter('team', $filter->team);
+        }
+
+        if (null !== $filter->category) {
+            // By the teams' category: cup matches have no group.
+            $builder->andWhere('home.category = :category OR away.category = :category')->setParameter(
+                'category',
+                $filter->category,
+            );
+        }
+
+        if (null !== $filter->from) {
+            $builder->andWhere('m.scheduledAt >= :from')->setParameter('from', $filter->from->setTime(0, 0));
+        }
+
+        if (null !== $filter->to) {
+            $builder->andWhere('m.scheduledAt < :to')->setParameter('to', $filter->to->setTime(0, 0)->modify('+1 day'));
+        }
+
+        return self::resultsOf($builder->getQuery()->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * @return list<TeamMatch> most recent first
+     */
+    public function findLatestResults(Season $season, int $limit): array
+    {
+        $query = $this
+            ->listQuery()
+            ->andWhere('c.season = :season')
+            ->andWhere('m.status IN (:finished)')
+            ->setParameter('season', $season)
+            ->setParameter('finished', [MatchStatus::Played, MatchStatus::Forfeit])
+            ->orderBy('m.scheduledAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * @return list<TeamMatch> open matches from now on, soonest first
+     */
+    public function findUpcoming(Season $season, \DateTimeImmutable $now, int $limit): array
+    {
+        $query = $this
+            ->listQuery()
+            ->andWhere('c.season = :season')
+            ->andWhere('m.status IN (:open)')
+            ->andWhere('m.scheduledAt >= :now')
+            ->setParameter('season', $season)
+            ->setParameter('open', [MatchStatus::Scheduled, MatchStatus::Postponed])
+            ->setParameter('now', $now)
+            ->setMaxResults($limit)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * Matches with everything a match list shows (teams, clubs, venue, group), by date.
+     */
+    private function listQuery(): QueryBuilder
+    {
+        return $this
+            ->createQueryBuilder('m')
+            ->join('m.competition', 'c')
+            ->leftJoin('m.homeTeam', 'home')
+            ->leftJoin('home.club', 'homeClub')
+            ->leftJoin('m.awayTeam', 'away')
+            ->leftJoin('away.club', 'awayClub')
+            ->leftJoin('m.venue', 'v')
+            ->leftJoin('m.group', 'g')
+            ->leftJoin('g.category', 'cat')
+            ->addSelect('c', 'home', 'homeClub', 'away', 'awayClub', 'v', 'g', 'cat')
+            ->addSelect('CASE WHEN m.scheduledAt IS NULL THEN 1 ELSE 0 END AS HIDDEN undated')
+            ->orderBy('undated', 'ASC')
+            ->addOrderBy('m.scheduledAt', 'ASC')
+            ->addOrderBy('m.id', 'ASC');
     }
 }

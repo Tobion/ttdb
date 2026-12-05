@@ -8,6 +8,8 @@ layout:
 
 nav:
     home: Start
+    standings: Tabellen
+    schedule: Spielplan
     login: Anmelden
     logout: Abmelden
     logged_in_as: 'Angemeldet als %name%'
@@ -28,6 +30,9 @@ login:
 
 home:
     intro: Resultate, Tabellen und Spielpläne der Firmensport-Tischtennismeisterschaft und des Mannschaftscups.
+    season_overview: 'Saison %season%: Tabellen'
+    latest_results: Letzte Resultate
+    upcoming: Nächste Spiele
 
 error:
     title: Es ist ein Fehler aufgetreten
@@ -219,3 +224,75 @@ match:
     status_forfeit_both: Forfait beide Mannschaften
     public_note: Öffentliche Notiz
     public_note_help: 'Wird beim Spiel angezeigt, z. B. «unter Protest».'
+
+season:
+    title: 'Saison %season%'
+    past: Diese Saison ist abgeschlossen.
+    current: aktuell
+    other_seasons: Saisons
+    no_competitions: Für diese Saison sind noch keine Wettbewerbe erfasst.
+    no_categories: Noch keine Kategorien erfasst.
+    no_groups: noch keine Gruppen
+    cup_later: Der Cup wird hier angezeigt, sobald die Auslosung erfolgt ist.
+
+standings:
+    title: Tabelle
+    no_teams: Dieser Gruppe sind noch keine Mannschaften zugeteilt.
+    rank: Rang
+    rank_short: Rg.
+    team: Mannschaft
+    played: Begegnungen
+    played_short: Sp.
+    won: Siege
+    won_short: S
+    drawn: Unentschieden
+    drawn_short: U
+    lost: Niederlagen
+    lost_short: N
+    games: Spiele
+    points: Punkte
+    sets: Sätze
+    balls: Bälle
+    details_label: '%team%: Spiele %games%, Sätze und Bälle anzeigen'
+    withdrawn: zurückgezogen
+    rule_set:
+        firmensport: 'Punkte = gewonnene Spiele; bei Punktgleichheit entscheiden die Begegnungen untereinander (Spiel-, Satz-, Balldifferenz).'
+        stt: 'Punkte nach STT (0–2 Spiele: 0, 3–4: 1, 5: 2, 6–7: 3, 8–10: 4); bei Punktgleichheit entscheiden Spiel-, Satz- und Balldifferenz.'
+
+schedule:
+    title: 'Spielplan %season%'
+    results: Spielplan und Resultate
+    no_matches: Keine Spiele.
+    date: Datum
+    group: Gruppe
+    home: Heim
+    away: Gast
+    result: Resultat
+    club: Verein
+    team: Mannschaft
+    category: Kategorie
+    from: Von
+    to: Bis
+    all: '– alle –'
+    filter: Filtern
+    this_week: Diese Woche
+    reset: Alle Spiele
+
+team:
+    club: Verein
+    captain: Captain
+    venue: Spiellokal
+    oclock: Uhr
+
+usage:
+    title: Spieler
+    player: Spieler
+    matches: Begegnungen
+    singles: Einzel
+    regulars: Stammspieler
+    substitutes: Ersatzspieler
+    help: 'Begegnungen = Einsätze für diese Mannschaft; Einzel = gewonnene:verlorene Einzel ohne w.o.'
+    doubles: Doppel
+    pair: Paar
+    doubles_played: Doppel
+    score: Bilanz

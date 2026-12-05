@@ -4,15 +4,37 @@ declare(strict_types=1);
 
 namespace App\Controller\Public;
 
+use App\Repository\SeasonRepository;
+use App\Repository\TeamMatchRepository;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
+/**
+ * Home page: latest results and upcoming matches of the current season (news follow in M11).
+ */
 final class HomeController extends AbstractController
 {
+    private const int LIST_LENGTH = 10;
+
+    public function __construct(
+        private readonly SeasonRepository $seasons,
+        private readonly TeamMatchRepository $matches,
+        private readonly ClockInterface $clock,
+    ) {}
+
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function __invoke(): Response
     {
-        return $this->render('home/index.html.twig');
+        $season = $this->seasons->findCurrent();
+
+        return $this->render('home/index.html.twig', [
+            'season' => $season,
+            'latest_results' => null === $season ? [] : $this->matches->findLatestResults($season, self::LIST_LENGTH),
+            'upcoming' => null === $season
+                ? []
+                : $this->matches->findUpcoming($season, $this->clock->now(), self::LIST_LENGTH),
+        ]);
     }
 }

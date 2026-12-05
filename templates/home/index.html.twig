@@ -3,4 +3,17 @@
 {% block body %}
     <h1>{{ 'app.name'|trans }}</h1>
     <p class="lead">{{ 'home.intro'|trans }}</p>
+
+    {% if season %}
+        <p class="actions">
+            <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'home.season_overview'|trans({'%season%': season.name}) }}</a>
+            <a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a>
+        </p>
+
+        <h2>{{ 'home.latest_results'|trans }}</h2>
+        {% include 'competition/_match_list.html.twig' with {matches: latest_results, show_group: true} %}
+
+        <h2>{{ 'home.upcoming'|trans }}</h2>
+        {% include 'competition/_match_list.html.twig' with {matches: upcoming, show_group: true} %}
+    {% endif %}
 {% endblock %}

@@ -10,3 +10,8 @@
 {% macro team_name(team) -%}
     {{ team ? team.name : 'match.team_open'|trans }}
 {%- endmacro %}
+
+{# Team name linking to the league team page (cup teams have no page). #}
+{% macro team_link(team) -%}
+    {% if team and team.competition.type.value == 'league' %}<a href="{{ path('app_team_show', {season: team.competition.season.slug, slug: team.slug}) }}">{{ team.name }}</a>{% else %}{{ _self.team_name(team) }}{% endif %}
+{%- endmacro %}

@@ -46,7 +46,7 @@ manual standings/PDFs.
 - **Season** – e.g. `2026/27` (runs ~August to May). All competition data is scoped to a season;
   past seasons remain browsable in the same app (replaces separate archive sites).
   Exactly one season is **current** ("aktuell"): the season being played, which the public site shows
-  by default (season-less URLs, home page, default of season selectors, club iCal feed) and which the
+  by default (home page, navigation, default of season selectors, club iCal feed) and which the
   admin preselects. A new season can be created and prepared beforehand – clubs register players and
   teams for it until its late registration deadline – and is made current by the TK at season start
   (action "Als aktuelle Saison setzen", not a form field, because it also unsets the previous season).
@@ -172,13 +172,17 @@ manual standings/PDFs.
     "tieferen Mannschaftsnummer" (12.7) (reference only – not enforced in v1).
   - Category D: substitutes within D regardless of team number (12.8).
   - No requirement to play in a higher category anymore (12.6).
-  - The usage table shows per player and match: G (registered), S (played as regular), E (substitute),
-    - (not played). Each player has a **Rang** "team number.player number" ("1.2" = regular player 2
-    of the club's team 1; "2.1" in team 1's table = substitute from team 2). The Rang is shown only
-    here, not on the match report (STT shows it only in the PDF export of the report).
+  - **Player usage** on the team page: all players who played for the team in the season,
+    **Stammspieler** (the team's regular players, also listed with 0 matches) and **Ersatzspieler**
+    (anyone else who played for the team) visually distinguished. Per player: number of **team matches**
+    played for this team and the **singles score** (games won:lost). Below, the **doubles pairs** that
+    played for the team with their number of doubles and score (won:lost). Walkovers and games not
+    played do not count in the scores (a player at a position counts as having played the match);
+    unknown players are not listed (a doubles pair with an unknown player neither). No "Rang" ("1.2")
+    and no per-match G/S/E grid as on the old site.
   - **Decided: no rule enforcement in v1.** Eligibility rules (substitute limits, regular players in
     lower teams, cup point caps, …) **never prevent saving** a result, and v1 does **not detect**
-    violations at all. The TK checks manually (helped by the public usage statistics G/S/E) and edits
+    violations at all. The TK checks manually (helped by the public player usage per team) and edits
     the result, e.g. sets a forfeit. Automatic detection/warnings may come in a later version
     (non-blocking only).
 
@@ -369,7 +373,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `audit_log` | entity, entity_id, user_id, at, action, changes (jsonb) | report corrections, admin changes |
 
 Derived (SQL views/queries → readonly DTOs): standings per group (with the group's rule set applied in
-PHP), team usage table (G/S/E), player game list, cup bracket.
+PHP), team player usage (regular/substitute), player game list, cup bracket.
 
 ## 3. Users & Roles
 
@@ -400,8 +404,8 @@ scoped to a club (TK-Chef, checked via a Symfony security voter), `ROLE_TK`.
    player lists & player pages, cup brackets, news, season switcher/archive.
 2. Match report entry form (league + cup): player selection from the club's registered players or
    "Unbekannter Spieler", no eligibility checks; set score validation (strict ITTF); auto-computed result.
-3. Automatic standings and player usage statistics (G/S/E table per team, incl. substitute counts as
-   information for the TK – no rule checks).
+3. Automatic standings and player usage per team (who played how often, regular players and substitutes
+   distinguished – information for the TK, no rule checks).
 4. **Schedule generation** (league): the app generates the double round robin for a group and
    proposes dates; the TK reviews and edits before publishing.
    - Pairings via circle method; Rückrunde = Vorrunde with home/away swapped; balanced home/away.
@@ -427,7 +431,9 @@ scoped to a club (TK-Chef, checked via a Symfony security voter), `ROLE_TK`.
 **URL paths are in English** (route segments, anchors, query parameters); only the UI text is German.
 Slugs are derived from names/years and may therefore look German (e.g. `zueri-nord`), which is fine.
 **Readable slugs** for seasons, clubs and teams; **UUIDv7** for players, matches and competitions
-(leagues, cups, later tournaments). URLs without a season redirect to the current season. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
+(leagues, cups, later tournaments). No season-less redirect URLs (a redirect would only put the
+season-specific URL into bookmarks); the home page, navigation and season selectors lead to the current
+season, and the club iCal feed always serves it. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
 Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. season `2027-28`, club `swiss-life`,
 team `swiss-life-1`.
 
@@ -438,10 +444,9 @@ team `swiss-life-1`.
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
 | `/cup/{uuid}` | Cup: entry/seeding list with players, bracket per category (A/B tabs); **no separate cup team pages** |
-| `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" / "Verschieben" when logged in |
-| `/match/{uuid}/report` | Match report entry form (logged in) |
-| `/match/{uuid}/reschedule` | Reschedule form (logged in) |
-| `/season/{season}/team/{team-slug}` | League team (e.g. `swiss-life-1`): schedule/results, regular players, captain, usage table (G/S/E), iCal link |
+| `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten" (TK) |
+| `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); TK: correction, status/forfeit, date/time/venue, public note (later also rescheduling for logged-in users, M6) |
+| `/season/{season}/team/{team-slug}` | League team (e.g. `swiss-life-1`): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs – not season-scoped |
 | `/club/{club-slug}` | Club (not season-scoped): TK-Chef (club admin), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=2026-27`), same as the player page. Contacts if logged in. |
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
@@ -471,7 +476,7 @@ team `swiss-life-1`.
   stable release), using modern features throughout:
   attributes (routing, validation, DI, ORM mapping, console commands, event listeners),
   `readonly` classes/properties, enums (backed enums for e.g. group level, competition type, match status,
-  usage type G/S/E), property hooks & asymmetric visibility, first-class callables, `#[\Override]`,
+  usage type regular/substitute), property hooks & asymmetric visibility, first-class callables, `#[\Override]`,
   pipe operator, `declare(strict_types=1)` everywhere, constructor property promotion.
 - **Framework**: latest stable **Symfony** (8.2 at project start), full-stack (Twig, Forms, Validator, Security,
   Messenger, Mailer, Translation, AssetMapper).

@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'season.title'|trans({'%season%': season.name}) }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'season.title'|trans({'%season%': season.name}) }}</h1>
+    {% if not season.current %}<p class="alert">{{ 'season.past'|trans }}</p>{% endif %}
+
+    <p class="actions"><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a></p>
+
+    {% for competition in competitions %}
+        <section class="competition">
+            <h2>
+                {% if competition.type.value == 'league' %}
+                    <a href="{{ path('app_league_show', {id: competition.id}) }}">{{ competition.name }}</a>
+                {% else %}
+                    {{ competition.name }}
+                {% endif %}
+            </h2>
+            {% if competition.type.value == 'league' %}
+                {% for category in competition.categories %}
+                    <p>
+                        <strong>{{ category.name }}</strong>:
+                        {% for group in category.groups %}
+                            <a href="{{ path('app_group_show', {id: group.id}) }}">{{ group.name }}</a>{% if not loop.last %}, {% endif %}
+                        {% else %}
+                            <span class="hint">{{ 'season.no_groups'|trans }}</span>
+                        {% endfor %}
+                    </p>
+                {% else %}
+                    <p class="hint">{{ 'season.no_categories'|trans }}</p>
+                {% endfor %}
+            {% else %}
+                <p class="hint">{{ 'season.cup_later'|trans }}</p>
+            {% endif %}
+        </section>
+    {% else %}
+        <p class="hint">{{ 'season.no_competitions'|trans }}</p>
+    {% endfor %}
+
+    {% if seasons|length > 1 %}
+        <nav class="season-switcher" aria-label="{{ 'season.other_seasons'|trans }}">
+            <h2>{{ 'season.other_seasons'|trans }}</h2>
+            <ul>
+                {% for other in seasons %}
+                    <li><a href="{{ path('app_season_show', {season: other.slug}) }}" {{ other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}</a>{% if other.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+{% endblock %}

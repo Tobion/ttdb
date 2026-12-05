@@ -87,4 +87,26 @@ final class PlayerRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['licenceNumber' => $licenceNumber]);
     }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return list<Player> with their person (one query)
+     */
+    public function findWithPerson(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $query = $this
+            ->createQueryBuilder('p')
+            ->join('p.person', 'person')
+            ->addSelect('person')
+            ->andWhere('p.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Player::class);
+    }
 }

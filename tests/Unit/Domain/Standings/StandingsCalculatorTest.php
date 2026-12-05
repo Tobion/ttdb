@@ -121,6 +121,22 @@ final class StandingsCalculatorTest extends TestCase
         self::assertSame(['1 Beta 2', '1 Alpha 2', '3 Gamma 0'], self::summary($rows));
     }
 
+    #[Test]
+    public function withdrawnTeamIsPlacedLastEvenWithMorePoints(): void
+    {
+        $rows = StandingsCalculator::calculate(
+            RuleSet::Firmensport,
+            ['Alpha', 'Beta', 'Gamma'],
+            [
+                new MatchSummary('Alpha', 'Beta', 8, 2),
+                new MatchSummary('Gamma', 'Beta', 6, 4),
+            ],
+            withdrawn: ['Alpha'],
+        );
+
+        self::assertSame(['1 Gamma 6', '2 Beta 6', '3 Alpha 8'], self::summary($rows));
+    }
+
     /**
      * @param list<StandingsRow> $rows
      *

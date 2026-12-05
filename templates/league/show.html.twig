@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ league.name }} {{ league.season.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <p class="breadcrumb"><a href="{{ path('app_season_show', {season: league.season.slug}) }}">{{ 'season.title'|trans({'%season%': league.season.name}) }}</a></p>
+    <h1>{{ league.name }} {{ league.season.name }}</h1>
+
+    {% for category in league.categories %}
+        {% for group in category.groups %}
+            <section>
+                <h2><a href="{{ path('app_group_show', {id: group.id}) }}">{{ category.name }} – {{ group.name }}</a></h2>
+                {%
+                    include 'competition/_standings.html.twig' with {
+                        standings: standings[group.id.toRfc4122()],
+                        group: group
+                    }
+                %}
+            </section>
+        {% endfor %}
+    {% else %}
+        <p class="hint">{{ 'season.no_categories'|trans }}</p>
+    {% endfor %}
+{% endblock %}
