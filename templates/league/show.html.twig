@@ -3,7 +3,7 @@
 {% block title %}{{ league.name }} {{ league.season.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <p class="breadcrumb"><a href="{{ path('app_season_show', {season: league.season.slug}) }}">{{ 'season.title'|trans({'%season%': league.season.name}) }}</a></p>
+    {% include 'competition/_breadcrumb.html.twig' with {season: league.season} only %}
     <h1>{{ league.name }} {{ league.season.name }}</h1>
 
     {% for category in league.categories %}

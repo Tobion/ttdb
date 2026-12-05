@@ -5,6 +5,7 @@ app:
 layout:
     skip_to_content: Zum Inhalt springen
     main_navigation: Hauptnavigation
+    breadcrumb: Navigationspfad
 
 nav:
     home: Start
@@ -278,6 +279,9 @@ schedule:
     this_week: Diese Woche
     reset: Alle Spiele
 
+venue:
+    map: Auf Google Maps anzeigen
+
 team:
     club: Verein
     captain: Captain
@@ -287,11 +291,13 @@ team:
 usage:
     title: Spieler
     player: Spieler
+    classification: Klassierung
     matches: Begegnungen
     singles: Einzel
     regulars: Stammspieler
     substitutes: Ersatzspieler
-    help: 'Begegnungen = Einsätze für diese Mannschaft; Einzel = gewonnene:verlorene Einzel ohne w.o.'
+    matches_help: Einsätze für diese Mannschaft
+    singles_help: Gewonnene:verlorene Einzel (ohne w.o.)
     doubles: Doppel
     pair: Paar
     doubles_played: Doppel

@@ -1,11 +1,12 @@
 {% import 'match/_macros.html.twig' as m %}
+{% import 'venue/_macros.html.twig' as venue_macros %}
 {% set match = report.match %}
 <header class="match-header">
-    <p class="breadcrumb">
-        {{ match.competition.name }} {{ match.competition.season.name }}
-        {% if match.group %} › {{ match.group.category.name }} › {{ match.group.name }}{% endif %}
-        {% if match.cupRound %} › {{ 'match.cup_round'|trans({'%round%': match.cupRound}) }}{% endif %}
-    </p>
+    {% include 'competition/_breadcrumb.html.twig' with {
+        competition: match.competition,
+        group: match.group,
+        suffix: match.cupRound ? 'match.cup_round'|trans({'%round%': match.cupRound}),
+    } only %}
     <h1>
         {{ m.team_name(match.homeTeam) }} : {{ m.team_name(match.awayTeam) }}
         {% if match.hasResult() %}<span class="match-result">{{ match.homeGames }} : {{ match.awayGames }}</span>{% endif %}
@@ -20,6 +21,13 @@
         {% endif %}
         {% if match.venue %}· {{ match.venue.name }}{% if match.venue.address.city %}, {{ match.venue.address.city }}{% endif %}{% endif %}
     </p>
+    {% if match.venue and not match.hasResult() %}
+        <p class="match-venue">
+            {%- set address = match.venue.address -%}
+            {{ match.venue.name }}{% if address.street %}, {{ address.street }}, {{ address.zip }} {{ address.city }}{% endif %}
+            · {{ venue_macros.map_link(match.venue) }}
+        </p>
+    {% endif %}
     {% for change in report.scheduleChanges %}
         {% if change.oldScheduledAt %}
             <p class="hint">{{ 'match.postponed_from'|trans({'%date%': change.oldScheduledAt|date('d.m.Y H:i')}) }}</p>

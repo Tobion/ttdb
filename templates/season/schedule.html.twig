@@ -3,7 +3,7 @@
 {% block title %}{{ 'schedule.title'|trans({'%season%': season.name}) }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <p class="breadcrumb"><a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a></p>
+    {% include 'competition/_breadcrumb.html.twig' with {season: season} only %}
     <h1>{{ 'schedule.title'|trans({'%season%': season.name}) }}</h1>
 
     {{ form_start(form, {attr: {class: 'filter-form'}}) }}

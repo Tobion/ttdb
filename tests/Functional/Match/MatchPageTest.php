@@ -46,8 +46,24 @@ final class MatchPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('h1', 'Heim 1 : Gast 1');
+        self::assertSelectorTextSame(
+            'nav.breadcrumb',
+            'Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1',
+        );
+        self::assertSelectorExists('nav.breadcrumb a[href="/season/2027-28"]');
+        self::assertSelectorExists(sprintf(
+            'nav.breadcrumb a[href="/group/%s"]',
+            $this->fixture->match->group?->id->toRfc4122(),
+        ));
         self::assertSelectorTextContains('body', 'Dienstag, 07.09.2027, 20:00 Uhr');
         self::assertSelectorTextContains('body', 'Noch kein Resultat erfasst.');
+        $mapLink = $this->client->getCrawler()->selectLink('Auf Google Maps anzeigen')->attr('href');
+        self::assertStringStartsWith(
+            'https://www.google.com/maps/search/?api=1&query=Halle%20Heim%2C%20',
+            (string) $mapLink,
+        );
+        self::assertStringEndsWith('Z%C3%BCrich', (string) $mapLink);
+        self::assertSelectorCount(1, '.match-venue a');
         self::assertSelectorNotExists('a[href$="/edit"]');
 
         $this->client->request('GET', $this->url('/edit'));
@@ -80,6 +96,7 @@ final class MatchPageTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('h1', '9 : 1');
         self::assertSelectorTextContains('table.games', '11:5');
+        self::assertSelectorNotExists('.map-link', 'Map link only before the match');
         self::assertSelectorTextContains('table.games', '12:10');
         self::assertSelectorTextContains('table.games', 'Unbekannter Spieler (wo)');
         self::assertSelectorTextContains('table.lineup', 'Spieler, Heim1');

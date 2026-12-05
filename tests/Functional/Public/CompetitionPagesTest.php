@@ -70,7 +70,8 @@ final class CompetitionPagesTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         $crawler = $this->client->click($crawler->selectLink('Gruppe A1')->link());
 
-        self::assertSelectorTextContains('h1', 'Gruppe A1');
+        self::assertSelectorTextSame('h1', 'Kategorie A – Gruppe A1');
+        self::assertSelectorTextSame('nav.breadcrumb', 'Saison 2027/28 › Mannschaftsmeisterschaft');
         $rows = $crawler->filter('table.standings tbody tr');
         self::assertCount(2, $rows);
         self::assertSame(['1', 'Heim 1', '1', '1', '0', '0', '7:3', '7'], self::cells($rows->eq(0)));
@@ -99,9 +100,18 @@ final class CompetitionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('h1', 'Heim 1');
+        self::assertSelectorTextSame(
+            'nav.breadcrumb',
+            'Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1',
+        );
         self::assertSelectorTextContains('table.match-list', '10:0');
         self::assertSelectorTextContains('table.usage', 'Stammspieler');
-        self::assertSame(['Spieler, Heim1', '1', '3:0'], self::cells($crawler->filter('table.usage tbody tr')->eq(1)));
+        self::assertSelectorTextContains('table.usage th [popover]', 'Einsätze für diese Mannschaft');
+        self::assertSelectorNotExists('main > p.hint', 'The explanation is only in the column headers');
+        self::assertSame(
+            ['Spieler, Heim1', '5', '1', '3:0'],
+            self::cells($crawler->filter('table.usage tbody tr')->eq(1)),
+        );
         self::assertSelectorTextContains('main', 'Spieler, Heim1 / Spieler, Heim2');
         self::assertSelectorTextNotContains('table.usage', 'Ersatzspieler', 'No substitutes played');
     }

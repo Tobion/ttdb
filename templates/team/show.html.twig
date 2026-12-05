@@ -5,11 +5,7 @@
 {% block title %}{{ team.name }} – {{ competition.name }} {{ competition.season.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <p class="breadcrumb">
-        <a href="{{ path('app_season_show', {season: competition.season.slug}) }}">{{ 'season.title'|trans({'%season%': competition.season.name}) }}</a>
-        › <a href="{{ path('app_league_show', {id: competition.id}) }}">{{ competition.name }}</a>
-        {% if team.group %}› <a href="{{ path('app_group_show', {id: team.group.id}) }}">{{ team.category.name }} – {{ team.group.name }}</a>{% endif %}
-    </p>
+    {% include 'competition/_breadcrumb.html.twig' with {competition: competition, group: team.group} only %}
     <h1>{{ team.name }}{% if team.withdrawnAt %} <span class="badge">{{ 'standings.withdrawn'|trans }}</span>{% endif %}</h1>
 
     <dl class="match-info">
@@ -37,8 +33,13 @@
             <thead>
                 <tr>
                     <th>{{ 'usage.player'|trans }}</th>
-                    <th class="numeric">{{ 'usage.matches'|trans }}</th>
-                    <th class="numeric">{{ 'usage.singles'|trans }}</th>
+                    <th class="numeric"><abbr title="{{ 'usage.classification'|trans }}">{{ 'match.classification_short'|trans }}</abbr></th>
+                    {% for column in ['matches', 'singles'] %}
+                        <th class="numeric">
+                            <button type="button" class="details-trigger" popovertarget="usage-help-{{ column }}">{{ ('usage.' ~ column)|trans }}</button>
+                            <div id="usage-help-{{ column }}" popover class="details-popover">{{ ('usage.' ~ column ~ '_help')|trans }}</div>
+                        </th>
+                    {% endfor %}
                 </tr>
             </thead>
             {%
@@ -49,10 +50,11 @@
             %}
                 {% if section.rows is not empty %}
                     <tbody class="{{ section.label == 'usage.substitutes' ? 'usage--substitutes' }}">
-                        <tr><th colspan="3" scope="rowgroup">{{ section.label|trans }}</th></tr>
+                        <tr><th colspan="4" scope="rowgroup">{{ section.label|trans }}</th></tr>
                         {% for row in section.rows %}
                             <tr>
                                 <td>{{ row.player.person.sortName }}</td>
+                                <td class="numeric">{{ row.classification ?? '–' }}</td>
                                 <td class="numeric">{{ row.matches }}</td>
                                 <td class="numeric">{{ row.singlesWon }}:{{ row.singlesLost }}</td>
                             </tr>
@@ -62,7 +64,6 @@
             {% endfor %}
         </table>
     </div>
-    <p class="hint">{{ 'usage.help'|trans }}</p>
 
     {% if usage.doubles is not empty %}
         <h3>{{ 'usage.doubles'|trans }}</h3>

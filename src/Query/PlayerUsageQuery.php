@@ -7,6 +7,7 @@ namespace App\Query;
 use App\Domain\Match\GameStatus;
 use App\Domain\Match\GameType;
 use App\Domain\Match\MatchStatus;
+use App\Domain\Player\CurrentClassification;
 use App\Entity\Player;
 use App\Entity\Team;
 use App\Repository\PlayerRepository;
@@ -35,6 +36,7 @@ final readonly class PlayerUsageQuery
     public function __construct(
         private Connection $connection,
         private PlayerRepository $playerRepository,
+        private CurrentClassification $classifications,
     ) {}
 
     public function forTeam(Team $team): PlayerUsage
@@ -48,8 +50,21 @@ final readonly class PlayerUsageQuery
         $entities = $this->players($ids);
         $collator = new \Collator('de_CH');
 
+        $rows = [...self::regularRows($team, $players), ...self::substituteRows($team, $players, $entities, $collator)];
+        $season = $team->competition->season;
+
         return new PlayerUsage(
-            [...self::regularRows($team, $players), ...self::substituteRows($team, $players, $entities, $collator)],
+            array_map(
+                fn(PlayerUsageRow $row): PlayerUsageRow => new PlayerUsageRow(
+                    $row->player,
+                    $row->regular,
+                    $row->matches,
+                    $row->singlesWon,
+                    $row->singlesLost,
+                    $this->classifications->of($row->player, $season)?->value,
+                ),
+                $rows,
+            ),
             self::pairRows($pairs, $entities, $collator),
         );
     }

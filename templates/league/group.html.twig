@@ -5,12 +5,8 @@
 {% block title %}{{ group.name }} – {{ league.name }} {{ league.season.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <p class="breadcrumb">
-        <a href="{{ path('app_season_show', {season: league.season.slug}) }}">{{ 'season.title'|trans({'%season%': league.season.name}) }}</a>
-        › <a href="{{ path('app_league_show', {id: league.id}) }}">{{ league.name }}</a>
-        › {{ group.category.name }}
-    </p>
-    <h1>{{ group.name }}</h1>
+    {% include 'competition/_breadcrumb.html.twig' with {competition: league} only %}
+    <h1>{{ group.category.name }} – {{ group.name }}</h1>
     <p class="hint">{{ ('standings.rule_set.' ~ group.ruleSet.value)|trans }}</p>
 
     <h2>{{ 'standings.title'|trans }}</h2>

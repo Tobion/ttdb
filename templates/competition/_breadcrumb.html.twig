@@ -1,0 +1,17 @@
+{#
+    Breadcrumb of competition pages: "Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1".
+    "competition" (optional: season only via "season"), "group" (optional), "suffix" (optional plain text, e.g. a cup round).
+#}
+{% set season = competition is defined and competition ? competition.season : season %}
+<nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}">
+    <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a>
+    {%- if competition is defined and competition %}
+        › {% if competition.type.value == 'league' %}<a href="{{ path('app_league_show', {id: competition.id}) }}">{{ competition.name }}</a>{% else %}{{ competition.name }}{% endif %}
+    {%- endif %}
+    {%- if group is defined and group %}
+        › <a href="{{ path('app_group_show', {id: group.id}) }}">{{ group.category.name }} – {{ group.name }}</a>
+    {%- endif %}
+    {%- if suffix is defined and suffix %}
+        › {{ suffix }}
+    {%- endif %}
+</nav>

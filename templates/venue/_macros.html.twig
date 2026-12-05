@@ -1,0 +1,7 @@
+{# Link to Google Maps for a venue's address (no embedded map: no third-party content on our pages). #}
+{% macro map_link(venue) -%}
+    {% set address = venue.address %}
+    {% if address.street and address.city %}
+        <a class="map-link" href="https://www.google.com/maps/search/?{{ {api: 1, query: venue.name ~ ', ' ~ address.street ~ ', ' ~ (address.zip ? address.zip ~ ' ') ~ address.city}|url_encode }}" target="_blank" rel="noopener">{{ 'venue.map'|trans }}</a>
+    {% endif %}
+{%- endmacro %}

@@ -16,5 +16,7 @@ final readonly class PlayerUsageRow
         public int $matches,
         public int $singlesWon,
         public int $singlesLost,
+        /** in effect today (for a past season: at its end) */
+        public ?int $classification = null,
     ) {}
 }
