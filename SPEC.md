@@ -173,7 +173,9 @@ manual standings/PDFs.
   - Category D: substitutes within D regardless of team number (12.8).
   - No requirement to play in a higher category anymore (12.6).
   - The usage table shows per player and match: G (registered), S (played as regular), E (substitute),
-    - (not played).
+    - (not played). Each player has a **Rang** "team number.player number" ("1.2" = regular player 2
+    of the club's team 1; "2.1" in team 1's table = substitute from team 2). The Rang is shown only
+    here, not on the match report (STT shows it only in the PDF export of the report).
   - **Decided: no rule enforcement in v1.** Eligibility rules (substitute limits, regular players in
     lower teams, cup point caps, …) **never prevent saving** a result, and v1 does **not detect**
     violations at all. The TK checks manually (helped by the public usage statistics G/S/E) and edits
@@ -189,8 +191,7 @@ The same structure is used for the **entry form** and the **public report page**
 1. **Header**: competition + season ("Mannschaftsmeisterschaft 2027/28"), category/group
    ("Kategorie A, Gruppe A1"), match status if not regular (e.g. "Forfait",
    "verschoben"); no approval status ("genehmigt") since there is no approval workflow. "Home : Away – 7 : 3", date and start time, venue.
-2. **Lineups**, side by side: position (A, B, C / X, Y, Z), team rank of the player
-   ("1.1" = team 1, player 1; "2.1" = player from team 2 → visibly a substitute), "Name, Vorname",
+2. **Lineups**, side by side: position (A, B, C / X, Y, Z), "Name, Vorname",
    classification; plus the doubles pair per side ("Doppel: Name/Name, Kl./Kl.") – may include
    players not in A–C / X–Z.
 3. **Games table**: per row: game label (A-X, B-Y, C-Z, B-X, A-Z, C-Y, Doppel, B-Z, C-X, A-Y), home

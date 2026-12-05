@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Domain\Match\MatchStatus;
 use App\Domain\Player\RegistrationStatus;
+use App\Entity\MatchScheduleChange;
 use App\Entity\Player;
 use App\Entity\Season;
+use App\Entity\TeamMatch;
 use App\Factory\ClubFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
@@ -18,6 +21,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\repository;
 
 /**
  * Keeps the development fixtures (`bin/console foundry:load-fixtures main`) working.
@@ -53,6 +58,11 @@ final class DevFixturesTest extends KernelTestCase
 
         self::assertSame(22, TeamFactory::repository()->count(), '14 league teams, 8 cup teams');
         self::assertSame(0, TeamFactory::repository()->count(['category' => null]), 'All teams are assigned.');
+
+        $matches = repository(TeamMatch::class);
+        self::assertSame(36, $matches->count(), 'Double round robin of the league groups');
+        self::assertSame(18, $matches->count(['status' => MatchStatus::Played]));
+        self::assertSame(1, repository(MatchScheduleChange::class)->count());
 
         $previous = SeasonFactory::repository()->findOneBy(['slug' => '2026-27']);
         self::assertInstanceOf(Season::class, $previous);

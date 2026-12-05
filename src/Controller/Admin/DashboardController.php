@@ -87,6 +87,17 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(CategoryCrudController::class, 'menu.categories', 'fa fa-layer-group');
         yield MenuItem::linkTo(MatchGroupCrudController::class, 'menu.groups', 'fa fa-table-cells');
         yield MenuItem::linkTo(TeamCrudController::class, 'menu.teams', 'fa fa-people-group');
+        yield MenuItem::linkTo(TeamMatchCrudController::class, 'menu.matches', 'fa fa-calendar-days');
+        yield MenuItem::linkToUrl(
+            'menu.unknown_players',
+            'fa fa-user-secret',
+            $this->adminUrlGenerator
+                ->unsetAll()
+                ->setController(TeamMatchCrudController::class)
+                ->setAction(Action::INDEX)
+                ->set(TeamMatchCrudController::UNKNOWN_PLAYERS, 1)
+                ->generateUrl(),
+        );
 
         yield MenuItem::section('menu.section.players');
         yield MenuItem::linkTo(PlayerRegistrationCrudController::class, 'menu.registrations', 'fa fa-clipboard-check');
@@ -98,6 +109,6 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(AppUserCrudController::class, 'menu.accounts', 'fa fa-user-lock');
 
         yield MenuItem::section();
-        yield MenuItem::linkToRoute('menu.website', 'fa fa-globe', 'app_home');
+        yield MenuItem::linkToUrl('menu.website', 'fa fa-globe', $this->generateUrl('app_home'));
     }
 }

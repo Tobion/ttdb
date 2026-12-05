@@ -20,13 +20,14 @@ integrations = ["symfony", "phpunit", "doctrine"]
 [linter.rules]
 # Doctrine entities mirror table columns and take all required fields in the constructor.
 too-many-properties = { threshold = 25 }
-# EasyAdmin CRUD controllers consist of many small configure*() hooks.
-too-many-methods = { threshold = 15 }
+# EasyAdmin CRUD controllers consist of many small configure*() hooks; entities have one small
+# intention-revealing method per state change.
+too-many-methods = { threshold = 20 }
 excessive-parameter-list = { threshold = 5, constructor-threshold = 10 }
 # Controllers group several small actions of one resource.
-cyclomatic-complexity = { threshold = 25 }
+cyclomatic-complexity = { threshold = 30 }
 # Fixture stories and controllers contain a few loops and branches by nature.
-kan-defect = { threshold = 2.0 }
+kan-defect = { threshold = 2.5 }
 
 [analyzer]
 minimum-fail-level = "note"

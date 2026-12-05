@@ -40,4 +40,12 @@ final class GamePlayer
     ) {
         $this->id = Uuid::v7();
     }
+
+    /**
+     * @internal use {@see TeamMatch::recordGame()}
+     */
+    public function replacePlayer(?Player $player): void
+    {
+        $this->player = $player;
+    }
 }

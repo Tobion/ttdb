@@ -159,7 +159,9 @@ final class TeamMatch
                 continue;
             }
 
-            $this->lineup->removeElement($entry);
+            $entry->replacePlayer($player);
+
+            return;
         }
 
         $this->lineup->add(new MatchLineup($this, $side, $position, $player));
@@ -177,7 +179,7 @@ final class TeamMatch
     }
 
     /**
-     * Records a game of the format (replacing an earlier record of the same game).
+     * Records a game of the format (changing an earlier record of the same game in place).
      *
      * @param list<Player|null> $homePlayers null = unknown player
      * @param list<Player|null> $awayPlayers
@@ -193,7 +195,9 @@ final class TeamMatch
                 continue;
             }
 
-            $this->games->removeElement($game);
+            $game->change($result, $homePlayers, $awayPlayers);
+
+            return $game;
         }
 
         $game = new Game($this, $definition, $result, $homePlayers, $awayPlayers);
@@ -215,5 +219,98 @@ final class TeamMatch
         $this->awayGames = $this->games->filter(static fn(Game $game): bool => Side::Away === $game->winner())->count();
         $this->status = MatchStatus::Played;
         $this->forfeit = null;
+    }
+
+    /**
+     * Played or decided by forfeit: the match counts for the standings and is read-only for non-TK users.
+     */
+    public function hasResult(): bool
+    {
+        return MatchStatus::Played === $this->status || MatchStatus::Forfeit === $this->status;
+    }
+
+    public function markEntered(?AppUser $by, \DateTimeImmutable $at): void
+    {
+        $this->enteredBy = $by;
+        $this->enteredAt = $at;
+    }
+
+    public function markChangedByAdmin(?AppUser $by, \DateTimeImmutable $at): void
+    {
+        $this->adminChangedBy = $by;
+        $this->adminChangedAt = $at;
+    }
+
+    public function changeInfo(?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $endedAt, ?string $remarks): void
+    {
+        $remarks = null === $remarks ? null : trim($remarks);
+        $this->startedAt = $startedAt;
+        $this->endedAt = $endedAt;
+        $this->remarks = '' === $remarks ? null : $remarks;
+    }
+
+    public function changePublicNote(?string $publicNote): void
+    {
+        $publicNote = null === $publicNote ? null : trim($publicNote);
+        $this->publicNote = '' === $publicNote ? null : $publicNote;
+    }
+
+    /**
+     * @internal use {@see \App\Domain\Match\MatchScheduler::reschedule()}, which keeps the history
+     */
+    public function reschedule(?\DateTimeImmutable $scheduledAt, ?Venue $venue): void
+    {
+        $this->scheduledAt = $scheduledAt;
+        $this->venue = $venue;
+    }
+
+    /**
+     * Lost by forfeit (WR 31/33): all games for the opponent (league 0:10, cup 0:5); both at fault: 0:0.
+     */
+    public function forfeit(Forfeit $forfeit): void
+    {
+        $all = $this->competition->format->maxGamesWon();
+        [$this->homeGames, $this->awayGames] = match ($forfeit) {
+            Forfeit::Home => [0, $all],
+            Forfeit::Away => [$all, 0],
+            Forfeit::Both => [0, 0],
+        };
+        $this->status = MatchStatus::Forfeit;
+        $this->forfeit = $forfeit;
+    }
+
+    public function postpone(): void
+    {
+        $this->removeResult();
+        $this->status = MatchStatus::Postponed;
+    }
+
+    public function cancel(): void
+    {
+        $this->removeResult();
+        $this->status = MatchStatus::Cancelled;
+    }
+
+    /**
+     * Back to an open match without lineup and games (e.g. a report entered for the wrong match).
+     */
+    public function removeResult(): void
+    {
+        $this->lineup->clear();
+        $this->games->clear();
+        $this->homeGames = null;
+        $this->awayGames = null;
+        $this->forfeit = null;
+        $this->startedAt = null;
+        $this->endedAt = null;
+        $this->status = MatchStatus::Scheduled;
+    }
+
+    /**
+     * Restores the result from the recorded games, e.g. after a forfeit was set by mistake.
+     */
+    public function restoreFromGames(): void
+    {
+        $this->complete();
     }
 }

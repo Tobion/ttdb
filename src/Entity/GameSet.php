@@ -38,4 +38,13 @@ final class GameSet
     ) {
         $this->id = Uuid::v7();
     }
+
+    /**
+     * @internal use {@see TeamMatch::recordGame()}
+     */
+    public function changePoints(int $homePoints, int $awayPoints): void
+    {
+        $this->homePoints = $homePoints;
+        $this->awayPoints = $awayPoints;
+    }
 }

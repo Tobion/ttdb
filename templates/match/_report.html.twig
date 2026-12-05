@@ -1,0 +1,95 @@
+{% import 'match/_macros.html.twig' as m %}
+{% set match = report.match %}
+{% if report.games is empty %}
+    <p>{{ (match.status.value == 'forfeit' ? 'match.forfeit_no_games' : 'match.no_result')|trans }}</p>
+{% else %}
+    <section class="lineups" aria-label="{{ 'match.lineups'|trans }}">
+        {% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
+            <div class="table-scroll">
+                <table class="lineup">
+                    <caption>{{ m.team_name(team) }}</caption>
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>{{ 'match.name'|trans }}</th>
+                            <th class="numeric">{{ 'match.classification_short'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report.lineups[side] %}
+                            <tr>
+                                <th scope="row">{{ row.position }}</th>
+                                <td>{{ m.player_name(row.player) }}</td>
+                                <td class="numeric">{{ row.classification ?? '–' }}</td>
+                            </tr>
+                        {% endfor %}
+                        {% if report.doubles[side] is defined %}
+                            <tr>
+                                <th scope="row">{{ 'match.doubles'|trans }}</th>
+                                <td>{{ report.doubles[side]|map(p => m.player_name(p.player))|join(' / ') }}</td>
+                                <td class="numeric">{{ report.doubles[side]|map(p => p.classification ?? '–')|join(' / ') }}</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        {% endfor %}
+    </section>
+
+    <div class="table-scroll">
+        <table class="games">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>{{ m.team_name(match.homeTeam) }}</th>
+                    <th>{{ m.team_name(match.awayTeam) }}</th>
+                    {% for set in 1..5 %}<th class="numeric">{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
+                    <th class="numeric">{{ 'match.sets'|trans }}</th>
+                    <th class="numeric">{{ 'match.games'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report.games %}
+                    {% set game = row.game %}
+                    <tr>
+                        <th scope="row">{{ game.label }}</th>
+                        {% for side in ['home', 'away'] %}
+                            <td>
+                                {% for player in row[side] %}{{ m.player_name(player) }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+                                {% if row.walkover and row.walkover.value == side %} (wo){% endif %}
+                            </td>
+                        {% endfor %}
+                        {% for set in 0..4 %}<td class="numeric">{{ row.sets[set] ?? '' }}</td>{% endfor %}
+                        <td class="numeric">{{ game.status.value == 'not_played' ? 'match.not_played'|trans : game.homeSets ~ ':' ~ game.awaySets }}</td>
+                        <td class="numeric">{{ game.winner() ? (game.winner().value == 'home' ? '1:0' : '0:1') : '–' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            {% if report.totals %}
+                <tfoot>
+                    <tr>
+                        <td colspan="8" class="numeric">{% if report.totals.balls %}{{ 'match.balls'|trans }}: {{ report.totals.balls|join(':') }}{% endif %}</td>
+                        <td class="numeric"><strong>{{ report.totals.sets|join(':') }}</strong></td>
+                        <td class="numeric"><strong>{{ report.totals.games|join(':') }}</strong></td>
+                    </tr>
+                </tfoot>
+            {% endif %}
+        </table>
+    </div>
+
+    <dl class="match-info">
+        {% if match.startedAt or match.endedAt %}
+            <dt>{{ 'match.started_at'|trans }} / {{ 'match.ended_at'|trans }}</dt>
+            <dd>{{ match.startedAt ? match.startedAt|date('H:i') : '–' }} – {{ match.endedAt ? match.endedAt|date('H:i') : '–' }}</dd>
+        {% endif %}
+        {% if match.remarks %}
+            <dt>{{ 'match.remarks'|trans }}</dt>
+            <dd>{{ match.remarks|nl2br }}</dd>
+        {% endif %}
+    </dl>
+{% endif %}
+
+<p class="hint">
+    {% if match.enteredAt %}{{ 'match.last_change_club'|trans({'%date%': match.enteredAt|date('d.m.y H:i')}) }}<br>{% endif %}
+    {% if match.adminChangedAt %}{{ 'match.last_change_admin'|trans({'%date%': match.adminChangedAt|date('d.m.y H:i')}) }}{% endif %}
+</p>

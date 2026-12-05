@@ -76,35 +76,56 @@ final class Game
         array $homePlayers,
         array $awayPlayers,
     ) {
-        foreach ([$homePlayers, $awayPlayers] as $players) {
-            if (count($players) !== $definition->type->playersPerSide()) {
-                throw new \InvalidArgumentException(sprintf(
-                    'Game %d needs %d player(s) per side.',
-                    $definition->number,
-                    $definition->type->playersPerSide(),
-                ));
-            }
-        }
-
         $this->id = Uuid::v7();
         $this->match = $match;
         $this->number = $definition->number;
         $this->type = $definition->type;
         $this->label = $definition->label;
-        $this->status = $result->status;
-        $this->homeSets = $result->homeSets;
-        $this->awaySets = $result->awaySets;
         $this->players = new ArrayCollection();
         $this->sets = new ArrayCollection();
+        $this->change($result, $homePlayers, $awayPlayers);
+    }
 
-        foreach ([Side::Home->value => $homePlayers, Side::Away->value => $awayPlayers] as $side => $players) {
-            foreach ($players as $slot => $player) {
-                $this->players->add(new GamePlayer($this, Side::from($side), $slot + 1, $player));
+    /**
+     * Changes result and players in place (so a correction updates the rows instead of replacing them).
+     *
+     * @internal use {@see TeamMatch::recordGame()}
+     *
+     * @param list<Player|null> $homePlayers
+     * @param list<Player|null> $awayPlayers
+     */
+    public function change(GameResult $result, array $homePlayers, array $awayPlayers): void
+    {
+        foreach ([$homePlayers, $awayPlayers] as $players) {
+            if (count($players) !== $this->type->playersPerSide()) {
+                throw new \InvalidArgumentException(sprintf(
+                    'Game %d needs %d player(s) per side.',
+                    $this->number,
+                    $this->type->playersPerSide(),
+                ));
             }
         }
 
-        foreach ($result->sets as $index => $set) {
-            $this->sets->add(new GameSet($this, $index + 1, $set->home, $set->away));
+        $this->status = $result->status;
+        $this->homeSets = $result->homeSets;
+        $this->awaySets = $result->awaySets;
+
+        foreach ([Side::Home->value => $homePlayers, Side::Away->value => $awayPlayers] as $side => $players) {
+            foreach ($players as $index => $player) {
+                $this->assignPlayer(Side::from($side), $index + 1, $player);
+            }
+        }
+
+        foreach ($this->sets as $set) {
+            if ($set->number <= count($result->sets)) {
+                continue;
+            }
+
+            $this->sets->removeElement($set);
+        }
+
+        foreach ($result->sets as $index => $score) {
+            $this->assignSet($index + 1, $score);
         }
     }
 
@@ -141,5 +162,35 @@ final class Game
                 static fn(GameSet $set): SetScore => new SetScore($set->homePoints, $set->awayPoints),
             )->toArray(),
         );
+    }
+
+    private function assignPlayer(Side $side, int $slot, ?Player $player): void
+    {
+        foreach ($this->players as $gamePlayer) {
+            if (!($gamePlayer->side === $side && $gamePlayer->slot === $slot)) {
+                continue;
+            }
+
+            $gamePlayer->replacePlayer($player);
+
+            return;
+        }
+
+        $this->players->add(new GamePlayer($this, $side, $slot, $player));
+    }
+
+    private function assignSet(int $number, SetScore $score): void
+    {
+        foreach ($this->sets as $set) {
+            if ($set->number !== $number) {
+                continue;
+            }
+
+            $set->changePoints($score->home, $score->away);
+
+            return;
+        }
+
+        $this->sets->add(new GameSet($this, $number, $score->home, $score->away));
     }
 }

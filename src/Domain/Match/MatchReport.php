@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Match;
+
+use App\Entity\Player;
+
+/**
+ * The content of a match report: who played (null = "Unbekannter Spieler") and the game results.
+ */
+final readonly class MatchReport
+{
+    /**
+     * @param array<string, Player|null> $lineup singles position (A, B, C, X, Y, Z) => player
+     * @param array{home: list<Player|null>, away: list<Player|null>} $doubles freely chosen doubles players (league)
+     * @param array<int, GameResult> $games game number => result
+     */
+    public function __construct(
+        public array $lineup,
+        public array $doubles,
+        public array $games,
+        public ?\DateTimeImmutable $startedAt = null,
+        public ?\DateTimeImmutable $endedAt = null,
+        public ?string $remarks = null,
+    ) {}
+}

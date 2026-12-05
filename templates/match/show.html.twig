@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% import 'match/_macros.html.twig' as m %}
+
+{% block title %}{{ m.team_name(report.match.homeTeam) }} – {{ m.team_name(report.match.awayTeam) }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% include 'match/_header.html.twig' %}
+
+    {% if is_granted('MATCH_REPORT', report.match) %}
+        <p class="actions"><a class="button" href="{{ path('app_match_edit', {id: report.match.id}) }}">{{ 'match.enter_result'|trans }}</a></p>
+    {% elseif is_granted('MATCH_EDIT', report.match) %}
+        <p class="actions"><a class="button" href="{{ path('app_match_edit', {id: report.match.id}) }}">{{ 'match.edit'|trans }}</a></p>
+    {% endif %}
+
+    {% include 'match/_report.html.twig' %}
+{% endblock %}

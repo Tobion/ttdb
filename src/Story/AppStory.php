@@ -52,6 +52,7 @@ final class AppStory extends Story
         private readonly TeamCreator $teamCreator,
         private readonly TeamRoster $roster,
         private readonly EntityManagerInterface $entityManager,
+        private readonly LeagueScheduleFixture $leagueSchedule,
     ) {}
 
     #[Override]
@@ -108,6 +109,7 @@ final class AppStory extends Story
 
         $this->createUnregisteredPlayers($previous);
         $this->createCompetitions($current, $clubs, $playersByClub);
+        $this->leagueSchedule->create();
     }
 
     /**

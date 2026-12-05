@@ -415,6 +415,109 @@
         color: var(--color-text);
     }
 
+    /* Match report (SPEC §2.2.1) */
+    .match-header h1 {
+        margin-block-end: var(--space-2);
+    }
+
+    .match-result {
+        margin-inline-start: var(--space-3);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .match-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        color: var(--color-text-muted);
+    }
+
+    .lineups {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+        gap: var(--space-4);
+        margin-block: var(--space-6);
+
+        fieldset {
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            padding: var(--space-3) var(--space-4);
+        }
+    }
+
+    table.lineup caption {
+        text-align: start;
+        font-weight: 600;
+        padding-block-end: var(--space-2);
+    }
+
+    table.games {
+        margin-block: var(--space-4);
+
+        th[scope='row'] {
+            white-space: nowrap;
+        }
+
+        tfoot td {
+            border-block-end: 0;
+        }
+    }
+
+    .games--edit {
+        input,
+        select {
+            padding: var(--space-1) var(--space-2);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-bg);
+            color: var(--color-text);
+        }
+
+        .set-input {
+            inline-size: 4.5rem;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .row-error ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            color: var(--color-error);
+            font-size: 0.875rem;
+        }
+    }
+
+    .match-form label {
+        display: block;
+        font-weight: 600;
+    }
+
+    .match-form select {
+        inline-size: 100%;
+    }
+
+    .match-info {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: var(--space-1) var(--space-4);
+
+        dt {
+            font-weight: 600;
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    .admin-section {
+        margin-block-start: var(--space-8);
+        padding-block-start: var(--space-4);
+        border-block-start: 2px solid var(--color-border);
+    }
+
     .lead {
         font-size: 1.125rem;
         color: var(--color-text-muted);

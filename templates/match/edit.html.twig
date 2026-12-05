@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+{% import 'match/_macros.html.twig' as m %}
+
+{% block title %}{{ 'match.edit'|trans }} – {{ m.team_name(report.match.homeTeam) }} – {{ m.team_name(report.match.awayTeam) }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% set match = report.match %}
+    {% include 'match/_header.html.twig' %}
+
+    {{ form_start(form, {attr: {class: 'match-form', novalidate: 'novalidate', 'data-controller': 'set-score'}}) }}
+        {{ form_errors(form) }}
+        <h2>{{ 'match.lineups'|trans }}</h2>
+        {{ form_errors(form.lineup) }}
+        <div class="lineups">
+            {% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
+                <fieldset>
+                    <legend>{{ m.team_name(team) }}</legend>
+                    {% for position in positions[side] %}
+                        {{ form_row(form.lineup[position]) }}
+                    {% endfor %}
+                    {% if form.doubles is defined %}
+                        <div class="doubles">
+                            {{ form_row(form.doubles[side ~ '1']) }}
+                            {{ form_row(form.doubles[side ~ '2']) }}
+                        </div>
+                    {% endif %}
+                </fieldset>
+            {% endfor %}
+        </div>
+        {% if form.doubles is defined %}{{ form_errors(form.doubles) }}{% endif %}
+
+        <h2>{{ 'match.games'|trans }}</h2>
+        <p class="hint">{{ 'match.sets_help'|trans }}</p>
+        <div class="table-scroll">
+            <table class="games games--edit">
+                <thead>
+                    <tr>
+                        <th></th>
+                        {% for set in 1..5 %}<th>{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
+                        <th>{{ 'match.set_score_only'|trans }}</th>
+                        <th>{{ 'match.outcome'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for game in form.games %}
+                        <tr>
+                            <th scope="row">{{ game.vars.label }}</th>
+                            {% for set in 1..5 %}<td>{{ form_widget(game['set' ~ set], {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
+                            <td>{{ form_widget(game.setScore, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
+                            <td>{{ form_widget(game.outcome, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>
+                        </tr>
+                        {% if game.vars.errors|length > 0 %}
+                            <tr class="row-error"><td></td><td colspan="7">{{ form_errors(game) }}</td></tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="form narrow">
+            {{ form_row(form.startedAt) }}
+            {{ form_row(form.endedAt) }}
+            {{ form_row(form.remarks) }}
+            {{ form_rest(form) }}
+            <button type="submit" class="button">{{ 'match.save_report'|trans }}</button>
+        </div>
+    {{ form_end(form) }}
+
+    {% if admin_form %}
+        <section class="admin-section">
+            <h2>{{ 'match.admin_title'|trans }}</h2>
+            {{ form_start(admin_form, {attr: {class: 'form narrow', novalidate: 'novalidate'}}) }}
+                {{ form_widget(admin_form) }}
+                <button type="submit" class="button">{{ 'match.save_admin'|trans }}</button>
+            {{ form_end(admin_form) }}
+        </section>
+    {% endif %}
+
+    <p><a href="{{ path('app_match_show', {id: match.id}) }}">{{ 'match.back'|trans }}</a></p>
+{% endblock %}

@@ -152,3 +152,66 @@ club_admin:
         active: aktiv
         inactive: nicht mehr benutzt
         active_help: Nicht mehr benutzte Spiellokale werden nicht mehr angezeigt.
+
+match:
+    team_open: offen
+    unknown_player: Unbekannter Spieler
+    cup_round: '%round%. Runde'
+    no_date: Datum noch offen
+    postponed_from: 'Verschoben vom %date%'
+    state:
+        scheduled: offen
+        played: gespielt
+        forfeit: Forfait
+        postponed: verschoben
+        cancelled: abgesagt
+    forfeit:
+        home: Forfait der Heimmannschaft
+        away: Forfait der Gastmannschaft
+        both: Forfait beider Mannschaften
+    no_result: Noch kein Resultat erfasst.
+    forfeit_no_games: Das Spiel wurde forfait gewertet.
+    enter_result: Resultat erfassen
+    edit: Bearbeiten
+    back: Zurück zum Spielbericht
+    lineups: Aufstellung
+    name: Name
+    classification_short: Kl.
+    doubles: Doppel
+    games: Spiele
+    sets: Sätze
+    set: '%number%. Satz'
+    balls: Bälle
+    not_played: nicht gespielt
+    started_at: Spielbeginn
+    ended_at: Spielende
+    remarks: Bemerkungen
+    remarks_help: 'Z. B. Verspätungen oder «unter Protest».'
+    last_change_club: 'Letzte Änderung Verein: %date%'
+    last_change_admin: 'Letzte Änderung TK: %date%'
+    sets_help: 'Pro Satz die Punkte eingeben, z. B. «11:5» – oder kurz nur die Punkte des Verlierers: «5» = 11:5, «-5» = 5:11, «10» = 12:10. Sind die Satzpunkte nicht bekannt, nur das Satzresultat eintragen (z. B. «3:1»).'
+    set_score_only: Nur Sätze
+    outcome: Ausgang
+    outcome_played: gespielt
+    outcome_walkover_home: w.o. für Heim
+    outcome_walkover_away: w.o. für Gast
+    outcome_not_played: nicht gespielt
+    save_report: Spielbericht speichern
+    report_saved: Der Spielbericht wurde gespeichert.
+    admin_title: TK-Verwaltung
+    admin_saved: Die Änderungen wurden gespeichert.
+    save_admin: TK-Änderungen speichern
+    scheduled_at: Datum und Zeit
+    venue: Spiellokal
+    no_venue: '– kein Spiellokal –'
+    status: Status
+    status_help: Forfait wertet das Spiel 0:10 (Cup 0:5) gegen die fehlbare Mannschaft. «Offen», «verschoben» und «abgesagt» entfernen ein erfasstes Resultat.
+    status_result: gemäss Spielbericht
+    status_scheduled: offen (kein Resultat)
+    status_postponed: verschoben
+    status_cancelled: abgesagt
+    status_forfeit_home: Forfait Heimmannschaft
+    status_forfeit_away: Forfait Gastmannschaft
+    status_forfeit_both: Forfait beide Mannschaften
+    public_note: Öffentliche Notiz
+    public_note_help: 'Wird beim Spiel angezeigt, z. B. «unter Protest».'

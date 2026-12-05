@@ -9,13 +9,13 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | When (approx.) | What must work | Milestones |
 |---|---|---|
 | **May 2027** | TK sets up the season, creates accounts; TK-Chefs register players, teams, venues | M0–M4 |
-| **July 2027** | TK generates & publishes the league schedule; public schedule/team pages | M5, M6, M8 (partly) |
+| **July 2027** | TK enters (later: generates) & publishes the league schedule; public schedule/team pages | M5, M7 (pairing admin), M8 (partly), M6 when ready |
 | **Mid-Aug 2027** (first matches) | Match report entry, standings, public pages, iCal | M7–M9 |
 | **Oct 2027** (cup registration/draw) | Cup | M10 |
 | any time before go-live | News/documents, hardening, deployment | M11, M12 |
 
-Dates are a sketch – the TK's actual season calendar decides. Milestones are ordered by
-dependency; each ends with green CI and a demoable state.
+Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
+M7 → M8 → M9 → M6 → M10 → M11 → M12. Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -190,7 +190,44 @@ standings query, M8); translations of score errors (with the match report form, 
   4th set), scoring tables, rule sets incl. 3-way ties in the Firmensport mini-table, walkover
   counting (3:0 sets, no balls).
 
-## M6 – League schedule
+## M7 – Match page: report display, entry and TK correction (with pairing admin) ✅ (done 2026-12-05)
+
+Order changed (2026-12-05): M7 → M8 → M9 → M6 (generator) → M10.
+
+Result: `MatchController` (`/match/{uuid}`, `/match/{uuid}/edit`) with `MatchVoter` (`MATCH_REPORT`
+for logged-in users while there is no result, `MATCH_EDIT` for the TK); read model
+`Query/MatchReportQuery` (lineup ranks, classification at the match date, totals, schedule history);
+forms in `Form/Match` (`MatchReportType` + `MatchReportMapper`, `GameInputParser` for the score
+input, `MatchAdminType` for status/forfeit, date/venue and public note); `MatchReporter`
+(enter/correct; corrections update lineup, game, player and set rows in place) and `MatchScheduler`
+(create league match, reschedule with history); Stimulus `set-score` controller for the shorthand;
+pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fixtures
+(`LeagueScheduleFixture`): 36 matches, 18 with results, one walkover with an unknown player, one
+postponed. Not done: a team filter in the pairing admin (competition, group and date filters exist).
+
+- **Pairing admin** (EasyAdmin, TK): league matches without results – list with filters
+  (competition, group, team, date), create (group, home, away, date/time, venue defaulting to the home
+  venue), edit date/time/venue (recorded in `MatchScheduleChange`), delete while there is no result;
+  each row links to the match page. Filter "Spiele mit unbekannten Spielern".
+- **One match page** `/match/{uuid}` for display, entry and correction (§2.2.1 layout: header, lineups
+  with classification, games with set points, sets, games, "(wo)", totals,
+  start/end time, remarks, public note, "Letzte Änderung Verein/Admin"). Same layout in edit mode
+  `/match/{uuid}/edit` with input fields:
+  - Logged-in users: "Resultat erfassen" while the match has no result (afterwards read-only, §3).
+  - TK: "Bearbeiten" at any time, plus status (postponed/cancelled/forfeit home/away/both, 0:10),
+    public note, date/time/venue (schedule history, "verschoben vom …"), replacing unknown players.
+- Entry form: lineups A–C / X–Z, doubles players (league: free choice; cup: A+B vs Y+Z), each a choice
+  of the club's registered players of the season or "Unbekannter Spieler"; per game 5 set inputs
+  (shorthand expanded by JavaScript on blur, also accepted by the backend), set score only ("3:1")
+  or walkover / not played; start/end time, remarks. Validation via `SetScoreParser`/`GameResult`
+  with German messages. `MatchReporter` stores lineup and games and completes the match.
+- Dev fixtures: double round robin per group with dates, part of the first half with results.
+- **Tests**: display, entry (happy path, validation errors, unknown player, walkover, set score only,
+  shorthand), no second entry, permissions, TK correction, forfeit, reschedule history, pairing admin.
+
+## M6 – League schedule generator (postponed: after M9, before M10)
+
+Matches can be entered by hand in the pairing admin (M7) until the generator exists.
 
 - `RoundRobinGenerator`: circle method, Vorrunde + mirrored Rückrunde, balanced home/away, odd team
   counts (bye rounds).
@@ -200,26 +237,10 @@ standings query, M8); translations of score errors (with the match report form, 
 - Admin schedule editor (Live Component): generate → preview (table per group, conflicts highlighted)
   → edit dates/times/venues → regenerate or **publish**. After publishing: edits recorded in
   `MatchScheduleChange`.
-- Public reschedule form `/match/{uuid}/reschedule` for any logged-in user (history: who/when,
-  "verschoben vom …").
+- Rescheduling for any logged-in user on the match page (M7 offers it to the TK; here the
+  permission is widened, SPEC §2.2).
 - **Tests**: generator properties (every pair meets twice, home/away swapped, no team twice per
   round), date proposer with blocked dates and venue capacity.
-
-## M7 – Match report entry & display
-
-- `/match/{uuid}/report` Live Component form (§2.2.1), JavaScript expands the set shorthand on blur: lineups per side (A–C / X–Z singles, 2 doubles
-  players per side, free selection from the club's registered players of the season, own team first,
-  "Unbekannter Spieler" option), 10 game rows with 5 free-text set inputs or set-score-only, "w.o."
-  per game, start/end time, remarks; live totals (balls, sets, games); mobile-first layout.
-- Saving: any logged-in user, only while no result exists; afterwards read-only for non-TK (§3).
-  Computes and stores `home_games`/`away_games`, match status `Played`.
-- Cup variant (Cup2v2 format; doubles fixed to the two players).
-- Public report page `/match/{uuid}` (§2.2.1 layout: header, lineups with team rank "1.1"/"2.1",
-  games table, totals, info, audit footer "Letzte Änderung Verein/Admin").
-- TK correction: edit any report, set forfeit (home/away/both, 0:10, public note), postpone/cancel,
-  replace unknown players; admin filter "Spiele mit unbekannten Spielern"; all changes audited.
-- **Tests**: functional tests for entry (happy path, validation errors, unknown player, walkover,
-  double submission blocked), permission tests, TK correction.
 
 ## M8 – Standings & public competition pages
 
@@ -228,7 +249,7 @@ standings query, M8); translations of score errors (with the match report form, 
 - Pages: `/` (news, latest results, upcoming), `/season/{season}`, `/league/{uuid}`,
   `/group/{uuid}` (standings with sets/balls tooltip – accessible on tap/focus –
   + schedule/results), `/season/{season}/team/{team-slug}` (schedule, regular players, captain,
-  usage table G/S/E with substitute counts), `/season/{season}/schedule` (filters club/team/
+  usage table G/S/E with substitute counts and the players' Rang "1.2"), `/season/{season}/schedule` (filters club/team/
   category/date range).
 - Redirects: season-less URLs → current season.
 - **Tests**: standings against hand-calculated fixtures (both rule sets, incl. 3-way ties),

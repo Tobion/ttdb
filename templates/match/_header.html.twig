@@ -1,0 +1,29 @@
+{% import 'match/_macros.html.twig' as m %}
+{% set match = report.match %}
+<header class="match-header">
+    <p class="breadcrumb">
+        {{ match.competition.name }} {{ match.competition.season.name }}
+        {% if match.group %} › {{ match.group.category.name }} › {{ match.group.name }}{% endif %}
+        {% if match.cupRound %} › {{ 'match.cup_round'|trans({'%round%': match.cupRound}) }}{% endif %}
+    </p>
+    <h1>
+        {{ m.team_name(match.homeTeam) }} : {{ m.team_name(match.awayTeam) }}
+        {% if match.hasResult() %}<span class="match-result">{{ match.homeGames }} : {{ match.awayGames }}</span>{% endif %}
+    </h1>
+    <p class="match-meta">
+        {% if match.status.value != 'played' %}<span class="badge badge--{{ match.status.value }}">{{ ('match.state.' ~ match.status.value)|trans }}</span>{% endif %}
+        {% if match.forfeit %}<span>{{ ('match.forfeit.' ~ match.forfeit.value)|trans }}</span>{% endif %}
+        {% if match.scheduledAt %}
+            <time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr</time>
+        {% else %}
+            {{ 'match.no_date'|trans }}
+        {% endif %}
+        {% if match.venue %}· {{ match.venue.name }}{% if match.venue.address.city %}, {{ match.venue.address.city }}{% endif %}{% endif %}
+    </p>
+    {% for change in report.scheduleChanges %}
+        {% if change.oldScheduledAt %}
+            <p class="hint">{{ 'match.postponed_from'|trans({'%date%': change.oldScheduledAt|date('d.m.Y H:i')}) }}</p>
+        {% endif %}
+    {% endfor %}
+    {% if match.publicNote %}<p class="alert">{{ match.publicNote }}</p>{% endif %}
+</header>

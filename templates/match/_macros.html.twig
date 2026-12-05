@@ -1,0 +1,7 @@
+{% macro player_name(player) -%}
+    {{ player ? player.person.sortName : 'match.unknown_player'|trans }}
+{%- endmacro %}
+
+{% macro team_name(team) -%}
+    {{ team ? team.name : 'match.team_open'|trans }}
+{%- endmacro %}

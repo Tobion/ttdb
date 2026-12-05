@@ -10,6 +10,8 @@ menu:
     categories: Kategorien
     groups: Gruppen
     teams: Mannschaften
+    matches: Spiele
+    unknown_players: Unbekannte Spieler
     blocked_dates: Sperrdaten
     registrations: Anmeldungen
     players: Spieler
@@ -191,3 +193,19 @@ team:
     venue: Spiellokal
     withdrawn_at: Zurückgezogen am
     withdrawn_at_help: Zurückgezogene Mannschaften werden in der Tabelle zuletzt aufgeführt (WR Art. 13 Abs. 3).
+
+pairing:
+    singular: Spiel
+    plural: Spiele
+    index_help: 'Begegnungen der Meisterschaft. Resultate werden auf der Spielseite erfasst und korrigiert («Spielbericht»). Die Liste «Unbekannte Spieler» zeigt Spiele, in denen noch ein unbekannter Spieler eingetragen ist.'
+    competition: Wettbewerb
+    group: Gruppe
+    home_team: Heim
+    away_team: Gast
+    scheduled_at: Datum und Zeit
+    scheduled_at_help: Eine Datumsänderung wird als Verschiebung angezeigt («Verschoben vom …»).
+    venue: Spiellokal
+    venue_help: Leer lassen für das Spiellokal der Heimmannschaft.
+    home_venue: '– Spiellokal der Heimmannschaft –'
+    result: Resultat
+    report: Spielbericht

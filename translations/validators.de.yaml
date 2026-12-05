@@ -34,3 +34,26 @@ team:
     venue_required: Bitte ein Spiellokal wählen.
     captain_required: Bitte einen Captain wählen.
     number_taken: 'Die Nummer ist bereits vergeben (%team%).'
+
+score:
+    set:
+        negative: Punkte können nicht negativ sein.
+        invalid: 'Ungültiger Satz %score%: Gewonnen ist ein Satz mit 11 Punkten und 2 Punkten Vorsprung (bei 10:10 bis 2 Punkte Vorsprung).'
+        unparsable: '«%input%» ist kein gültiges Satzresultat (z. B. «11:5» oder kurz «5» bzw. «-5»).'
+    game:
+        set_after_end: 'Das Spiel war bereits entschieden; der %set%. Satz ist zu viel.'
+        incomplete: 'Das Spiel ist nicht beendet: Eine Seite braucht %sets% gewonnene Sätze.'
+        invalid_set_count: 'Ungültiges Satzresultat %score% (z. B. «3:1»).'
+        missing: Bitte das Resultat dieses Spiels eingeben.
+        outcome_with_sets: Bei w.o. oder «nicht gespielt» keine Sätze eingeben.
+        sets_and_set_score: Entweder die Sätze oder nur das Satzresultat eingeben.
+        unknown_outcome: Unbekannter Ausgang.
+
+match:
+    player_required: Bitte einen Spieler wählen (oder «Unbekannter Spieler»).
+    player_twice: Ein Spieler kann nur einmal aufgestellt werden.
+    no_result_to_restore: Es ist kein Spielbericht erfasst.
+
+pairing:
+    same_team: Eine Mannschaft kann nicht gegen sich selbst spielen.
+    team_not_in_group: '%team% spielt nicht in dieser Gruppe.'
