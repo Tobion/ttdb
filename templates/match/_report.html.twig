@@ -90,6 +90,18 @@
 {% endif %}
 
 <p class="hint">
-    {% if match.enteredAt %}{{ 'match.last_change_club'|trans({'%date%': match.enteredAt|date('d.m.y H:i')}) }}<br>{% endif %}
-    {% if match.adminChangedAt %}{{ 'match.last_change_admin'|trans({'%date%': match.adminChangedAt|date('d.m.y H:i')}) }}{% endif %}
+    {% if match.enteredAt %}
+        {{
+            (match.enteredBy ? 'match.entered_by' : 'match.entered')|trans(
+                {'%name%': match.enteredBy.person.fullName ?? '', '%date%': match.enteredAt|date('d.m.Y H:i')}
+            )
+        }}<br>
+    {% endif %}
+    {% if match.adminChangedAt %}
+        {{
+            (match.adminChangedBy ? 'match.changed_by' : 'match.changed')|trans(
+                {'%name%': match.adminChangedBy.person.fullName ?? '', '%date%': match.adminChangedAt|date('d.m.Y H:i')}
+            )
+        }}
+    {% endif %}
 </p>

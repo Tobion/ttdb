@@ -8,6 +8,7 @@ use App\Domain\Match\MatchStatus;
 use App\Domain\Match\Side;
 use App\Entity\MatchScheduleChange;
 use App\Factory\AppUserFactory;
+use App\Factory\PersonFactory;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -75,7 +76,10 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function loggedInUserEntersReport(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser(AppUserFactory::createOne(['person' => PersonFactory::new([
+            'firstName' => 'Erika',
+            'lastName' => 'Erfasser',
+        ])]));
 
         $this->client->request('GET', $this->url());
         $this->client->clickLink('Resultat erfassen');
@@ -98,6 +102,8 @@ final class MatchPageTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextSame('h1', 'Heim 1 9: zu 1 Gast 1');
         self::assertSelectorTextSame('h1 .scoreboard__team--winner', 'Heim 1');
+        self::assertSelectorTextContains('main', 'Erfasst von Erika Erfasser am 07.09.2027 23:00');
+        self::assertSelectorTextNotContains('main', 'Geändert', 'Not changed by the TK');
         self::assertSelectorTextContains('table.games', '11:5');
         self::assertSelectorNotExists('.map-link', 'Map link only before the match');
         self::assertSelectorTextContains('table.games', '12:10');
@@ -217,7 +223,10 @@ final class MatchPageTest extends WebTestCase
     public function tkCorrectsReportAndSetsForfeit(): void
     {
         $this->enterAsUser();
-        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->loginUser(AppUserFactory::new()->tk()->create(['person' => PersonFactory::new([
+            'firstName' => 'Theo',
+            'lastName' => 'Kommission',
+        ])]));
 
         $this->client->request('GET', $this->url());
         $this->client->clickLink('Bearbeiten');
@@ -239,6 +248,8 @@ final class MatchPageTest extends WebTestCase
         self::assertSame([10, 0], [$match->homeGames, $match->awayGames]);
         self::assertSelectorTextContains('body', 'Forfait der Gastmannschaft');
         self::assertSelectorTextContains('body', 'Nicht spielberechtigter Spieler');
+        self::assertSelectorTextContains('main', 'Geändert von Theo Kommission (TK) am 07.09.2027 23:00');
+        self::assertSelectorTextContains('main', 'Erfasst von ', 'The first entry stays visible');
     }
 
     #[Test]
