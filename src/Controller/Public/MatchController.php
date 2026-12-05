@@ -13,6 +13,7 @@ use App\Entity\TeamMatch;
 use App\Entity\Venue;
 use App\Form\Match\MatchAdminData;
 use App\Form\Match\MatchAdminType;
+use App\Form\Match\MatchPlayerChoices;
 use App\Form\Match\MatchReportData;
 use App\Form\Match\MatchReportMapper;
 use App\Form\Match\MatchReportType;
@@ -45,6 +46,7 @@ final class MatchController extends AbstractController
         private readonly MatchReporter $reporter,
         private readonly MatchScheduler $scheduler,
         private readonly MatchReportMapper $mapper,
+        private readonly MatchPlayerChoices $playerChoices,
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
         private readonly FormFactoryInterface $formFactory,
@@ -66,15 +68,15 @@ final class MatchController extends AbstractController
             throw $this->createAccessDeniedException('Only the TK can change an entered result.');
         }
 
-        $players = $this->mapper->selectablePlayers($match);
+        $players = $this->playerChoices->forMatch($match);
         $reportForm = $this->formFactory->createNamed(
             'match_report',
             MatchReportType::class,
             $reportData = MatchReportData::forMatch($match),
             [
                 'format' => $match->competition->format,
-                'home_players' => $this->mapper->choices($players[Side::Home->value]),
-                'away_players' => $this->mapper->choices($players[Side::Away->value]),
+                'home_players' => $this->playerChoices->choices($players[Side::Home->value]),
+                'away_players' => $this->playerChoices->choices($players[Side::Away->value]),
             ],
         );
         $adminData = MatchAdminData::fromMatch($match);

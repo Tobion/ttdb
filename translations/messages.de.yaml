@@ -156,6 +156,10 @@ club_admin:
 match:
     team_open: offen
     unknown_player: Unbekannter Spieler
+    no_player: Nicht angetreten
+    side:
+        home: Heim
+        away: Gast
     cup_round: '%round%. Runde'
     no_date: Datum noch offen
     postponed_from: 'Verschoben vom %date%'

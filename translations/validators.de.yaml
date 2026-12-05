@@ -52,6 +52,8 @@ score:
 match:
     player_required: Bitte einen Spieler wählen (oder «Unbekannter Spieler»).
     player_twice: Ein Spieler kann nur einmal aufgestellt werden.
+    game_without_player: 'Ein Spieler ist nicht angetreten: Spiel als «w.o. für %side%» oder «nicht gespielt» erfassen.'
+    game_without_players: 'Auf beiden Seiten ist ein Spieler nicht angetreten: Spiel als «nicht gespielt» erfassen.'
     no_result_to_restore: Es ist kein Spielbericht erfasst.
 
 pairing:

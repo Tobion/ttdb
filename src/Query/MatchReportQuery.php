@@ -42,20 +42,21 @@ final readonly class MatchReportQuery
     }
 
     /**
-     * @return list<array{position: string, player: ?Player, classification: ?int}>
+     * @return list<array{position: string, player: ?Player, classification: ?int, absent: bool}>
      */
     private function lineup(TeamMatch $match, Side $side): array
     {
-        if ($match->lineup->isEmpty()) {
+        if ($match->games->isEmpty()) {
             return [];
         }
 
         return array_map(
             fn(string $position): array => (
-                $this->playerInfo($match, $match->lineupPlayer($side, $position))
-                + [
-                    'position' => $position,
-                ]
+                (
+                    $match->isPositionEmpty($side, $position)
+                        ? self::absent()
+                        : $this->playerInfo($match, $match->lineupPlayer($side, $position))
+                ) + ['position' => $position]
             ),
             $match->competition->format->positions($side),
         );
@@ -64,7 +65,7 @@ final readonly class MatchReportQuery
     /**
      * Doubles pairs for the lineup box; only for the league, where they are chosen freely.
      *
-     * @return array<string, list<array{player: ?Player, classification: ?int}>>
+     * @return array<string, list<array{player: ?Player, classification: ?int, absent: bool}>>
      */
     private function doubles(TeamMatch $match): array
     {
@@ -73,30 +74,29 @@ final readonly class MatchReportQuery
         }
 
         foreach ($match->games as $game) {
-            if ($game->type->playersPerSide() === 2) {
-                return [
-                    Side::Home->value => array_map(fn(?Player $player): array => $this->playerInfo(
-                        $match,
-                        $player,
-                    ), $game->playersOf(Side::Home)),
-                    Side::Away->value => array_map(fn(?Player $player): array => $this->playerInfo(
-                        $match,
-                        $player,
-                    ), $game->playersOf(Side::Away)),
-                ];
+            if ($game->type->playersPerSide() !== 2) {
+                continue;
             }
+
+            $pair = fn(Side $side): array => array_pad(
+                array_map(fn(?Player $player): array => $this->playerInfo($match, $player), $game->playersOf($side)),
+                length: 2,
+                value: self::absent(),
+            );
+
+            return [Side::Home->value => $pair(Side::Home), Side::Away->value => $pair(Side::Away)];
         }
 
         return [];
     }
 
     /**
-     * @return array{player: ?Player, classification: ?int}
+     * @return array{player: ?Player, classification: ?int, absent: bool}
      */
     private function playerInfo(TeamMatch $match, ?Player $player): array
     {
         if (null === $player) {
-            return ['player' => null, 'classification' => null];
+            return ['player' => null, 'classification' => null, 'absent' => false];
         }
 
         $season = $match->competition->season;
@@ -109,18 +109,38 @@ final readonly class MatchReportQuery
         return [
             'player' => $player,
             'classification' => $classification?->value,
+            'absent' => false,
         ];
     }
 
     /**
-     * @return array{game: Game, home: list<?Player>, away: list<?Player>, sets: list<string>, walkover: ?Side}
+     * Nobody played ("nicht angetreten").
+     *
+     * @return array{player: null, classification: null, absent: true}
+     */
+    private static function absent(): array
+    {
+        return ['player' => null, 'classification' => null, 'absent' => true];
+    }
+
+    /**
+     * @return array{game: Game, home: list<array{player: ?Player, absent: bool}>, away: list<array{player: ?Player, absent: bool}>, sets: list<string>, walkover: ?Side}
      */
     private static function gameRow(Game $game): array
     {
+        $players = static fn(Side $side): array => array_pad(
+            array_map(static fn(?Player $player): array => [
+                'player' => $player,
+                'absent' => false,
+            ], $game->playersOf($side)),
+            $game->type->playersPerSide(),
+            ['player' => null, 'absent' => true],
+        );
+
         return [
             'game' => $game,
-            'home' => $game->playersOf(Side::Home),
-            'away' => $game->playersOf(Side::Away),
+            'home' => $players(Side::Home),
+            'away' => $players(Side::Away),
             'sets' => array_map('strval', $game->setScores()),
             // The side that did not play (shown as "(wo)" behind its player).
             'walkover' => GameStatus::Walkover === $game->status ? $game->winner()?->opponent() : null,

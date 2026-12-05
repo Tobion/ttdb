@@ -2,6 +2,11 @@
     {{ player ? player.person.sortName : 'match.unknown_player'|trans }}
 {%- endmacro %}
 
+{# A lineup/game slot of the report read model: a player, an unknown player or nobody ("nicht angetreten"). #}
+{% macro slot_name(slot) -%}
+    {% if slot.absent %}<span class="hint">{{ 'match.no_player'|trans }}</span>{% else %}{{ _self.player_name(slot.player) }}{% endif %}
+{%- endmacro %}
+
 {% macro team_name(team) -%}
     {{ team ? team.name : 'match.team_open'|trans }}
 {%- endmacro %}

@@ -202,8 +202,8 @@ input, `MatchAdminType` for status/forfeit, date/venue and public note); `MatchR
 (enter/correct; corrections update lineup, game, player and set rows in place) and `MatchScheduler`
 (create league match, reschedule with history); Stimulus `set-score` controller for the shorthand;
 pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fixtures
-(`LeagueScheduleFixture`): 36 matches, 18 with results, one walkover with an unknown player, one
-postponed. Not done: a team filter in the pairing admin (competition, group and date filters exist).
+(`LeagueScheduleFixture`): 36 matches, 18 with results, one with a player who did not appear
+("Nicht angetreten", three walkovers), one with an unknown player, one postponed. Not done: a team filter in the pairing admin (competition, group and date filters exist).
 
 - **Pairing admin** (EasyAdmin, TK): league matches without results – list with filters
   (competition, group, team, date), create (group, home, away, date/time, venue defaulting to the home
@@ -217,7 +217,8 @@ postponed. Not done: a team filter in the pairing admin (competition, group and 
   - TK: "Bearbeiten" at any time, plus status (postponed/cancelled/forfeit home/away/both, 0:10),
     public note, date/time/venue (schedule history, "verschoben vom …"), replacing unknown players.
 - Entry form: lineups A–C / X–Z, doubles players (league: free choice; cup: A+B vs Y+Z), each a choice
-  of the club's registered players of the season or "Unbekannter Spieler"; per game 5 set inputs
+  of the club's registered players of the season, "Unbekannter Spieler" or "Nicht angetreten" (no row;
+  its games must be walkovers for the opponent); per game 5 set inputs
   (shorthand expanded by JavaScript on blur, also accepted by the backend), set score only ("3:1")
   or walkover / not played; start/end time, remarks. Validation via `SetScoreParser`/`GameResult`
   with German messages. `MatchReporter` stores lineup and games and completes the match.

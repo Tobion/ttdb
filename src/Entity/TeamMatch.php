@@ -167,6 +167,35 @@ final class TeamMatch
         $this->lineup->add(new MatchLineup($this, $side, $position, $player));
     }
 
+    /**
+     * Nobody played at the position (the team appeared with fewer players): no lineup row, unlike an
+     * unknown player (row without player).
+     */
+    public function leavePositionEmpty(Side $side, string $position): void
+    {
+        foreach ($this->lineup as $entry) {
+            if (!($entry->side === $side && $entry->position === $position)) {
+                continue;
+            }
+
+            $this->lineup->removeElement($entry);
+        }
+    }
+
+    public function isPositionEmpty(Side $side, string $position): bool
+    {
+        foreach ($this->lineup as $entry) {
+            if ($entry->side === $side && $entry->position === $position) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return Player|null null = unknown player (or nobody, see {@see isPositionEmpty()})
+     */
     public function lineupPlayer(Side $side, string $position): ?Player
     {
         foreach ($this->lineup as $entry) {
@@ -181,7 +210,9 @@ final class TeamMatch
     /**
      * Records a game of the format (changing an earlier record of the same game in place).
      *
-     * @param list<Player|null> $homePlayers null = unknown player
+     * @param list<Player|null> $homePlayers null = unknown player; fewer players than the game needs =
+     *                                         nobody played (only if that side lost by walkover or
+     *                                         the game was not played)
      * @param list<Player|null> $awayPlayers
      */
     public function recordGame(

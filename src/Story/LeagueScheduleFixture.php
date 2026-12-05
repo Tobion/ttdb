@@ -32,7 +32,8 @@ final readonly class LeagueScheduleFixture
     /**
      * Double round robin per league group (not the M6 generator, just a simple circle method): first half
      * from mid-August, second half mirrored from January, each match on the home venue's weekday. Matches
-     * before 1 October 2027 have results; one has a walkover and an unknown player, one is postponed.
+     * before 1 October 2027 have results; one with a player who did not appear, one with an unknown player;
+     * one match is postponed.
      */
     public function create(): void
     {
@@ -59,7 +60,12 @@ final readonly class LeagueScheduleFixture
             }
 
             $report = self::randomReport($match);
-            $this->reporter->enter($match, 0 === $index ? self::withSpecialCases($report) : $report, null);
+            $report = match ($index) {
+                0 => self::withoutPlayerZ($report),
+                1 => self::withUnknownPlayerY($report),
+                default => $report,
+            };
+            $this->reporter->enter($match, $report, null);
         }
 
         $postponed = end($matches);
@@ -152,17 +158,36 @@ final readonly class LeagueScheduleFixture
     }
 
     /**
-     * Player Z did not show up: unknown player and a walkover in game 3 (C-Z).
+     * The away team appeared with two players: nobody at Z, its games (C-Z, A-Z, B-Z) are walkovers.
      */
-    private static function withSpecialCases(MatchReport $report): MatchReport
+    private static function withoutPlayerZ(MatchReport $report): MatchReport
     {
+        $lineup = $report->lineup;
+        unset($lineup['Z']);
+        $walkover = GameResult::walkover(Side::Home, MatchFormat::SETS_TO_WIN);
+
         return new MatchReport(
-            ['Z' => null] + $report->lineup,
+            $lineup,
             $report->doubles,
-            [3 => GameResult::walkover(Side::Home, MatchFormat::SETS_TO_WIN)] + $report->games,
+            [3 => $walkover, 5 => $walkover, 8 => $walkover] + $report->games,
             $report->startedAt,
             $report->endedAt,
-            'Spieler Z ist nicht erschienen.',
+            'Gast nur zu zweit angetreten.',
+        );
+    }
+
+    /**
+     * Y played but is not in the player list (e.g. no licence yet).
+     */
+    private static function withUnknownPlayerY(MatchReport $report): MatchReport
+    {
+        return new MatchReport(
+            ['Y' => null] + $report->lineup,
+            $report->doubles,
+            $report->games,
+            $report->startedAt,
+            $report->endedAt,
+            'Spieler Y hat noch keine Lizenz.',
         );
     }
 

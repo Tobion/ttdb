@@ -44,7 +44,13 @@ final readonly class MatchReporter
 
         foreach ([Side::Home, Side::Away] as $side) {
             foreach ($format->positions($side) as $position) {
-                $match->lineUp($side, $position, $report->lineup[$position] ?? null);
+                if (!array_key_exists($position, $report->lineup)) {
+                    $match->leavePositionEmpty($side, $position);
+
+                    continue;
+                }
+
+                $match->lineUp($side, $position, $report->lineup[$position]);
             }
         }
 
@@ -66,7 +72,7 @@ final readonly class MatchReporter
     }
 
     /**
-     * @return list<Player|null>
+     * @return list<Player|null> without the players who did not appear
      */
     private function players(TeamMatch $match, GameDefinition $definition, Side $side, MatchReport $report): array
     {
@@ -76,6 +82,16 @@ final readonly class MatchReporter
 
         $positions = Side::Home === $side ? $definition->homePositions : $definition->awayPositions;
 
-        return array_map(static fn(string $position): ?Player => $match->lineupPlayer($side, $position), $positions);
+        $players = [];
+
+        foreach ($positions as $position) {
+            if ($match->isPositionEmpty($side, $position)) {
+                continue;
+            }
+
+            $players[] = $match->lineupPlayer($side, $position);
+        }
+
+        return $players;
     }
 }

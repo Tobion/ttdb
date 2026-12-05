@@ -9,11 +9,13 @@ use App\Entity\Player;
 use App\Entity\TeamMatch;
 
 /**
- * Form data of the match report. Players are referenced by id; "unknown" = "Unbekannter Spieler".
+ * Form data of the match report. Players are referenced by id; "unknown" = "Unbekannter Spieler" (played,
+ * but not in the list), "none" = "Nicht angetreten" (nobody played, the team appeared with fewer players).
  */
 final class MatchReportData
 {
     public const string UNKNOWN_PLAYER = 'unknown';
+    public const string NO_PLAYER = 'none';
 
     /** @var array<string, string|null> position => player id */
     public array $lineup = [];
@@ -37,9 +39,11 @@ final class MatchReportData
 
         foreach ([Side::Home, Side::Away] as $side) {
             foreach ($format->positions($side) as $position) {
-                $data->lineup[$position] = $match->lineup->isEmpty()
-                    ? null
-                    : self::choice($match->lineupPlayer($side, $position));
+                $data->lineup[$position] = match (true) {
+                    $match->games->isEmpty() => null,
+                    $match->isPositionEmpty($side, $position) => self::NO_PLAYER,
+                    default => self::choice($match->lineupPlayer($side, $position)),
+                };
             }
         }
 
@@ -51,14 +55,11 @@ final class MatchReportData
             $data->games[$game->number] = GameInputData::fromGame($game);
 
             if ($game->type->playersPerSide() === 2) {
-                [$data->doubles['home1'], $data->doubles['home2']] = array_map(
-                    self::choice(...),
-                    $game->playersOf(Side::Home),
-                );
-                [$data->doubles['away1'], $data->doubles['away2']] = array_map(
-                    self::choice(...),
-                    $game->playersOf(Side::Away),
-                );
+                foreach ([Side::Home, Side::Away] as $side) {
+                    $players = array_map(self::choice(...), $game->playersOf($side));
+                    $data->doubles[$side->value . '1'] = $players[0] ?? self::NO_PLAYER;
+                    $data->doubles[$side->value . '2'] = $players[1] ?? self::NO_PLAYER;
+                }
             }
         }
 
@@ -67,6 +68,14 @@ final class MatchReportData
         $data->remarks = $match->remarks;
 
         return $data;
+    }
+
+    /**
+     * @return list<string|null> the two doubles choices of a side (league)
+     */
+    public function doublesPair(Side $side): array
+    {
+        return [$this->doubles[$side->value . '1'] ?? null, $this->doubles[$side->value . '2'] ?? null];
     }
 
     private static function choice(?Player $player): string

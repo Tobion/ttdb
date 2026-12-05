@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Match;
 
 use App\Domain\Match\MatchStatus;
+use App\Domain\Match\Side;
 use App\Entity\MatchScheduleChange;
 use App\Factory\AppUserFactory;
 use App\Tests\Support\NoMissingTranslationsTrait;
@@ -108,6 +109,88 @@ final class MatchPageTest extends WebTestCase
         self::assertStringContainsString('Entweder die Sätze oder nur das Satzresultat eingeben.', $page);
         self::assertStringContainsString('Ein Spieler kann nur einmal aufgestellt werden.', $page);
         self::assertFalse(refresh($this->fixture->match)->hasResult());
+    }
+
+    #[Test]
+    public function teamWithTwoPlayersLosesTheMissingPlayersGamesByWalkover(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->url('/edit'));
+        $walkover = ['outcome' => 'walkover_home'];
+
+        // Z did not appear, but game 5 (A-Z) is entered as played; the home doubles lacks a player but
+        // is entered as won by home.
+        $this->client->submitForm('Spielbericht speichern', [
+            ...$this->report([3 => $walkover, 8 => $walkover], ['Z' => 'none']),
+            'match_report[doubles][home2]' => 'none',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorCount(2, 'tr.row-error');
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Spiel als «w.o. für Heim» oder «nicht gespielt» erfassen.', $page);
+        self::assertStringContainsString('Spiel als «w.o. für Gast» oder «nicht gespielt» erfassen.', $page);
+        self::assertInputValueSame('match_report[games][5][set1]', '3');
+
+        $this->client->submitForm('Spielbericht speichern', [
+            ...$this->report([3 => $walkover, 5 => $walkover, 7 => $walkover, 8 => $walkover], ['Z' => 'none']),
+            'match_report[doubles][away2]' => 'none',
+        ]);
+        self::assertResponseRedirects($this->url());
+
+        $match = refresh($this->fixture->match);
+        self::assertTrue($match->isPositionEmpty(Side::Away, 'Z'));
+        self::assertCount(5, $match->lineup);
+        self::assertSame([10, 0], [$match->homeGames, $match->awayGames]);
+        self::assertCount(1, $match->games->get(6)?->playersOf(Side::Away) ?? [], 'Doubles with one away player');
+
+        $this->client->enableProfiler();
+        $crawler = $this->client->followRedirect();
+        self::assertNoMissingTranslations($this->client);
+        self::assertStringNotContainsString('Unbekannter Spieler', $crawler->filter('main')->text());
+        self::assertStringContainsString('Z Nicht angetreten', $crawler->filter('table.lineup')->eq(1)->text());
+        self::assertSame(
+            'Nicht angetreten (wo)',
+            trim($crawler->filter('table.games tbody tr')->eq(2)->filter('td')->eq(1)->text()),
+        );
+
+        // The TK sees the stored choice again, and the match is not listed under "Unbekannte Spieler".
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertSelectorExists('select[name="match_report[lineup][Z]"] option[value="none"][selected]');
+        self::assertSelectorExists('select[name="match_report[doubles][away2]"] option[value="none"][selected]');
+        $crawler = $this->client->request('GET', '/admin/team-match?unknown=1');
+        self::assertCount(0, $crawler->filter('tbody tr[data-id]'));
+    }
+
+    #[Test]
+    public function tkCorrectsBetweenMissingAndPresentPlayer(): void
+    {
+        $this->enterAsUser();
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $walkover = ['outcome' => 'walkover_home'];
+
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('Spielbericht speichern', $this->report([
+            3 => $walkover,
+            5 => $walkover,
+            8 => $walkover,
+        ], [
+            'Z' => 'none',
+        ]));
+        self::assertResponseRedirects();
+        $match = refresh($this->fixture->match);
+        self::assertTrue($match->isPositionEmpty(Side::Away, 'Z'));
+        self::assertSame([], $match->games->get(2)?->playersOf(Side::Away));
+
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('Spielbericht speichern', $this->report([]));
+        self::assertResponseRedirects();
+        $match = refresh($this->fixture->match);
+        self::assertFalse($match->isPositionEmpty(Side::Away, 'Z'));
+        self::assertSame(
+            $this->fixture->away[2]->id->toRfc4122(),
+            $match->games->get(2)?->playersOf(Side::Away)[0]?->id->toRfc4122(),
+        );
     }
 
     #[Test]
@@ -233,8 +316,8 @@ final class MatchPageTest extends WebTestCase
         for ($number = 1; $number <= 10; ++$number) {
             $game = $games[$number] ?? ['sets' => ['3', '3', '3']];
 
-            foreach (array_values($game['sets'] ?? []) as $index => $set) {
-                $fields[sprintf('match_report[games][%d][set%d]', $number, $index + 1)] = $set;
+            for ($set = 1; $set <= 5; ++$set) {
+                $fields[sprintf('match_report[games][%d][set%d]', $number, $set)] = $game['sets'][$set - 1] ?? '';
             }
 
             $fields["match_report[games][{$number}][setScore]"] = $game['setScore'] ?? '';

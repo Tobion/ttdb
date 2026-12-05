@@ -126,6 +126,33 @@ final class TeamMatchStorageTest extends KernelTestCase
     }
 
     #[Test]
+    public function storesPositionWithoutPlayer(): void
+    {
+        $competition = CompetitionFactory::new()->cup()->create();
+        $match = new TeamMatch($competition, null, null);
+        [$a, $b, $y] = PlayerFactory::createMany(3);
+        $match->lineUp(Side::Home, 'A', $a);
+        $match->lineUp(Side::Home, 'B', $b);
+        $match->lineUp(Side::Away, 'Y', $y);
+        $match->lineUp(Side::Away, 'Z', null);
+        $match->leavePositionEmpty(Side::Away, 'Z');
+
+        // Cup game 5 is B-Y; game 2 (B-Z) is a walkover because nobody played at Z.
+        $games = MatchFormat::Cup2v2->games();
+        $match->recordGame($games[1], GameResult::walkover(Side::Home, 3), [$b], []);
+
+        self::assertTrue($match->isPositionEmpty(Side::Away, 'Z'));
+        self::assertFalse($match->isPositionEmpty(Side::Away, 'Y'));
+        self::assertCount(3, $match->lineup);
+        $walkover = $match->games->first();
+        self::assertNotFalse($walkover);
+        self::assertSame([], $walkover->playersOf(Side::Away));
+
+        $this->expectException(\InvalidArgumentException::class);
+        $match->recordGame($games[1], GameResult::walkover(Side::Away, 3), [$b], []);
+    }
+
+    #[Test]
     public function rejectsUnknownPosition(): void
     {
         $match = new TeamMatch(CompetitionFactory::new()->cup()->create(), null, null);

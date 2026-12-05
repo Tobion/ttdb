@@ -4,98 +4,32 @@ declare(strict_types=1);
 
 namespace App\Form\Match;
 
+use App\Domain\Match\GameDefinition;
 use App\Domain\Match\GameInputParser;
 use App\Domain\Match\GameResult;
+use App\Domain\Match\GameStatus;
 use App\Domain\Match\InvalidScore;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\Side;
-use App\Entity\Game;
-use App\Entity\MatchLineup;
 use App\Entity\Player;
-use App\Entity\PlayerRegistration;
-use App\Entity\Team;
 use App\Entity\TeamMatch;
-use App\Repository\PlayerRegistrationRepository;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Bridges {@see MatchReportType} and {@see MatchReport}: the players to choose from and the conversion of
- * the submitted data (score input parsed by {@see GameInputParser}; errors are added to the form).
+ * Converts the submitted data of {@see MatchReportType} to a {@see MatchReport} (score input parsed by
+ * {@see GameInputParser}; errors are added to the form).
  */
 final readonly class MatchReportMapper
 {
     public function __construct(
-        private PlayerRegistrationRepository $registrations,
         private TranslatorInterface $translator,
     ) {}
 
     /**
-     * Players of the team's club registered for the season, regular players of the team first, plus
-     * players already in the report (so corrections keep working if a registration was withdrawn).
-     *
-     * @return array<string, array<string, array{player: Player, label: string}>> side => id => player
-     */
-    public function selectablePlayers(TeamMatch $match): array
-    {
-        $result = [Side::Home->value => [], Side::Away->value => []];
-
-        foreach ([[Side::Home, $match->homeTeam], [Side::Away, $match->awayTeam]] as [$side, $team]) {
-            if (!$team instanceof Team) {
-                continue;
-            }
-
-            $regulars = array_map(static fn(Player $player): string => $player->id->toRfc4122(), $team->players());
-            $registered = array_map(
-                static fn(PlayerRegistration $registration): Player => $registration->player,
-                $this->registrations->findByClubAndSeason($team->club, $match->competition->season),
-            );
-            $inReport = array_filter(array_merge(
-                array_map(static fn(MatchLineup $entry): ?Player => $entry->side === $side
-                    ? $entry->player
-                    : null, $match->lineup->toArray()),
-                ...array_map(static fn(Game $game): array => $game->playersOf($side), $match->games->toArray()),
-            ));
-
-            foreach ([...$registered, ...$inReport] as $player) {
-                $id = $player->id->toRfc4122();
-                $result[$side->value][$id] = [
-                    'player' => $player,
-                    'label' => $player->person->sortName . (in_array($id, $regulars, strict: true) ? ' ★' : ''),
-                ];
-            }
-
-            uasort(
-                $result[$side->value],
-                static fn(array $a, array $b): int => (
-                    [!str_ends_with($a['label'], '★'), $a['label']] <=> [!str_ends_with($b['label'], '★'), $b['label']]
-                ),
-            );
-        }
-
-        return $result;
-    }
-
-    /**
-     * @param array<string, array{player: Player, label: string}> $players
-     *
-     * @return array<string, string> label => id
-     */
-    public function choices(array $players): array
-    {
-        $choices = [];
-
-        foreach ($players as $id => $entry) {
-            $choices[$entry['label']] = $id;
-        }
-
-        return $choices + [$this->translator->trans('match.unknown_player') => MatchReportData::UNKNOWN_PLAYER];
-    }
-
-    /**
-     * Converts the submitted data of the form; game and lineup errors are added to the form.
+     * Game and lineup errors are added to the form.
      *
      * @param array<string, array<string, array{player: Player, label: string}>> $players
      */
@@ -111,11 +45,17 @@ final readonly class MatchReportMapper
 
             foreach ($format->positions($side) as $position) {
                 $chosen[$position] = $data->lineup[$position] ?? null;
-                $lineup[$position] = $player($side, $chosen[$position]);
+
+                if (MatchReportData::NO_PLAYER !== $chosen[$position]) {
+                    $lineup[$position] = $player($side, $chosen[$position]);
+                }
             }
 
-            $pair = [$data->doubles[$side->value . '1'] ?? null, $data->doubles[$side->value . '2'] ?? null];
-            $doubles[$side->value] = array_map(static fn(?string $id): ?Player => $player($side, $id), $pair);
+            $pair = $data->doublesPair($side);
+            $doubles[$side->value] = array_values(array_map(
+                static fn(?string $id): ?Player => $player($side, $id),
+                array_filter($pair, static fn(?string $id): bool => MatchReportData::NO_PLAYER !== $id),
+            ));
             $this->rejectDuplicates($form->get('lineup'), array_values($chosen));
 
             if (MatchFormat::League3v3 === $format) {
@@ -124,6 +64,7 @@ final readonly class MatchReportMapper
         }
 
         $games = $this->parseGames($format, $data, $form->get('games'));
+        $this->rejectGamesWithoutPlayer($format, $data, $games, $form->get('games'));
 
         return 0 === $form->getErrors(deep: true)->count()
             ? new MatchReport($lineup, $doubles, $games, $data->startedAt, $data->endedAt, $data->remarks)
@@ -160,6 +101,71 @@ final readonly class MatchReportMapper
     }
 
     /**
+     * A game where a player did not appear ("nicht angetreten") is a walkover for the opponent or not
+     * played (WR 14.2).
+     *
+     * @param array<int, GameResult> $games
+     */
+    private function rejectGamesWithoutPlayer(
+        MatchFormat $format,
+        MatchReportData $data,
+        array $games,
+        FormInterface $form,
+    ): void {
+        foreach ($format->games() as $definition) {
+            $result = $games[$definition->number] ?? null;
+
+            if (null === $result || GameStatus::NotPlayed === $result->status) {
+                continue;
+            }
+
+            $without = array_values(array_filter([Side::Home, Side::Away], static fn(Side $side): bool => in_array(
+                MatchReportData::NO_PLAYER,
+                self::choicesOf($definition, $side, $data),
+                strict: true,
+            )));
+            if ([] === $without) {
+                continue;
+            }
+
+            if (
+                count($without) === 1
+                && GameStatus::Walkover === $result->status
+                && $without[0] !== $result->winner()
+            ) {
+                continue;
+            }
+
+            $form->get((string) $definition->number)->addError(
+                new FormError(
+                    count($without) === 2
+                        ? $this->translator->trans('match.game_without_players', [], 'validators')
+                        : $this->translator->trans(
+                            'match.game_without_player',
+                            ['%side%' => $this->translator->trans('match.side.' . $without[0]->opponent()->value)],
+                            'validators',
+                        ),
+                ),
+            );
+        }
+    }
+
+    /**
+     * @return list<string|null> the choices of the players of a side in a game
+     */
+    private static function choicesOf(GameDefinition $definition, Side $side, MatchReportData $data): array
+    {
+        if ($definition->hasFreePlayerChoice()) {
+            return $data->doublesPair($side);
+        }
+
+        return array_map(
+            static fn(string $position): ?string => $data->lineup[$position] ?? null,
+            Side::Home === $side ? $definition->homePositions : $definition->awayPositions,
+        );
+    }
+
+    /**
      * @param list<string|null> $choices
      */
     private function rejectDuplicates(FormInterface $form, array $choices): void
@@ -170,13 +176,17 @@ final readonly class MatchReportMapper
     }
 
     /**
-     * @param list<string|null> $choices player ids; unknown players may appear several times
+     * @param list<string|null> $choices player ids; "unknown" and "no player" may appear several times
      */
     private static function hasDuplicates(array $choices): bool
     {
         $known = array_filter(
             $choices,
-            static fn(?string $id): bool => null !== $id && MatchReportData::UNKNOWN_PLAYER !== $id,
+            static fn(?string $id): bool => (
+                null !== $id
+                && MatchReportData::UNKNOWN_PLAYER !== $id
+                && MatchReportData::NO_PLAYER !== $id
+            ),
         );
 
         return count($known) !== count(array_unique($known));

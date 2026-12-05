@@ -206,7 +206,7 @@ The same structure is used for the **entry form** and the **public report page**
 **Entry form UX**: select the 3 singles players per side and the 2 doubles players per side, each a
 free selection from the club's registered players for the season (own team's players listed first,
 no eligibility checks). If the player who actually played cannot be found, the user selects
-**"Unbekannter Spieler"** (see 2.2.2). Then 10 rows with 5 set inputs each: **free text per set**
+**"Unbekannter Spieler"**; if nobody played at a position, **"Nicht angetreten"** (see 2.2.2). Then 10 rows with 5 set inputs each: **free text per set**
 in the form `11:5` (home:away; tolerant parsing of `11-5`, `11 5`, `11.5`, `11,5` so that mobile
 numeric keyboards without ":" work), validated per strict ITTF rules.
 **Shorthand**: only the loser's points with a sign – `5` → 11:5 (home won), `-5` → 5:11 (away won);
@@ -225,6 +225,13 @@ when ball points are not known; or "w.o." per game. Live totals; mobile-friendly
   team (games, sets, balls, standings) but are excluded from player statistics and classification
   records until the TK replaces the unknown player with a real one (editing the report).
 - TK admin has a filter "Spiele mit unbekannten Spielern" to find and resolve them.
+- **Not the same as "Nicht angetreten"**: if nobody played at a position or doubles slot (e.g. a team
+  appeared with two players), the user selects **"Nicht angetreten"**. Stored as *no row*
+  (`match_lineup` without the position, `game_player` without the slot) – unlike the unknown player
+  (row with `player_id` null). The games of that position must be "w.o." for the opponent or "nicht
+  gespielt" (WR 14.2; if both sides lack a player, only "nicht gespielt"); the form shows an error
+  otherwise. Displayed as "Nicht angetreten" (with "(wo)" in the games); such matches are not listed
+  under "Spiele mit unbekannten Spielern".
 
 #### 2.2.3 Report entry rules
 
@@ -353,9 +360,9 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), started_at_time, ended_at_time, remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
-| `match_lineup` | match_id, side (`Home`/`Away`), position (`A`,`B`,`C`/`X`,`Y`,`Z`), player_id? | singles positions; null = unknown player |
+| `match_lineup` | match_id, side (`Home`/`Away`), position (`A`,`B`,`C`/`X`,`Y`,`Z`), player_id? | singles positions; null = unknown player; no row = nobody played ("Nicht angetreten") |
 | `game` | match_id, number, type (`Single`/`Double`), label (`A-X`, `Doppel`), status (`Played`/`Walkover`/`NotPlayed`), home_sets, away_sets | |
-| `game_player` | game_id, side, slot (1/2), player_id? | null = "Unbekannter Spieler" |
+| `game_player` | game_id, side, slot (1/2), player_id? | null = "Unbekannter Spieler"; missing slot = nobody played (only for the loser of a walkover or a game not played) |
 | `game_set` | game_id, number, home_points, away_points | optional (ball points) |
 | `news` | title, body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), published_at, author_id | |
 | `document` | title, file path, published | rules PDF etc. |

@@ -96,16 +96,8 @@ final class Game
      */
     public function change(GameResult $result, array $homePlayers, array $awayPlayers): void
     {
-        foreach ([$homePlayers, $awayPlayers] as $players) {
-            if (count($players) !== $this->type->playersPerSide()) {
-                throw new \InvalidArgumentException(sprintf(
-                    'Game %d needs %d player(s) per side.',
-                    $this->number,
-                    $this->type->playersPerSide(),
-                ));
-            }
-        }
-
+        $this->assertPlayerCount($result, Side::Home, $homePlayers);
+        $this->assertPlayerCount($result, Side::Away, $awayPlayers);
         $this->status = $result->status;
         $this->homeSets = $result->homeSets;
         $this->awaySets = $result->awaySets;
@@ -114,6 +106,8 @@ final class Game
             foreach ($players as $index => $player) {
                 $this->assignPlayer(Side::from($side), $index + 1, $player);
             }
+
+            $this->removePlayersAfter(Side::from($side), count($players));
         }
 
         foreach ($this->sets as $set) {
@@ -139,7 +133,8 @@ final class Game
     }
 
     /**
-     * @return list<Player|null> null = unknown player
+     * @return list<Player|null> null = unknown player; fewer than {@see GameType::playersPerSide()} =
+     *                           nobody played (walkover)
      */
     public function playersOf(Side $side): array
     {
@@ -162,6 +157,39 @@ final class Game
                 static fn(GameSet $set): SetScore => new SetScore($set->homePoints, $set->awayPoints),
             )->toArray(),
         );
+    }
+
+    /**
+     * Fewer players than the game needs = nobody played; only for the loser of a walkover or a game not
+     * played.
+     *
+     * @param list<Player|null> $players
+     */
+    private function assertPlayerCount(GameResult $result, Side $side, array $players): void
+    {
+        $needed = $this->type->playersPerSide();
+        $lostWithoutPlaying =
+            GameStatus::NotPlayed === $result->status
+            || GameStatus::Walkover === $result->status && $side !== $result->winner();
+
+        if (!(count($players) === $needed || count($players) < $needed && $lostWithoutPlaying)) {
+            throw new \InvalidArgumentException(sprintf(
+                'Game %d needs %d player(s) per side (fewer only for the loser of a walkover or a game not played).',
+                $this->number,
+                $needed,
+            ));
+        }
+    }
+
+    private function removePlayersAfter(Side $side, int $slot): void
+    {
+        foreach ($this->players as $gamePlayer) {
+            if (!($gamePlayer->side === $side && $gamePlayer->slot > $slot)) {
+                continue;
+            }
+
+            $this->players->removeElement($gamePlayer);
+        }
     }
 
     private function assignPlayer(Side $side, int $slot, ?Player $player): void
