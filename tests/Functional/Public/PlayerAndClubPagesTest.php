@@ -76,7 +76,14 @@ final class PlayerAndClubPagesTest extends WebTestCase
                 ->filter('table.player-games caption')
                 ->each(static fn(Crawler $caption): string => $caption->text()),
         );
-        self::assertSelectorTextSame('.player-game__match', '07.09.27 · Heim 1 – Gast 1');
+        self::assertSelectorTextSame('.player-game__match', '07.09.27 · gegen Gast 1 (7:3)');
+        $this->client->request('GET', sprintf('/player/%s?season=2026-27', $fixture->away[0]->id->toRfc4122()));
+        self::assertSelectorTextSame(
+            '.player-game__match',
+            '07.09.27 · gegen Heim 1 (3:7)',
+            'Score from the own team\'s side',
+        );
+        $this->client->back();
         self::assertSelectorCount(2, '.player-game__match', 'Once per table (singles, doubles), spanning its games');
         self::assertSame(
             '3',

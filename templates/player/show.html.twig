@@ -111,7 +111,16 @@
                                             <td class="player-game__match" rowspan="{{ rows|filter(other => other.teamMatch().id == match.id)|length }}">
                                                 <a href="{{ path('app_match_show', {id: match.id}) }}">
                                                     {%- if match.scheduledAt %}{{ match.scheduledAt|format_datetime(pattern: 'dd.MM.yy', locale: 'de_CH') }} · {% endif -%}
-                                                    {{ m.team_name(row.ownTeam) }} – {{ m.team_name(row.opponentTeam) }}
+                                                    {{
+                                                        'player.versus'|trans({'%team%': m.team_name(row.opponentTeam)})
+                                                    }}
+                                                    {%- if match.hasResult() %}
+                                                        {%-
+                                                            set at_home = row.ownTeam and match.homeTeam
+                                                                and row.ownTeam.id == match.homeTeam.id
+                                                        %}
+                                                        <span class="nowrap">({{ at_home ? match.homeGames ~ ':' ~ match.awayGames : match.awayGames ~ ':' ~ match.homeGames }})</span>
+                                                    {%- endif -%}
                                                 </a>
                                             </td>
                                         {% endif %}
