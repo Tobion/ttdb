@@ -5,6 +5,10 @@ doctrine:
 
         profiling_collect_backtrace: '%kernel.debug%'
 
+        types:
+            # Loaded timestamps in the app's timezone instead of the session's UTC.
+            datetimetz_immutable: App\Doctrine\LocalDateTimeTzImmutableType
+
         # Database objects managed by migrations only (not mapped by entities).
         schema_filter: '~^(?!licence_number_seq$)~'
     orm:

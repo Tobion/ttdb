@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Match;
 
 use App\Domain\Match\MatchStatus;
+use App\Entity\MatchScheduleChange;
 use App\Factory\AppUserFactory;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
@@ -15,6 +16,7 @@ use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
+use function Zenstruck\Foundry\Persistence\repository;
 
 final class MatchPageTest extends WebTestCase
 {
@@ -153,6 +155,20 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Verschoben vom 07.09.2027 20:00');
         self::assertSelectorTextContains('body', 'Dienstag, 14.09.2027, 19:30 Uhr');
         self::assertSame(MatchStatus::Postponed, refresh($this->fixture->match)->status);
+    }
+
+    #[Test]
+    public function tkSavesWithoutMovingTheMatch(): void
+    {
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertInputValueSame('match_admin[scheduledAt]', '2027-09-07T20:00');
+        $this->client->submitForm('TK-Änderungen speichern', ['match_admin[publicNote]' => 'Halle 2']);
+
+        self::assertResponseRedirects();
+        self::assertSame('2027-09-07 20:00', refresh($this->fixture->match)->scheduledAt?->format('Y-m-d H:i'));
+        self::assertSame(0, repository(MatchScheduleChange::class)->count());
     }
 
     #[Test]

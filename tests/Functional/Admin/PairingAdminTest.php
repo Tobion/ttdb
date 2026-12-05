@@ -83,14 +83,10 @@ final class PairingAdminTest extends WebTestCase
         $this->client->submitForm('Speichern', ['pairing[scheduledAt]' => '2027-09-21T20:00']);
 
         self::assertResponseRedirects();
-        self::assertEquals(new \DateTimeImmutable('2027-09-21 20:00'), refresh($this->fixture->match)->scheduledAt);
+        self::assertSame('2027-09-21 20:00', refresh($this->fixture->match)->scheduledAt?->format('Y-m-d H:i'));
         $change = repository(MatchScheduleChange::class)->findOneBy([]);
         self::assertInstanceOf(MatchScheduleChange::class, $change);
-        self::assertEquals(
-            new \DateTimeImmutable('2027-09-07 20:00'),
-            $change->oldScheduledAt,
-            'Compares the instant (Postgres returns UTC).',
-        );
+        self::assertSame('2027-09-07 20:00', $change->oldScheduledAt?->format('Y-m-d H:i'));
     }
 
     #[Test]
