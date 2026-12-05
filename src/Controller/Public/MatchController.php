@@ -75,8 +75,10 @@ final class MatchController extends AbstractController
     #[Route('/edit', name: 'app_match_edit', methods: ['GET', 'POST'])]
     public function edit(#[MapEntity(id: 'id')] TeamMatch $match, Request $request): Response
     {
-        // Set when forwarded from the scoresheet upload (MatchScoresheetController)
-        $prefill = self::prefill($request->attributes->get('prefill'));
+        // After a scoresheet photo upload (MatchScoresheetController): the prefilled form, until saved
+        $prefill = $request->query->has('photo')
+            ? self::prefill($request->getSession()->get(ScoresheetPrefillResult::sessionKey($match)))
+            : null;
         $isTk = $this->isGranted(MatchVoter::EDIT, $match);
 
         if (!$isTk && !$this->isGranted(MatchVoter::REPORT, $match)) {
@@ -91,16 +93,15 @@ final class MatchController extends AbstractController
                 'venues' => $this->venues($match),
             ]) : null;
 
-        if (null === $prefill) {
-            $reportForm->handleRequest($request);
-            $adminForm?->handleRequest($request);
-        }
+        $reportForm->handleRequest($request);
+        $adminForm?->handleRequest($request);
 
         if (
             $reportForm->isSubmitted()
             && $reportForm->isValid()
             && $this->saveReport($match, $reportData, $reportForm, $players)
         ) {
+            $request->getSession()->remove(ScoresheetPrefillResult::sessionKey($match));
             $this->addFlash('success', t('match.report_saved'));
 
             return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
@@ -127,9 +128,9 @@ final class MatchController extends AbstractController
         );
     }
 
-    private static function prefill(mixed $attribute): ?ScoresheetPrefillResult
+    private static function prefill(mixed $stored): ?ScoresheetPrefillResult
     {
-        return $attribute instanceof ScoresheetPrefillResult ? $attribute : null;
+        return $stored instanceof ScoresheetPrefillResult ? $stored : null;
     }
 
     /**

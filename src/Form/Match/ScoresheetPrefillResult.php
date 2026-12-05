@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Match;
 
+use App\Entity\TeamMatch;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -20,6 +21,14 @@ final readonly class ScoresheetPrefillResult
         public array $uncertain,
         public array $warnings,
     ) {}
+
+    /**
+     * Session key under which the upload hands the result to the edit page (post/redirect/get).
+     */
+    public static function sessionKey(TeamMatch $match): string
+    {
+        return 'scoresheet_prefill_' . $match->id->toRfc4122();
+    }
 
     public function isUncertain(string $field): bool
     {

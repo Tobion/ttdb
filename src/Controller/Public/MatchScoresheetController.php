@@ -11,6 +11,7 @@ use App\Entity\MatchScoresheet;
 use App\Entity\TeamMatch;
 use App\Form\Match\MatchPlayerChoices;
 use App\Form\Match\ScoresheetImport;
+use App\Form\Match\ScoresheetPrefillResult;
 use App\Form\Match\ScoresheetUploadType;
 use App\Security\Voter\MatchVoter;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -30,8 +31,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use function Symfony\Component\Translation\t;
 
 /**
- * Scoresheet photos (SPEC §2.2.4): upload with recognition – the edit page is then shown with the
- * prefilled, unsaved report form – and the stored photos for logged-in users.
+ * Scoresheet photos (SPEC §2.2.4): upload with recognition – then a redirect to the edit page, which
+ * shows the prefilled, unsaved report form – and the stored photos for logged-in users.
  */
 #[Route('/match/{id}/scoresheet', requirements: ['id' => Requirement::UUID])]
 final class MatchScoresheetController extends AbstractController
@@ -87,11 +88,10 @@ final class MatchScoresheetController extends AbstractController
             return $this->redirectToRoute('app_match_edit', ['id' => $match->id]);
         }
 
-        // Same page as the edit action, with the prefilled form (not saved).
-        return $this->forward(MatchController::class . '::edit', [
-            'id' => $match->id->toRfc4122(),
-            'prefill' => $prefill,
-        ]);
+        // Post/redirect/get: the edit page shows the prefilled (unsaved) form; a reload doesn't upload again.
+        $request->getSession()->set(ScoresheetPrefillResult::sessionKey($match), $prefill);
+
+        return $this->redirectToRoute('app_match_edit', ['id' => $match->id, 'photo' => 1]);
     }
 
     private static function uploadedFile(mixed $data): ?UploadedFile

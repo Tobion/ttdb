@@ -68,6 +68,10 @@ final class MatchScoresheetTest extends WebTestCase
 
         $this->upload();
 
+        // Post/redirect/get (Turbo ignores a 200 answer to a form submission)
+        self::assertResponseRedirects($this->matchUrl() . '/edit?photo=1');
+        $this->client->enableProfiler();
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('.scoresheet-result', 'Aus dem Foto erkannt.');
@@ -104,6 +108,23 @@ final class MatchScoresheetTest extends WebTestCase
             'Claude gets the registered players of the club',
         );
 
+        // A reload shows the same prefilled form without uploading again.
+        $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
+        self::assertSelectorTextContains('.scoresheet-result', 'Aus dem Foto erkannt.');
+        self::assertSame(1, repository(MatchScoresheet::class)->count());
+
+        // The user checks and saves the prefilled form.
+        $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
+        $this->client->submitForm('Spielbericht speichern');
+        self::assertResponseRedirects();
+        $match = refresh($this->fixture->match);
+        self::assertSame([7, 3], [$match->homeGames, $match->awayGames]);
+
+        // Once saved, the photo's prefill is gone (the TK may still open the edit page).
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
+        self::assertSelectorNotExists('.scoresheet-result');
+
         // The TK sees the usage on the admin dashboard.
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
         $this->client->request('GET', '/admin');
@@ -111,13 +132,6 @@ final class MatchScoresheetTest extends WebTestCase
             'body',
             'Fotoerkennung seit Saisonbeginn: 1 Foto (1 erkannt), 2’100 / 1’300 Tokens, ca. USD 0.02.',
         );
-        $this->client->back();
-
-        // The user checks and saves the prefilled form.
-        $this->client->submitForm('Spielbericht speichern');
-        self::assertResponseRedirects();
-        $match = refresh($this->fixture->match);
-        self::assertSame([7, 3], [$match->homeGames, $match->awayGames]);
     }
 
     #[Test]
@@ -184,11 +198,11 @@ final class MatchScoresheetTest extends WebTestCase
 
         for ($i = 0; $i < 10; ++$i) {
             $this->upload();
-            self::assertResponseIsSuccessful();
+            self::assertResponseRedirects($this->matchUrl() . '/edit?photo=1');
         }
 
         $this->upload();
-        self::assertResponseRedirects();
+        self::assertResponseRedirects($this->matchUrl() . '/edit');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--error', 'Zu viele Fotos in kurzer Zeit.');
     }
