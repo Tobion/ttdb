@@ -50,8 +50,12 @@ season:
     ends_on: Ende
     registration_deadline: Meldeschluss
     late_registration_deadline: Nachmeldeschluss
+    registration_deadline_help: 'Frist für die Spieler-Meldeliste der Vereine (WR Art. 27 Abs. 1). Wird den Vereinen in der Vereinsverwaltung angezeigt; die App sperrt nach diesem Datum nichts.'
+    late_registration_deadline_help: 'Bis und mit diesem Tag können die Vereine in der Vereinsverwaltung Spieler und Mannschaften für diese Saison anmelden (WR Art. 27 Abs. 3: Nachmeldungen bis 31. Januar). Danach kann nur noch die TK anmelden. Leer: Anmeldungen bis Saisonende möglich.'
     substitute_limit: Ersatzeinsätze
     substitute_limit_help: Wie oft ein Spieler in einer Mannschaft als Ersatz spielen darf (WR Art. 12 Abs. 5).
+    current_help: 'Die aktuelle Saison zeigt die öffentliche Website standardmässig an. Eine neue Saison kann vorher erfasst werden; die Vereine melden Spieler und Mannschaften bis zum Nachmeldeschluss an. Zu Saisonbeginn die neue Saison mit «Als aktuelle Saison setzen» umstellen.'
+    current_form_help: 'Eine neue Saison wird nicht automatisch aktuell. Zu Saisonbeginn in der Saisonliste mit «Als aktuelle Saison setzen» umstellen; die aktuelle Saison zeigt die öffentliche Website standardmässig an.'
     make_current: Als aktuelle Saison setzen
     made_current: '%season% ist jetzt die aktuelle Saison.'
 

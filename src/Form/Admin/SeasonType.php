@@ -28,11 +28,13 @@ final class SeasonType extends AbstractType
             ->add('endsOn', DateType::class, ['label' => 'season.ends_on', ...$date])
             ->add('registrationDeadline', DateType::class, [
                 'label' => 'season.registration_deadline',
+                'help' => 'season.registration_deadline_help',
                 'required' => false,
                 ...$date,
             ])
             ->add('lateRegistrationDeadline', DateType::class, [
                 'label' => 'season.late_registration_deadline',
+                'help' => 'season.late_registration_deadline_help',
                 'required' => false,
                 ...$date,
             ])

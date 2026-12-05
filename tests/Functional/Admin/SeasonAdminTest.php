@@ -36,6 +36,8 @@ final class SeasonAdminTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/season/new');
         self::assertInputValueSame('season[startYear]', '2028');
+        self::assertSelectorTextContains('body', 'Danach kann nur noch die TK anmelden.');
+        self::assertSelectorTextContains('body', 'Eine neue Saison wird nicht automatisch aktuell.');
         self::assertInputValueSame('season[startsOn]', '2028-08-01');
         $this->client->submit($crawler
             ->selectButton('Speichern')
@@ -89,6 +91,10 @@ final class SeasonAdminTest extends WebTestCase
         $next = SeasonFactory::new()->forYear(2027)->create();
 
         $crawler = $this->client->request('GET', '/admin/season');
+        self::assertSelectorTextContains(
+            'body',
+            'Die aktuelle Saison zeigt die öffentliche Website standardmässig an.',
+        );
         $form = $crawler->filter(sprintf('form[action*="/admin/season/%s/make-current"]', $next->id))->form();
         $this->client->submit($form);
         $this->client->followRedirect();

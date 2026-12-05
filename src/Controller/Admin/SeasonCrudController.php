@@ -48,6 +48,9 @@ final class SeasonCrudController extends DtoCrudController
         return $crud
             ->setEntityLabelInSingular('season.singular')
             ->setEntityLabelInPlural('season.plural')
+            ->setHelp(Crud::PAGE_INDEX, 'season.current_help')
+            ->setHelp(Crud::PAGE_NEW, 'season.current_form_help')
+            ->setHelp(Crud::PAGE_EDIT, 'season.current_form_help')
             ->setDefaultSort(['startsOn' => 'DESC'])
             ->setSearchFields(['name']);
     }

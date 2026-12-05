@@ -45,6 +45,11 @@ manual standings/PDFs.
 
 - **Season** – e.g. `2026/27` (runs ~August to May). All competition data is scoped to a season;
   past seasons remain browsable in the same app (replaces separate archive sites).
+  Exactly one season is **current** ("aktuell"): the season being played, which the public site shows
+  by default (season-less URLs, home page, default of season selectors, club iCal feed) and which the
+  admin preselects. A new season can be created and prepared beforehand – clubs register players and
+  teams for it until its late registration deadline – and is made current by the TK at season start
+  (action "Als aktuelle Saison setzen", not a form field, because it also unsets the previous season).
 - **Club (Verein)** – number (legacy `ClNr`, e.g. 27), name (e.g. "TTC Swiss Life"), short name used for
   teams ("Swiss Life"), contact person (TK-Chef). The legacy pseudo-club "Gäste" (99) is
   **not** carried over.
