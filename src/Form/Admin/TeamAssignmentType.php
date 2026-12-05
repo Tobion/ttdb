@@ -48,14 +48,14 @@ final class TeamAssignmentType extends AbstractType
             $builder->add('group', EntityType::class, [
                 'label' => 'team.group',
                 'class' => MatchGroup::class,
-                'choice_label' => 'code',
+                'choice_label' => 'name',
                 'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository
                     ->createQueryBuilder('g')
                     ->join('g.category', 'c')
                     ->andWhere('c.competition = :competition')
                     ->setParameter('competition', $competition)
                     ->orderBy('c.sort')
-                    ->addOrderBy('g.code'),
+                    ->addOrderBy('g.name'),
                 'required' => false,
                 'placeholder' => 'team.not_assigned',
             ]);

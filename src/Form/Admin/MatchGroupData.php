@@ -15,8 +15,8 @@ final class MatchGroupData
     public ?Category $category = null;
 
     #[Assert\NotBlank]
-    #[Assert\Length(max: 10)]
-    public ?string $code = null;
+    #[Assert\Length(max: 50)]
+    public ?string $name = null;
 
     #[Assert\NotNull]
     public ?RuleSet $ruleSet = RuleSet::Firmensport;
@@ -25,7 +25,7 @@ final class MatchGroupData
     {
         $data = new self();
         $data->category = $group->category;
-        $data->code = $group->code;
+        $data->name = $group->name;
         $data->ruleSet = $group->ruleSet;
 
         return $data;
@@ -35,13 +35,13 @@ final class MatchGroupData
     {
         return new MatchGroup(
             $this->category ?? throw new \LogicException('Validated form data is incomplete.'),
-            (string) $this->code,
+            (string) $this->name,
             $this->ruleSet ?? RuleSet::Firmensport,
         );
     }
 
     public function applyTo(MatchGroup $group): void
     {
-        $group->change((string) $this->code, $this->ruleSet ?? RuleSet::Firmensport);
+        $group->change((string) $this->name, $this->ruleSet ?? RuleSet::Firmensport);
     }
 }

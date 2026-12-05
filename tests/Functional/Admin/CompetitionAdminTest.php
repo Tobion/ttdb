@@ -83,22 +83,21 @@ final class CompetitionAdminTest extends WebTestCase
         $this->client->request('GET', '/admin/category/new');
         $this->client->submitForm('Speichern', [
             'category[competition]' => $league->id->toRfc4122(),
-            'category[code]' => 'a',
-            'category[name]' => 'Kategorie A',
+            'category[name]' => ' Kategorie A ',
             'category[sort]' => '1',
         ]);
         self::assertResponseRedirects();
-        $category = CategoryFactory::repository()->findOneBy(['code' => 'A']);
-        self::assertNotNull($category, 'The code is upper-cased.');
+        $category = CategoryFactory::repository()->findOneBy(['name' => 'Kategorie A']);
+        self::assertNotNull($category, 'The name is trimmed.');
 
         $this->client->request('GET', '/admin/match-group/new');
         $this->client->submitForm('Speichern', [
             'match_group[category]' => $category->id->toRfc4122(),
-            'match_group[code]' => 'A1',
+            'match_group[name]' => 'Gruppe A1',
             'match_group[ruleSet]' => 'stt',
         ]);
         self::assertResponseRedirects();
-        $group = MatchGroupFactory::repository()->findOneBy(['code' => 'A1']);
+        $group = MatchGroupFactory::repository()->findOneBy(['name' => 'Gruppe A1']);
         self::assertInstanceOf(MatchGroup::class, $group);
         self::assertSame(RuleSet::Stt, $group->ruleSet);
     }
@@ -107,10 +106,10 @@ final class CompetitionAdminTest extends WebTestCase
     public function assignsLeagueTeamToGroup(): void
     {
         $league = CompetitionFactory::createOne();
-        $categoryA = CategoryFactory::createOne(['competition' => $league, 'code' => 'A', 'sort' => 1]);
-        $categoryB = CategoryFactory::createOne(['competition' => $league, 'code' => 'B', 'sort' => 2]);
-        $groupA1 = MatchGroupFactory::createOne(['category' => $categoryA, 'code' => 'A1']);
-        $groupB1 = MatchGroupFactory::createOne(['category' => $categoryB, 'code' => 'B1']);
+        $categoryA = CategoryFactory::createOne(['competition' => $league, 'name' => 'Kategorie A', 'sort' => 1]);
+        $categoryB = CategoryFactory::createOne(['competition' => $league, 'name' => 'Kategorie B', 'sort' => 2]);
+        $groupA1 = MatchGroupFactory::createOne(['category' => $categoryA, 'name' => 'Gruppe A1']);
+        $groupB1 = MatchGroupFactory::createOne(['category' => $categoryB, 'name' => 'Gruppe B1']);
         $team = TeamFactory::createOne(['competition' => $league]);
 
         $this->client->request('GET', sprintf('/admin/team/%s/edit', $team->id));
@@ -126,14 +125,14 @@ final class CompetitionAdminTest extends WebTestCase
             'team_assignment[group]' => $groupA1->id->toRfc4122(),
         ]);
         self::assertResponseRedirects();
-        self::assertSame('A1', refresh($team)->group?->code);
+        self::assertSame('Gruppe A1', refresh($team)->group?->name);
     }
 
     #[Test]
     public function cupTeamsGetSeedInsteadOfGroup(): void
     {
         $cup = CompetitionFactory::new()->cup()->create();
-        $category = CategoryFactory::createOne(['competition' => $cup, 'code' => 'B']);
+        $category = CategoryFactory::createOne(['competition' => $cup, 'name' => 'Kategorie B']);
         $team = TeamFactory::createOne(['competition' => $cup]);
 
         $this->client->request('GET', sprintf('/admin/team/%s/edit', $team->id));
@@ -146,6 +145,6 @@ final class CompetitionAdminTest extends WebTestCase
         self::assertResponseRedirects();
         $team = refresh($team);
         self::assertSame(3, $team->seed);
-        self::assertSame('B', $team->category?->code);
+        self::assertSame('Kategorie B', $team->category?->name);
     }
 }

@@ -67,7 +67,7 @@ final class PagesStory extends Story
         $this->addState('cup', CompetitionFactory::new()->cup()->create(['season' => $season]));
         $group = MatchGroupFactory::createOne(['category' => CategoryFactory::new([
             'competition' => $league,
-            'code' => 'A',
+            'name' => 'Kategorie A',
         ])]);
         $team = TeamFactory::createOne([
             'competition' => $league,

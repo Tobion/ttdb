@@ -226,7 +226,7 @@ standings query, M8); translations of score errors (with the match report form, 
 - `StandingsQuery` (SQL aggregates per team: played, W/D/L, games, sets, balls, points by scoring
   mode) + `StandingsCalculator` applying the tie-break rule; withdrawn teams last (WR 13.3).
 - Pages: `/` (news, latest results, upcoming), `/season/{season}`, `/league/{uuid}`,
-  `/league/{uuid}/group/{code}` (standings with sets/balls tooltip – accessible on tap/focus –
+  `/group/{uuid}` (standings with sets/balls tooltip – accessible on tap/focus –
   + schedule/results), `/season/{season}/team/{team-slug}` (schedule, regular players, captain,
   usage table G/S/E with substitute counts), `/season/{season}/schedule` (filters club/team/
   category/date range).

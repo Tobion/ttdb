@@ -155,9 +155,8 @@ category:
     singular: Kategorie
     plural: Kategorien
     competition: Wettbewerb
-    code: Kürzel
-    code_help: 'Z. B. «A» (Stärkeklasse, WR Art. 11).'
     name: Name
+    name_help: 'Z. B. «Kategorie A» (Stärkeklasse, WR Art. 11).'
     sort: Reihenfolge
     sort_help: Stärkste Kategorie zuerst (1).
 
@@ -166,8 +165,8 @@ group:
     plural: Gruppen
     competition: Wettbewerb
     category: Kategorie
-    code: Kürzel
-    code_help: 'Z. B. «A1».'
+    name: Name
+    name_help: 'Z. B. «Gruppe A1».'
     rule_set: Regelwerk
     rule_set_help: 'Firmensport: Punkte = gewonnene Spiele, bei Gleichstand zählen die Direktbegegnungen. STT: 4-3-2-1-0 Punkte, bei Gleichstand Spiel-, Satz- und Balldifferenz.'
     rule_set_firmensport: Firmensport

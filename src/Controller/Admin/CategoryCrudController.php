@@ -37,7 +37,7 @@ final class CategoryCrudController extends DtoCrudController
             ->setEntityLabelInSingular('category.singular')
             ->setEntityLabelInPlural('category.plural')
             ->setDefaultSort(['competition' => 'DESC', 'sort' => 'ASC'])
-            ->setSearchFields(['code', 'name']);
+            ->setSearchFields(['name']);
     }
 
     #[Override]
@@ -51,7 +51,6 @@ final class CategoryCrudController extends DtoCrudController
                 mixed $value,
                 Category $category,
             ): string => CompetitionChoiceType::label($category->competition));
-        yield TextField::new('code', 'category.code');
         yield TextField::new('name', 'category.name');
         yield IntegerField::new('sort', 'category.sort');
     }

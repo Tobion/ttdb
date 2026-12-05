@@ -39,9 +39,9 @@ final class MatchGroupType extends AbstractType
                 ->orderBy('s.startsOn', 'DESC')
                 ->addOrderBy('c.sort'),
             'disabled' => $options['edit'],
-        ])->add('code', TextType::class, [
-            'label' => 'group.code',
-            'help' => 'group.code_help',
+        ])->add('name', TextType::class, [
+            'label' => 'group.name',
+            'help' => 'group.name_help',
         ])->add('ruleSet', EnumType::class, [
             'label' => 'group.rule_set',
             'help' => 'group.rule_set_help',

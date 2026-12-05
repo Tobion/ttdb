@@ -11,11 +11,10 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * A group of a league category (e.g. "A1"): its teams play a double round robin; the rule set decides
- * match points and ranking (SPEC §2.2).
+ * A group of a league category, e.g. "Gruppe A1" (the name is the displayed label): its teams play a
+ * double round robin; the rule set decides match points and ranking (SPEC §2.2).
  */
 #[ORM\Entity]
-#[ORM\UniqueConstraint(name: 'match_group_category_code', columns: ['category_id', 'code'])]
 #[Auditable]
 final class MatchGroup
 {
@@ -27,28 +26,28 @@ final class MatchGroup
     #[ORM\JoinColumn(nullable: false)]
     public private(set) Category $category;
 
-    #[ORM\Column(length: 10)]
-    public private(set) string $code;
+    #[ORM\Column(length: 50)]
+    public private(set) string $name;
 
     #[ORM\Column(length: 20, enumType: RuleSet::class)]
     public private(set) RuleSet $ruleSet;
 
-    public function __construct(Category $category, string $code, RuleSet $ruleSet = RuleSet::Firmensport)
+    public function __construct(Category $category, string $name, RuleSet $ruleSet = RuleSet::Firmensport)
     {
         $this->id = Uuid::v7();
         $this->category = $category;
-        $this->change($code, $ruleSet);
+        $this->change($name, $ruleSet);
     }
 
-    public function change(string $code, RuleSet $ruleSet): void
+    public function change(string $name, RuleSet $ruleSet): void
     {
-        $code = strtoupper(trim($code));
+        $name = trim($name);
 
-        if ('' === $code) {
-            throw new \InvalidArgumentException('A group needs a code.');
+        if ('' === $name) {
+            throw new \InvalidArgumentException('A group needs a name.');
         }
 
-        $this->code = $code;
+        $this->name = $name;
         $this->ruleSet = $ruleSet;
     }
 }

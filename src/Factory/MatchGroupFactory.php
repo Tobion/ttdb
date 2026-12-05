@@ -25,7 +25,7 @@ final class MatchGroupFactory extends PersistentObjectFactory
     {
         return [
             'category' => CategoryFactory::new(),
-            'code' => (string) self::faker()->unique()->numberBetween(1, 99),
+            'name' => 'Gruppe ' . self::faker()->numberBetween(1, 9),
             'ruleSet' => RuleSet::Firmensport,
         ];
     }

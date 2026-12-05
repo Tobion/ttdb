@@ -22,12 +22,9 @@ final class CategoryFactory extends PersistentObjectFactory
     #[Override]
     protected function defaults(): array
     {
-        $code = self::faker()->unique()->randomLetter();
-
         return [
             'competition' => CompetitionFactory::new(),
-            'code' => $code,
-            'name' => 'Kategorie ' . strtoupper($code),
+            'name' => 'Kategorie ' . strtoupper(self::faker()->randomLetter()),
             'sort' => 1,
         ];
     }

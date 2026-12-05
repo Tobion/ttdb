@@ -35,8 +35,8 @@ final class MatchGroupCrudController extends DtoCrudController
         return $crud
             ->setEntityLabelInSingular('group.singular')
             ->setEntityLabelInPlural('group.plural')
-            ->setDefaultSort(['code' => 'ASC'])
-            ->setSearchFields(['code']);
+            ->setDefaultSort(['name' => 'ASC'])
+            ->setSearchFields(['name']);
     }
 
     #[Override]
@@ -51,7 +51,7 @@ final class MatchGroupCrudController extends DtoCrudController
                 MatchGroup $group,
             ): string => CompetitionChoiceType::label($group->category->competition));
         yield TextField::new('category.name', 'group.category')->setSortable(false);
-        yield TextField::new('code', 'group.code');
+        yield TextField::new('name', 'group.name');
         yield ChoiceField::new('ruleSet', 'group.rule_set')->setChoices([
             'group.rule_set_firmensport' => RuleSet::Firmensport,
             'group.rule_set_stt' => RuleSet::Stt,

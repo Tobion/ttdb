@@ -160,8 +160,8 @@ final class AppStory extends Story
         $groups = [];
 
         foreach (['A', 'B', 'C', 'D'] as $sort => $code) {
-            $category = new Category($league, $code, 'Kategorie ' . $code, $sort + 1);
-            $group = new MatchGroup($category, $code . '1');
+            $category = new Category($league, 'Kategorie ' . $code, $sort + 1);
+            $group = new MatchGroup($category, 'Gruppe ' . $code . '1');
             $this->persist($category, $group);
             $groups[] = $group;
         }
@@ -175,7 +175,7 @@ final class AppStory extends Story
     private function createCupCategories(Season $season): array
     {
         $cup = new Competition($season, CompetitionType::Cup, 'Mannschaftscup');
-        $categories = [new Category($cup, 'A', 'Kategorie A', 1), new Category($cup, 'B', 'Kategorie B', 2)];
+        $categories = [new Category($cup, 'Kategorie A', 1), new Category($cup, 'Kategorie B', 2)];
         $this->persist($cup, ...$categories);
 
         return $categories;

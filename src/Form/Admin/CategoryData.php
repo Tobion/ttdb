@@ -14,10 +14,6 @@ final class CategoryData
     public ?Competition $competition = null;
 
     #[Assert\NotBlank]
-    #[Assert\Length(max: 5)]
-    public ?string $code = null;
-
-    #[Assert\NotBlank]
     #[Assert\Length(max: 50)]
     public ?string $name = null;
 
@@ -28,7 +24,6 @@ final class CategoryData
     {
         $data = new self();
         $data->competition = $category->competition;
-        $data->code = $category->code;
         $data->name = $category->name;
         $data->sort = $category->sort;
 
@@ -39,7 +34,6 @@ final class CategoryData
     {
         return new Category(
             $this->competition ?? throw new \LogicException('Validated form data is incomplete.'),
-            (string) $this->code,
             (string) $this->name,
             (int) $this->sort,
         );
@@ -47,6 +41,6 @@ final class CategoryData
 
     public function applyTo(Category $category): void
     {
-        $category->change((string) $this->code, (string) $this->name, (int) $this->sort);
+        $category->change((string) $this->name, (int) $this->sort);
     }
 }

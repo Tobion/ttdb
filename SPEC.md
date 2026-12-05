@@ -341,8 +341,8 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `venue` | club_id, name, slug, address_street/zip/city (embedded `Address`), phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
 | `competition` | season_id, type (`League`/`Cup`), name, match_format, first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
-| `category` | competition_id, code (`A`…/cup `A`,`B`), name, sort | |
-| `match_group` | category_id, code (`A1`), rule_set (`Firmensport`/`Stt`) | league only |
+| `category` | competition_id, name (displayed label, e.g. "Kategorie A"), sort (1 = strongest) | names need not be unique |
+| `match_group` | category_id, name (displayed label, e.g. "Gruppe A1"), rule_set (`Firmensport`/`Stt`) | league only; identified by UUID in URLs, so names need not be unique |
 | `team` | competition_id, club_id, number, slug (`{club-slug}-{number}`, unique per competition), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered by the clubs in the same window as player registrations, category/group assigned by the TK |
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), started_at_time, ended_at_time, remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
@@ -423,7 +423,7 @@ team `swiss-life-1`.
 | `/` | News, latest results, upcoming matches |
 | `/season/{season}` | Season overview: competitions (league, cup), links to standings, schedule, clubs |
 | `/league/{uuid}` | League: all group standings |
-| `/league/{uuid}/group/{code}` | Group (e.g. `A1`): standings + full schedule/results |
+| `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
 | `/cup/{uuid}` | Cup: entry/seeding list with players, bracket per category (A/B tabs); **no separate cup team pages** |
 | `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" / "Verschieben" when logged in |
 | `/match/{uuid}/report` | Match report entry form (logged in) |

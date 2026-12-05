@@ -19,10 +19,10 @@ final class CategoryType extends AbstractType
         $builder->add('competition', CompetitionChoiceType::class, [
             'label' => 'category.competition',
             'disabled' => $options['edit'],
-        ])->add('code', TextType::class, [
-            'label' => 'category.code',
-            'help' => 'category.code_help',
-        ])->add('name', TextType::class, ['label' => 'category.name'])->add('sort', IntegerType::class, [
+        ])->add('name', TextType::class, [
+            'label' => 'category.name',
+            'help' => 'category.name_help',
+        ])->add('sort', IntegerType::class, [
             'label' => 'category.sort',
             'help' => 'category.sort_help',
         ]);

@@ -28,7 +28,7 @@
                         {% for team in competition_teams %}
                             <tr>
                                 <td>{{ team.name }}</td>
-                                <td>{{ team.group ? team.group.code : (team.category ? team.category.name : 'club_admin.team.not_assigned'|trans) }}</td>
+                                <td>{{ team.group ? team.group.name : (team.category ? team.category.name : 'club_admin.team.not_assigned'|trans) }}</td>
                                 <td>{{ team.players|map(p => p.person.sortName)|join('; ') ?: '–' }}</td>
                                 <td>{{ team.captain ? team.captain.fullName : '–' }}</td>
                                 <td><a href="{{ path('club_admin_teams_edit', {clubSlug: club.slug, id: team.id}) }}">{{ 'club_admin.edit'|trans }}</a></td>

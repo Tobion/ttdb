@@ -55,7 +55,7 @@ final class Competition
 
     /** @var Collection<int, Category> */
     #[ORM\OneToMany(targetEntity: Category::class, mappedBy: 'competition')]
-    #[ORM\OrderBy(['sort' => 'ASC', 'code' => 'ASC'])]
+    #[ORM\OrderBy(['sort' => 'ASC', 'name' => 'ASC'])]
     public private(set) Collection $categories;
 
     public function __construct(Season $season, CompetitionType $type, string $name)

@@ -56,7 +56,7 @@ final class TeamCrudController extends DtoCrudController
             ): string => CompetitionChoiceType::label($team->competition));
         yield TextField::new('name', 'team.name')->setSortable(false);
         yield TextField::new('category.name', 'team.category')->setSortable(false);
-        yield TextField::new('group.code', 'team.group')->setSortable(false);
+        yield TextField::new('group.name', 'team.group')->setSortable(false);
         yield IntegerField::new('seed', 'team.seed')->hideOnIndex();
         yield TextField::new('players', 'team.players')
             ->setVirtual(true)

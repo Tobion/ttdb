@@ -13,11 +13,10 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Strength category (Stärkeklasse, WR 11): league A, B, C, …; cup A and B. League categories contain
- * one or more groups.
+ * Strength category (Stärkeklasse, WR 11), e.g. "Kategorie A"; the name is the displayed label. League
+ * categories contain one or more groups. Sorted by strength (sort 1 = strongest).
  */
 #[ORM\Entity]
-#[ORM\UniqueConstraint(name: 'category_competition_code', columns: ['competition_id', 'code'])]
 #[Auditable]
 final class Category
 {
@@ -29,10 +28,6 @@ final class Category
     #[ORM\JoinColumn(nullable: false)]
     public private(set) Competition $competition;
 
-    /** "A", "B", … */
-    #[ORM\Column(length: 5)]
-    public private(set) string $code;
-
     #[ORM\Column(length: 50)]
     public private(set) string $name;
 
@@ -41,27 +36,25 @@ final class Category
 
     /** @var Collection<int, MatchGroup> */
     #[ORM\OneToMany(targetEntity: MatchGroup::class, mappedBy: 'category')]
-    #[ORM\OrderBy(['code' => 'ASC'])]
+    #[ORM\OrderBy(['name' => 'ASC'])]
     public private(set) Collection $groups;
 
-    public function __construct(Competition $competition, string $code, string $name, int $sort)
+    public function __construct(Competition $competition, string $name, int $sort)
     {
         $this->id = Uuid::v7();
         $this->competition = $competition;
         $this->groups = new ArrayCollection();
-        $this->change($code, $name, $sort);
+        $this->change($name, $sort);
     }
 
-    public function change(string $code, string $name, int $sort): void
+    public function change(string $name, int $sort): void
     {
-        $code = strtoupper(trim($code));
         $name = trim($name);
 
-        if ('' === $code || '' === $name) {
-            throw new \InvalidArgumentException('A category needs a code and a name.');
+        if ('' === $name) {
+            throw new \InvalidArgumentException('A category needs a name.');
         }
 
-        $this->code = $code;
         $this->name = $name;
         $this->sort = $sort;
     }
