@@ -249,6 +249,63 @@ when ball points are not known; or "w.o." per game. Live totals; mobile-friendly
   manually (the schedule shows matches in the past without result anyway).
 - **Protests** (WR 34–37) and **fines** (Bussen, WR 38) are **handled outside the app** (not tracked). A match can carry a public note (e.g. "unter Protest", "Forfait").
 
+#### 2.2.4 Scoresheet photo recognition ("Spielbericht aus Foto erfassen")
+
+Clubs fill in the paper match form in the hall; typing it in afterwards is the tedious part. Users who
+may enter or correct a report (2.2.3, 3) can instead upload a photo of the filled-in form; the app has
+it read by **Claude (Anthropic API)** and **prefills the report form**.
+
+- **Flow**: on the match edit page, "Foto des Spielberichts hochladen" (camera on phones, file picker
+  on desktop) → the browser downscales the photo (~1600 px long edge, JPEG – also turns iPhone HEIC
+  into JPEG) → upload → recognition (**synchronous**, ~10–30 s with a progress indicator) → the edit
+  form is shown **prefilled but not saved**; the user checks, corrects and saves as usual. Recognition
+  **never saves a result** – results feed the standings immediately, and handwriting recognition can
+  be wrong.
+- **The paper form** (`reference/Match report example SFFS.jpeg`, local only): SFS "Matchblatt /
+  Feuille de match" (German/French). Header with Platzclub / Gastclub (name + club/team number), round
+  ("1. Hin"), category, place and date, captains' signatures. Per team three positions (A–C / X–Z) with
+  name, licence number and classification (in practice usually **only the name** is filled in); doubles as ticked boxes (A/B, A/C, B/C – X/Y, X/Z, Y/Z).
+  Games in WR order (separate "Cup" column with the cup order on the same form) with set scores from
+  the home team's view, sets, winner (first name) and points; "Endresultat" with the sets total and
+  the points (e.g. 25:13, 7:3); "Bemerkungen". **No start/end time fields.**
+- **What is recognised**: per singles position the player, the doubles pairs (ticked box → the two
+  lineup players), per game the set scores (or only the set result, or w.o.), remarks. Players are
+  chosen from the **registered players of both clubs** (passed to Claude with id, name, licence number
+  and classification) **by name** – usually the only thing filled in; the licence number and
+  classification columns are often empty, but where written they help to pick the right player when
+  the name is ambiguous or hard to read (e.g. two players with similar names, an abbreviated or
+  first-name-only entry); otherwise "Unbekannter Spieler", or "Nicht angetreten" for an empty
+  position (2.2.2). Every field carries a **certain / uncertain** flag; uncertain fields are
+  highlighted in the form. The usual validation (set rules, walkovers, duplicate players) applies on
+  saving.
+- **Reading rules** (from the example): handwriting does not follow the printed rows – games are
+  identified by order and consistency, not by line position; **struck-through entries are
+  corrections** and ignored – this applies to scores and to **player names** (a crossed-out name
+  with another name next to or above it: the remaining name is the player who played; a position
+  with only crossed-out names counts as uncertain); games of a missing player have no sets, only the point (w.o.); set scores
+  are from the home team's view.
+- **Checks**: the computed sets total and points (walkovers count 3:0) are compared with the written
+  "Endresultat"; a mismatch flags the affected games as uncertain. Team names, category and date on the
+  sheet are compared with the match; a mismatch shows a warning ("Foto gehört evtl. zu einem anderen
+  Spiel").
+- **Photo kept with the match** as evidence for the TK (disputes, corrections): stored privately (not a
+  public file), visible on the match page to **logged-in users only**; every upload is kept (who, when).
+- **Privacy**: photos contain names and handwriting and are sent to Anthropic for recognition. A short
+  note next to the upload button says so ("wird zur Erkennung an Anthropic übermittelt"), and the
+  privacy statement has a section on it. No extra consent click.
+- **Who**: the same users as report entry – any logged-in user while the match has no result, the TK
+  always (correction).
+- **Robustness and cost**: one Claude request per upload (Claude Opus 5.5, structured output against a
+  fixed JSON schema, refusal fallback enabled); a few cents per photo. Per-user rate limit; size and
+  type limits on the upload (JPEG/PNG/WebP). Without an API key, or when the API fails or declines,
+  the button is hidden or shows "Erkennung nicht möglich – bitte manuell erfassen"; manual entry
+  always works. Token usage is stored per upload (cost overview for the TK).
+- **Quality**: an evaluation set of real filled-in scoresheet photos with known correct results
+  measures accuracy before go-live and after prompt or model changes.
+- Not in scope: recognising cup sheets before the cup report form exists (M10 – the same paper form
+  has a cup column, so it can follow), batch import of many sheets, recognition without a matching
+  scheduled match.
+
 ### 2.3 Ranking tournament (Ranglistenturnier, RL) – later version
 
 **Decided: not in v1.** Notes below are kept from the legacy analysis for a later version; the
@@ -364,6 +421,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), started_at_time, ended_at_time, remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
+| `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at, recognition status, model, input/output tokens | uploaded scoresheet photos (2.2.4); every upload kept |
 | `match_lineup` | match_id, side (`Home`/`Away`), position (`A`,`B`,`C`/`X`,`Y`,`Z`), player_id? | singles positions; null = unknown player; no row = nobody played ("Nicht angetreten") |
 | `game` | match_id, number, type (`Single`/`Double`), label (`A-X`, `Doppel`), status (`Played`/`Walkover`/`NotPlayed`), home_sets, away_sets | |
 | `game_player` | game_id, side, slot (1/2), player_id? | null = "Unbekannter Spieler"; missing slot = nobody played (only for the loser of a walkover or a game not played) |
@@ -502,6 +560,9 @@ team `swiss-life-1`.
   `mago analyze`, Doctrine schema validation, PHPUnit against a PostgreSQL service container;
   required to pass on pull requests.
 - **PDF**: not needed in v1.
+- **AI**: scoresheet photo recognition (2.2.4) via the **Claude API** with the official Anthropic PHP
+  SDK (`anthropic-ai/sdk`), model **Claude Opus 5.5**, structured outputs; API key from the secrets
+  vault / env (`ANTHROPIC_API_KEY`). The feature is optional: the app runs without a key.
 
 ## 7. Open Questions Log
 

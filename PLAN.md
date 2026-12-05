@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | News/documents, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M6 → M10 → M11 → M12. Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 (next, decided 2026-12-05) → M6 → M10 → M11 → M12. Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -308,6 +308,49 @@ Postponed: the per-season player list `/season/{season}/players` (search, club f
 - iCal feeds: `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (current
   season), stable event UIDs (match UUID) so reschedules update calendar entries; `Cache-Control`.
 - **Tests**: ICS validity (RFC 5545 line folding, timezone Europe/Zurich).
+
+## M13 – Scoresheet photo recognition (Claude)
+
+Spec: SPEC §2.2.4. Depends only on M7 (match edit page). **Next milestone** (before M6).
+
+- **Samples & evaluation set first** (prerequisite): 10–20 photos of filled-in paper forms with the
+  correct results as JSON; the first one is `reference/Match report example SFFS.jpeg` (Swiss Life 2 –
+  ZKB 2, 7:3, sets 25:13, Z missing → three walkovers, a struck-through set). Real photos contain personal data → kept out of git (like `reference/`);
+  plus a few fake filled-in sheets that may be committed. A console command runs the recognition over
+  the set and reports accuracy per field type (players, set scores, walkovers, totals); it calls the
+  real API (costs money) and is run manually, never in CI.
+- **Storage**: entity `MatchScoresheet` (match, file name, uploaded by/at, status, model, token usage);
+  `Domain/Scoresheet/ScoresheetStorage` in a **private** directory (not under `public/`, persistent
+  volume, in backups); a controller serves the photo to logged-in users only.
+- **Recognition**: `Domain/Scoresheet/ScoresheetReader` (interface) with `ClaudeScoresheetReader`
+  using the official Anthropic PHP SDK (`composer require anthropic-ai/sdk`): one Messages request with
+  the image (base64) + the match format (positions, the 10 games in WR order) + both clubs' registered
+  players with ids, names and (optional help) licence numbers and classifications; structured output (`outputConfig` JSON schema) →
+  `ScoresheetReading` DTO with a certain/uncertain flag per field, plus what the sheet says about the
+  match (team names, category, date) and its written totals. The prompt carries the reading rules from
+  SPEC §2.2.4 (match by name, licence number/classification only as optional help when the name is
+ambiguous, rows drift, struck-through scores and names = correction – the remaining name counts, w.o. without
+sets). The evaluation set includes sheets with crossed-out names. Claude Opus 5.5, adaptive thinking, server-side refusal fallback,
+  check `stop_reason` (refusal, max_tokens) before using the result. Verify the SDK's image content
+  block keys against the SDK repo when implementing.
+- **Never trust the output**: the reading is validated and mapped in PHP onto `MatchReportData`
+  (player ids must come from the two rosters, positions and game numbers must exist, scores go through
+  the normal `GameInputParser` validation); anything unusable stays empty and is flagged uncertain.
+  Checksums in PHP: computed sets total and points vs. the written "Endresultat" (mismatch → affected
+  games uncertain); team names/category/date vs. the match (mismatch → warning).
+- **UI**: upload on the match edit page (`<input type="file" accept="image/*" capture="environment">`),
+  Stimulus controller downscales to ~1600 px JPEG via canvas before upload and shows progress;
+  synchronous recognition, then the prefilled (unsaved) form with uncertain fields highlighted; the
+  photo(s) linked on the match page for logged-in users. Privacy note at the button and a section in
+  the privacy statement.
+- **Operations**: API key via secrets vault (`ANTHROPIC_API_KEY`); feature hidden without a key;
+  per-user rate limit (`symfony/rate-limiter`); upload limits (type, size); clear German error messages
+  for API errors, refusals and timeouts; token usage summed in the admin dashboard (cost overview).
+- **Tests**: unit tests for mapping/validation (incl. invalid or hostile model output: unknown ids,
+  impossible scores, extra fields); functional tests with a fake `ScoresheetReader` (upload → prefilled
+  form, nothing saved, uncertain highlighting, permissions, rate limit, feature off without key, photo
+  only for logged-in users); the evaluation run documented with its accuracy before enabling the
+  feature in production.
 
 ## M12 – Hardening & go-live
 
