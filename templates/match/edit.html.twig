@@ -13,9 +13,10 @@
             {% if prefill.warnings is not empty %}
                 <ul>{% for warning in prefill.warnings %}<li>{{ warning|trans }}</li>{% endfor %}</ul>
             {% endif %}
-            {% if scoresheets is not empty %}
-                {% set photo = path('app_match_scoresheet_photo', {id: match.id, scoresheet: (scoresheets|first).id}) %}
+            {% if prefill.photo %}
+                {% set photo = path('app_match_scoresheet_pending', {id: match.id}) %}
                 <a href="{{ photo }}" target="_blank" rel="noopener"><img class="scoresheet-preview" src="{{ photo }}" alt="{{ 'scoresheet.photo_alt'|trans }}"></a>
+                <p class="hint">{{ 'scoresheet.kept_when_saved'|trans }}</p>
             {% endif %}
         </section>
     {% endif %}

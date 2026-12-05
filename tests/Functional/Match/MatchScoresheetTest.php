@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Match;
 use App\Domain\Match\MatchStatus;
 use App\Domain\Scoresheet\ScoresheetStatus;
 use App\Entity\MatchScoresheet;
+use App\Entity\ScoresheetRecognition;
 use App\Factory\AppUserFactory;
 use App\Tests\Support\FakeScoresheetReader;
 use App\Tests\Support\NoMissingTranslationsTrait;
@@ -24,7 +25,8 @@ use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * Scoresheet photo upload on the match edit page (SPEC §2.2.4), with a fake reader instead of Claude.
+ * Scoresheet photo upload on the match page (SPEC §2.2.4), with a fake reader instead of Claude. The
+ * photo stays pending until the report is saved.
  */
 final class MatchScoresheetTest extends WebTestCase
 {
@@ -50,6 +52,7 @@ final class MatchScoresheetTest extends WebTestCase
         $this->storage = $storage;
         new Filesystem()->remove($this->storage);
         $this->fixture = new MatchFixture();
+        FakeScoresheetReader::$reading = ScoresheetReadings::example($this->fixture->home, $this->fixture->away);
     }
 
     #[\Override]
@@ -61,9 +64,8 @@ final class MatchScoresheetTest extends WebTestCase
     }
 
     #[Test]
-    public function prefillsTheReportFromThePhotoWithoutSaving(): void
+    public function prefillsTheReportAndKeepsThePhotoOnlyWhenSaved(): void
     {
-        FakeScoresheetReader::$reading = ScoresheetReadings::example($this->fixture->home, $this->fixture->away);
         $this->client->loginUser(AppUserFactory::createOne());
 
         $this->upload();
@@ -85,20 +87,14 @@ final class MatchScoresheetTest extends WebTestCase
             'select[name="match_report[games][3][outcome]"] option[value="walkover_home"][selected]',
         );
         self::assertSelectorCount(1, '.is-uncertain', 'C was uncertain');
-        self::assertSelectorExists('.is-uncertain select[name="match_report[lineup][C]"]');
         self::assertSelectorExists(sprintf(
             'form[name="match_report"][action="/match/%s/edit"]',
             $this->fixture->match->id->toRfc4122(),
         ));
-
-        $match = refresh($this->fixture->match);
-        self::assertSame(MatchStatus::Scheduled, $match->status, 'Nothing is saved by the recognition');
-        $scoresheet = repository(MatchScoresheet::class)->findOneBy([]);
-        self::assertInstanceOf(MatchScoresheet::class, $scoresheet);
-        self::assertSame(ScoresheetStatus::Recognized, $scoresheet->status);
-        self::assertSame([2100, 1300], [$scoresheet->inputTokens, $scoresheet->outputTokens]);
-        self::assertFileExists($this->storage . '/' . $scoresheet->fileName);
-        self::assertSame('image/png', FakeScoresheetReader::$lastMediaType);
+        self::assertSelectorExists(sprintf(
+            '.scoresheet-result img[src="/match/%s/scoresheet/pending"]',
+            $this->fixture->match->id->toRfc4122(),
+        ));
         self::assertSame(
             ['Heim1 Spieler', 'Heim2 Spieler', 'Heim3 Spieler'],
             array_map(
@@ -108,60 +104,102 @@ final class MatchScoresheetTest extends WebTestCase
             'Claude gets the registered players of the club',
         );
 
+        // Recognised and logged, but nothing saved or linked yet.
+        self::assertSame(MatchStatus::Scheduled, refresh($this->fixture->match)->status);
+        self::assertSame(0, repository(MatchScoresheet::class)->count());
+        $recognition = repository(ScoresheetRecognition::class)->findOneBy([]);
+        self::assertInstanceOf(ScoresheetRecognition::class, $recognition);
+        self::assertSame(ScoresheetStatus::Recognized, $recognition->status);
+        self::assertSame([2100, 1300], [$recognition->inputTokens, $recognition->outputTokens]);
+        self::assertCount(1, $this->temporaryPhotos());
+        $this->client->request('GET', $this->matchUrl() . '/scoresheet/pending');
+        self::assertResponseHeaderSame('Content-Type', 'image/png');
+
         // A reload shows the same prefilled form without uploading again.
         $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
         self::assertSelectorTextContains('.scoresheet-result', 'Aus dem Foto erkannt.');
-        self::assertSame(1, repository(MatchScoresheet::class)->count());
+        self::assertSame(1, repository(ScoresheetRecognition::class)->count());
 
-        // The user checks and saves the prefilled form.
-        $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
+        // Saving the report attaches the photo to the match.
         $this->client->submitForm('Spielbericht speichern');
         self::assertResponseRedirects();
-        $match = refresh($this->fixture->match);
-        self::assertSame([7, 3], [$match->homeGames, $match->awayGames]);
+        self::assertSame([7, 3], [
+            refresh($this->fixture->match)->homeGames,
+            refresh($this->fixture->match)->awayGames,
+        ]);
+        $scoresheet = repository(MatchScoresheet::class)->findOneBy([]);
+        self::assertInstanceOf(MatchScoresheet::class, $scoresheet);
+        self::assertFileExists($this->storage . '/' . $scoresheet->fileName);
+        self::assertSame([], $this->temporaryPhotos());
 
         // Once saved, the photo's prefill is gone (the TK may still open the edit page).
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
         $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
         self::assertSelectorNotExists('.scoresheet-result');
-
-        // The TK sees the usage on the admin dashboard.
-        $this->client->loginUser(AppUserFactory::new()->tk()->create());
-        $this->client->request('GET', '/admin');
-        self::assertSelectorTextContains(
-            'body',
-            'Fotoerkennung seit Saisonbeginn: 1 Foto (1 erkannt), 2’100 / 1’300 Tokens, ca. USD 0.02.',
-        );
     }
 
     #[Test]
-    public function photosAreForLoggedInUsersOnly(): void
+    public function anotherPhotoReplacesThePendingOne(): void
     {
-        FakeScoresheetReader::$reading = ScoresheetReadings::example($this->fixture->home, $this->fixture->away);
         $this->client->loginUser(AppUserFactory::createOne());
         $this->upload();
+        $first = $this->temporaryPhotos();
+
+        $this->upload();
+
+        self::assertCount(1, $this->temporaryPhotos());
+        self::assertNotSame($first, $this->temporaryPhotos(), 'The wrong photo is deleted');
+        self::assertSame(0, repository(MatchScoresheet::class)->count());
+        self::assertSame(2, repository(ScoresheetRecognition::class)->count(), 'Both recognitions cost money');
+
+        // The pending photo is only for the user who uploaded it (also on a shared device: same session).
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->matchUrl() . '/scoresheet/pending');
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
+        self::assertSelectorNotExists('.scoresheet-result', 'Nor is the prefilled form');
+    }
+
+    #[Test]
+    public function savedPhotosAreForLoggedInUsersAndTheTkCanDeleteThem(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->upload();
+        $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
+        $this->client->submitForm('Spielbericht speichern');
         $scoresheet = repository(MatchScoresheet::class)->findOneBy([]);
-        \assert($scoresheet instanceof MatchScoresheet, description: 'stored');
+        \assert($scoresheet instanceof MatchScoresheet, description: 'attached');
         $url = sprintf('/match/%s/scoresheet/%s', $this->fixture->match->id->toRfc4122(), $scoresheet->id->toRfc4122());
 
         $this->client->request('GET', $this->matchUrl());
         self::assertSelectorExists(sprintf('.scoresheet-photos a[href="%s"]', $url));
+        self::assertSelectorNotExists('.scoresheet-photos button', 'Only the TK deletes photos');
         $this->client->request('GET', $url);
-        self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'image/png');
         self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
+        $this->client->request('POST', $url . '/delete');
+        self::assertResponseStatusCodeSame(403);
 
-        $this->client->request('GET', '/logout');
         $this->client->getCookieJar()->clear();
         $this->client->request('GET', $this->matchUrl());
         self::assertSelectorNotExists('.scoresheet-photos');
         $this->client->request('GET', $url);
         self::assertResponseRedirects('/login');
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $this->matchUrl());
+        $this->client->submitForm('Löschen');
+        self::assertResponseRedirects($this->matchUrl());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'Das Foto wurde gelöscht.');
+        self::assertSelectorNotExists('.scoresheet-photos');
+        self::assertFileDoesNotExist($this->storage . '/' . $scoresheet->fileName);
     }
 
     #[Test]
-    public function failedRecognitionKeepsThePhotoAndAsksForManualEntry(): void
+    public function failedRecognitionDiscardsThePhoto(): void
     {
+        FakeScoresheetReader::$reading = null;
         $this->client->loginUser(AppUserFactory::createOne());
 
         $this->upload();
@@ -169,9 +207,11 @@ final class MatchScoresheetTest extends WebTestCase
         self::assertResponseRedirects($this->matchUrl());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--error', 'Das Foto konnte nicht gelesen werden.');
-        $scoresheet = repository(MatchScoresheet::class)->findOneBy([]);
-        self::assertInstanceOf(MatchScoresheet::class, $scoresheet);
-        self::assertSame(ScoresheetStatus::Failed, $scoresheet->status);
+        self::assertSame(0, repository(MatchScoresheet::class)->count());
+        self::assertSame([], $this->temporaryPhotos());
+        $recognition = repository(ScoresheetRecognition::class)->findOneBy([]);
+        self::assertInstanceOf(ScoresheetRecognition::class, $recognition);
+        self::assertSame(ScoresheetStatus::Failed, $recognition->status);
     }
 
     #[Test]
@@ -186,14 +226,13 @@ final class MatchScoresheetTest extends WebTestCase
         self::assertResponseRedirects($this->matchUrl());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--error', 'Das Foto muss ein JPEG-, PNG- oder WebP-Bild sein.');
-        self::assertSame(0, repository(MatchScoresheet::class)->count());
+        self::assertSame(0, repository(ScoresheetRecognition::class)->count());
         unlink($text);
     }
 
     #[Test]
     public function limitsUploadsPerUser(): void
     {
-        FakeScoresheetReader::$reading = ScoresheetReadings::example($this->fixture->home, $this->fixture->away);
         $this->client->loginUser(AppUserFactory::createOne());
 
         for ($i = 0; $i < 10; ++$i) {
@@ -205,6 +244,23 @@ final class MatchScoresheetTest extends WebTestCase
         self::assertResponseRedirects($this->matchUrl());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--error', 'Zu viele Fotos in kurzer Zeit.');
+    }
+
+    #[Test]
+    public function dashboardShowsTheUsageIncludingUnsavedPhotos(): void
+    {
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', '/admin');
+        self::assertSelectorTextContains('body', 'Noch keine Fotos erkannt.');
+
+        $this->upload();
+        $this->client->request('GET', '/admin');
+
+        self::assertSelectorTextContains(
+            'body',
+            'Letzte 30 Tage: 1 Foto(s), davon 1 erkannt – 2’100 / 1’300 Tokens, ca. USD 0.02',
+        );
+        self::assertSelectorTextContains('body', 'Gesamt: 1 Foto(s), davon 1 erkannt');
     }
 
     #[Test]
@@ -239,6 +295,16 @@ final class MatchScoresheetTest extends WebTestCase
         $photo->upload($path ?? self::png());
         $this->client->enableProfiler();
         $this->client->submit($form);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function temporaryPhotos(): array
+    {
+        $files = glob($this->storage . '/tmp/*');
+
+        return false === $files ? [] : $files;
     }
 
     private function matchUrl(): string

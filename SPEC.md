@@ -288,8 +288,12 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
   "Endresultat"; a mismatch flags the affected games as uncertain. Team names, category and date on the
   sheet are compared with the match; a mismatch shows a warning ("Foto gehört evtl. zu einem anderen
   Spiel").
-- **Photo kept with the match** as evidence for the TK (disputes, corrections): stored privately (not a
-  public file), visible on the match page to **logged-in users only**; every upload is kept (who, when).
+- **Photo kept with the match – only when the report is saved**: after the upload the photo is held
+  temporarily (private, for the uploading user only); "Spielbericht speichern" attaches it to the
+  match as evidence for the TK (disputes, corrections). A wrong photo is simply replaced by uploading
+  another one; unreadable photos are deleted at once, abandoned temporary photos at the next upload after a day.
+  Saved photos are stored privately (not a public file), visible on the match page to **logged-in
+  users only** (who, when); the **TK can delete** them.
 - **Privacy**: photos contain names and handwriting and are sent to Anthropic for recognition. A short
   note next to the upload button says so ("wird zur Erkennung an Anthropic übermittelt"), and the
   privacy statement has a section on it. No extra consent click.
@@ -299,7 +303,8 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
   fixed JSON schema, refusal fallback enabled); a few cents per photo. Per-user rate limit; size and
   type limits on the upload (JPEG/PNG/WebP). Without an API key, or when the API fails or declines,
   the button is hidden or shows "Erkennung nicht möglich – bitte manuell erfassen"; manual entry
-  always works. Token usage is stored per upload (cost overview for the TK).
+  always works. Every recognition is logged with its token usage, also for photos that were never
+  saved (cost overview on the admin dashboard: last 30 days and in total).
 - **Quality**: an evaluation set of real filled-in scoresheet photos with known correct results
   measures accuracy before go-live and after prompt or model changes.
 - **Upload without choosing the match first** (page "Spielbericht fotografieren", `/report`, linked
@@ -447,7 +452,8 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), started_at_time, ended_at_time, remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
-| `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at, recognition status, model, input/output tokens | uploaded scoresheet photos (2.2.4); every upload kept |
+| `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at | photo the report was saved with (2.2.4); the TK can delete it |
+| `scoresheet_recognition` | match_id?, user_id?, recognized_at, status, model, input/output tokens | log of every recognition (usage, cost), no photo |
 | `match_lineup` | match_id, side (`Home`/`Away`), position (`A`,`B`,`C`/`X`,`Y`,`Z`), player_id? | singles positions; null = unknown player; no row = nobody played ("Nicht angetreten") |
 | `game` | match_id, number, type (`Single`/`Double`), label (`A-X`, `Doppel`), status (`Played`/`Walkover`/`NotPlayed`), home_sets, away_sets | |
 | `game_player` | game_id, side, slot (1/2), player_id? | null = "Unbekannter Spieler"; missing slot = nobody played (only for the loser of a walkover or a game not played) |

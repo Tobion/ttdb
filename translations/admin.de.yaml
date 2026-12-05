@@ -29,7 +29,11 @@ dashboard:
     clubs: '%count% Vereine'
     no_season: Es gibt noch keine aktuelle Saison.
     create_season: Saison erfassen
-    scoresheets: '{1} Fotoerkennung seit Saisonbeginn: 1 Foto (%recognized% erkannt), %input% / %output% Tokens, ca. USD %cost%.|]1,Inf[ Fotoerkennung seit Saisonbeginn: %count% Fotos (%recognized% erkannt), %input% / %output% Tokens, ca. USD %cost%.'
+    scoresheets:
+        title: Fotoerkennung (Claude)
+        none: Noch keine Fotos erkannt.
+        recent: 'Letzte 30 Tage: %photos% Foto(s), davon %recognized% erkannt – %input% / %output% Tokens, ca. USD %cost%'
+        total: 'Gesamt: %photos% Foto(s), davon %recognized% erkannt – %input% / %output% Tokens, ca. USD %cost%'
 
 page:
     new: '%entity% erfassen'

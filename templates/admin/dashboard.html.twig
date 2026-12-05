@@ -14,12 +14,21 @@
                 {% endif %}
             </li>
             <li>{{ 'dashboard.clubs'|trans({'%count%': clubs}, 'admin') }}</li>
-            {% if scoresheets and scoresheets.photos > 0 %}
-                <li>{{ 'dashboard.scoresheets'|trans({'%count%': scoresheets.photos, '%recognized%': scoresheets.recognized, '%input%': scoresheets.inputTokens|number_format(0, '.', '’'), '%output%': scoresheets.outputTokens|number_format(0, '.', '’'), '%cost%': scoresheets.cost|number_format(2, '.', '’')}, 'admin') }}</li>
-            {% endif %}
         </ul>
     {% else %}
         <p>{{ 'dashboard.no_season'|trans({}, 'admin') }}</p>
         <p><a href="{{ new_season_url }}">{{ 'dashboard.create_season'|trans({}, 'admin') }}</a></p>
+    {% endif %}
+
+    <h2 class="mt-4">{{ 'dashboard.scoresheets.title'|trans({}, 'admin') }}</h2>
+    {% if scoresheets.total.photos == 0 %}
+        <p>{{ 'dashboard.scoresheets.none'|trans({}, 'admin') }}</p>
+    {% else %}
+        <ul>
+            {% for period in ['recent', 'total'] %}
+                {% set usage = attribute(scoresheets, period) %}
+                <li>{{ ('dashboard.scoresheets.' ~ period)|trans({'%photos%': usage.photos, '%recognized%': usage.recognized, '%input%': usage.inputTokens|number_format(0, '.', '’'), '%output%': usage.outputTokens|number_format(0, '.', '’'), '%cost%': usage.cost|number_format(2, '.', '’')}, 'admin') }}</li>
+            {% endfor %}
+        </ul>
     {% endif %}
 {% endblock %}

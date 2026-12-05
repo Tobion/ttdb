@@ -50,6 +50,12 @@
                     <li>
                         <a href="{{ path('app_match_scoresheet_photo', {id: report.match.id, scoresheet: scoresheet.id}) }}" target="_blank" rel="noopener">{{ 'scoresheet.photo_link'|trans({'%date%': scoresheet.uploadedAt|date('d.m.Y H:i')}) }}</a>
                         {% if scoresheet.uploadedBy %}<span class="hint">· {{ scoresheet.uploadedBy.person.fullName }}</span>{% endif %}
+                        {% if is_granted('ROLE_TK') %}
+                            <form method="post" action="{{ path('app_match_scoresheet_delete', {id: report.match.id, scoresheet: scoresheet.id}) }}" class="inline-delete" data-turbo-confirm="{{ 'scoresheet.delete_confirm'|trans }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete-scoresheet-' ~ scoresheet.id) }}">
+                                <button type="submit" class="button button--link">{{ 'scoresheet.delete'|trans }}</button>
+                            </form>
+                        {% endif %}
                     </li>
                 {% endfor %}
             </ul>

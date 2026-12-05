@@ -320,6 +320,8 @@ server-side refusal fallback; `ScoresheetPrompt`, defensive `ScoresheetReadingPa
 + `ScoresheetChecks` (validation, totals checksum, header warnings), upload on the edit page with
 client-side downscaling (`scoresheet-upload` Stimulus controller), highlighted uncertain fields,
 photos on the match page for logged-in users, rate limit (10/hour/user), dashboard cost overview,
+photo kept only when the report is saved (temporary until then, uploader only; TK can delete saved
+photos), recognition log `ScoresheetRecognition` (cost overview: last 30 days and total),
 `app:scoresheet:evaluate` (first case in `reference/scoresheets/`, git-ignored).
 Open: run the evaluation (more sample photos, 10–20), tune prompt/effort from the results; the
 privacy statement section (there is no privacy page yet – with M11 content pages).

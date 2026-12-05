@@ -17,6 +17,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Override;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -31,6 +32,7 @@ final class DashboardController extends AbstractDashboardController
         private readonly PlayerRegistrationRepository $registrations,
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
         private readonly ScoresheetUsageQuery $scoresheetUsage,
+        private readonly ClockInterface $clock,
     ) {}
 
     #[Override]
@@ -51,7 +53,10 @@ final class DashboardController extends AbstractDashboardController
                 ? null
                 : PlayerRegistrationCrudController::pendingUrl($this->adminUrlGenerator->unsetAll(), $season),
             'clubs' => $this->clubs->count(),
-            'scoresheets' => null === $season ? null : $this->scoresheetUsage->since($season->startsOn),
+            'scoresheets' => [
+                'recent' => $this->scoresheetUsage->since($this->clock->now()->modify('-30 days')),
+                'total' => $this->scoresheetUsage->since(null),
+            ],
             'new_season_url' => $this->adminUrlGenerator
                 ->unsetAll()
                 ->setController(SeasonCrudController::class)

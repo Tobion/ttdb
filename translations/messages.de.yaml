@@ -370,10 +370,14 @@ scoresheet:
     intro: Fotografiere das ausgefüllte Matchblatt – die Angaben werden erkannt und im Spielbericht eingetragen, du prüfst sie und speicherst.
     recognize: Foto erkennen
     progress: Das Foto wird gelesen … einen Moment bitte.
-    privacy: Das Foto wird zur Erkennung an Anthropic (Claude) übermittelt und beim Spiel gespeichert (nur für angemeldete Benutzer sichtbar).
+    privacy: Das Foto wird zur Erkennung an Anthropic (Claude) übermittelt und mit dem gespeicherten Spielbericht beim Spiel abgelegt (nur für angemeldete Benutzer sichtbar).
     recognized: Aus dem Foto erkannt.
     check: Bitte alle Angaben prüfen, gelb markierte Felder sind unsicher. Gespeichert wird erst mit «Spielbericht speichern».
     photo_alt: Foto des Matchblatts
+    kept_when_saved: Das Foto wird beim Spiel gespeichert, sobald du den Spielbericht speicherst.
+    delete: Löschen
+    delete_confirm: Dieses Foto wirklich löschen?
+    deleted: Das Foto wurde gelöscht.
     photos: Fotos des Matchblatts
     photo_link: 'Foto vom %date%'
     unreadable: Das Foto konnte nicht gelesen werden. Bitte den Spielbericht von Hand erfassen.

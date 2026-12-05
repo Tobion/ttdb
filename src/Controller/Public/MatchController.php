@@ -4,36 +4,32 @@ declare(strict_types=1);
 
 namespace App\Controller\Public;
 
-use App\Domain\Match\Forfeit;
 use App\Domain\Match\MatchReporter;
-use App\Domain\Match\MatchScheduler;
 use App\Domain\Match\Side;
 use App\Entity\AppUser;
 use App\Entity\MatchScoresheet;
 use App\Entity\TeamMatch;
-use App\Entity\Venue;
+use App\Form\Match\MatchAdminChanges;
 use App\Form\Match\MatchAdminData;
 use App\Form\Match\MatchAdminType;
 use App\Form\Match\MatchPlayerChoices;
 use App\Form\Match\MatchReportData;
 use App\Form\Match\MatchReportMapper;
 use App\Form\Match\MatchReportType;
+use App\Form\Match\ScoresheetImport;
 use App\Form\Match\ScoresheetPrefillResult;
 use App\Form\Match\ScoresheetUploadForm;
 use App\Query\MatchReportQuery;
 use App\Security\Voter\MatchVoter;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\Translation\t;
 
@@ -47,14 +43,13 @@ final class MatchController extends AbstractController
     public function __construct(
         private readonly MatchReportQuery $reports,
         private readonly MatchReporter $reporter,
-        private readonly MatchScheduler $scheduler,
         private readonly MatchReportMapper $mapper,
         private readonly MatchPlayerChoices $playerChoices,
         private readonly EntityManagerInterface $entityManager,
-        private readonly TranslatorInterface $translator,
         private readonly FormFactoryInterface $formFactory,
-        private readonly ClockInterface $clock,
         private readonly ScoresheetUploadForm $scoresheetUploadForm,
+        private readonly ScoresheetImport $scoresheetImport,
+        private readonly MatchAdminChanges $adminChanges,
     ) {}
 
     #[Route('', name: 'app_match_show', methods: ['GET'])]
@@ -76,9 +71,8 @@ final class MatchController extends AbstractController
     public function edit(#[MapEntity(id: 'id')] TeamMatch $match, Request $request): Response
     {
         // After a scoresheet photo upload (MatchScoresheetController): the prefilled form, until saved
-        $prefill = $request->query->has('photo')
-            ? self::prefill($request->getSession()->get(ScoresheetPrefillResult::sessionKey($match)))
-            : null;
+        $pending = ScoresheetPrefillResult::fromSession($request->getSession(), $match, $this->user());
+        $prefill = $request->query->has('photo') ? $pending : null;
         $isTk = $this->isGranted(MatchVoter::EDIT, $match);
 
         if (!$isTk && !$this->isGranted(MatchVoter::REPORT, $match)) {
@@ -90,7 +84,7 @@ final class MatchController extends AbstractController
         $reportForm = $this->reportForm($match, $reportData, $players);
         $adminData = MatchAdminData::fromMatch($match);
         $adminForm = $isTk ? $this->formFactory->createNamed('match_admin', MatchAdminType::class, $adminData, [
-                'venues' => $this->venues($match),
+                'venues' => MatchAdminChanges::venues($match),
             ]) : null;
 
         $reportForm->handleRequest($request);
@@ -101,7 +95,13 @@ final class MatchController extends AbstractController
             && $reportForm->isValid()
             && $this->saveReport($match, $reportData, $reportForm, $players)
         ) {
-            $request->getSession()->remove(ScoresheetPrefillResult::sessionKey($match));
+            // The report was saved from the photo: the photo becomes the match's photo.
+            if (null !== $pending) {
+                $this->scoresheetImport->attach($match, $pending, $this->user());
+                $this->entityManager->flush();
+                $request->getSession()->remove(ScoresheetPrefillResult::sessionKey($match));
+            }
+
             $this->addFlash('success', t('match.report_saved'));
 
             return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
@@ -111,7 +111,7 @@ final class MatchController extends AbstractController
             null !== $adminForm
             && $adminForm->isSubmitted()
             && $adminForm->isValid()
-            && $this->applyAdmin($match, $adminData, $adminForm)
+            && $this->adminChanges->apply($match, $adminData, $adminForm, $this->user())
         ) {
             $this->entityManager->flush();
             $this->addFlash('success', t('match.admin_saved'));
@@ -126,11 +126,6 @@ final class MatchController extends AbstractController
             $this->editView($match, $reportForm, $adminForm, $prefill),
             new Response(status: $submitted ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
         );
-    }
-
-    private static function prefill(mixed $stored): ?ScoresheetPrefillResult
-    {
-        return $stored instanceof ScoresheetPrefillResult ? $stored : null;
     }
 
     /**
@@ -185,62 +180,7 @@ final class MatchController extends AbstractController
             'form' => $reportForm,
             'admin_form' => $adminForm,
             'prefill' => $prefill,
-            'scoresheets' => $this->entityManager->getRepository(MatchScoresheet::class)->findBy(['match' => $match], [
-                'uploadedAt' => 'DESC',
-            ]),
         ];
-    }
-
-    private function applyAdmin(TeamMatch $match, MatchAdminData $data, FormInterface $form): bool
-    {
-        if (MatchAdminData::STATUS_RESULT === $data->status && $match->games->isEmpty()) {
-            $form->get('status')->addError(new FormError($this->translator->trans(
-                'match.no_result_to_restore',
-                [],
-                'validators',
-            )));
-
-            return false;
-        }
-
-        $this->scheduler->reschedule($match, $data->scheduledAt, $data->venue, $this->user());
-        $match->changePublicNote($data->publicNote);
-
-        if ($data->status !== MatchAdminData::fromMatch($match)->status) {
-            match ($data->status) {
-                MatchAdminData::STATUS_RESULT => $match->restoreFromGames(),
-                MatchAdminData::STATUS_SCHEDULED => $match->removeResult(),
-                MatchAdminData::STATUS_POSTPONED => $match->postpone(),
-                MatchAdminData::STATUS_CANCELLED => $match->cancel(),
-                MatchAdminData::STATUS_FORFEIT_HOME => $match->forfeit(Forfeit::Home),
-                MatchAdminData::STATUS_FORFEIT_AWAY => $match->forfeit(Forfeit::Away),
-                default => $match->forfeit(Forfeit::Both),
-            };
-        }
-
-        $match->markChangedByAdmin($this->user(), $this->clock->now());
-
-        return true;
-    }
-
-    /**
-     * @return list<Venue>
-     */
-    private function venues(TeamMatch $match): array
-    {
-        $venues = [];
-
-        foreach ([$match->homeTeam, $match->awayTeam] as $team) {
-            foreach ($team?->club->venues ?? [] as $venue) {
-                $venues[$venue->id->toRfc4122()] = $venue;
-            }
-        }
-
-        if (null !== $match->venue) {
-            $venues[$match->venue->id->toRfc4122()] = $match->venue;
-        }
-
-        return array_values($venues);
     }
 
     private function user(): ?AppUser
