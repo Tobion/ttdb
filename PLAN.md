@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | News/documents, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 (next, decided 2026-12-05) → M6 → M10 → M11 → M12. Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M13b (next) → M6 → M10 → M11 → M12. Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -362,6 +362,29 @@ sets). The evaluation set includes sheets with crossed-out names. Claude Sonnet 
   form, nothing saved, uncertain highlighting, permissions, rate limit, feature off without key, photo
   only for logged-in users); the evaluation run documented with its accuracy before enabling the
   feature in production.
+
+## M13b – Scoresheet upload with match detection
+
+Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
+
+- Page `/report` "Spielbericht fotografieren" (logged-in users; nav entry), same upload form and
+  client-side downscaling as on the edit page.
+- **User's clubs**: player registration of the user's person in the current season + administered
+  clubs + clubs of captained teams; no club (the TK included) → hint to use the schedule.
+- **Candidates** (`TeamMatchRepository`): no result, current season, a team of the user's clubs,
+  scheduled up to 14 days ahead. Rosters: the user's clubs and the opponents' clubs in the candidates.
+- **One request**: extend the reader with a "detect" variant – context with candidate matches and
+  rosters grouped by club; schema adds `match_id` + `match_certain`; player ids must belong to the
+  chosen match's two clubs (validated in PHP like today). Only when the user picks a different match
+  on the choice page: a second request with today's single-match reader.
+- Temporary photo storage (private, session-bound, cleaned up) until the match is known; then stored
+  as `MatchScoresheet` and the redirect to the edit page with prefill and a "detected as …" notice.
+  Choice page when unsure or several candidates; message when none fits. Rate limit: one consumption
+  per upload.
+- Tests: fake reader (one clear match → edit page; unsure → choice page → same match uses the reading,
+  other match → second reading; none → message; candidates only open matches of the user's clubs up
+  to +14 days; a user without club – also the TK – gets the hint; permissions). Evaluation cases with
+  candidate lists (correct match + reading) in the evaluation command.
 
 ## M12 – Hardening & go-live
 

@@ -302,6 +302,32 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
   always works. Token usage is stored per upload (cost overview for the TK).
 - **Quality**: an evaluation set of real filled-in scoresheet photos with known correct results
   measures accuracy before go-live and after prompt or model changes.
+- **Upload without choosing the match first** (page "Spielbericht fotografieren", `/report`, linked
+  in the navigation for logged-in users): the user uploads the photo without opening a match; the app
+  **detects the match** and continues on that match's edit page with the prefilled form.
+  - **The user's clubs** – people normally enter the results of their own club: the club the user's
+    person is registered with as a player in the current season, the clubs they administer
+    (TK-Chef) and the clubs of teams they captain. A user without any club – the TK included, so the
+    request stays small when the league grows – sees a hint to open the match in the schedule and
+    upload there.
+  - **Candidates**: the open matches (**no result**) of the current season of the user's clubs,
+    **from the season start until 14 days ahead** (id, date, teams, group).
+  - **One Claude request** with the photo, the candidates and the **registered players of the clubs
+    involved** (the user's clubs and their opponents in the candidates, grouped by club). Claude picks
+    the match from the sheet's header (teams, date, category, round – handwritten team names vary:
+    "Swisslife 2", "ZKB", "Zürcher KB", so the model compares, not PHP fuzzy matching) **and** reads
+    the report against that match's two clubs, with a certain/uncertain flag for the match too. Same
+    output and checks as above; then the edit page with the prefilled form and a notice which match
+    was detected ("Erkannt als Swiss Life 2 – ZKB 2, 03.12.2026").
+  - **Unsure or several candidates → the user chooses** ("Welches Spiel ist das?": the most likely
+    candidates with date, teams and group, plus all other candidates). If the user picks the detected
+    match, the reading is used as is; if they pick a **different** match, a second request reads the
+    photo against that match's clubs (the only case with two requests). **No candidate fits** → a
+    message (e.g. the match already has a result) and the photo is discarded.
+  - Until the match is known, the photo is held temporarily (private, tied to the user's session);
+    then it is stored with the match as above. An upload counts once for the rate limit, also when
+    the second request is needed. The per-match upload on the edit page stays (direct route, TK
+    corrections, users without a club).
 - Not in scope: recognising cup sheets before the cup report form exists (M10 – the same paper form
   has a cup column, so it can follow), batch import of many sheets, recognition without a matching
   scheduled match.
