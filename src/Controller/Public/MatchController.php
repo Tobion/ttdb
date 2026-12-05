@@ -18,9 +18,8 @@ use App\Form\Match\MatchPlayerChoices;
 use App\Form\Match\MatchReportData;
 use App\Form\Match\MatchReportMapper;
 use App\Form\Match\MatchReportType;
-use App\Form\Match\ScoresheetImport;
 use App\Form\Match\ScoresheetPrefillResult;
-use App\Form\Match\ScoresheetUploadType;
+use App\Form\Match\ScoresheetUploadForm;
 use App\Query\MatchReportQuery;
 use App\Security\Voter\MatchVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -55,7 +54,7 @@ final class MatchController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly FormFactoryInterface $formFactory,
         private readonly ClockInterface $clock,
-        private readonly ScoresheetImport $scoresheetImport,
+        private readonly ScoresheetUploadForm $scoresheetUploadForm,
     ) {}
 
     #[Route('', name: 'app_match_show', methods: ['GET'])]
@@ -63,6 +62,7 @@ final class MatchController extends AbstractController
     {
         return $this->render('match/show.html.twig', [
             'report' => $this->reports->forMatch($match),
+            'scoresheet_form' => $this->scoresheetUploadForm->forMatch($match),
             // Photos of the paper form: names and handwriting, for logged-in users only (SPEC §2.2.4)
             'scoresheets' => $this->isGranted('ROLE_USER')
                 ? $this->entityManager->getRepository(MatchScoresheet::class)->findBy(['match' => $match], [
@@ -185,11 +185,6 @@ final class MatchController extends AbstractController
             'form' => $reportForm,
             'admin_form' => $adminForm,
             'prefill' => $prefill,
-            'scoresheet_form' => $this->scoresheetImport->isAvailable()
-                ? $this->formFactory->createNamed('scoresheet', ScoresheetUploadType::class, options: [
-                    'action' => $this->generateUrl('app_match_scoresheet', ['id' => $match->id]),
-                ])
-                : null,
             'scoresheets' => $this->entityManager->getRepository(MatchScoresheet::class)->findBy(['match' => $match], [
                 'uploadedAt' => 'DESC',
             ]),

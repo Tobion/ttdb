@@ -6,10 +6,38 @@
 {% block body %}
     {% include 'match/_header.html.twig' %}
 
-    {% if is_granted('MATCH_REPORT', report.match) %}
-        <p class="actions"><a class="button" href="{{ path('app_match_edit', {id: report.match.id}) }}">{{ 'match.enter_result'|trans }}</a></p>
-    {% elseif is_granted('MATCH_EDIT', report.match) %}
-        <p class="actions"><a class="button" href="{{ path('app_match_edit', {id: report.match.id}) }}">{{ 'match.edit'|trans }}</a></p>
+    {%
+        set edit_label = is_granted('MATCH_REPORT', report.match)
+            ? 'match.enter_result'
+            : (is_granted('MATCH_EDIT', report.match) ? 'match.edit' : null)
+    %}
+    {% if edit_label %}
+        <div class="actions">
+            <a class="button" href="{{ path('app_match_edit', {id: report.match.id}) }}">{{ edit_label|trans }}</a>
+            {% if scoresheet_form %}
+                {{
+                    form_start(
+                        scoresheet_form,
+                        {
+                            attr: {
+                                class: 'scoresheet-upload',
+                                novalidate: 'novalidate',
+                                'data-controller': 'scoresheet-upload',
+                                'data-action': 'submit->scoresheet-upload#submit'
+                            }
+                        }
+                    )
+                }}
+                    {{ form_widget(scoresheet_form.photo) }}
+                    {{ form_label(scoresheet_form.photo) }}
+                    {{ form_errors(scoresheet_form.photo) }}
+                    <button type="submit" class="button" data-scoresheet-upload-target="button">{{ 'scoresheet.recognize'|trans }}</button>
+                    <span class="hint" data-scoresheet-upload-target="progress" hidden role="status">{{ 'scoresheet.progress'|trans }}</span>
+                    {{ form_rest(scoresheet_form) }}
+                {{ form_end(scoresheet_form) }}
+            {% endif %}
+        </div>
+        {% if scoresheet_form %}<p class="hint">{{ 'scoresheet.intro'|trans }} {{ 'scoresheet.privacy'|trans }}</p>{% endif %}
     {% endif %}
 
     {% include 'match/_report.html.twig' %}

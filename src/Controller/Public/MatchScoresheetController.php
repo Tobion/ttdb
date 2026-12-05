@@ -68,13 +68,13 @@ final class MatchScoresheetController extends AbstractController
                 $this->addFlash('error', $error->getMessage());
             }
 
-            return $this->redirectToRoute('app_match_edit', ['id' => $match->id]);
+            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
         }
 
         if (!$this->limiter->create($user->id->toRfc4122())->consume()->isAccepted()) {
             $this->addFlash('error', t('scoresheet.rate_limited'));
 
-            return $this->redirectToRoute('app_match_edit', ['id' => $match->id]);
+            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
         }
 
         // Recognition takes ~10–30 s, occasionally more (PHP-FPM's default limit is 30 s).
@@ -85,7 +85,7 @@ final class MatchScoresheetController extends AbstractController
         } catch (ScoresheetUnreadable) {
             $this->addFlash('error', t('scoresheet.unreadable'));
 
-            return $this->redirectToRoute('app_match_edit', ['id' => $match->id]);
+            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
         }
 
         // Post/redirect/get: the edit page shows the prefilled (unsaved) form; a reload doesn't upload again.

@@ -166,7 +166,7 @@ final class MatchScoresheetTest extends WebTestCase
 
         $this->upload();
 
-        self::assertResponseRedirects($this->matchUrl() . '/edit');
+        self::assertResponseRedirects($this->matchUrl());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--error', 'Das Foto konnte nicht gelesen werden.');
         $scoresheet = repository(MatchScoresheet::class)->findOneBy([]);
@@ -183,7 +183,7 @@ final class MatchScoresheetTest extends WebTestCase
 
         $this->upload($text);
 
-        self::assertResponseRedirects($this->matchUrl() . '/edit');
+        self::assertResponseRedirects($this->matchUrl());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--error', 'Das Foto muss ein JPEG-, PNG- oder WebP-Bild sein.');
         self::assertSame(0, repository(MatchScoresheet::class)->count());
@@ -202,7 +202,7 @@ final class MatchScoresheetTest extends WebTestCase
         }
 
         $this->upload();
-        self::assertResponseRedirects($this->matchUrl() . '/edit');
+        self::assertResponseRedirects($this->matchUrl());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--error', 'Zu viele Fotos in kurzer Zeit.');
     }
@@ -211,21 +211,28 @@ final class MatchScoresheetTest extends WebTestCase
     public function notOfferedWithoutApiKeyOrPermission(): void
     {
         $this->client->loginUser(AppUserFactory::createOne());
-        FakeScoresheetReader::$available = false;
+        $this->client->request('GET', $this->matchUrl());
+        self::assertSelectorExists('.actions .scoresheet-upload', 'Next to "Resultat erfassen"');
         $this->client->request('GET', $this->matchUrl() . '/edit');
+        self::assertSelectorNotExists('.scoresheet-upload', 'Not on the edit page');
+
+        FakeScoresheetReader::$available = false;
+        $this->client->request('GET', $this->matchUrl());
         self::assertSelectorNotExists('.scoresheet-upload');
         $this->client->request('POST', $this->matchUrl() . '/scoresheet');
         self::assertResponseStatusCodeSame(404);
 
         FakeScoresheetReader::$available = true;
         $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $this->matchUrl());
+        self::assertSelectorNotExists('.scoresheet-upload', 'Not for anonymous visitors');
         $this->client->request('POST', $this->matchUrl() . '/scoresheet');
         self::assertResponseRedirects('/login');
     }
 
     private function upload(?string $path = null): void
     {
-        $crawler = $this->client->request('GET', $this->matchUrl() . '/edit');
+        $crawler = $this->client->request('GET', $this->matchUrl());
         $form = $crawler->selectButton('Foto erkennen')->form();
         $photo = $form['scoresheet[photo]'];
         \assert($photo instanceof FileFormField, description: 'file input');

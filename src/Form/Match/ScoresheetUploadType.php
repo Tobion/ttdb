@@ -12,8 +12,9 @@ use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Component\Validator\Constraints\NotNull;
 
 /**
- * Photo of the paper match form. The browser downscales it to ~1600 px JPEG before uploading
- * (scoresheet-upload Stimulus controller); the limits here also cover uploads without JavaScript.
+ * Photo of the paper match form, a button on the match page: choosing a photo uploads it right away;
+ * the browser downscales it to ~1600 px JPEG first (scoresheet-upload Stimulus controller). The limits
+ * here also cover uploads without JavaScript (then with a submit button).
  */
 final class ScoresheetUploadType extends AbstractType
 {
@@ -21,13 +22,14 @@ final class ScoresheetUploadType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->add('photo', FileType::class, [
-            'label' => 'scoresheet.photo',
-            'help' => 'scoresheet.photo_help',
+            'label' => 'scoresheet.upload',
+            'label_attr' => ['class' => 'button button--secondary', 'data-scoresheet-upload-target' => 'label'],
             'attr' => [
                 'accept' => 'image/jpeg,image/png,image/webp',
                 'capture' => 'environment',
                 'data-scoresheet-upload-target' => 'input',
-                'data-action' => 'scoresheet-upload#resize',
+                'data-action' => 'scoresheet-upload#upload',
+                'class' => 'visually-hidden-input',
             ],
             'constraints' => [
                 new NotNull(message: 'scoresheet.photo_required'),

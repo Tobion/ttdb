@@ -7,31 +7,6 @@
     {% set match = report.match %}
     {% include 'match/_header.html.twig' %}
 
-    {% if scoresheet_form %}
-        <section class="scoresheet-upload">
-            <h2>{{ 'scoresheet.title'|trans }}</h2>
-            <p class="hint">{{ 'scoresheet.intro'|trans }}</p>
-            {{
-                form_start(
-                    scoresheet_form,
-                    {
-                        attr: {
-                            class: 'scoresheet-upload__form',
-                            novalidate: 'novalidate',
-                            'data-controller': 'scoresheet-upload',
-                            'data-action': 'submit->scoresheet-upload#submit'
-                        }
-                    }
-                )
-            }}
-                {{ form_row(scoresheet_form.photo) }}
-                <button type="submit" class="button" data-scoresheet-upload-target="button">{{ 'scoresheet.recognize'|trans }}</button>
-                <p class="scoresheet-upload__progress hint" data-scoresheet-upload-target="progress" hidden role="status">{{ 'scoresheet.progress'|trans }}</p>
-                <p class="hint">{{ 'scoresheet.privacy'|trans }}</p>
-            {{ form_end(scoresheet_form) }}
-        </section>
-    {% endif %}
-
     {% if prefill %}
         <section class="alert scoresheet-result" role="status">
             <p><strong>{{ 'scoresheet.recognized'|trans }}</strong> {{ 'scoresheet.check'|trans }}</p>

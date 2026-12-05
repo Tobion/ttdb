@@ -564,18 +564,39 @@
 
     /* Scoresheet photo recognition (M13) */
     .scoresheet-upload {
-        margin-block: var(--space-6);
-        padding: var(--space-4);
-        border: 1px dashed var(--color-border);
-        border-radius: var(--radius);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0;
+    }
 
-        h2 {
-            margin-block-start: 0;
+    /* The file input stays focusable (keyboard), its label is the visible button. */
+    .visually-hidden-input {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        opacity: 0;
+        overflow: hidden;
+
+        &:focus-visible + label,
+        &:focus-visible ~ label {
+            outline: 2px solid var(--color-focus);
+            outline-offset: 2px;
         }
+    }
 
-        input[type='file'] {
-            display: block;
-            margin-block: var(--space-2);
+    .button--secondary {
+        display: inline-block;
+        background: var(--color-surface);
+        color: var(--color-text);
+        border: 1px solid var(--color-border);
+        font-weight: 600;
+        cursor: pointer;
+
+        &.is-busy {
+            opacity: 0.6;
+            pointer-events: none;
         }
     }
 

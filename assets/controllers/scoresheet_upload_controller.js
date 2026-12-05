@@ -1,9 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
 
 /**
- * Scoresheet photo upload: downscales the photo in the browser before uploading (long edge 1600 px,
- * JPEG) – smaller uploads on hall Wi-Fi, and iPhone HEIC photos become JPEG. Without JavaScript, or if
- * the browser can't decode the photo, the original file is uploaded.
+ * Scoresheet photo button on the match page: choosing a photo uploads it right away. The photo is
+ * downscaled in the browser first (long edge 1600 px, JPEG) – smaller uploads on hall Wi-Fi, and iPhone
+ * HEIC photos become JPEG. Without JavaScript the submit button stays visible and the original file is
+ * uploaded; if the browser can't decode the photo, the original is uploaded too.
  */
 export const MAX_EDGE = 1600;
 
@@ -14,32 +15,33 @@ export function targetSize(width, height, maxEdge = MAX_EDGE) {
 }
 
 export default class extends Controller {
-    static targets = ['input', 'button', 'progress'];
+    static targets = ['input', 'button', 'label', 'progress'];
 
-    async resize() {
-        const file = this.inputTarget.files[0];
-
-        if (!file || typeof createImageBitmap !== 'function' || typeof DataTransfer !== 'function') {
-            return;
-        }
-
-        this.pending = this.#downscale(file);
-        await this.pending;
-        this.pending = null;
+    connect() {
+        // With JavaScript, choosing a photo is enough.
+        this.buttonTarget.hidden = true;
     }
 
-    async submit(event) {
-        if (this.pending) {
-            event.preventDefault();
-            await this.pending;
-            this.element.requestSubmit();
+    async upload() {
+        const file = this.inputTarget.files[0];
 
+        if (!file) {
             return;
         }
 
+        if (typeof createImageBitmap === 'function' && typeof DataTransfer === 'function') {
+            await this.#downscale(file);
+        }
+
+        this.element.requestSubmit();
+    }
+
+    submit() {
         this.progressTarget.hidden = false;
+        this.labelTarget.setAttribute('aria-disabled', 'true');
+        this.labelTarget.classList.add('is-busy');
         // Disabled after the submit event, so the form is still submitted.
-        setTimeout(() => (this.buttonTarget.disabled = true));
+        setTimeout(() => (this.inputTarget.disabled = true));
     }
 
     async #downscale(file) {

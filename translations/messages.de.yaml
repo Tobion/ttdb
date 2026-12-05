@@ -364,12 +364,10 @@ club_profile:
     public_page: Öffentliche Vereinsseite anzeigen
 
 scoresheet:
-    title: Spielbericht aus Foto erfassen
-    intro: Fotografiere das ausgefüllte Matchblatt. Die Angaben werden erkannt und unten eingetragen – du prüfst sie und speicherst.
-    photo: Foto des Matchblatts
-    photo_help: JPEG, PNG oder WebP. Das ganze Blatt, möglichst gerade und gut lesbar.
+    upload: Matchblatt fotografieren
+    intro: Fotografiere das ausgefüllte Matchblatt – die Angaben werden erkannt und im Spielbericht eingetragen, du prüfst sie und speicherst.
     recognize: Foto erkennen
-    progress: Das Foto wird gelesen … das dauert etwa 10–30 Sekunden.
+    progress: Das Foto wird gelesen … einen Moment bitte.
     privacy: Das Foto wird zur Erkennung an Anthropic (Claude) übermittelt und beim Spiel gespeichert (nur für angemeldete Benutzer sichtbar).
     recognized: Aus dem Foto erkannt.
     check: Bitte alle Angaben prüfen, gelb markierte Felder sind unsicher. Gespeichert wird erst mit «Spielbericht speichern».
