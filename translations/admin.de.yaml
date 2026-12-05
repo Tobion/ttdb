@@ -36,6 +36,7 @@ page:
 action:
     save: Speichern
     cancel: Abbrechen
+    public_page: Öffentliche Seite
 
 flash:
     created: Erfasst.

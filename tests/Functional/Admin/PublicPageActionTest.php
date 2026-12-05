@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Admin;
+
+use App\Factory\AppUserFactory;
+use App\Factory\ClubFactory;
+use App\Factory\CompetitionFactory;
+use App\Factory\PlayerFactory;
+use App\Factory\SeasonFactory;
+use App\Factory\TeamFactory;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+/**
+ * The admin lists of players, clubs and teams link to the public pages (in a new tab).
+ */
+final class PublicPageActionTest extends WebTestCase
+{
+    use Factories;
+    use ResetDatabase;
+
+    private KernelBrowser $client;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+    }
+
+    #[Test]
+    public function playerAndClub(): void
+    {
+        $player = PlayerFactory::createOne();
+        ClubFactory::createOne(['slug' => 'muster']);
+
+        $this->client->request('GET', '/admin/player');
+        self::assertSelectorExists(sprintf(
+            'a.action-publicPage[href="/player/%s"][target="_blank"]',
+            $player->id->toRfc4122(),
+        ));
+
+        $this->client->request('GET', sprintf('/admin/player/%s', $player->id->toRfc4122()));
+        self::assertSelectorExists(sprintf('a.action-publicPage[href="/player/%s"]', $player->id->toRfc4122()));
+
+        $this->client->request('GET', '/admin/club');
+        self::assertSelectorExists('a.action-publicPage[href="/club/muster"]');
+    }
+
+    #[Test]
+    public function onlyLeagueTeamsHaveAPublicPage(): void
+    {
+        $season = SeasonFactory::new()->forYear(2027)->current()->create();
+        $league = TeamFactory::createOne([
+            'competition' => CompetitionFactory::new(['season' => $season]),
+            'slug' => 'muster-1',
+        ]);
+        $cup = TeamFactory::createOne([
+            'competition' => CompetitionFactory::new(['season' => $season])->cup(),
+            'slug' => 'muster-cup-1',
+        ]);
+
+        $this->client->request('GET', '/admin/team');
+
+        self::assertSelectorExists(sprintf(
+            'tr[data-id="%s"] a.action-publicPage[href="/season/2027-28/team/muster-1"]',
+            $league->id->toRfc4122(),
+        ));
+        self::assertSelectorNotExists(sprintf('tr[data-id="%s"] a.action-publicPage', $cup->id->toRfc4122()));
+    }
+}

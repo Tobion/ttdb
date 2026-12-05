@@ -89,10 +89,21 @@ final class PlayerCrudController extends AbstractCrudController
             'id' => $player->id->toRfc4122(),
         ]);
 
-        return $actions->disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE)->add(
-            Crud::PAGE_INDEX,
-            Action::DETAIL,
-        )->add(Crud::PAGE_INDEX, $changeClassification)->add(Crud::PAGE_DETAIL, $changeClassification);
+        $publicPage = Action::new(
+            'publicPage',
+            'action.public_page',
+            'fa fa-arrow-up-right-from-square',
+        )->linkToUrl(fn(Player $player): string => $this->generateUrl('app_player_show', [
+            'id' => $player->id->toRfc4122(),
+        ]))->setHtmlAttributes(['target' => '_blank', 'rel' => 'noopener']);
+
+        return $actions
+            ->disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE)
+            ->add(Crud::PAGE_INDEX, Action::DETAIL)
+            ->add(Crud::PAGE_INDEX, $changeClassification)
+            ->add(Crud::PAGE_DETAIL, $changeClassification)
+            ->add(Crud::PAGE_INDEX, $publicPage)
+            ->add(Crud::PAGE_DETAIL, $publicPage);
     }
 
     #[AdminRoute('/{id}/classification', name: 'change_classification', options: ['methods' => ['GET', 'POST']])]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Domain\Competition\CompetitionType;
 use App\Entity\Player;
 use App\Entity\Team;
 use App\Form\Admin\CompetitionChoiceType;
@@ -83,11 +84,20 @@ final class TeamCrudController extends DtoCrudController
     #[Override]
     public function configureActions(Actions $actions): Actions
     {
+        // Only league teams have a public page (SPEC §4.1: no cup team pages).
+        $publicPage = Action::new('publicPage', 'action.public_page', 'fa fa-arrow-up-right-from-square')
+            ->linkToUrl(fn(Team $team): string => $this->generateUrl('app_team_show', [
+                'season' => $team->competition->season->slug,
+                'slug' => $team->slug,
+            ]))
+            ->setHtmlAttributes(['target' => '_blank', 'rel' => 'noopener'])
+            ->displayIf(static fn(Team $team): bool => CompetitionType::League === $team->competition->type);
+
         return $actions->add(Crud::PAGE_INDEX, Action::DETAIL)->disable(
             Action::NEW,
             Action::DELETE,
             Action::BATCH_DELETE,
-        );
+        )->add(Crud::PAGE_INDEX, $publicPage)->add(Crud::PAGE_DETAIL, $publicPage);
     }
 
     #[Override]

@@ -58,7 +58,15 @@ final class ClubCrudController extends DtoCrudController
     #[Override]
     public function configureActions(Actions $actions): Actions
     {
-        return $actions->disable(Action::DELETE, Action::BATCH_DELETE);
+        $publicPage = Action::new(
+            'publicPage',
+            'action.public_page',
+            'fa fa-arrow-up-right-from-square',
+        )->linkToUrl(fn(Club $club): string => $this->generateUrl('app_club_show', [
+            'slug' => $club->slug,
+        ]))->setHtmlAttributes(['target' => '_blank', 'rel' => 'noopener']);
+
+        return $actions->disable(Action::DELETE, Action::BATCH_DELETE)->add(Crud::PAGE_INDEX, $publicPage);
     }
 
     #[Override]
