@@ -22,7 +22,8 @@
                             <li><a href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>{{ 'nav.home'|trans }}</a></li>
                             {% set nav_season = current_season() %}
                             {% if nav_season %}
-                                <li><a href="{{ path('app_season_show', {season: nav_season.slug}) }}" {{ app.current_route in ['app_season_show', 'app_league_show', 'app_group_show', 'app_team_show'] ? 'aria-current="page"' }}>{{ 'nav.standings'|trans }}</a></li>
+                                {% set nav_league = current_league() %}
+                                <li><a href="{{ nav_league ? path('app_league_show', {id: nav_league.id}) : path('app_season_show', {season: nav_season.slug}) }}" {{ app.current_route in ['app_season_show', 'app_league_show', 'app_group_show', 'app_team_show'] ? 'aria-current="page"' }}>{{ 'nav.standings'|trans }}</a></li>
                                 <li><a href="{{ path('app_season_schedule', {season: nav_season.slug}) }}" {{ app.current_route == 'app_season_schedule' ? 'aria-current="page"' }}>{{ 'nav.schedule'|trans }}</a></li>
                             {% endif %}
                             <li><a href="{{ path('app_club_index') }}" {{ app.current_route in ['app_club_index', 'app_club_show'] ? 'aria-current="page"' }}>{{ 'nav.clubs'|trans }}</a></li>
