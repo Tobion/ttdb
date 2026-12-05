@@ -1,0 +1,123 @@
+{% extends 'base.html.twig' %}
+{% import 'match/_macros.html.twig' as m %}
+{% import 'player/_macros.html.twig' as p %}
+
+{% set player = stats.player %}
+{% set season = stats.season %}
+
+{% block title %}{{ player.person.fullName }} – {{ 'season.title'|trans({'%season%': season.name}) }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <header class="player-header">
+        <h1>{{ player.person.fullName }}</h1>
+        <p class="player-meta">
+            {% if player.licenceNumber %}<span>{{ 'player.licence'|trans }} {{ player.licenceNumber }}</span>{% endif %}
+            {% if stats.registration %}<span><a href="{{ path('app_club_show', {slug: stats.registration.club.slug, season: season.slug}) }}">{{ stats.registration.club.name }}</a></span>{% endif %}
+            {% if stats.classification %}
+                <span>{{ 'player.classification'|trans }} <strong>{{ stats.classification.value }}</strong>{% if stats.classification.provisional %} <span class="badge">{{ 'player.provisional'|trans }}</span>{% endif %}</span>
+            {% endif %}
+        </p>
+        {% if stats.seasons|length > 1 %}
+            <nav class="pills" aria-label="{{ 'player.seasons'|trans }}">
+                {% for other in stats.seasons %}
+                    <a href="{{ path('app_player_show', {id: player.id, season: other.slug}) }}" {{ other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}</a>
+                {% endfor %}
+            </nav>
+        {% else %}
+            <p class="hint">{{ 'season.title'|trans({'%season%': season.name}) }}</p>
+        {% endif %}
+    </header>
+
+    {% if stats.records is not empty %}
+        <section class="record-cards" aria-label="{{ 'player.record'|trans }}">
+            {% for record in stats.records %}
+                {% set rate = record.singlesWinRate() %}
+                <article class="record-card">
+                    <h2>{{ record.competition.name }}</h2>
+                    <p class="record-card__main">
+                        <span class="record-card__score">{{ record.singlesWon }}:{{ record.singlesLost }}</span>
+                        <span class="record-card__label">{{ 'player.singles'|trans }}</span>
+                    </p>
+                    {% if rate is not null %}
+                        <div class="win-bar" role="img" aria-label="{{ 'player.win_rate'|trans({'%rate%': rate}) }}"><span style="inline-size: {{ rate }}%"></span></div>
+                        <p class="hint">{{ 'player.win_rate'|trans({'%rate%': rate}) }}</p>
+                    {% endif %}
+                    <dl class="record-card__details">
+                        <div><dt>{{ 'player.doubles'|trans }}</dt><dd>{{ record.doublesWon }}:{{ record.doublesLost }}</dd></div>
+                        <div><dt>{{ 'player.matches'|trans }}</dt><dd>{{ record.matches }}</dd></div>
+                    </dl>
+                </article>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if stats.teams is not empty %}
+        <h2>{{ 'player.teams'|trans }}</h2>
+        <ul class="player-teams">
+            {% for entry in stats.teams %}
+                <li>
+                    {{ m.team_link(entry.team) }}
+                    <span class="hint">· {{ entry.team.competition.name }} · {{ (entry.regular ? 'player.regular' : 'player.substitute')|trans }}{% if entry.matches > 0 %} · {{ 'player.match_count'|trans({'%count%': entry.matches}) }}{% endif %}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <h2>{{ 'player.games'|trans }}</h2>
+    {% if stats.games is empty %}
+        <p class="hint">{{ 'player.no_games'|trans }}</p>
+    {% else %}
+        <div class="table-scroll">
+            <table class="player-games">
+                <thead>
+                    <tr>
+                        <th><span class="visually-hidden">{{ 'player.result'|trans }}</span></th>
+                        <th>{{ 'player.game'|trans }}</th>
+                        <th>{{ 'player.opponent'|trans }}</th>
+                        <th class="numeric">{{ 'match.sets'|trans }}</th>
+                    </tr>
+                </thead>
+                {% for rows in stats.gamesByMatch() %}
+                    {% set first = rows|first %}
+                    {% set match = first.teamMatch() %}
+                    {% set home = first.ownTeam and match.homeTeam and first.ownTeam.id == match.homeTeam.id %}
+                    <tbody>
+                        <tr class="match-row">
+                            <th colspan="4" scope="rowgroup">
+                                <a href="{{ path('app_match_show', {id: match.id}) }}">
+                                    {%- if match.scheduledAt %}<time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy', locale: 'de_CH') }}</time> · {% endif -%}
+                                    {{ m.team_name(first.ownTeam) }} – {{ m.team_name(first.opponentTeam) }}
+                                    {%- if match.hasResult() %} <span class="match-row__score">{{ home ? match.homeGames ~ ':' ~ match.awayGames : match.awayGames ~ ':' ~ match.homeGames }}</span>{% endif -%}
+                                </a>
+                                <span class="sub">{{ match.competition.name }}{% if match.group %} · {{ match.group.name }}{% elseif match.cupRound %} · {{ 'match.cup_round'|trans({'%round%': match.cupRound}) }}{% endif %}</span>
+                            </th>
+                        </tr>
+                        {% for row in rows %}
+                            <tr class="player-game player-game--{{ row.walkover ? 'walkover' : (row.won ? 'won' : 'lost') }}">
+                                <td>{{ p.result_icon(row) }}</td>
+                                <td>
+                                    {{ row.game.label }}
+                                    {% if row.doubles %}
+                                        <span class="sub">{{ 'player.with'|trans }} {% if row.partnerAbsent %}{{ 'match.no_player'|trans }}{% else %}{{ m.player_link(row.partner, season) }}{% endif %}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% for opponent in row.opponents %}
+                                        {{ m.player_link(opponent.player, season) }}{% if opponent.classification %} <span class="classification" title="{{ 'player.classification'|trans }}">{{ opponent.classification }}</span>{% endif %}{% if not loop.last %}<br>{% endif %}
+                                    {% else %}
+                                        <span class="hint">{{ 'match.no_player'|trans }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td class="numeric nowrap">
+                                    <strong>{{ row.sets }}</strong>
+                                    {% if row.setScores is not empty %}<span class="sub">{{ row.setScores|join(' ') }}</span>{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                {% endfor %}
+            </table>
+        </div>
+        <p class="hint">{{ 'player.games_help'|trans }}</p>
+    {% endif %}
+{% endblock %}

@@ -88,4 +88,27 @@ final class TeamRepository extends ServiceEntityRepository
 
         return self::resultsOf($query->getResult(), Team::class)[0] ?? null;
     }
+
+    /**
+     * Teams (league and cup) in which the player is a registered regular player in the season.
+     *
+     * @return list<Team>
+     */
+    public function findRegularTeamsOf(Player $player, Season $season): array
+    {
+        $query = $this
+            ->createQueryBuilder('t')
+            ->join('t.teamPlayers', 'tp')
+            ->join('t.competition', 'c')
+            ->join('t.club', 'club')
+            ->addSelect('c', 'club')
+            ->andWhere('tp.player = :player')
+            ->andWhere('c.season = :season')
+            ->setParameter('player', $player)
+            ->setParameter('season', $season)
+            ->orderBy('c.type', 'DESC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Team::class);
+    }
 }

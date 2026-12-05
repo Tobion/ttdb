@@ -664,6 +664,197 @@
         }
     }
 
+    /* Player page (M9) */
+    .player-header h1 {
+        margin-block-end: var(--space-1);
+    }
+
+    .player-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-2);
+        color: var(--color-text-muted);
+
+        > span + span::before {
+            content: '·';
+            margin-inline-end: var(--space-2);
+        }
+    }
+
+    /* Season switcher as pill links */
+    .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        margin-block: var(--space-4);
+
+        a {
+            padding: var(--space-1) var(--space-3);
+            border: 1px solid var(--color-border);
+            border-radius: 999px;
+            color: var(--color-text);
+            font-size: 0.875rem;
+
+            &[aria-current='page'] {
+                border-color: var(--color-accent);
+                background: var(--color-accent);
+                color: var(--color-accent-contrast);
+                text-decoration: none;
+            }
+        }
+    }
+
+    .record-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: var(--space-4);
+        margin-block: var(--space-6);
+    }
+
+    .record-card {
+        padding: var(--space-4);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-surface);
+
+        h2 {
+            margin: 0 0 var(--space-2);
+            font-size: 1rem;
+            color: var(--color-text-muted);
+        }
+    }
+
+    .record-card__main {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+    }
+
+    .record-card__score {
+        font-size: 2.25rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+    }
+
+    .record-card__label {
+        color: var(--color-text-muted);
+    }
+
+    .win-bar {
+        block-size: 0.5rem;
+        margin-block: var(--space-2) var(--space-1);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--color-error) 35%, transparent);
+        overflow: hidden;
+
+        span {
+            display: block;
+            block-size: 100%;
+            background: var(--color-success);
+        }
+    }
+
+    .record-card__details {
+        display: flex;
+        gap: var(--space-6);
+        margin-block-start: var(--space-3);
+
+        dt {
+            color: var(--color-text-muted);
+            font-size: 0.875rem;
+        }
+
+        dd {
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .player-teams {
+        padding-inline-start: var(--space-4);
+    }
+
+    table.player-games {
+        td {
+            vertical-align: top;
+        }
+
+        .sub {
+            display: block;
+            color: var(--color-text-muted);
+            font-size: 0.8125rem;
+        }
+
+        tr.match-row th {
+            padding-block-start: var(--space-4);
+            color: var(--color-text);
+            font-weight: 600;
+        }
+
+        .match-row__score {
+            margin-inline-start: var(--space-2);
+            padding: 0 var(--space-2);
+            border-radius: var(--radius);
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            font-variant-numeric: tabular-nums;
+        }
+
+        tr.player-game--won td:first-child {
+            box-shadow: inset 3px 0 var(--color-success);
+        }
+
+        tr.player-game--lost td:first-child {
+            box-shadow: inset 3px 0 var(--color-error);
+        }
+    }
+
+    .result {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: middle;
+    }
+
+    .result--won {
+        color: var(--color-success);
+    }
+
+    .result--lost {
+        color: var(--color-error);
+    }
+
+    .result--walkover {
+        padding: 0 var(--space-1);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        color: var(--color-text-muted);
+        font-size: 0.75rem;
+    }
+
+    .classification {
+        display: inline-block;
+        min-inline-size: 1.5em;
+        padding: 0 0.3em;
+        border-radius: var(--radius);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        color: var(--color-text-muted);
+        font-size: 0.75rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Clubs (M9) */
+    .club-list {
+        columns: 16rem;
+        padding-inline-start: var(--space-4);
+    }
+
+    .venue h3 {
+        margin-block: var(--space-4) var(--space-1);
+    }
+
     .lead {
         font-size: 1.125rem;
         color: var(--color-text-muted);

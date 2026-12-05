@@ -11,6 +11,7 @@ nav:
     home: Start
     standings: Tabellen
     schedule: Spielplan
+    clubs: Vereine
     login: Anmelden
     logout: Abmelden
     logged_in_as: 'Angemeldet als %name%'
@@ -304,3 +305,45 @@ usage:
     pair: Paar
     doubles_played: Doppel
     score: Bilanz
+
+player:
+    licence: Lizenz
+    classification: Klassierung
+    provisional: provisorisch
+    seasons: Saisons des Spielers
+    record: Bilanz
+    singles: Einzel
+    doubles: Doppel
+    matches: Begegnungen
+    win_rate: '%rate% % der Einzel gewonnen'
+    teams: Mannschaften
+    regular: Stammspieler
+    substitute: Ersatzspieler
+    match_count: '{1} 1 Begegnung|]1,Inf[ %count% Begegnungen'
+    games: Spiele
+    no_games: In dieser Saison noch keine Spiele.
+    result: Resultat
+    match: Begegnung
+    game: Spiel
+    opponent: Gegner
+    with: mit
+    won: gewonnen
+    lost: verloren
+    walkover: w.o. – zählt nicht in der Bilanz
+    games_help: 'Klassierung der Gegner am Spieltag. w.o.-Spiele werden aufgeführt, zählen aber nicht in der Bilanz.'
+
+club:
+    title: Vereine
+    none: Noch keine Vereine erfasst.
+    contact: TK-Chef
+    no_contact: Kein TK-Chef erfasst.
+    contact_login: Kontaktdaten sind nach dem Anmelden sichtbar.
+    venues: Spiellokale
+    no_venues: Keine Spiellokale erfasst.
+    start: Spielbeginn
+    hall_times: 'Halle offen %from%–%to% Uhr'
+    teams: Mannschaften
+    no_teams: Keine Mannschaften gemeldet.
+    players: Spieler
+    no_players: Keine Spieler gemeldet.
+    regular_in: Stammspieler in

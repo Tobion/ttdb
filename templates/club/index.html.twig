@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'club.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'club.title'|trans }}</h1>
+    {% if clubs is empty %}
+        <p class="hint">{{ 'club.none'|trans }}</p>
+    {% else %}
+        <ul class="club-list">
+            {% for club in clubs %}
+                <li><a href="{{ path('app_club_show', {slug: club.slug}) }}">{{ club.name }}</a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

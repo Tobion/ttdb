@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Public;
+
+use App\Entity\Club;
+use App\Query\ClubSeasonQuery;
+use App\Repository\ClubRepository;
+use App\Repository\SeasonRepository;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Clubs (not season-scoped): list, and the club page with contacts, venues and – per season
+ * (`?season=…`, default current) – teams and players.
+ */
+final class ClubController extends AbstractController
+{
+    public function __construct(
+        private readonly ClubRepository $clubs,
+        private readonly SeasonRepository $seasons,
+        private readonly ClubSeasonQuery $query,
+    ) {}
+
+    #[Route('/clubs', name: 'app_club_index', methods: ['GET'])]
+    public function index(): Response
+    {
+        return $this->render('club/index.html.twig', ['clubs' => $this->clubs->findBy([], ['name' => 'ASC'])]);
+    }
+
+    #[Route('/club/{slug}', name: 'app_club_show', methods: ['GET'])]
+    public function show(
+        #[MapEntity(mapping: ['slug' => 'slug'])]
+        Club $club,
+        #[MapQueryParameter]
+        ?string $season = null,
+    ): Response {
+        $seasons = $this->seasons->findForClub($club);
+        $current = $this->seasons->findCurrent();
+        $selected = null === $season ? $current ?? $seasons[0] ?? null : $this->seasons->findOneBySlug($season);
+
+        if (null !== $season && null === $selected) {
+            throw $this->createNotFoundException('No such season.');
+        }
+
+        $teams = null === $selected ? [] : $this->query->teams($club, $selected);
+
+        return $this->render('club/show.html.twig', [
+            'club' => $club,
+            'season' => $selected,
+            'seasons' => $seasons,
+            'contacts' => $this->query->contacts($club),
+            'venues' => $this->query->venues($club),
+            'teams' => $teams,
+            'players' => null === $selected ? [] : $this->query->players($club, $selected, $teams),
+        ]);
+    }
+}

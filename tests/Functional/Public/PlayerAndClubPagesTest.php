@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Public;
+
+use App\Domain\Match\GameResult;
+use App\Domain\Match\MatchFormat;
+use App\Domain\Match\MatchReport;
+use App\Domain\Match\MatchReporter;
+use App\Entity\Club;
+use App\Factory\AppUserFactory;
+use App\Factory\PersonFactory;
+use App\Factory\SeasonFactory;
+use App\Tests\Functional\Match\MatchFixture;
+use App\Tests\Support\NoMissingTranslationsTrait;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\flush_after;
+use function Zenstruck\Foundry\Persistence\save;
+
+/**
+ * Player page (SPEC §2.5) and club pages (SPEC §4.1).
+ */
+final class PlayerAndClubPagesTest extends WebTestCase
+{
+    use ClockSensitiveTrait;
+    use Factories;
+    use NoMissingTranslationsTrait;
+    use ResetDatabase;
+
+    private KernelBrowser $client;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime('2027-11-01 12:00');
+        $this->client = static::createClient();
+    }
+
+    #[Test]
+    public function matchOfAPreviousSeasonLinksToThePlayersStatsOfThatSeason(): void
+    {
+        SeasonFactory::new()->forYear(2027)->current()->create();
+        $fixture = new MatchFixture(season: SeasonFactory::new()->forYear(2026)->create());
+        $this->enterResult($fixture);
+        $player = $fixture->home[0];
+
+        $crawler = $this->client->request('GET', '/match/' . $fixture->match->id->toRfc4122());
+        $link = $crawler->filter('table.lineup')->selectLink('Spieler, Heim1')->link();
+        self::assertSame(
+            sprintf('http://localhost/player/%s?season=2026-27', $player->id->toRfc4122()),
+            $link->getUri(),
+        );
+
+        $this->client->enableProfiler();
+        $this->client->click($link);
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextSame('h1', 'Heim1 Spieler');
+        self::assertSelectorTextContains('.record-card', '2:1');
+        self::assertSelectorTextContains('.record-card', '67 % der Einzel gewonnen');
+        self::assertSelectorCount(3, 'table.player-games .result--won', 'A-X, C-Z and the doubles');
+        self::assertSelectorCount(1, 'table.player-games .result--lost');
+        self::assertSelectorTextContains('table.player-games tr.match-row', 'Heim 1 – Gast 1 7:3');
+        self::assertSelectorExists(
+            'table.player-games a[href$="?season=2026-27"]',
+            'Opponents link to the same season',
+        );
+
+        // Without a season the player page shows the player's latest season (not the empty current one).
+        $this->client->request('GET', '/player/' . $player->id->toRfc4122());
+        self::assertSelectorTextContains('main', 'Saison 2026/27');
+        self::assertSelectorCount(4, 'table.player-games tr.player-game');
+
+        $this->client->request('GET', '/player/' . $player->id->toRfc4122() . '?season=1999-00');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    #[Test]
+    public function playerWithoutGamesInTheSeason(): void
+    {
+        $fixture = new MatchFixture();
+
+        $this->client->request('GET', '/player/' . $fixture->home[2]->id->toRfc4122());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'In dieser Saison noch keine Spiele.');
+        self::assertSelectorTextContains('.player-meta', 'Klassierung 5');
+        self::assertSelectorTextContains('.player-teams', 'Heim 1');
+        self::assertSelectorTextContains('.player-teams', 'Stammspieler');
+    }
+
+    #[Test]
+    public function clubPageShowsVenuesTeamsAndPlayersButContactsOnlyWhenLoggedIn(): void
+    {
+        $fixture = new MatchFixture();
+        $club = $fixture->match->homeTeam?->club;
+        \assert($club instanceof Club, description: 'home team with club');
+        $chef = PersonFactory::createOne(['firstName' => 'Clara', 'lastName' => 'Chef']);
+        $chef->changeContact('clara@example.com', '079 123 45 67');
+        save($chef);
+        AppUserFactory::new()->adminOf($club)->create(['person' => $chef]);
+
+        $this->client->enableProfiler();
+        $crawler = $this->client->request('GET', '/clubs');
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        $this->client->enableProfiler();
+        $this->client->click($crawler->selectLink($club->name)->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('main', 'Clara Chef');
+        self::assertSelectorTextNotContains('main', 'clara@example.com');
+        self::assertSelectorTextContains('main', 'Kontaktdaten sind nach dem Anmelden sichtbar.');
+        self::assertSelectorTextContains('#venue-' . ($fixture->match->venue->slug ?? ''), 'Halle Heim');
+        self::assertSelectorExists('main a[href="/season/2027-28/team/heim-1"]');
+        self::assertSelectorExists(sprintf(
+            'main a[href="/player/%s?season=2027-28"]',
+            $fixture->home[0]->id->toRfc4122(),
+        ));
+
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', '/club/' . $club->slug);
+        self::assertSelectorExists('main a[href="mailto:clara@example.com"]');
+        self::assertSelectorExists('main a[href="tel:0791234567"]');
+
+        // The match page's venue leads to the venue on the club page.
+        $this->client->request('GET', '/match/' . $fixture->match->id->toRfc4122());
+        self::assertSelectorExists(sprintf(
+            '.match-meta a[href="/club/%s#venue-%s"]',
+            $club->slug,
+            $fixture->match->venue?->slug,
+        ));
+    }
+
+    #[Test]
+    public function clubPageSeasonSelector(): void
+    {
+        $fixture = new MatchFixture();
+        $club = $fixture->match->homeTeam?->club;
+        \assert($club instanceof Club, description: 'home team with club');
+        SeasonFactory::new()->forYear(2026)->create();
+
+        $this->client->request('GET', '/club/' . $club->slug . '?season=2026-27');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Saison 2026/27');
+        self::assertSelectorTextContains('main', 'Keine Mannschaften gemeldet.');
+
+        $this->client->request('GET', '/club/' . $club->slug . '?season=1999-00');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    private function enterResult(MatchFixture $fixture): void
+    {
+        $games = [];
+
+        // Home wins 7:3: A-X, C-Z, doubles and four more; Heim1 (A) loses A-Z (5).
+        foreach (MatchFormat::League3v3->games() as $definition) {
+            $games[$definition->number] = in_array($definition->number, [5, 6, 8], strict: true)
+                ? GameResult::fromSetCount(1, 3, 3)
+                : GameResult::fromSetCount(3, 1, 3);
+        }
+
+        $reporter = self::getContainer()->get(MatchReporter::class);
+        \assert($reporter instanceof MatchReporter, description: 'match reporter service');
+        $lineup = array_combine(['A', 'B', 'C', 'X', 'Y', 'Z'], [...$fixture->home, ...$fixture->away]);
+        $doubles = ['home' => [$fixture->home[0], $fixture->home[1]], 'away' => [$fixture->away[0], $fixture->away[1]]];
+        flush_after(static fn() => $reporter->enter($fixture->match, new MatchReport($lineup, $doubles, $games), null));
+    }
+}

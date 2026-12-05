@@ -65,4 +65,29 @@ final class ClassificationRepository extends ServiceEntityRepository
 
         return false === $first ? null : $first;
     }
+
+    /**
+     * All classifications of the given players in a season (to find the one in effect on a day in PHP,
+     * see {@see findEffective()} for the rule).
+     *
+     * @param list<Player> $players
+     *
+     * @return list<Classification>
+     */
+    public function findForPlayers(array $players, Season $season): array
+    {
+        if ([] === $players) {
+            return [];
+        }
+
+        $query = $this
+            ->createQueryBuilder('c')
+            ->andWhere('c.player IN (:players)')
+            ->andWhere('c.season = :season')
+            ->setParameter('players', $players)
+            ->setParameter('season', $season)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Classification::class);
+    }
 }

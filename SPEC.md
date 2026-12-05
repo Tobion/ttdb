@@ -450,7 +450,7 @@ team `swiss-life-1`.
 | `/clubs` | List of all clubs – not season-scoped |
 | `/club/{club-slug}` | Club (not season-scoped): TK-Chef (club admin), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=2026-27`), same as the player page. Contacts if logged in. |
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
-| `/season/{season}/players` | Player list (filter by club, search), classification |
+| `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |
 | `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
 | `/login` | Magic-link request; `/login/check` link target; `/logout` |

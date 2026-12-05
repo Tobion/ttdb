@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Club;
+use App\Entity\GamePlayer;
+use App\Entity\Player;
+use App\Entity\PlayerRegistration;
 use App\Entity\Season;
+use App\Entity\Team;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -59,5 +64,54 @@ final class SeasonRepository extends ServiceEntityRepository
     public function findOneBySlug(string $slug): ?Season
     {
         return $this->findOneBy(['slug' => $slug]);
+    }
+
+    /**
+     * Seasons in which the player was registered or played, newest first.
+     *
+     * @return list<Season>
+     */
+    public function findForPlayer(Player $player): array
+    {
+        $query = $this
+            ->createQueryBuilder('s')
+            ->andWhere(
+                'EXISTS (SELECT 1 FROM '
+                . PlayerRegistration::class
+                . ' r WHERE r.season = s AND r.player = :player)'
+                . ' OR EXISTS (SELECT 1 FROM '
+                . GamePlayer::class
+                . ' gp JOIN gp.game g JOIN g.match m JOIN m.competition c'
+                . ' WHERE c.season = s AND gp.player = :player)',
+            )
+            ->setParameter('player', $player)
+            ->orderBy('s.startsOn', 'DESC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Season::class);
+    }
+
+    /**
+     * Seasons in which the club had registered players or teams, newest first.
+     *
+     * @return list<Season>
+     */
+    public function findForClub(Club $club): array
+    {
+        $query = $this
+            ->createQueryBuilder('s')
+            ->andWhere(
+                'EXISTS (SELECT 1 FROM '
+                . PlayerRegistration::class
+                . ' r WHERE r.season = s AND r.club = :club)'
+                . ' OR EXISTS (SELECT 1 FROM '
+                . Team::class
+                . ' t JOIN t.competition c WHERE c.season = s AND t.club = :club)',
+            )
+            ->setParameter('club', $club)
+            ->orderBy('s.startsOn', 'DESC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Season::class);
     }
 }

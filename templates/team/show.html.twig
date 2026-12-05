@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import 'match/_macros.html.twig' as m %}
 
 {% set competition = team.competition %}
 
@@ -10,10 +11,16 @@
 
     <dl class="match-info">
         <dt>{{ 'team.club'|trans }}</dt>
-        <dd>{{ team.club.name }}</dd>
+        <dd><a href="{{ path('app_club_show', {slug: team.club.slug, season: competition.season.slug}) }}">{{ team.club.name }}</a></dd>
         {% if team.captain %}
             <dt>{{ 'team.captain'|trans }}</dt>
-            <dd>{{ team.captain.fullName }}</dd>
+            <dd>
+                {{ team.captain.fullName }}
+                {% if is_granted('CONTACT_DATA_VIEW') %}
+                    {% if team.captain.email %}<br><a href="mailto:{{ team.captain.email }}">{{ team.captain.email }}</a>{% endif %}
+                    {% if team.captain.phoneMobile %}<br><a href="tel:{{ team.captain.phoneMobile|replace({' ': ''}) }}">{{ team.captain.phoneMobile }}</a>{% endif %}
+                {% endif %}
+            </dd>
         {% endif %}
         {% if team.venue %}
             <dt>{{ 'team.venue'|trans }}</dt>
@@ -53,7 +60,7 @@
                         <tr><th colspan="4" scope="rowgroup">{{ section.label|trans }}</th></tr>
                         {% for row in section.rows %}
                             <tr>
-                                <td>{{ row.player.person.sortName }}</td>
+                                <td>{{ m.player_link(row.player, competition.season) }}</td>
                                 <td class="numeric">{{ row.classification ?? '–' }}</td>
                                 <td class="numeric">{{ row.matches }}</td>
                                 <td class="numeric">{{ row.singlesWon }}:{{ row.singlesLost }}</td>
@@ -79,7 +86,7 @@
                 <tbody>
                     {% for pair in usage.doubles %}
                         <tr>
-                            <td>{{ pair.label() }}</td>
+                            <td>{{ m.player_link(pair.player1, competition.season) }} / {{ m.player_link(pair.player2, competition.season) }}</td>
                             <td class="numeric">{{ pair.played }}</td>
                             <td class="numeric">{{ pair.won }}:{{ pair.lost }}</td>
                         </tr>

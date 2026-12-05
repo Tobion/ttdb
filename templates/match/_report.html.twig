@@ -19,14 +19,14 @@
                         {% for row in report.lineups[side] %}
                             <tr>
                                 <th scope="row">{{ row.position }}</th>
-                                <td>{{ m.slot_name(row) }}</td>
+                                <td>{{ m.slot_name(row, match.competition.season) }}</td>
                                 <td class="numeric">{{ row.classification ?? '–' }}</td>
                             </tr>
                         {% endfor %}
                         {% if report.doubles[side] is defined %}
                             <tr>
                                 <th scope="row">{{ 'match.doubles'|trans }}</th>
-                                <td>{% for slot in report.doubles[side] %}{{ m.slot_name(slot) }}{% if not loop.last %} / {% endif %}{% endfor %}</td>
+                                <td>{% for slot in report.doubles[side] %}{{ m.slot_name(slot, match.competition.season) }}{% if not loop.last %} / {% endif %}{% endfor %}</td>
                                 <td class="numeric">{{ report.doubles[side]|map(p => p.classification ?? '–')|join(' / ') }}</td>
                             </tr>
                         {% endif %}
@@ -55,7 +55,7 @@
                         <th scope="row">{{ game.label }}</th>
                         {% for side in ['home', 'away'] %}
                             <td>
-                                {% for slot in row[side] %}{{ m.slot_name(slot) }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+                                {% for slot in row[side] %}{{ m.slot_name(slot, match.competition.season) }}{% if not loop.last %}<br>{% endif %}{% endfor %}
                                 {% if row.walkover and row.walkover.value == side %} (wo){% endif %}
                             </td>
                         {% endfor %}

@@ -11,6 +11,7 @@ use App\Domain\Match\GameStatus;
 use App\Domain\Match\GameType;
 use App\Domain\Match\SetScore;
 use App\Domain\Match\Side;
+use App\Repository\GameRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -21,7 +22,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * One game (Einzel or Doppel) of a match with its players and – if known – the ball points per set.
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: GameRepository::class)]
 #[ORM\UniqueConstraint(name: 'game_match_number', columns: ['match_id', 'number'])]
 #[Auditable]
 final class Game

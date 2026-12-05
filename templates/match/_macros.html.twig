@@ -2,9 +2,14 @@
     {{ player ? player.person.sortName : 'match.unknown_player'|trans }}
 {%- endmacro %}
 
+{# Player name linking to the player page of the given season (unknown players are not linked). #}
+{% macro player_link(player, season) -%}
+    {% if player %}<a href="{{ path('app_player_show', {id: player.id, season: season.slug}) }}">{{ player.person.sortName }}</a>{% else %}{{ 'match.unknown_player'|trans }}{% endif %}
+{%- endmacro %}
+
 {# A lineup/game slot of the report read model: a player, an unknown player or nobody ("nicht angetreten"). #}
-{% macro slot_name(slot) -%}
-    {% if slot.absent %}<span class="hint">{{ 'match.no_player'|trans }}</span>{% else %}{{ _self.player_name(slot.player) }}{% endif %}
+{% macro slot_name(slot, season) -%}
+    {% if slot.absent %}<span class="hint">{{ 'match.no_player'|trans }}</span>{% else %}{{ _self.player_link(slot.player, season) }}{% endif %}
 {%- endmacro %}
 
 {% macro team_name(team) -%}
