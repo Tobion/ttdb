@@ -72,20 +72,28 @@ final class Team
     public private(set) Collection $teamPlayers;
 
     /**
-     * @internal use {@see \App\Domain\Team\TeamCreator}, which assigns number and slug
+     * @internal use {@see \App\Domain\Team\TeamCreator}, which checks the number and sets the slug
      */
     public function __construct(Competition $competition, Club $club, int $number, string $slug)
+    {
+        $this->id = Uuid::v7();
+        $this->competition = $competition;
+        $this->club = $club;
+        $this->teamPlayers = new ArrayCollection();
+        $this->renumber($number, $slug);
+    }
+
+    /**
+     * @internal use {@see \App\Domain\Team\TeamCreator::renumber()}, which keeps numbers unique
+     */
+    public function renumber(int $number, string $slug): void
     {
         if ($number < 1) {
             throw new \InvalidArgumentException('The team number must be positive.');
         }
 
-        $this->id = Uuid::v7();
-        $this->competition = $competition;
-        $this->club = $club;
         $this->number = $number;
         $this->slug = $slug;
-        $this->teamPlayers = new ArrayCollection();
     }
 
     /** "Swiss Life 1" */

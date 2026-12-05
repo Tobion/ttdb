@@ -186,7 +186,8 @@ final class AppStory extends Story
      */
     private function createLeagueTeam(Club $club, MatchGroup $group, array $players): void
     {
-        $team = $this->teamCreator->create($group->category->competition, $club);
+        $league = $group->category->competition;
+        $team = $this->teamCreator->create($league, $club, $this->teamCreator->nextNumber($league, $club));
         $this->roster->assign($team, array_slice($players, offset: 0, length: 3));
         $venue = $club->venues->first();
         $team->changeContact($players[0]->person, false === $venue ? null : $venue);
@@ -200,7 +201,8 @@ final class AppStory extends Story
      */
     private function createCupTeam(Club $club, Category $category, array $players): void
     {
-        $team = $this->teamCreator->create($category->competition, $club);
+        $cup = $category->competition;
+        $team = $this->teamCreator->create($cup, $club, $this->teamCreator->nextNumber($cup, $club));
         $this->roster->assign($team, array_slice($players, offset: 6, length: 2));
         $team->assignTo($category, null);
     }

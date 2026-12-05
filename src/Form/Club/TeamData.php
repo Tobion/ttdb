@@ -12,11 +12,15 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Club admin: contact data and players of a team. Up to three player slots (league: 3 regular
- * players, cup: 2 players); the form shows as many as the competition format has positions.
+ * Club admin: number, players, venue (league) and captain of a team – all required. The form shows as
+ * many player slots as the competition format has positions (league: 3 regular players, cup: 2).
  */
 final class TeamData
 {
+    #[Assert\NotNull]
+    #[Assert\Range(min: 1, max: 99)]
+    public ?int $number = null;
+
     public ?Venue $venue = null;
 
     public ?Person $captain = null;
@@ -30,6 +34,7 @@ final class TeamData
     public static function fromEntity(Team $team): self
     {
         $data = new self();
+        $data->number = $team->number;
         $data->venue = $team->venue;
         $data->captain = $team->captain;
         [$data->player1, $data->player2, $data->player3] = [...$team->players(), null, null, null];

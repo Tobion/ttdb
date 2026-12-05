@@ -11,10 +11,10 @@ use App\Repository\TeamRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Creates the next team of a club in a competition: number = highest number + 1, slug
- * "{club slug}-{number}" (e.g. "swiss-life-2"), unique per competition because club slugs are unique.
- * The caller flushes – before creating another team of the same club, as the number is read from the
- * database.
+ * Creates and renumbers the teams of a club in a competition. The club chooses the number (usually the
+ * strongest team first); it must be free. The slug follows the number: "{club slug}-{number}" (e.g.
+ * "swiss-life-2"), unique per competition because club slugs are unique. The caller flushes – before
+ * the next create/renumber of the same club, as the check for free numbers reads the database.
  */
 final readonly class TeamCreator
 {
@@ -23,12 +23,50 @@ final readonly class TeamCreator
         private EntityManagerInterface $entityManager,
     ) {}
 
-    public function create(Competition $competition, Club $club): Team
+    /**
+     * Proposal for a new team: the number after the club's highest team number.
+     */
+    public function nextNumber(Competition $competition, Club $club): int
     {
-        $number = $this->teams->highestNumber($competition, $club) + 1;
-        $team = new Team($competition, $club, $number, $club->slug . '-' . $number);
+        return $this->teams->highestNumber($competition, $club) + 1;
+    }
+
+    /**
+     * @throws TeamNumberTaken
+     */
+    public function create(Competition $competition, Club $club, int $number): Team
+    {
+        $this->ensureFree($competition, $club, $number, null);
+        $team = new Team($competition, $club, $number, self::slug($club, $number));
         $this->entityManager->persist($team);
 
         return $team;
+    }
+
+    /**
+     * @throws TeamNumberTaken
+     */
+    public function renumber(Team $team, int $number): void
+    {
+        if ($team->number === $number) {
+            return;
+        }
+
+        $this->ensureFree($team->competition, $team->club, $number, $team);
+        $team->renumber($number, self::slug($team->club, $number));
+    }
+
+    private function ensureFree(Competition $competition, Club $club, int $number, ?Team $except): void
+    {
+        $existing = $this->teams->findOneBy(['competition' => $competition, 'club' => $club, 'number' => $number]);
+
+        if (null !== $existing && (null === $except || !$existing->id->equals($except->id))) {
+            throw new TeamNumberTaken($existing);
+        }
+    }
+
+    private static function slug(Club $club, int $number): string
+    {
+        return $club->slug . '-' . $number;
     }
 }

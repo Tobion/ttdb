@@ -8,6 +8,7 @@ use App\Domain\Competition\CompetitionType;
 use App\Domain\Match\Side;
 use App\Domain\Team\PlayerInOtherTeam;
 use App\Domain\Team\TeamCreator;
+use App\Domain\Team\TeamNumberTaken;
 use App\Domain\Team\TeamRoster;
 use App\Entity\Club;
 use App\Entity\Competition;
@@ -84,16 +85,21 @@ final class TeamController extends AbstractController
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
         $this->denyAccessUnlessGranted(SeasonVoter::REGISTER_PLAYERS, $competition->season);
         $data = new TeamData();
+        $data->number = $this->teamCreator->nextNumber($competition, $club);
         $form = $this->teamForm($club, $competition, $data);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $this->playersAvailable($competition, $data, $form)) {
-            $team = $this->teamCreator->create($competition, $club);
-            $this->apply($team, $data);
-            $this->entityManager->flush();
-            $this->addFlash('success', t('club_admin.team.created', ['%team%' => $team->name]));
+            try {
+                $team = $this->teamCreator->create($competition, $club, (int) $data->number);
+                $this->apply($team, $data);
+                $this->entityManager->flush();
+                $this->addFlash('success', t('club_admin.team.created', ['%team%' => $team->name]));
 
-            return $this->redirectToList($club, $competition);
+                return $this->redirectToList($club, $competition);
+            } catch (TeamNumberTaken $exception) {
+                $this->numberTaken($form, $exception);
+            }
         }
 
         return $this->renderForm($club, $competition, null, $form);
@@ -122,11 +128,16 @@ final class TeamController extends AbstractController
             && $form->isValid()
             && $this->playersAvailable($team->competition, $data, $form, $team)
         ) {
-            $this->apply($team, $data);
-            $this->entityManager->flush();
-            $this->addFlash('success', t('club_admin.team.saved', ['%team%' => $team->name]));
+            try {
+                $this->teamCreator->renumber($team, (int) $data->number);
+                $this->apply($team, $data);
+                $this->entityManager->flush();
+                $this->addFlash('success', t('club_admin.team.saved', ['%team%' => $team->name]));
 
-            return $this->redirectToList($club, $team->competition);
+                return $this->redirectToList($club, $team->competition);
+            } catch (TeamNumberTaken $exception) {
+                $this->numberTaken($form, $exception);
+            }
         }
 
         return $this->renderForm($club, $team->competition, $team, $form);
@@ -153,6 +164,15 @@ final class TeamController extends AbstractController
         return true;
     }
 
+    private function numberTaken(FormInterface $form, TeamNumberTaken $exception): void
+    {
+        $form->get('number')->addError(new FormError($this->translator->trans(
+            'team.number_taken',
+            ['%team%' => $exception->existing->name],
+            'validators',
+        )));
+    }
+
     private function apply(Team $team, TeamData $data): void
     {
         $this->roster->assign($team, $data->players());
@@ -177,6 +197,9 @@ final class TeamController extends AbstractController
         return $this->render(
             'club_admin/team_form.html.twig',
             [
+                'needs_venue' =>
+                    CompetitionType::League === $competition->type
+                        && $club->venues->filter(static fn(Venue $venue): bool => $venue->active)->isEmpty(),
                 'club' => $club,
                 'competition' => $competition,
                 'team' => $team,

@@ -6,6 +6,7 @@ namespace App\Tests\Functional\ClubAdmin;
 
 use App\Entity\Club;
 use App\Entity\Competition;
+use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\Team;
 use App\Entity\Venue;
@@ -24,6 +25,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
+use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\save;
 
 final class TeamRegistrationTest extends WebTestCase
@@ -37,6 +39,7 @@ final class TeamRegistrationTest extends WebTestCase
     private Competition $league;
     private Competition $cup;
     private Venue $venue;
+    private Person $captain;
 
     /** @var list<Player> */
     private array $players = [];
@@ -49,10 +52,11 @@ final class TeamRegistrationTest extends WebTestCase
         $season = SeasonFactory::new()->forYear(2027)->current()->create();
         $this->club = ClubFactory::createOne(['slug' => 'muster', 'shortName' => 'Muster']);
         $this->venue = VenueFactory::createOne(['club' => $this->club]);
+        $this->captain = PersonFactory::createOne();
         $this->league = CompetitionFactory::createOne(['season' => $season]);
         $this->cup = CompetitionFactory::new()->cup()->create(['season' => $season]);
 
-        foreach (range(start: 1, end: 4) as $i) {
+        foreach (range(start: 1, end: 6) as $i) {
             $this->players[] = PlayerRegistrationFactory::createOne([
                 'club' => $this->club,
                 'season' => $season,
@@ -63,35 +67,71 @@ final class TeamRegistrationTest extends WebTestCase
     }
 
     #[Test]
-    public function registersLeagueTeamsWithRegularPlayers(): void
+    public function registersTeamsWithChosenNumbers(): void
     {
-        $captain = PersonFactory::createOne();
-
+        // The second team is entered first: numbering does not depend on the order of entry.
         $this->client->request('GET', '/club-admin/muster/teams');
         $this->client->clickLink('Mannschaftsmeisterschaft: Mannschaft anmelden');
-        $this->client->submitForm('Speichern', [
-            'team[player1]' => $this->players[2]->id->toRfc4122(),
-            'team[player2]' => $this->players[0]->id->toRfc4122(),
-            'team[player3]' => $this->players[1]->id->toRfc4122(),
-            'team[venue]' => $this->venue->id->toRfc4122(),
-            'team[captain]' => $captain->id->toRfc4122(),
-        ]);
+        self::assertInputValueSame('team[number]', '1');
+        $this->client->submitForm('Speichern', $this->leagueFields(2, [3, 4, 5]));
 
         self::assertResponseRedirects('/club-admin/muster/teams?season=2027-28');
-        $team = $this->team('muster-1');
-        self::assertSame('Muster 1', $team->name);
-        self::assertSame(array_map(static fn(Player $player): string => $player->id->toRfc4122(), [
-            $this->players[2],
-            $this->players[0],
-            $this->players[1],
-        ]), array_map(static fn(Player $player): string => $player->id->toRfc4122(), $team->players()));
-        self::assertTrue($team->captain?->id->equals($captain->id));
-        self::assertTrue($team->venue?->id->equals($this->venue->id));
+        $second = $this->team('muster-2');
+        self::assertSame('Muster 2', $second->name);
+        self::assertSame($this->ids([3, 4, 5]), self::playerIds($second));
+        self::assertTrue($second->captain?->id->equals($this->captain->id));
+        self::assertTrue($second->venue?->id->equals($this->venue->id));
 
         $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
-        $this->client->submitForm('Speichern', ['team[player1]' => $this->players[3]->id->toRfc4122()]);
+        self::assertInputValueSame('team[number]', '3');
+        $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
         self::assertResponseRedirects();
-        self::assertSame(2, $this->team('muster-2')->number);
+        self::assertSame($this->ids([0, 1, 2]), self::playerIds($this->team('muster-1')));
+    }
+
+    #[Test]
+    public function allFieldsAreRequired(): void
+    {
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
+        $this->client->submitForm('Speichern', ['team[number]' => '']);
+
+        self::assertResponseStatusCodeSame(422);
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertSame(3, substr_count($page, needle: 'Bitte einen Spieler wählen.'));
+        self::assertStringContainsString('Bitte ein Spiellokal wählen.', $page);
+        self::assertStringContainsString('Bitte einen Captain wählen.', $page);
+        self::assertStringContainsString('Dieser Wert sollte nicht null sein.', $page);
+        self::assertSame(0, TeamFactory::repository()->count());
+    }
+
+    #[Test]
+    public function numberMustBeFree(): void
+    {
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
+        $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
+        $this->client->submitForm('Speichern', $this->leagueFields(1, [3, 4, 5]));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Die Nummer ist bereits vergeben (Muster 1).');
+        self::assertSame(1, TeamFactory::repository()->count());
+    }
+
+    #[Test]
+    public function renumberingMovesTheSlug(): void
+    {
+        $team = TeamFactory::createOne([
+            'competition' => $this->league,
+            'club' => $this->club,
+            'number' => 2,
+            'slug' => 'muster-2',
+        ]);
+
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/%s/edit', $team->id));
+        $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
+
+        self::assertResponseRedirects();
+        self::assertSame(['muster-1', 1], [refresh($team)->slug, $team->number]);
     }
 
     #[Test]
@@ -107,10 +147,17 @@ final class TeamRegistrationTest extends WebTestCase
         save($existing);
 
         $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
-        $this->client->submitForm('Speichern', ['team[player1]' => $this->players[0]->id->toRfc4122()]);
+        $this->client->submitForm('Speichern', $this->leagueFields(2, [0, 1, 2]));
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('body', 'ist bereits in der Mannschaft Muster 1 gemeldet.');
+        self::assertSame(
+            1,
+            substr_count(
+                (string) $this->client->getResponse()->getContent(),
+                needle: 'ist bereits in der Mannschaft Muster 1 gemeldet.',
+            ),
+            'The error is shown exactly once.',
+        );
         self::assertSame(1, TeamFactory::repository()->count(['competition' => $this->league]));
     }
 
@@ -118,22 +165,37 @@ final class TeamRegistrationTest extends WebTestCase
     public function rejectsSamePlayerTwice(): void
     {
         $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
-        $this->client->submitForm('Speichern', [
-            'team[player1]' => $this->players[0]->id->toRfc4122(),
-            'team[player2]' => $this->players[0]->id->toRfc4122(),
-        ]);
+        $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 0, 1]));
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('body', 'Ein Spieler kann nur einmal aufgeführt werden.');
     }
 
     #[Test]
-    public function cupTeamHasTwoPlayersAndNoVenue(): void
+    public function cupTeamNeedsTwoPlayersAndNoVenue(): void
     {
         $crawler = $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->cup->id));
-
         self::assertCount(2, $crawler->filter('select[name^="team[player"]'));
         self::assertSelectorNotExists('select[name="team[venue]"]');
+
+        $this->client->submitForm('Speichern', [
+            'team[number]' => '1',
+            'team[player1]' => $this->players[0]->id->toRfc4122(),
+            'team[captain]' => $this->captain->id->toRfc4122(),
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Bitte einen Spieler wählen.');
+    }
+
+    #[Test]
+    public function asksForVenueFirst(): void
+    {
+        $this->venue->activate(false);
+        save($this->venue);
+
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
+
+        self::assertSelectorTextContains('[role="alert"]', 'braucht der Verein ein Spiellokal');
     }
 
     #[Test]
@@ -155,6 +217,41 @@ final class TeamRegistrationTest extends WebTestCase
         $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
 
         self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * @param list<int> $players indexes into $this->players
+     *
+     * @return array<string, string>
+     */
+    private function leagueFields(int $number, array $players): array
+    {
+        return [
+            'team[number]' => (string) $number,
+            'team[player1]' => $this->players[$players[0]]->id->toRfc4122(),
+            'team[player2]' => $this->players[$players[1]]->id->toRfc4122(),
+            'team[player3]' => $this->players[$players[2]]->id->toRfc4122(),
+            'team[venue]' => $this->venue->id->toRfc4122(),
+            'team[captain]' => $this->captain->id->toRfc4122(),
+        ];
+    }
+
+    /**
+     * @param list<int> $indexes
+     *
+     * @return list<string>
+     */
+    private function ids(array $indexes): array
+    {
+        return array_map(fn(int $index): string => $this->players[$index]->id->toRfc4122(), $indexes);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function playerIds(Team $team): array
+    {
+        return array_map(static fn(Player $player): string => $player->id->toRfc4122(), $team->players());
     }
 
     private function team(string $slug): Team

@@ -168,7 +168,7 @@ Result: framework-free core in `Domain/Match` (`SetScore`, `SetScoreParser` incl
 reserved in PHP) with `MatchLineup`, `Game`, `GamePlayer`, `GameSet`, `MatchScheduleChange`; admin for
 competitions, categories, groups and team assignment (category/group/seed/withdrawal); club admin
 "Mannschaften" (register/edit league teams with 3 regular players, venue, captain; cup teams with 2
-players), `TeamCreator` (number + slug `{club}-{number}`) and `TeamRoster` (a player belongs to one team
+players; number chosen by the club, all fields required), `TeamCreator` (free number + slug `{club}-{number}`) and `TeamRoster` (a player belongs to one team
 per competition). Not done here: showing last season's final standings when assigning teams (needs the
 standings query, M8); translations of score errors (with the match report form, M7).
 

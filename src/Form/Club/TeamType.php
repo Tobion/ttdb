@@ -12,8 +12,10 @@ use Doctrine\ORM\QueryBuilder;
 use Override;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotNull;
 
 final class TeamType extends AbstractType
 {
@@ -26,6 +28,12 @@ final class TeamType extends AbstractType
         $venues = $options['venues'];
         $playerCount = is_int($options['player_count']) ? $options['player_count'] : 0;
 
+        $builder->add('number', IntegerType::class, [
+            'label' => 'club_admin.team.number',
+            'help' => 'club_admin.team.number_help',
+            'attr' => ['min' => 1, 'max' => 99],
+        ]);
+
         for ($slot = 1; $slot <= $playerCount; ++$slot) {
             $builder->add('player' . $slot, EntityType::class, [
                 'label' => 'club_admin.team.player',
@@ -33,8 +41,8 @@ final class TeamType extends AbstractType
                 'class' => Player::class,
                 'choices' => $players,
                 'choice_label' => static fn(Player $player): string => $player->person->sortName,
-                'required' => false,
-                'placeholder' => 'club_admin.team.no_player',
+                'placeholder' => 'club_admin.team.choose_player',
+                'constraints' => [new NotNull(message: 'team.player_required')],
             ]);
         }
 
@@ -44,8 +52,8 @@ final class TeamType extends AbstractType
                 'class' => Venue::class,
                 'choices' => $venues,
                 'choice_label' => 'name',
-                'required' => false,
-                'placeholder' => 'club_admin.team.no_venue',
+                'placeholder' => 'club_admin.team.choose_venue',
+                'constraints' => [new NotNull(message: 'team.venue_required')],
             ]);
         }
 
@@ -58,8 +66,8 @@ final class TeamType extends AbstractType
                 ->createQueryBuilder('p')
                 ->orderBy('p.lastName')
                 ->addOrderBy('p.firstName'),
-            'required' => false,
-            'placeholder' => 'club_admin.team.no_captain',
+            'placeholder' => 'club_admin.team.choose_captain',
+            'constraints' => [new NotNull(message: 'team.captain_required')],
         ]);
     }
 

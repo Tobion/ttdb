@@ -30,3 +30,7 @@ team:
     group_not_in_category: Die Gruppe gehört nicht zur gewählten Kategorie.
     player_in_other_team: '%player% ist bereits in der Mannschaft %team% gemeldet.'
     player_listed_twice: Ein Spieler kann nur einmal aufgeführt werden.
+    player_required: Bitte einen Spieler wählen.
+    venue_required: Bitte ein Spiellokal wählen.
+    captain_required: Bitte einen Captain wählen.
+    number_taken: 'Die Nummer ist bereits vergeben (%team%).'

@@ -3,8 +3,13 @@
 {% block content %}
     <h1>{{ team ? 'club_admin.team.edit_title'|trans({'%team%': team.name}) : 'club_admin.team.new'|trans({'%competition%': competition.name}) }}</h1>
     <p class="lead">{{ ('club_admin.team.intro_' ~ competition.type.value)|trans }}</p>
+    {% if needs_venue %}
+        <p class="alert alert--error" role="alert">
+            {{ 'club_admin.team.needs_venue'|trans }}
+            <a href="{{ path('club_admin_venues_new', {clubSlug: club.slug}) }}">{{ 'club_admin.venue.new'|trans }}</a>
+        </p>
+    {% endif %}
     {{ form_start(form, {attr: {class: 'form narrow', novalidate: 'novalidate'}}) }}
-        {{ form_errors(form) }}
         {{ form_widget(form) }}
         <button type="submit" class="button">{{ 'club_admin.save'|trans }}</button>
     {{ form_end(form) }}

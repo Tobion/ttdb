@@ -121,13 +121,16 @@ club_admin:
         category: Kategorie / Gruppe
         not_assigned: noch nicht zugeteilt
         players: Spieler
+        number: Nummer
+        number_help: 'Die stärkste Mannschaft erhält die Nummer 1 («Swiss Life 1»), die nächste die 2 usw.'
         player: 'Spieler %number%'
-        no_player: '– kein Spieler –'
+        choose_player: '– Spieler wählen –'
         venue: Spiellokal
-        no_venue: '– kein Spiellokal –'
+        choose_venue: '– Spiellokal wählen –'
+        needs_venue: 'Für eine Meisterschaftsmannschaft braucht der Verein ein Spiellokal:'
         captain: Captain
         captain_help: Ansprechperson der Mannschaft, z. B. für Spielverschiebungen.
-        no_captain: '– kein Captain –'
+        choose_captain: '– Captain wählen –'
     venue:
         title: Spiellokale
         none: Noch keine Spiellokale erfasst.
