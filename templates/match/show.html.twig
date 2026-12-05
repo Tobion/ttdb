@@ -13,4 +13,18 @@
     {% endif %}
 
     {% include 'match/_report.html.twig' %}
+
+    {% if scoresheets is not empty %}
+        <section class="scoresheet-photos">
+            <h2>{{ 'scoresheet.photos'|trans }}</h2>
+            <ul>
+                {% for scoresheet in scoresheets %}
+                    <li>
+                        <a href="{{ path('app_match_scoresheet_photo', {id: report.match.id, scoresheet: scoresheet.id}) }}" target="_blank" rel="noopener">{{ 'scoresheet.photo_link'|trans({'%date%': scoresheet.uploadedAt|date('d.m.Y H:i')}) }}</a>
+                        {% if scoresheet.uploadedBy %}<span class="hint">· {{ scoresheet.uploadedBy.person.fullName }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
 {% endblock %}

@@ -309,9 +309,20 @@ Postponed: the per-season player list `/season/{season}/players` (search, club f
   season), stable event UIDs (match UUID) so reschedules update calendar entries; `Cache-Control`.
 - **Tests**: ICS validity (RFC 5545 line folding, timezone Europe/Zurich).
 
-## M13 – Scoresheet photo recognition (Claude)
+## M13 – Scoresheet photo recognition (Claude) – implemented, evaluation pending
 
 Spec: SPEC §2.2.4. Depends only on M7 (match edit page). **Next milestone** (before M6).
+
+Status (2026-12-05): implemented with tests (fake reader, no API calls in CI): `Domain/Scoresheet`
+(`ClaudeScoresheetReader` – Anthropic PHP SDK, beta Messages API with structured output and
+server-side refusal fallback; `ScoresheetPrompt`, defensive `ScoresheetReadingParser`, private
+`ScoresheetStorage`, `MatchScoresheet` entity), `Form/Match/ScoresheetImport` + `ScoresheetPrefill`
++ `ScoresheetChecks` (validation, totals checksum, header warnings), upload on the edit page with
+client-side downscaling (`scoresheet-upload` Stimulus controller), highlighted uncertain fields,
+photos on the match page for logged-in users, rate limit (10/hour/user), dashboard cost overview,
+`app:scoresheet:evaluate` (first case in `reference/scoresheets/`, git-ignored).
+Open: run the evaluation (more sample photos, 10–20), tune prompt/effort from the results; the
+privacy statement section (there is no privacy page yet – with M11 content pages).
 
 - **Samples & evaluation set first** (prerequisite): 10–20 photos of filled-in paper forms with the
   correct results as JSON; the first one is `reference/Match report example SFFS.jpeg` (Swiss Life 2 –

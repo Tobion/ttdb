@@ -61,3 +61,7 @@ match:
 pairing:
     same_team: Eine Mannschaft kann nicht gegen sich selbst spielen.
     team_not_in_group: '%team% spielt nicht in dieser Gruppe.'
+
+scoresheet:
+    photo_required: Bitte ein Foto auswählen.
+    photo_type: Das Foto muss ein JPEG-, PNG- oder WebP-Bild sein.

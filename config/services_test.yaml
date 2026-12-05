@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+services:
+    # Never call the Claude API in tests (SPEC §2.2.4).
+    App\Tests\Support\FakeScoresheetReader: ~
+    App\Domain\Scoresheet\ScoresheetReader: '@App\Tests\Support\FakeScoresheetReader'

@@ -362,3 +362,23 @@ club_profile:
     logo_alt: 'Logo von %club%'
     saved: Die Vereinsangaben wurden gespeichert.
     public_page: Öffentliche Vereinsseite anzeigen
+
+scoresheet:
+    title: Spielbericht aus Foto erfassen
+    intro: Fotografiere das ausgefüllte Matchblatt. Die Angaben werden erkannt und unten eingetragen – du prüfst sie und speicherst.
+    photo: Foto des Matchblatts
+    photo_help: JPEG, PNG oder WebP. Das ganze Blatt, möglichst gerade und gut lesbar.
+    recognize: Foto erkennen
+    progress: Das Foto wird gelesen … das dauert etwa 10–30 Sekunden.
+    privacy: Das Foto wird zur Erkennung an Anthropic (Claude) übermittelt und beim Spiel gespeichert (nur für angemeldete Benutzer sichtbar).
+    recognized: Aus dem Foto erkannt.
+    check: Bitte alle Angaben prüfen, gelb markierte Felder sind unsicher. Gespeichert wird erst mit «Spielbericht speichern».
+    photo_alt: Foto des Matchblatts
+    photos: Fotos des Matchblatts
+    photo_link: 'Foto vom %date%'
+    unreadable: Das Foto konnte nicht gelesen werden. Bitte den Spielbericht von Hand erfassen.
+    rate_limited: Zu viele Fotos in kurzer Zeit. Bitte versuche es später noch einmal oder erfasse den Spielbericht von Hand.
+    warning:
+        team: 'Auf dem Blatt steht «%written%», erwartet war «%expected%». Gehört das Foto zu diesem Spiel?'
+        date: 'Das Datum auf dem Blatt (%written%) passt nicht zum Spieldatum (%expected%).'
+        totals: 'Das Endresultat auf dem Blatt (%written%) stimmt nicht mit den erkannten Spielen (%computed%) überein – bitte alle Spiele prüfen.'

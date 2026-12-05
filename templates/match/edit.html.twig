@@ -7,7 +7,54 @@
     {% set match = report.match %}
     {% include 'match/_header.html.twig' %}
 
-    {{ form_start(form, {attr: {class: 'match-form', novalidate: 'novalidate', 'data-controller': 'set-score'}}) }}
+    {% if scoresheet_form %}
+        <section class="scoresheet-upload">
+            <h2>{{ 'scoresheet.title'|trans }}</h2>
+            <p class="hint">{{ 'scoresheet.intro'|trans }}</p>
+            {{
+                form_start(
+                    scoresheet_form,
+                    {
+                        attr: {
+                            class: 'scoresheet-upload__form',
+                            novalidate: 'novalidate',
+                            'data-controller': 'scoresheet-upload',
+                            'data-action': 'submit->scoresheet-upload#submit'
+                        }
+                    }
+                )
+            }}
+                {{ form_row(scoresheet_form.photo) }}
+                <button type="submit" class="button" data-scoresheet-upload-target="button">{{ 'scoresheet.recognize'|trans }}</button>
+                <p class="scoresheet-upload__progress hint" data-scoresheet-upload-target="progress" hidden role="status">{{ 'scoresheet.progress'|trans }}</p>
+                <p class="hint">{{ 'scoresheet.privacy'|trans }}</p>
+            {{ form_end(scoresheet_form) }}
+        </section>
+    {% endif %}
+
+    {% if prefill %}
+        <section class="alert scoresheet-result" role="status">
+            <p><strong>{{ 'scoresheet.recognized'|trans }}</strong> {{ 'scoresheet.check'|trans }}</p>
+            {% if prefill.warnings is not empty %}
+                <ul>{% for warning in prefill.warnings %}<li>{{ warning|trans }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if scoresheets is not empty %}
+                {% set photo = path('app_match_scoresheet_photo', {id: match.id, scoresheet: (scoresheets|first).id}) %}
+                <a href="{{ photo }}" target="_blank" rel="noopener"><img class="scoresheet-preview" src="{{ photo }}" alt="{{ 'scoresheet.photo_alt'|trans }}"></a>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% set uncertain = prefill ? prefill.uncertain : [] %}
+    {{
+        form_start(
+            form,
+            {
+                action: path('app_match_edit', {id: match.id}),
+                attr: {class: 'match-form', novalidate: 'novalidate', 'data-controller': 'set-score'}
+            }
+        )
+    }}
         {{ form_errors(form) }}
         <h2>{{ 'match.lineups'|trans }}</h2>
         {{ form_errors(form.lineup) }}
@@ -16,12 +63,27 @@
                 <fieldset>
                     <legend>{{ m.team_name(team) }}</legend>
                     {% for position in positions[side] %}
-                        {{ form_row(form.lineup[position]) }}
+                        {{
+                            form_row(
+                                form.lineup[position],
+                                {row_attr: {class: ('lineup.' ~ position) in uncertain ? 'is-uncertain'}}
+                            )
+                        }}
                     {% endfor %}
                     {% if form.doubles is defined %}
                         <div class="doubles">
-                            {{ form_row(form.doubles[side ~ '1']) }}
-                            {{ form_row(form.doubles[side ~ '2']) }}
+                            {{
+                                form_row(
+                                    form.doubles[side ~ '1'],
+                                    {row_attr: {class: ('doubles.' ~ side) in uncertain ? 'is-uncertain'}}
+                                )
+                            }}
+                            {{
+                                form_row(
+                                    form.doubles[side ~ '2'],
+                                    {row_attr: {class: ('doubles.' ~ side) in uncertain ? 'is-uncertain'}}
+                                )
+                            }}
                         </div>
                     {% endif %}
                 </fieldset>
@@ -42,8 +104,8 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for game in form.games %}
-                        <tr>
+                    {% for number, game in form.games %}
+                        <tr{% if ('games.' ~ number) in uncertain %} class="is-uncertain"{% endif %}>
                             <th scope="row">{{ game.vars.label }}</th>
                             {% for set in 1..5 %}<td>{{ form_widget(game['set' ~ set], {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
                             <td>{{ form_widget(game.setScore, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>

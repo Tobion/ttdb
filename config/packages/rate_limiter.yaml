@@ -10,6 +10,11 @@ framework:
             policy: sliding_window
             limit: 20
             interval: '15 minutes'
+        # Scoresheet photo recognition per user (each request costs money, SPEC §2.2.4).
+        scoresheet_recognition:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
 
 when@test:
     framework:

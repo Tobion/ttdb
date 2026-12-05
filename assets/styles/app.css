@@ -55,6 +55,7 @@
         --color-focus: light-dark(#0b5fff, #7aa7ff);
         --color-error: light-dark(#b3261e, #ff8a80);
         --color-success: light-dark(#1e7a34, #7ddc93);
+        --color-uncertain: light-dark(#e0a800, #f5c542);
 
         --space-1: 0.25rem;
         --space-2: 0.5rem;
@@ -559,6 +560,50 @@
         dd {
             margin: 0;
         }
+    }
+
+    /* Scoresheet photo recognition (M13) */
+    .scoresheet-upload {
+        margin-block: var(--space-6);
+        padding: var(--space-4);
+        border: 1px dashed var(--color-border);
+        border-radius: var(--radius);
+
+        h2 {
+            margin-block-start: 0;
+        }
+
+        input[type='file'] {
+            display: block;
+            margin-block: var(--space-2);
+        }
+    }
+
+    .scoresheet-result {
+        display: grid;
+        gap: var(--space-2);
+        margin-block: var(--space-4);
+        border-color: var(--color-uncertain);
+
+        ul {
+            margin: 0;
+            padding-inline-start: var(--space-4);
+        }
+    }
+
+    .scoresheet-preview {
+        max-inline-size: min(100%, 24rem);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+    }
+
+    /* Fields recognised from the photo that the user must check */
+    .is-uncertain select,
+    .is-uncertain input,
+    tr.is-uncertain th {
+        background: color-mix(in srgb, var(--color-uncertain) 25%, var(--color-bg));
+        outline: 2px solid var(--color-uncertain);
+        outline-offset: -2px;
     }
 
     .admin-section {

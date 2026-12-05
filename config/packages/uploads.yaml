@@ -2,7 +2,10 @@
 parameters:
     # Public, so the web server serves the files directly; must persist across deployments.
     app.club_logo_dir: '%kernel.project_dir%/public/uploads/club-logos'
+    # Private (personal data): served only through the application; must persist and be backed up.
+    app.scoresheet_dir: '%kernel.project_dir%/var/storage/scoresheets'
 
 when@test:
     parameters:
         app.club_logo_dir: '%kernel.project_dir%/var/test/club-logos'
+        app.scoresheet_dir: '%kernel.project_dir%/var/test/scoresheets'

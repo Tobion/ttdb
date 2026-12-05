@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Domain\Player\RegistrationStatus;
+use App\Query\ScoresheetUsageQuery;
 use App\Repository\ClubRepository;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\SeasonRepository;
@@ -29,6 +30,7 @@ final class DashboardController extends AbstractDashboardController
         private readonly ClubRepository $clubs,
         private readonly PlayerRegistrationRepository $registrations,
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
+        private readonly ScoresheetUsageQuery $scoresheetUsage,
     ) {}
 
     #[Override]
@@ -49,6 +51,7 @@ final class DashboardController extends AbstractDashboardController
                 ? null
                 : PlayerRegistrationCrudController::pendingUrl($this->adminUrlGenerator->unsetAll(), $season),
             'clubs' => $this->clubs->count(),
+            'scoresheets' => null === $season ? null : $this->scoresheetUsage->since($season->startsOn),
             'new_season_url' => $this->adminUrlGenerator
                 ->unsetAll()
                 ->setController(SeasonCrudController::class)
