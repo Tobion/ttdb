@@ -100,12 +100,14 @@
         margin-block-start: var(--space-3);
     }
 
+    /* Links are recognisable by the accent colour; underlined only on hover. */
     a {
         color: var(--color-accent);
+        text-decoration: none;
         text-underline-offset: 0.15em;
 
         &:hover {
-            text-decoration-thickness: 2px;
+            text-decoration: underline;
         }
     }
 
@@ -332,8 +334,12 @@
         background: none;
         color: var(--color-accent);
         font-weight: inherit;
-        text-decoration: underline;
         text-underline-offset: 0.15em;
+
+        &:hover {
+            text-decoration: underline;
+            filter: none;
+        }
     }
 
     .alert {
