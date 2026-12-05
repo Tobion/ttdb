@@ -4,7 +4,6 @@ twig:
     date:
         format: 'd.m.Y'
         interval_format: '%%d Tage'
-        timezone: Europe/Zurich
 
 when@test:
     twig:
