@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -67,7 +68,25 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextContains('.record-card', '67 % der Einzel gewonnen');
         self::assertSelectorCount(3, 'table.player-games .result--won', 'A-X, C-Z and the doubles');
         self::assertSelectorCount(1, 'table.player-games .result--lost');
-        self::assertSelectorTextContains('table.player-games tr.match-row', 'Heim 1 – Gast 1 7:3');
+        self::assertSelectorTextSame('.game-section h3', 'Mannschaftsmeisterschaft · Kategorie A – Gruppe A1');
+        self::assertSame(
+            ['Einzel 2:1', 'Doppel 1:0'],
+            $this->client
+                ->getCrawler()
+                ->filter('table.player-games caption')
+                ->each(static fn(Crawler $caption): string => $caption->text()),
+        );
+        self::assertSelectorTextSame('.player-game__match', '07.09.27 · Heim 1 – Gast 1');
+        self::assertSelectorCount(2, '.player-game__match', 'Once per table (singles, doubles), spanning its games');
+        self::assertSame(
+            '3',
+            $this->client->getCrawler()->filter('.player-game__match')->first()->attr('rowspan'),
+            'A-X, A-Z, A-Y',
+        );
+        self::assertSelectorExists(sprintf(
+            '.player-game__match a[href="/match/%s"]',
+            $fixture->match->id->toRfc4122(),
+        ));
         self::assertSelectorExists(
             'table.player-games a[href$="?season=2026-27"]',
             'Opponents link to the same season',

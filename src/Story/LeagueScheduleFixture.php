@@ -118,32 +118,31 @@ final readonly class LeagueScheduleFixture
     }
 
     /**
-     * Team 1 of a club sometimes plays with a player of the club's team 2 at C (Ersatzspieler).
+     * Team 1 of a club often plays with a player of the club's team 2 (another group) – at C when
+     * playing at home in even weeks, at Z when playing away in odd weeks; the substitute rotates.
      */
     private function withSubstitute(TeamMatch $match, MatchReport $report): MatchReport
     {
-        $home = $match->homeTeam;
-        $day = (int) $match->scheduledAt?->format('j');
+        $week = (int) $match->scheduledAt?->format('W');
+        $lineup = $report->lineup;
 
-        if (null === $home || 1 !== $home->number || 1 === ($day % 2)) {
-            return $report;
-        }
+        foreach (['C' => $match->homeTeam, 'Z' => $match->awayTeam] as $position => $team) {
+            if (null === $team || 1 !== $team->number || ('C' === $position) !== (0 === ($week % 2))) {
+                continue;
+            }
 
-        $second = $this->entityManager
-            ->getRepository(Team::class)
-            ->findOneBy([
-                'competition' => $home->competition,
-                'club' => $home->club,
-                'number' => 2,
-            ]);
-        $substitute = $second?->players()[0] ?? null;
+            $second = $this->entityManager
+                ->getRepository(Team::class)
+                ->findOneBy(['competition' => $team->competition, 'club' => $team->club, 'number' => 2]);
+            $players = $second?->players() ?? [];
 
-        if (null === $substitute) {
-            return $report;
+            if ([] !== $players) {
+                $lineup[$position] = $players[$week % count($players)];
+            }
         }
 
         return new MatchReport(
-            ['C' => $substitute] + $report->lineup,
+            $lineup,
             $report->doubles,
             $report->games,
             $report->startedAt,

@@ -327,6 +327,7 @@ player:
     game: Spiel
     opponent: Gegner
     with: mit
+    partner: Partner
     won: gewonnen
     lost: verloren
     walkover: w.o. – zählt nicht in der Bilanz

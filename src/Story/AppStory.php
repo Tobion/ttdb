@@ -114,7 +114,7 @@ final class AppStory extends Story
 
     /**
      * League 2027/28 (categories A–D with one Firmensport group each, 14 teams: 4 in A1 and B1, 3 in C1
-     * and D1) and cup (categories A/B, 8 teams). Clubs 1–4 have two league teams.
+     * and D1) and cup (categories A/B, 8 teams). Clubs 1–4 have two league teams in different groups.
      *
      * @param array<int, Club> $clubs by number
      * @param array<int, list<Player>> $playersByClub
@@ -122,19 +122,27 @@ final class AppStory extends Story
     private function createCompetitions(Season $season, array $clubs, array $playersByClub): void
     {
         $groups = $this->createLeagueGroups($season);
+        // Clubs 1–4 have team 1 in A1/B1 and team 2 in C1/D1 (so substitutes from team 2 play in another
+        // group); clubs 5–10 fill up A1 and B1 (4 teams each), C1 and D1 (3 teams each).
         $groupOfTeam = [
-            ...array_fill(start_index: 0, count: 4, value: $groups[0]),
-            ...array_fill(start_index: 0, count: 4, value: $groups[1]),
-            ...array_fill(start_index: 0, count: 3, value: $groups[2]),
-            ...array_fill(start_index: 0, count: 3, value: $groups[3]),
+            1 => [$groups[0], $groups[2]],
+            2 => [$groups[0], $groups[3]],
+            3 => [$groups[1], $groups[2]],
+            4 => [$groups[1], $groups[3]],
+            5 => [$groups[0]],
+            6 => [$groups[0]],
+            7 => [$groups[1]],
+            8 => [$groups[1]],
+            9 => [$groups[2]],
+            10 => [$groups[3]],
         ];
         $cupCategories = $this->createCupCategories($season);
 
         foreach ($playersByClub as $number => $players) {
             $teams = $number <= 4 ? [$players, array_slice($players, offset: 3)] : [$players];
 
-            foreach ($teams as $teamPlayers) {
-                $this->createLeagueTeam($clubs[$number], array_shift($groupOfTeam) ?? $groups[3], $teamPlayers);
+            foreach ($teams as $index => $teamPlayers) {
+                $this->createLeagueTeam($clubs[$number], $groupOfTeam[$number][$index] ?? $groups[3], $teamPlayers);
             }
 
             if ($number <= 8) {
