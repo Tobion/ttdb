@@ -117,7 +117,8 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(PersonCrudController::class, 'menu.persons', 'fa fa-address-book');
         yield MenuItem::linkTo(AppUserCrudController::class, 'menu.accounts', 'fa fa-user-lock');
 
-        yield MenuItem::section();
+        yield MenuItem::section('menu.section.website');
+        yield MenuItem::linkTo(ContentBlockCrudController::class, 'menu.content', 'fa fa-file-lines');
         yield MenuItem::linkToUrl('menu.website', 'fa fa-globe', $this->generateUrl('app_home'));
     }
 }

@@ -5,6 +5,7 @@ menu:
         competitions: Wettbewerbe
         players: Spieler
         clubs: Vereine und Personen
+        website: Website
     seasons: Saisons
     competitions: Wettbewerbe
     categories: Kategorien
@@ -19,6 +20,7 @@ menu:
     venues: Spiellokale
     persons: Personen
     accounts: Konten
+    content: Texte
     website: Zur Website
 
 dashboard:
@@ -190,6 +192,16 @@ category:
     name_help: 'Z. B. «Kategorie A» (Stärkeklasse, WR Art. 11).'
     sort: Reihenfolge
     sort_help: Stärkste Kategorie zuerst (1).
+
+content:
+    singular: Text
+    plural: Texte
+    key: Text
+    key_home: Startseite
+    updated_at: Geändert am
+    updated_by: Geändert von
+    body: Text (Markdown)
+    body_help: 'Leer lassen, um nichts anzuzeigen. Markdown: <code>## Titel</code>, <code>**fett**</code>, <code>*kursiv*</code>, <code>- Aufzählung</code>, <code>[Linktext](https://…)</code>; Webadressen werden automatisch verlinkt. HTML wird nicht übernommen.'
 
 cup:
     draw: Auslosung

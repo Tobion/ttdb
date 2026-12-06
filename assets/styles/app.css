@@ -1012,6 +1012,34 @@
         max-inline-size: 65ch;
     }
 
+    .calendar-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1) var(--space-2);
+        align-items: baseline;
+
+        & .hint {
+            flex-basis: 100%;
+            font-size: 0.875rem;
+        }
+    }
+
+    /* The TK's Markdown text on the start page. */
+    .content-text {
+        margin-block: var(--space-4) var(--space-6);
+        padding: var(--space-3) var(--space-4);
+        border-inline-start: 3px solid var(--color-accent);
+        background: var(--color-surface);
+
+        & > :first-child {
+            margin-block-start: 0;
+        }
+
+        & > :last-child {
+            margin-block-end: 0;
+        }
+    }
+
     /* Home page: one card per competition of the current season, plus the schedule. */
     .season-cards {
         display: grid;

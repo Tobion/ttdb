@@ -32,6 +32,10 @@
     </dl>
 
     <h2>{{ 'schedule.results'|trans }}</h2>
+    {% include 'calendar/_subscribe.html.twig' with {
+        feed: url('app_calendar_team', {season: team.competition.season.slug, slug: team.slug}),
+        scope: 'calendar.scope_team'|trans
+    } only %}
     {% include 'competition/_match_list.html.twig' with {matches: matches} %}
 
     <h2>{{ 'usage.title'|trans }}</h2>

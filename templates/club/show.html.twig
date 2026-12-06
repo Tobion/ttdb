@@ -11,6 +11,10 @@
         <div>
             <h1>{{ club.name }}</h1>
             {% if club.homepage %}<p><a href="{{ club.homepage }}" rel="noopener" target="_blank">{{ club.homepage|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a></p>{% endif %}
+            {% include 'calendar/_subscribe.html.twig' with {
+                feed: url('app_calendar_club', {slug: club.slug}),
+                scope: 'calendar.scope_club'|trans
+            } only %}
         </div>
     </header>
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Story;
 
 use App\Domain\Competition\CompetitionType;
+use App\Domain\Content\ContentKey;
 use App\Domain\Player\LicenceNumberAllocator;
 use App\Domain\Player\RegistrationConfirmer;
 use App\Domain\Team\TeamCreator;
@@ -13,6 +14,7 @@ use App\Domain\Venue\Weekday;
 use App\Entity\Category;
 use App\Entity\Club;
 use App\Entity\Competition;
+use App\Entity\ContentBlock;
 use App\Entity\MatchGroup;
 use App\Entity\Player;
 use App\Entity\Season;
@@ -73,6 +75,7 @@ final class AppStory extends Story
         );
 
         AppUserFactory::new()->tk()->create(['email' => 'tk@example.com']);
+        $this->createStartPageText();
 
         $playersByClub = [];
         $clubs = [];
@@ -220,6 +223,25 @@ final class AppStory extends Story
         $team = $this->teamCreator->create($cup, $club, $this->teamCreator->nextNumber($cup, $club));
         $this->roster->assign($team, array_slice($players, offset: 6, length: 2));
         $team->assignTo($category, null);
+    }
+
+    /**
+     * The start page text (the row comes from the migration).
+     */
+    private function createStartPageText(): void
+    {
+        $text = $this->entityManager
+            ->getRepository(ContentBlock::class)
+            ->findOneBy(['key' => ContentKey::Home]) ?? new ContentBlock(ContentKey::Home);
+        $text->rewrite(<<<'MARKDOWN'
+            ## Saisonstart 2027/28
+
+            Die Meisterschaft beginnt am **16. August**. Das [Wettspielreglement](https://example.com/wettspielreglement.pdf) gilt unverändert.
+
+            - Cup: Die erste Runde ist bis Ende Oktober zu spielen.
+            - Fragen an die TK: tk@example.com
+            MARKDOWN, null, new \DateTimeImmutable('2027-08-01 10:00'));
+        $this->persist($text);
     }
 
     private function persist(object ...$entities): void

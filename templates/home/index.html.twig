@@ -2,7 +2,10 @@
 
 {% block body %}
     <h1>{{ 'app.name'|trans }}</h1>
-    <p class="lead">{{ 'home.intro'|trans }}</p>
+
+    {% if text %}
+        <section class="content-text" aria-label="{{ 'home.announcements'|trans }}">{{ text|markdown }}</section>
+    {% endif %}
 
     {% if season %}
         <section class="season-links" aria-labelledby="season-links-title">

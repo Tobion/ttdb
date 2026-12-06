@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | Start page text, calendars, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 → M10 → M11 (next) → M6 → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M10 → M11 → M6 (next) → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -226,7 +226,7 @@ pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fi
 - **Tests**: display, entry (happy path, validation errors, unknown player, walkover, set score only,
   shorthand), no second entry, permissions, TK correction, forfeit, reschedule history, pairing admin.
 
-## M6 – League schedule generator (postponed: after M11)
+## M6 – League schedule generator (next)
 
 Matches can be entered by hand in the pairing admin (M7) until the generator exists.
 
@@ -322,7 +322,15 @@ with the first round played, cup B (4 teams) as a draft.
   (report, bye, forfeit); correction before/after the next match was played; draft not public;
   seeding sum at the draw date; match date in the report (history, not in the future, league and cup).
 
-## M11 – Content & calendars (next)
+## M11 – Content & calendars ✅ (done 2026-12-06)
+
+Status (2026-12-06): `ContentBlock` (key `home`, seeded by the migration, `#[Auditable]`) edited under
+"Website › Texte" in the admin and shown on the start page (`markdown` Twig filter, `MarkdownRenderer`:
+HTML escaped, unsafe links dropped, external links `rel="noopener noreferrer"`, autolinks). iCal feeds
+via `Domain/Calendar` (`IcsWriter` – own small RFC 5545 writer, times in UTC so no VTIMEZONE is
+needed; `MatchCalendar` – 2.5 h events with venue, competition, result, match link, cancelled
+status); the club feed covers league and published cup matches of the current season. Subscribe links
+(webcal:// and https) on team and club pages; feeds cached publicly for an hour.
 
 - **Start page text** (no dated news, SPEC §2.7): one Markdown text (`ContentBlock` with key `home`,
   `#[Auditable]`), edited by the TK in the admin (textarea with a preview/help on the Markdown

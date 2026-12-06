@@ -32,7 +32,7 @@ login:
         hint: Keine E-Mail erhalten? Prüfe den Spam-Ordner oder fordere einen neuen Link an.
 
 home:
-    intro: Resultate, Tabellen und Spielpläne der Firmensport-Tischtennismeisterschaft und des Mannschaftscups.
+    announcements: Mitteilungen
     season: 'Saison %season%'
     season_overview: Saisonübersicht und frühere Saisons
     standings: Tabelle aller Gruppen
@@ -361,6 +361,14 @@ player:
     lost: verloren
     walkover: w.o. – zählt nicht in der Bilanz
     games_help: 'Klassierung der Gegner am Spieltag. w.o.-Spiele werden aufgeführt, zählen aber nicht in der Bilanz.'
+
+calendar:
+    name: '%name% – Firmensport Tischtennis'
+    subscribe: Kalender abonnieren
+    file: iCal-Datei
+    scope_team: Alle Spiele dieser Mannschaft.
+    scope_club: Alle Spiele der Mannschaften dieses Vereins in der aktuellen Saison (Meisterschaft und Cup).
+    help: Als Abonnement hinzugefügt, übernimmt der Kalender Verschiebungen und Resultate automatisch.
 
 club:
     title: Vereine
