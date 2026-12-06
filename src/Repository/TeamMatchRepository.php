@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Domain\Match\MatchStatus;
+use App\Entity\Category;
 use App\Entity\MatchGroup;
 use App\Entity\Season;
 use App\Entity\Team;
@@ -85,6 +86,30 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * Cup bracket of a category (also a draft: the caller checks publication), by round and slot.
+     *
+     * @return list<TeamMatch>
+     */
+    public function findBracket(Category $category): array
+    {
+        $query = $this
+            ->createQueryBuilder('m')
+            ->leftJoin('m.homeTeam', 'home')
+            ->leftJoin('home.club', 'homeClub')
+            ->leftJoin('m.awayTeam', 'away')
+            ->leftJoin('away.club', 'awayClub')
+            ->leftJoin('m.venue', 'v')
+            ->addSelect('home', 'homeClub', 'away', 'awayClub', 'v')
+            ->andWhere('m.category = :category')
+            ->setParameter('category', $category)
+            ->orderBy('m.cupRound', 'ASC')
+            ->addOrderBy('m.bracketSlot', 'ASC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
      * @return list<TeamMatch> most recent first
      */
     public function findLatestResults(Season $season, int $limit): array
@@ -122,7 +147,8 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
-     * Matches with everything a match list shows (teams, clubs, venue, group), by date.
+     * Matches with everything a match list shows (teams, clubs, venue, group), by date. Cup matches of
+     * an unpublished bracket (draft, SPEC §2.4) are left out.
      */
     private function listQuery(): QueryBuilder
     {
@@ -136,6 +162,8 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->leftJoin('m.venue', 'v')
             ->leftJoin('m.group', 'g')
             ->leftJoin('g.category', 'cat')
+            ->leftJoin('m.category', 'bracket')
+            ->andWhere('m.category IS NULL OR bracket.bracketPublishedAt IS NOT NULL')
             ->addSelect('c', 'home', 'homeClub', 'away', 'awayClub', 'v', 'g', 'cat')
             ->addSelect('CASE WHEN m.scheduledAt IS NULL THEN 1 ELSE 0 END AS HIDDEN undated')
             ->orderBy('undated', 'ASC')

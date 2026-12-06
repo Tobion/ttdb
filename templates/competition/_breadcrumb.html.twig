@@ -6,7 +6,7 @@
 <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}">
     <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a>
     {%- if competition is defined and competition %}
-        › {% if competition.type.value == 'league' %}<a href="{{ path('app_league_show', {id: competition.id}) }}">{{ competition.name }}</a>{% else %}{{ competition.name }}{% endif %}
+        › {% if competition.type.value == 'league' %}<a href="{{ path('app_league_show', {id: competition.id}) }}">{{ competition.name }}</a>{% else %}<a href="{{ path('app_cup_show', {id: competition.id}) }}">{{ competition.name }}</a>{% endif %}
     {%- endif %}
     {%- if group is defined and group %}
         › <a href="{{ path('app_group_show', {id: group.id}) }}">{{ group.category.name }} – {{ group.name }}</a>

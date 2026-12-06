@@ -27,5 +27,7 @@ final readonly class MatchReport
         public ?\DateTimeImmutable $startedAt = null,
         public ?\DateTimeImmutable $endedAt = null,
         public ?string $remarks = null,
+        /** when the match was actually played (null: keep the scheduled date) */
+        public ?\DateTimeImmutable $playedAt = null,
     ) {}
 }

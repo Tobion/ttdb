@@ -13,6 +13,7 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -45,7 +46,13 @@ final class CompetitionType extends AbstractType
             ->add('firstHalfFrom', DateType::class, ['label' => 'competition.first_half_from', ...$date])
             ->add('firstHalfTo', DateType::class, ['label' => 'competition.first_half_to', ...$date])
             ->add('secondHalfFrom', DateType::class, ['label' => 'competition.second_half_from', ...$date])
-            ->add('secondHalfTo', DateType::class, ['label' => 'competition.second_half_to', ...$date]);
+            ->add('secondHalfTo', DateType::class, ['label' => 'competition.second_half_to', ...$date])
+            ->add('notes', TextareaType::class, [
+                'label' => 'competition.notes',
+                'help' => 'competition.notes_help',
+                'required' => false,
+                'attr' => ['rows' => 4],
+            ]);
     }
 
     #[Override]

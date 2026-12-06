@@ -54,6 +54,7 @@ final class AppStory extends Story
         private readonly EntityManagerInterface $entityManager,
         private readonly LeagueScheduleFixture $leagueSchedule,
         private readonly ClubProfileFixture $clubProfiles,
+        private readonly CupDrawFixture $cupDraw,
     ) {}
 
     #[Override]
@@ -109,18 +110,21 @@ final class AppStory extends Story
 
         $this->clubProfiles->apply($clubs);
         $this->createUnregisteredPlayers($previous);
-        $this->createCompetitions($current, $clubs, $playersByClub);
+        $cupCategories = $this->createCompetitions($current, $clubs, $playersByClub);
         $this->leagueSchedule->create();
+        $this->cupDraw->create(...$cupCategories);
     }
 
     /**
      * League 2027/28 (categories A–D with one Firmensport group each, 14 teams: 4 in A1 and B1, 3 in C1
-     * and D1) and cup (categories A/B, 8 teams). Clubs 1–4 have two league teams in different groups.
+     * and D1) and cup (category A: 6 teams, B: 4 teams). Clubs 1–4 have two league teams in different groups.
      *
      * @param array<int, Club> $clubs by number
      * @param array<int, list<Player>> $playersByClub
+     *
+     * @return array{Category, Category} cup categories A and B
      */
-    private function createCompetitions(Season $season, array $clubs, array $playersByClub): void
+    private function createCompetitions(Season $season, array $clubs, array $playersByClub): array
     {
         $groups = $this->createLeagueGroups($season);
         // Clubs 1–4 have team 1 in A1/B1 and team 2 in C1/D1 (so substitutes from team 2 play in another
@@ -146,12 +150,12 @@ final class AppStory extends Story
                 $this->createLeagueTeam($clubs[$number], $groupOfTeam[$number][$index] ?? $groups[3], $teamPlayers);
             }
 
-            if ($number <= 8) {
-                $this->createCupTeam($clubs[$number], $cupCategories[$number <= 4 ? 0 : 1], $players);
-            }
+            $this->createCupTeam($clubs[$number], $cupCategories[$number <= 6 ? 0 : 1], $players);
         }
 
         $this->entityManager->flush();
+
+        return $cupCategories;
     }
 
     /**

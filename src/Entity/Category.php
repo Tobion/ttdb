@@ -34,6 +34,10 @@ final class Category
     #[ORM\Column(type: Types::SMALLINT)]
     public private(set) int $sort;
 
+    /** Cup: the bracket of this category is public (until then a draft only the TK sees). */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $bracketPublishedAt = null;
+
     /** @var Collection<int, MatchGroup> */
     #[ORM\OneToMany(targetEntity: MatchGroup::class, mappedBy: 'category')]
     #[ORM\OrderBy(['name' => 'ASC'])]
@@ -45,6 +49,16 @@ final class Category
         $this->competition = $competition;
         $this->groups = new ArrayCollection();
         $this->change($name, $sort);
+    }
+
+    public function publishBracket(\DateTimeImmutable $at): void
+    {
+        $this->bracketPublishedAt ??= $at;
+    }
+
+    public function isBracketPublished(): bool
+    {
+        return null !== $this->bracketPublishedAt;
     }
 
     public function change(string $name, int $sort): void

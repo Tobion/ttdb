@@ -42,6 +42,7 @@ page:
 action:
     save: Speichern
     cancel: Abbrechen
+    back: Zurück
     public_page: Öffentliche Seite
 
 flash:
@@ -178,6 +179,8 @@ competition:
     first_half_to: Vorrunde bis
     second_half_from: Rückrunde von
     second_half_to: Rückrunde bis
+    notes: Hinweise
+    notes_help: 'Öffentlich auf der Cup-Seite, z. B. bis wann die Runden gespielt sein müssen.'
 
 category:
     singular: Kategorie
@@ -187,6 +190,32 @@ category:
     name_help: 'Z. B. «Kategorie A» (Stärkeklasse, WR Art. 11).'
     sort: Reihenfolge
     sort_help: Stärkste Kategorie zuerst (1).
+
+cup:
+    draw: Auslosung
+    draw_of: 'Auslosung %competition%, %category%'
+    draw_help: 'Setzliste festlegen (nach Punkten oder von Hand), dann das Tableau erstellen. Der Entwurf ist nur für die TK sichtbar und kann neu erstellt werden; Heim/Gast lässt sich pro Spiel tauschen. Mit «Veröffentlichen» wird der Cup öffentlich und die Resultate können erfasst werden.'
+    draw_impossible: 'Nicht möglich: %reason%'
+    published_at: 'Veröffentlicht am %date%. Setzliste und Tableau sind nicht mehr änderbar; Sieger rücken mit dem Spielbericht automatisch vor.'
+    seed: Setzung
+    team: Mannschaft
+    players: Spieler
+    points_now: Punkte aktuell
+    points_at_draw: Punkte bei Auslosung
+    withdrawn: Zurückgezogen
+    no_teams: Keine Mannschaften in dieser Kategorie.
+    seed_by_points: Nach Punkten setzen
+    save_seeds: Setzliste speichern
+    build: Tableau erstellen
+    publish: Veröffentlichen
+    swap_home_away: Heim/Gast tauschen
+    bracket: Tableau
+    draft: Tableau (Entwurf)
+    no_bracket: Noch kein Tableau erstellt.
+    step_done_seedByPoints: Nach der Summe der aktuellen Klassierungen gesetzt.
+    step_done_saveSeeds: Setzliste gespeichert.
+    step_done_build: Tableau erstellt.
+    step_done_publish: Tableau veröffentlicht.
 
 group:
     singular: Gruppe

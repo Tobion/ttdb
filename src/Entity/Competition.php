@@ -53,6 +53,10 @@ final class Competition
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $secondHalfTo = null;
 
+    /** Free-text notes, e.g. the cup's round deadlines and final evening (shown on the cup page). */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    public private(set) ?string $notes = null;
+
     /** @var Collection<int, Category> */
     #[ORM\OneToMany(targetEntity: Category::class, mappedBy: 'competition')]
     #[ORM\OrderBy(['sort' => 'ASC', 'name' => 'ASC'])]
@@ -66,6 +70,12 @@ final class Competition
         $this->format = $type->defaultFormat();
         $this->categories = new ArrayCollection();
         $this->rename($name);
+    }
+
+    public function changeNotes(?string $notes): void
+    {
+        $notes = trim((string) $notes);
+        $this->notes = '' === $notes ? null : $notes;
     }
 
     public function rename(string $name): void

@@ -22,12 +22,23 @@ integrations = ["symfony", "phpunit", "doctrine"]
 too-many-properties = { threshold = 25 }
 # EasyAdmin CRUD controllers consist of many small configure*() hooks; entities have one small
 # intention-revealing method per state change.
-too-many-methods = { threshold = 20 }
-excessive-parameter-list = { threshold = 5, constructor-threshold = 10 }
+# Entities: one intention-revealing method per change (TeamMatch: report, status, cup bracket).
+too-many-methods = { threshold = 25, exclude = ["tests"] }
+excessive-parameter-list = { threshold = 5, constructor-threshold = 10, exclude = ["tests"] }
 # Controllers group several small actions of one resource.
-cyclomatic-complexity = { threshold = 30 }
+cyclomatic-complexity = { threshold = 30, exclude = ["tests"] }
 # Fixture stories and controllers contain a few loops and branches by nature.
-kan-defect = { threshold = 2.5 }
+kan-defect = { threshold = 2.5, exclude = ["tests"] }
+# Tests: style and size rules that only force workarounds there (test data, helper parameters, long
+# scenario methods); correctness rules stay on.
+halstead = { exclude = ["tests"] }
+literal-named-argument = { exclude = ["tests"] }
+assert-description = { exclude = ["tests"] }
+no-boolean-flag-parameter = { exclude = ["tests"] }
+no-shorthand-ternary = { exclude = ["tests"] }
+no-nested-ternary = { exclude = ["tests"] }
 
 [analyzer]
 minimum-fail-level = "note"
+# Tests read untyped values (decoded JSON, crawler results, session data) to assert on them.
+ignore = [{ code = "mixed-assignment", in = ["tests/"] }]

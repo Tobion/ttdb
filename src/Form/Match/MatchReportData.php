@@ -7,6 +7,7 @@ namespace App\Form\Match;
 use App\Domain\Match\Side;
 use App\Entity\Player;
 use App\Entity\TeamMatch;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Form data of the match report. Players are referenced by id; "unknown" = "Unbekannter Spieler" (played,
@@ -25,6 +26,10 @@ final class MatchReportData
 
     /** @var array<int, GameInputData> game number => input */
     public array $games = [];
+
+    /** When the match was actually played (prefilled with the scheduled date; not in the future). */
+    #[Assert\NotNull(message: 'match.played_at_required')]
+    public ?\DateTimeImmutable $playedAt = null;
 
     public ?\DateTimeImmutable $startedAt = null;
 
@@ -63,6 +68,7 @@ final class MatchReportData
             }
         }
 
+        $data->playedAt = $match->scheduledAt;
         $data->startedAt = $match->startedAt;
         $data->endedAt = $match->endedAt;
         $data->remarks = $match->remarks;

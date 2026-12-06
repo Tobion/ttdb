@@ -57,6 +57,8 @@ match:
     game_without_player: 'Ein Spieler ist nicht angetreten: Spiel als «w.o. für %side%» oder «nicht gespielt» erfassen.'
     game_without_players: 'Auf beiden Seiten ist ein Spieler nicht angetreten: Spiel als «nicht gespielt» erfassen.'
     no_result_to_restore: Es ist kein Spielbericht erfasst.
+    played_at_required: Bitte Datum und Zeit des Spiels angeben.
+    played_in_future: Das Spiel kann nicht in der Zukunft stattgefunden haben.
 
 pairing:
     same_team: Eine Mannschaft kann nicht gegen sich selbst spielen.

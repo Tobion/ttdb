@@ -14,7 +14,7 @@
                 {% if competition.type.value == 'league' %}
                     <a href="{{ path('app_league_show', {id: competition.id}) }}">{{ competition.name }}</a>
                 {% else %}
-                    {{ competition.name }}
+                    <a href="{{ path('app_cup_show', {id: competition.id}) }}">{{ competition.name }}</a>
                 {% endif %}
             </h2>
             {% if competition.type.value == 'league' %}
@@ -31,7 +31,12 @@
                     <p class="hint">{{ 'season.no_categories'|trans }}</p>
                 {% endfor %}
             {% else %}
-                <p class="hint">{{ 'season.cup_later'|trans }}</p>
+                {% set drawn = competition.categories|filter(category => category.bracketPublished) %}
+                {% if drawn is empty %}
+                    <p class="hint">{{ 'season.cup_later'|trans }}</p>
+                {% else %}
+                    <p><a href="{{ path('app_cup_show', {id: competition.id}) }}">{{ drawn|map(category => category.name)|join(', ') }}</a></p>
+                {% endif %}
             {% endif %}
         </section>
     {% else %}

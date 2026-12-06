@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Match;
 
+use App\Domain\Cup\CupAdvancement;
 use App\Domain\Match\Forfeit;
 use App\Domain\Match\MatchScheduler;
 use App\Entity\AppUser;
@@ -24,13 +25,14 @@ final readonly class MatchAdminChanges
         private MatchScheduler $scheduler,
         private TranslatorInterface $translator,
         private ClockInterface $clock,
+        private CupAdvancement $cupAdvancement,
     ) {}
 
     /**
-     * Applies the submitted TK changes; false (with the error on the form) if they can't be applied.
-     * The caller flushes.
+     * Applies the submitted TK changes (with the error on the form if they can't be applied); a status
+     * change moves cup winners on. The caller flushes.
      */
-    public function apply(TeamMatch $match, MatchAdminData $data, FormInterface $form, ?AppUser $by): bool
+    public function apply(TeamMatch $match, MatchAdminData $data, FormInterface $form, ?AppUser $by): AdminChangeResult
     {
         if (MatchAdminData::STATUS_RESULT === $data->status && $match->games->isEmpty()) {
             $form->get('status')->addError(new FormError($this->translator->trans(
@@ -39,7 +41,7 @@ final readonly class MatchAdminChanges
                 'validators',
             )));
 
-            return false;
+            return AdminChangeResult::Rejected;
         }
 
         $this->scheduler->reschedule($match, $data->scheduledAt, $data->venue, $by);
@@ -59,7 +61,9 @@ final readonly class MatchAdminChanges
 
         $match->markChangedByAdmin($by, $this->clock->now());
 
-        return true;
+        return $this->cupAdvancement->afterResultChange($match)
+            ? AdminChangeResult::Applied
+            : AdminChangeResult::AppliedBracketUnchanged;
     }
 
     /**

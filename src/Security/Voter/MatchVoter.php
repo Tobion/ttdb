@@ -13,20 +13,23 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * REPORT: any logged-in user enters the report of a match without result (SPEC §3);
+ * VIEW: everyone, except cup matches of an unpublished bracket (draft: TK only, SPEC §2.4);
+ * REPORT: any logged-in user enters the report of a visible match without result (SPEC §3);
  * EDIT: the TK corrects results, sets forfeits and changes date/venue at any time.
  *
  * @extends Voter<string, TeamMatch>
  */
 final class MatchVoter extends Voter
 {
+    public const string VIEW = 'MATCH_VIEW';
     public const string REPORT = 'MATCH_REPORT';
     public const string EDIT = 'MATCH_EDIT';
 
     #[Override]
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return in_array($attribute, [self::REPORT, self::EDIT], strict: true) && $subject instanceof TeamMatch;
+        return in_array($attribute, [self::VIEW, self::REPORT, self::EDIT], strict: true)
+        && $subject instanceof TeamMatch;
     }
 
     #[Override]
@@ -38,6 +41,11 @@ final class MatchVoter extends Voter
         ?Vote $vote = null,
     ): bool {
         $user = $token->getUser();
+        $isTk = $user instanceof AppUser && $user->tk;
+
+        if (self::VIEW === $attribute) {
+            return $subject->isPublic() || $isTk;
+        }
 
         if (!$user instanceof AppUser) {
             return false;
@@ -48,7 +56,8 @@ final class MatchVoter extends Voter
         }
 
         return (
-            null !== $subject->homeTeam
+            $subject->isPublic()
+            && null !== $subject->homeTeam
             && null !== $subject->awayTeam
             && in_array($subject->status, [MatchStatus::Scheduled, MatchStatus::Postponed], strict: true)
         );

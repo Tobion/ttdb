@@ -9,6 +9,7 @@ use App\Domain\Match\Side;
 use App\Entity\AppUser;
 use App\Entity\MatchScoresheet;
 use App\Entity\TeamMatch;
+use App\Form\Match\AdminChangeResult;
 use App\Form\Match\MatchAdminChanges;
 use App\Form\Match\MatchAdminData;
 use App\Form\Match\MatchAdminType;
@@ -55,6 +56,8 @@ final class MatchController extends AbstractController
     #[Route('', name: 'app_match_show', methods: ['GET'])]
     public function show(#[MapEntity(id: 'id')] TeamMatch $match): Response
     {
+        $this->denyUnlessVisible($match);
+
         return $this->render('match/show.html.twig', [
             'report' => $this->reports->forMatch($match),
             'scoresheet_form' => $this->scoresheetUploadForm->forMatch($match),
@@ -71,6 +74,7 @@ final class MatchController extends AbstractController
     public function edit(#[MapEntity(id: 'id')] TeamMatch $match, Request $request): Response
     {
         // After a scoresheet photo upload (MatchScoresheetController): the prefilled form, until saved
+        $this->denyUnlessVisible($match);
         $pending = ScoresheetPrefillResult::fromSession($request->getSession(), $match, $this->user());
         $prefill = $request->query->has('photo') ? $pending : null;
         $isTk = $this->isGranted(MatchVoter::EDIT, $match);
@@ -111,11 +115,8 @@ final class MatchController extends AbstractController
             null !== $adminForm
             && $adminForm->isSubmitted()
             && $adminForm->isValid()
-            && $this->adminChanges->apply($match, $adminData, $adminForm, $this->user())
+            && $this->saveAdminChanges($match, $adminData, $adminForm)
         ) {
-            $this->entityManager->flush();
-            $this->addFlash('success', t('match.admin_saved'));
-
             return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
         }
 
@@ -154,12 +155,45 @@ final class MatchController extends AbstractController
         }
 
         $isCorrection = $this->isGranted(MatchVoter::EDIT, $match) && $match->hasResult();
-        $isCorrection
+        $bracketUpdated = $isCorrection
             ? $this->reporter->correct($match, $report, $this->user())
             : $this->reporter->enter($match, $report, $this->user());
         $this->entityManager->flush();
 
+        if (!$bracketUpdated) {
+            $this->warnBracketUnchanged();
+        }
+
         return true;
+    }
+
+    /**
+     * Applies the TK section; false if it has errors (added to the form).
+     */
+    private function saveAdminChanges(TeamMatch $match, MatchAdminData $data, FormInterface $form): bool
+    {
+        $result = $this->adminChanges->apply($match, $data, $form, $this->user());
+
+        if (AdminChangeResult::Rejected === $result) {
+            return false;
+        }
+
+        $this->entityManager->flush();
+        $this->addFlash('success', t('match.admin_saved'));
+
+        if (AdminChangeResult::AppliedBracketUnchanged === $result) {
+            $this->warnBracketUnchanged();
+        }
+
+        return true;
+    }
+
+    /**
+     * A corrected cup result whose next match was already played: the TK fixes the bracket by hand.
+     */
+    private function warnBracketUnchanged(): void
+    {
+        $this->addFlash('error', t('cup.bracket_unchanged'));
     }
 
     /**
@@ -181,6 +215,16 @@ final class MatchController extends AbstractController
             'admin_form' => $adminForm,
             'prefill' => $prefill,
         ];
+    }
+
+    /**
+     * Cup matches of an unpublished bracket don't exist for the public (SPEC §2.4).
+     */
+    private function denyUnlessVisible(TeamMatch $match): void
+    {
+        if (!$this->isGranted(MatchVoter::VIEW, $match)) {
+            throw $this->createNotFoundException('The bracket is not published yet.');
+        }
     }
 
     private function user(): ?AppUser

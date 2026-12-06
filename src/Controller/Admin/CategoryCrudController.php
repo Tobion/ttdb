@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Domain\Competition\CompetitionType;
+use App\Domain\Cup\CupBracket;
+use App\Domain\Cup\CupDraw;
+use App\Domain\Cup\CupDrawImpossible;
 use App\Entity\Category;
+use App\Entity\TeamMatch;
 use App\Form\Admin\CategoryData;
 use App\Form\Admin\CategoryType;
 use App\Form\Admin\CompetitionChoiceType;
+use App\Form\Admin\CupDrawType;
+use Doctrine\ORM\EntityManagerInterface;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -16,6 +24,16 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use Override;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Component\Form\Form;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+use function Symfony\Component\Translation\t;
 
 /**
  * Strength categories (league A, B, …; cup A, B).
@@ -24,6 +42,13 @@ use Override;
  */
 final class CategoryCrudController extends DtoCrudController
 {
+    public function __construct(
+        private readonly CupDraw $draw,
+        private readonly CupBracket $bracket,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly TranslatorInterface $translator,
+    ) {}
+
     #[Override]
     public static function getEntityFqcn(): string
     {
@@ -67,7 +92,141 @@ final class CategoryCrudController extends DtoCrudController
     #[Override]
     public function configureActions(Actions $actions): Actions
     {
-        return $actions->disable(Action::DELETE, Action::BATCH_DELETE);
+        $draw = Action::new(
+            'cupDraw',
+            'cup.draw',
+            'fa fa-sitemap',
+        )->linkToRoute('admin_category_cup_draw', static fn(Category $category): array => [
+            'id' => $category->id->toRfc4122(),
+        ])->displayIf(static fn(Category $category): bool => CompetitionType::Cup === $category->competition->type);
+
+        return $actions->disable(Action::DELETE, Action::BATCH_DELETE)->add(Crud::PAGE_INDEX, $draw)->add(
+            Crud::PAGE_EDIT,
+            $draw,
+        );
+    }
+
+    /**
+     * The cup draw of a category (SPEC §2.4): seeds, draft bracket, publication.
+     */
+    #[AdminRoute('/{id}/cup-draw', name: 'cup_draw', options: ['methods' => ['GET', 'POST']])]
+    public function cupDraw(#[MapEntity(id: 'id')] Category $category, Request $request): Response
+    {
+        if (CompetitionType::Cup !== $category->competition->type) {
+            throw $this->createNotFoundException('Not a cup category.');
+        }
+
+        $seeded = $this->bracket->seeded($category);
+        $seeds = [];
+
+        foreach ($seeded as $team) {
+            $seeds[$team->id->toRfc4122()] = $team->seed;
+        }
+
+        $form = $this->createForm(CupDrawType::class, $seeds, [
+            'teams' => $seeded,
+            'csrf_token_id' => self::CSRF_TOKEN_ID,
+            'disabled' => $category->isBracketPublished(),
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->applyDrawStep($category, $form);
+
+                return $this->redirect($this->drawUrl($category));
+            } catch (CupDrawImpossible $exception) {
+                $form->addError(new FormError($this->translator->trans(
+                    'cup.draw_impossible',
+                    [
+                        '%reason%' => $exception->getMessage(),
+                    ],
+                    'admin',
+                )));
+            }
+        }
+
+        return $this->render(
+            'admin/cup_draw.html.twig',
+            [
+                'category' => $category,
+                'form' => $form,
+                'teams' => $seeded,
+                'list' => $this->draw->seedingList($category),
+                'rounds' => $this->bracket->rounds($category),
+                'csrf_token_id' => self::CSRF_TOKEN_ID,
+                'back_url' => $this->indexUrl(),
+            ],
+            new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
+        );
+    }
+
+    #[AdminRoute('/{id}/cup-draw/swap/{match}', name: 'cup_draw_swap', options: [
+        'methods' => ['POST'],
+        'requirements' => ['match' => Requirement::UUID],
+    ])]
+    public function swapHomeAway(
+        #[MapEntity(id: 'id')]
+        Category $category,
+        #[MapEntity(id: 'match')]
+        TeamMatch $match,
+        Request $request,
+    ): Response {
+        if (!$this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        if ($match->category !== $category || $category->isBracketPublished()) {
+            throw $this->createNotFoundException('Not a match of this draft bracket.');
+        }
+
+        $this->draw->swapHomeAway($match);
+        $this->entityManager->flush();
+
+        return $this->redirect($this->drawUrl($category));
+    }
+
+    /**
+     * The clicked step; seeds in the form data by team id. Saving seeds also precedes "build".
+     */
+    private function applyDrawStep(Category $category, FormInterface $form): void
+    {
+        $clicked = $form instanceof Form ? $form->getClickedButton() : null;
+        $step = $clicked instanceof FormInterface ? $clicked->getName() : 'saveSeeds';
+
+        match ($step) {
+            'seedByPoints' => $this->draw->seedByPoints($category),
+            'publish' => $this->draw->publish($category),
+            default => $this->draw->changeSeeds($category, self::seeds($form)),
+        };
+
+        $this->entityManager->flush();
+
+        if ('build' === $step) {
+            $this->draw->build($category);
+        }
+
+        $this->addFlash('success', t('cup.step_done_' . $step, domain: 'admin'));
+    }
+
+    /**
+     * @return array<string, ?int>
+     */
+    private static function seeds(FormInterface $form): array
+    {
+        $seeds = [];
+
+        // Buttons are children too: their (null) entries match no team.
+        foreach ($form as $name => $child) {
+            $seeds[$name] = is_int($child->getData()) ? (int) $child->getData() : null;
+        }
+
+        return $seeds;
+    }
+
+    private function drawUrl(Category $category): string
+    {
+        return $this->generateUrl('admin_category_cup_draw', ['id' => $category->id->toRfc4122()]);
     }
 
     #[Override]

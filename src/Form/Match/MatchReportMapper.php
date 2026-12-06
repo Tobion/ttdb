@@ -14,6 +14,7 @@ use App\Domain\Match\MatchReport;
 use App\Domain\Match\Side;
 use App\Entity\Player;
 use App\Entity\TeamMatch;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -26,6 +27,7 @@ final readonly class MatchReportMapper
 {
     public function __construct(
         private TranslatorInterface $translator,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -66,8 +68,24 @@ final readonly class MatchReportMapper
         $games = $this->parseGames($format, $data, $form->get('games'));
         $this->rejectGamesWithoutPlayer($format, $data, $games, $form->get('games'));
 
+        if (null !== $data->playedAt && $data->playedAt > $this->clock->now()) {
+            $form->get('playedAt')->addError(new FormError($this->translator->trans(
+                'match.played_in_future',
+                [],
+                'validators',
+            )));
+        }
+
         return 0 === $form->getErrors(deep: true)->count()
-            ? new MatchReport($lineup, $doubles, $games, $data->startedAt, $data->endedAt, $data->remarks)
+            ? new MatchReport(
+                $lineup,
+                $doubles,
+                $games,
+                $data->startedAt,
+                $data->endedAt,
+                $data->remarks,
+                $data->playedAt,
+            )
             : null;
     }
 

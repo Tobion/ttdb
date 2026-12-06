@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Public;
+
+use App\Domain\Cup\CupAdvancement;
+use App\Domain\Cup\CupDraw;
+use App\Domain\Match\Forfeit;
+use App\Entity\TeamMatch;
+use App\Factory\AppUserFactory;
+use App\Repository\TeamMatchRepository;
+use App\Tests\Support\CupFixture;
+use App\Tests\Support\NoMissingTranslationsTrait;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\refresh;
+
+final class CupPagesTest extends WebTestCase
+{
+    use Factories;
+    use NoMissingTranslationsTrait;
+    use ResetDatabase;
+
+    private KernelBrowser $client;
+    private CupFixture $fixture;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        // Team1 … Team6: seeds 3, 1, 6, 2, 4, 5
+        $this->fixture = new CupFixture([12, 20, 4, 15, 10, 8]);
+        $draw = self::service(CupDraw::class);
+        $draw->seedByPoints($this->fixture->category);
+        $this->entityManager()->flush();
+        $draw->build($this->fixture->category);
+    }
+
+    #[Test]
+    public function draftBracketIsOnlyVisibleToTheTk(): void
+    {
+        $this->client->enableProfiler();
+        $this->client->request('GET', $this->cupUrl());
+
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('main', 'Die Auslosung ist noch nicht erfolgt.');
+        self::assertSelectorNotExists('.bracket');
+
+        $match = $this->match(1, 1);
+        $this->client->request('GET', '/match/' . $match->id->toRfc4122());
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', '/match/' . $match->id->toRfc4122() . '/edit');
+        self::assertResponseStatusCodeSame(404, 'No report entry before the bracket is published');
+
+        $this->client->request('GET', '/season/2027-28');
+        self::assertSelectorTextContains('main', 'Der Cup wird hier angezeigt, sobald die Auslosung erfolgt ist.');
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', '/match/' . $match->id->toRfc4122());
+        self::assertResponseIsSuccessful();
+    }
+
+    #[Test]
+    public function publishedBracketShowsRoundsByesAndSeeding(): void
+    {
+        $this->fixture->cup->changeNotes('1. Runde bis 31. Oktober spielen.');
+        self::service(CupDraw::class)->publish($this->fixture->category);
+        $this->entityManager()->flush();
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', $this->cupUrl());
+
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('.notes', '1. Runde bis 31. Oktober spielen.');
+        self::assertSelectorTextSame('.bracket-round:nth-child(1) h3', 'Viertelfinal');
+        self::assertSelectorTextSame('.bracket-round:nth-child(2) h3', 'Halbfinal');
+        self::assertSelectorTextSame('.bracket-round:nth-child(3) h3', 'Final');
+        self::assertSelectorCount(2, '.bracket-bye');
+        self::assertSelectorTextContains('.bracket-round:nth-child(1) .bracket-slot:nth-child(1)', 'Team2 1 (1)');
+        self::assertSelectorTextContains('.bracket-round:nth-child(1) .bracket-slot:nth-child(1)', 'Freilos');
+        self::assertSelectorTextContains('.bracket-round:nth-child(2) .bracket-slot:nth-child(1)', 'Team2 1 (1)');
+        self::assertSelectorExists(sprintf('.bracket a[href="/match/%s"]', $this->match(1, 1)->id->toRfc4122()));
+        self::assertSelectorTextContains('.seeding tbody tr:first-child', 'Team2 1');
+        self::assertSelectorTextContains('.seeding tbody tr:first-child', '20');
+
+        $this->client->request('GET', '/season/2027-28');
+        self::assertSelectorExists(sprintf('main a[href="%s"]', $this->cupUrl()));
+
+        $this->client->request('GET', '/match/' . $this->match(1, 1)->id->toRfc4122());
+        self::assertResponseIsSuccessful();
+    }
+
+    #[Test]
+    public function tkIsWarnedWhenACorrectionCannotMoveTheWinnerOn(): void
+    {
+        self::service(CupDraw::class)->publish($this->fixture->category);
+        $match = $this->match(1, 3);
+        $match->forfeit(Forfeit::Home);
+        self::service(CupAdvancement::class)->afterResultChange($match);
+        $this->match(2, 1)->forfeit(Forfeit::Away);
+        $this->entityManager()->flush();
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', '/match/' . $match->id->toRfc4122() . '/edit');
+        $this->client->submitForm('TK-Änderungen speichern', ['match_admin[status]' => 'forfeit_away']);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('body', 'Das Tableau wurde nicht angepasst.');
+        $next = $this->match(2, 1);
+        self::assertSame('Team1 1', refresh($next)->homeTeam?->name);
+    }
+
+    private function match(int $round, int $slot): TeamMatch
+    {
+        $match = self::service(TeamMatchRepository::class)
+            ->findOneBy([
+                'category' => $this->fixture->category,
+                'cupRound' => $round,
+                'bracketSlot' => $slot,
+            ]);
+        self::assertInstanceOf(TeamMatch::class, $match);
+
+        return $match;
+    }
+
+    private function cupUrl(): string
+    {
+        return '/cup/' . $this->fixture->cup->id->toRfc4122();
+    }
+
+    private function entityManager(): EntityManagerInterface
+    {
+        return self::service(EntityManagerInterface::class);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $id
+     *
+     * @return T
+     */
+    private static function service(string $id): object
+    {
+        $service = self::getContainer()->get($id);
+        self::assertInstanceOf($id, $service);
+
+        return $service;
+    }
+}

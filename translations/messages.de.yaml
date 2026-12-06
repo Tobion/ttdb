@@ -196,6 +196,8 @@ match:
     set: '%number%. Satz'
     balls: Bälle
     not_played: nicht gespielt
+    played_at: Datum und Zeit des Spiels
+    played_at_help: Falls abweichend vom geplanten Termin. Die Verschiebung wird im Spielplan vermerkt.
     started_at: Spielbeginn
     ended_at: Spielende
     remarks: Bemerkungen
@@ -240,6 +242,26 @@ season:
     no_categories: Noch keine Kategorien erfasst.
     no_groups: noch keine Gruppen
     cup_later: Der Cup wird hier angezeigt, sobald die Auslosung erfolgt ist.
+
+cup:
+    notes: Hinweise
+    not_drawn: Die Auslosung ist noch nicht erfolgt.
+    seeding: Setzliste
+    seed: Setzung
+    team: Mannschaft
+    players: Spieler
+    points: Punkte
+    points_help: Summe der Klassierungen der Spieler bei der Auslosung.
+    withdrawn: zurückgezogen
+    open: offen
+    bye: Freilos
+    report: Spielbericht
+    round_final: Final
+    round_semi_final: Halbfinal
+    round_quarter_final: Viertelfinal
+    round_eighth_final: Achtelfinal
+    round_numbered: '%round%. Runde'
+    bracket_unchanged: 'Der Sieger hat sich geändert, aber das Spiel der nächsten Runde hat bereits ein Resultat: Das Tableau wurde nicht angepasst. Bitte die nächste Runde von Hand korrigieren.'
 
 standings:
     title: Tabelle

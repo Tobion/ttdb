@@ -63,6 +63,10 @@ final class Team
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     public private(set) ?int $seed = null;
 
+    /** Cup: sum of the two players' classifications when the TK seeded the teams (SPEC §2.4). */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $seedPoints = null;
+
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $withdrawnAt = null;
 
@@ -132,9 +136,13 @@ final class Team
         $this->group = $group;
     }
 
-    public function changeSeed(?int $seed): void
+    public function changeSeed(?int $seed, ?int $seedPoints = null): void
     {
         $this->seed = $seed;
+
+        if (null !== $seedPoints) {
+            $this->seedPoints = $seedPoints;
+        }
     }
 
     public function withdraw(?\DateTimeImmutable $on): void

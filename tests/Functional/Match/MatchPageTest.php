@@ -301,6 +301,57 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function reporterSetsTheDateTheMatchWasPlayed(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertInputValueSame('match_report[playedAt]', '2027-09-07T20:00');
+        $this->client->submitForm('Spielbericht speichern', [
+            ...$this->report([]),
+            'match_report[playedAt]' => '2027-09-06T19:30',
+        ]);
+        self::assertResponseRedirects($this->url());
+
+        self::assertSame('2027-09-06 19:30', refresh($this->fixture->match)->scheduledAt?->format('Y-m-d H:i'));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Verschoben vom 07.09.2027 20:00');
+    }
+
+    #[Test]
+    public function datePlayedCannotBeInTheFuture(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->enableProfiler();
+        $this->client->submitForm('Spielbericht speichern', [
+            ...$this->report([]),
+            'match_report[playedAt]' => '2027-09-08T20:00',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('body', 'Das Spiel kann nicht in der Zukunft stattgefunden haben.');
+        self::assertFalse(refresh($this->fixture->match)->hasResult());
+        self::assertSame(0, repository(MatchScheduleChange::class)->count());
+    }
+
+    #[Test]
+    public function datePlayedIsRequired(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->enableProfiler();
+        $this->client->submitForm('Spielbericht speichern', [...$this->report([]), 'match_report[playedAt]' => '']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('body', 'Bitte Datum und Zeit des Spiels angeben.');
+    }
+
+    #[Test]
     public function cupFormHasTwoPlayersPerSideAndFixedDoubles(): void
     {
         $cup = new MatchFixture(cup: true, season: $this->fixture->match->competition->season);

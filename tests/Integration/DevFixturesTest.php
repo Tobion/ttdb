@@ -68,13 +68,14 @@ final class DevFixturesTest extends KernelTestCase
             static fn(Player $player): bool => null !== $player->licenceNumber,
         ));
 
-        self::assertSame(22, TeamFactory::repository()->count(), '14 league teams, 8 cup teams');
+        self::assertSame(24, TeamFactory::repository()->count(), '14 league teams, 10 cup teams');
         self::assertSame(0, TeamFactory::repository()->count(['category' => null]), 'All teams are assigned.');
 
         $matches = repository(TeamMatch::class);
-        self::assertSame(36, $matches->count(), 'Double round robin of the league groups');
-        self::assertSame(18, $matches->count(['status' => MatchStatus::Played]));
-        self::assertSame(1, repository(MatchScheduleChange::class)->count());
+        self::assertSame(36, $matches->count(['category' => null]), 'Double round robin of the league groups');
+        self::assertSame(8, $matches->count() - 36, 'Cup brackets: A with 6 teams (5 matches), B with 4 (3)');
+        self::assertSame(20, $matches->count(['status' => MatchStatus::Played]), 'League and cup A first round');
+        self::assertSame(5, repository(MatchScheduleChange::class)->count(), 'Postponed league match, 4 cup dates set');
 
         $previous = SeasonFactory::repository()->findOneBy(['slug' => '2026-27']);
         self::assertInstanceOf(Season::class, $previous);

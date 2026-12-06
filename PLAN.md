@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | News/documents, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 → M10 (next) → M11 → M6 → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M10 → M11 (next) → M6 → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -287,11 +287,20 @@ Postponed: the per-season player list `/season/{season}/players` (search, club f
 - Later: `/season/{season}/players` (search, club filter, classification).
 - **Tests**: contact data hidden for anonymous users; season selector behaviour.
 
-## M10 – Cup (next)
+## M10 – Cup ✅ (done 2026-12-06)
 
 Spec: SPEC §2.4 (with the decisions of 2026-12-06). Already in place: cup team registration (club
 admin), category/seed in the team admin, cup report form (Cup2v2), cup matches in schedule, player
 pages and breadcrumbs.
+
+Status (2026-12-06): `Domain/Cup` – `BracketBuilder` (pure), `CupDraw` (seed by points, seeds by hand,
+build/rebuild the draft, swap home/away, publish), `CupAdvancement` (called by `MatchReporter` and
+`MatchAdminChanges`; a blocked correction shows a flash warning), `CupBracket` (display model). TK page
+"Auslosung" as an action on cup categories in the admin (`/admin/category/{id}/cup-draw`); "Hinweise"
+on the competition form. Draft matches are hidden by `MatchVoter::VIEW` (404) and in all match lists.
+Public page `/cup/{uuid}` with one section per category (bracket, then the seeding list). Pairings are
+adjusted via seeds + rebuild rather than swapping teams directly. Dev data: cup A (6 teams) published
+with the first round played, cup B (4 teams) as a draft.
 
 - **Seeding list** for the TK: cup teams with players, classifications and the classification sum
   (in effect at the draw), sorted by it; assign category A/B there.
@@ -313,7 +322,7 @@ pages and breadcrumbs.
   (report, bye, forfeit); correction before/after the next match was played; draft not public;
   seeding sum at the draw date; match date in the report (history, not in the future, league and cup).
 
-## M11 – Content & calendars
+## M11 – Content & calendars (next)
 
 - News (Markdown via league/commonmark, raw HTML disabled, safe links), documents (upload PDFs,
   e.g. Wettspielreglement), shown on home page / footer.

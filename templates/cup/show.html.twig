@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ cup.name }} {{ cup.season.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% include 'competition/_breadcrumb.html.twig' with {season: cup.season} only %}
+    <h1>{{ cup.name }} {{ cup.season.name }}</h1>
+
+    {% if cup.notes %}
+        <aside class="notes" aria-label="{{ 'cup.notes'|trans }}">{{ cup.notes|nl2br }}</aside>
+    {% endif %}
+
+    {% for entry in categories %}
+        <section class="cup-category">
+            <h2>{{ entry.category.name }}</h2>
+            {% if entry.rounds is empty %}
+                <p class="hint">{{ 'cup.not_drawn'|trans }}</p>
+            {% else %}
+                {% include 'cup/_bracket.html.twig' with {rounds: entry.rounds} only %}
+
+                <details class="seeding">
+                    <summary>{{ 'cup.seeding'|trans }}</summary>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="numeric">{{ 'cup.seed'|trans }}</th>
+                                    <th>{{ 'cup.team'|trans }}</th>
+                                    <th>{{ 'cup.players'|trans }}</th>
+                                    <th class="numeric"><span title="{{ 'cup.points_help'|trans }}">{{ 'cup.points'|trans }}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for team in entry.teams %}
+                                    <tr>
+                                        <td class="numeric">{{ team.seed ?? '–' }}</td>
+                                        <td>{{ team.name }}{% if team.withdrawnAt %} <span class="badge">{{ 'cup.withdrawn'|trans }}</span>{% endif %}</td>
+                                        <td>
+                                            {%- for player in team.players() -%}
+                                                <a href="{{ path('app_player_show', {id: player.id}) }}">{{ player.person.fullName }}</a>{% if not loop.last %}, {% endif %}
+                                            {%- endfor -%}
+                                        </td>
+                                        <td class="numeric">{{ team.seedPoints ?? '–' }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            {% endif %}
+        </section>
+    {% else %}
+        <p class="hint">{{ 'season.no_categories'|trans }}</p>
+    {% endfor %}
+{% endblock %}

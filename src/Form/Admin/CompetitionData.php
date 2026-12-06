@@ -32,6 +32,9 @@ final class CompetitionData
     #[Assert\GreaterThanOrEqual(propertyPath: 'secondHalfFrom', message: 'competition.period_order')]
     public ?\DateTimeImmutable $secondHalfTo = null;
 
+    #[Assert\Length(max: 5000)]
+    public ?string $notes = null;
+
     public static function fromEntity(Competition $competition): self
     {
         $data = new self();
@@ -42,6 +45,7 @@ final class CompetitionData
         $data->firstHalfTo = $competition->firstHalfTo;
         $data->secondHalfFrom = $competition->secondHalfFrom;
         $data->secondHalfTo = $competition->secondHalfTo;
+        $data->notes = $competition->notes;
 
         return $data;
     }
@@ -67,5 +71,6 @@ final class CompetitionData
             $this->secondHalfFrom,
             $this->secondHalfTo,
         );
+        $competition->changeNotes($this->notes);
     }
 }

@@ -10,6 +10,7 @@ use App\Domain\Match\Side;
 use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TimeType;
@@ -83,7 +84,12 @@ final class MatchReportType extends AbstractType
         }
 
         $time = ['widget' => 'single_text', 'input' => 'datetime_immutable', 'required' => false];
-        $builder->add($games)->add('startedAt', TimeType::class, [
+        $builder->add($games)->add('playedAt', DateTimeType::class, [
+            'label' => 'match.played_at',
+            'help' => 'match.played_at_help',
+            'widget' => 'single_text',
+            'input' => 'datetime_immutable',
+        ])->add('startedAt', TimeType::class, [
             'label' => 'match.started_at',
             ...$time,
         ])->add('endedAt', TimeType::class, [

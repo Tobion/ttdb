@@ -1,0 +1,87 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% form_theme form '@EasyAdmin/crud/form_theme.html.twig' %}
+
+{% block content_title %}{{ 'cup.draw_of'|trans({'%category%': category.name, '%competition%': category.competition.name ~ ' ' ~ category.competition.season.name}, 'admin') }}{% endblock %}
+
+{% block head_stylesheets %}
+    {{ parent() }}
+    <style>
+        .bracket { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13rem, 1fr); gap: 1rem; overflow-x: auto; }
+        .bracket-round { display: flex; flex-direction: column; }
+        .bracket-round h3 { font-size: 1rem; }
+        .bracket-slots { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: .5rem; }
+        .bracket-match { border: 1px solid var(--border-color, #ccc); border-radius: .375rem; padding: .25rem .5rem; }
+        .bracket-team { display: flex; justify-content: space-between; gap: .5rem; }
+        .bracket-winner { font-weight: 600; }
+        .bracket-bye { border-style: dashed; }
+        .hint { color: var(--text-muted, #6c757d); }
+    </style>
+{% endblock %}
+
+{% block main %}
+    <div class="ea-not-prose">
+        {% if category.bracketPublished %}
+            <div class="alert alert-success">{{ 'cup.published_at'|trans({'%date%': category.bracketPublishedAt|format_datetime(pattern: 'dd.MM.yyyy HH:mm', locale: 'de_CH')}, 'admin') }}</div>
+        {% else %}
+            <p class="text-muted">{{ 'cup.draw_help'|trans({}, 'admin') }}</p>
+        {% endif %}
+
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            {% set points = {} %}
+            {% for entry in list %}{% set points = points|merge({(entry.team.id.toRfc4122()): entry.points}) %}{% endfor %}
+            <table class="table datagrid">
+                <thead>
+                    <tr>
+                        <th>{{ 'cup.seed'|trans({}, 'admin') }}</th>
+                        <th>{{ 'cup.team'|trans({}, 'admin') }}</th>
+                        <th>{{ 'cup.players'|trans({}, 'admin') }}</th>
+                        <th class="text-end">{{ 'cup.points_now'|trans({}, 'admin') }}</th>
+                        <th class="text-end">{{ 'cup.points_at_draw'|trans({}, 'admin') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for team in teams %}
+                        {% set child = form[team.id.toRfc4122()] %}
+                        <tr>
+                            <td style="max-width: 6rem">{{ form_widget(child) }}{{ form_errors(child) }}</td>
+                            <td>{{ team.name }}{% if team.withdrawnAt %} <span class="badge badge-secondary">{{ 'cup.withdrawn'|trans({}, 'admin') }}</span>{% endif %}</td>
+                            <td>{{ team.players()|map(p => p.person.fullName)|join(', ') }}</td>
+                            <td class="text-end">{{ points[child.vars.name] ?? '–' }}</td>
+                            <td class="text-end">{{ team.seedPoints ?? '–' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5">{{ 'cup.no_teams'|trans({}, 'admin') }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if not category.bracketPublished %}
+                <div class="d-flex gap-2 flex-wrap">
+                    {{ form_widget(form.seedByPoints) }}
+                    {{ form_widget(form.saveSeeds) }}
+                    {{ form_widget(form.build) }}
+                    {% if rounds is not empty %}{{ form_widget(form.publish) }}{% endif %}
+                    <a class="btn btn-link" href="{{ back_url }}">{{ 'action.back'|trans({}, 'admin') }}</a>
+                </div>
+            {% else %}
+                {% do form.seedByPoints.setRendered() %}{% do form.saveSeeds.setRendered() %}{% do form.build.setRendered() %}{% do form.publish.setRendered() %}
+            {% endif %}
+        {{ form_end(form) }}
+
+        <h2 class="mt-4">{{ category.bracketPublished ? 'cup.bracket'|trans({}, 'admin') : 'cup.draft'|trans({}, 'admin') }}</h2>
+        {% if rounds is empty %}
+            <p class="text-muted">{{ 'cup.no_bracket'|trans({}, 'admin') }}</p>
+        {% else %}
+            {% include 'cup/_bracket.html.twig' with {
+                rounds: rounds,
+                admin: true,
+                swap_category: category.bracketPublished ? null : category,
+                csrf_token_id: csrf_token_id
+            } only %}
+            {% if category.bracketPublished %}
+                <p class="mt-2"><a href="{{ path('app_cup_show', {id: category.competition.id}) }}" target="_blank" rel="noopener">{{ 'action.public_page'|trans({}, 'admin') }}</a></p>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

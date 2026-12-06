@@ -24,6 +24,11 @@ use Symfony\Component\Uid\Uuid;
  * because "match" is a reserved word in PHP.
  */
 #[ORM\Entity(repositoryClass: TeamMatchRepository::class)]
+#[ORM\UniqueConstraint(
+    name: 'team_match_bracket_slot',
+    columns: ['category_id', 'cup_round', 'bracket_slot'],
+    options: ['where' => '(category_id IS NOT NULL)'],
+)]
 #[ORM\Index(name: 'team_match_scheduled_idx', columns: ['scheduled_at'])]
 #[Auditable]
 final class TeamMatch
@@ -42,6 +47,11 @@ final class TeamMatch
     /** Cup: round (1 = first round) and position in the bracket. */
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     public private(set) ?int $cupRound = null;
+
+    /** Cup: the category (bracket) the match belongs to – also when its teams are not known yet. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    public private(set) ?Category $category = null;
 
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     public private(set) ?int $bracketSlot = null;
@@ -135,10 +145,36 @@ final class TeamMatch
         $this->group = $group;
     }
 
-    public function placeInBracket(int $cupRound, int $bracketSlot): void
+    public function placeInBracket(Category $category, int $cupRound, int $bracketSlot): void
     {
+        $this->category = $category;
         $this->cupRound = $cupRound;
         $this->bracketSlot = $bracketSlot;
+    }
+
+    /**
+     * Cup: the teams of a bracket match (filled as winners advance). Not after a result.
+     */
+    public function pairCupTeams(?Team $homeTeam, ?Team $awayTeam): void
+    {
+        if ($this->hasResult()) {
+            throw new \LogicException('The teams of a match with a result cannot be changed.');
+        }
+
+        if (null !== $homeTeam && null !== $awayTeam && $homeTeam->id->equals($awayTeam->id)) {
+            throw new \InvalidArgumentException('A team cannot play against itself.');
+        }
+
+        $this->homeTeam = $homeTeam;
+        $this->awayTeam = $awayTeam;
+    }
+
+    /**
+     * Cup: the visible bracket (public once its category is published).
+     */
+    public function isPublic(): bool
+    {
+        return null === $this->category || $this->category->isBracketPublished();
     }
 
     /**
