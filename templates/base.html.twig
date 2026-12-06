@@ -41,7 +41,16 @@
                 </nav>
                 <div class="site-account">
                     {% if app.user %}
-                        <span class="site-account__name">{{ 'nav.logged_in_as'|trans({'%name%': app.user.person.fullName}) }}</span>
+                        {% set account_player = player_of(app.user.person) %}
+                        {% set account_name %}
+                            {%- if account_player -%}
+                                <a href="{{ path('app_player_show', {id: account_player.id}) }}">{{ app.user.person.fullName }}</a>
+                            {%- else -%}
+                                {{ app.user.person.fullName }}
+                            {%- endif -%}
+                        {% endset %}
+                        {# The name is escaped above; the translation itself is trusted. #}
+                        <span class="site-account__name">{{ 'nav.logged_in_as'|trans({'%name%': account_name})|raw }}</span>
                         <form method="post" action="{{ path('app_logout') }}">
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
                             <button type="submit" class="button button--link">{{ 'nav.logout'|trans }}</button>

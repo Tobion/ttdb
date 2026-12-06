@@ -83,7 +83,6 @@ final class AppStory extends Story
         foreach (ClubFactory::createMany(self::CLUBS) as $index => $club) {
             // Clubs are numbered in creation order (1–10) for the examples below.
             $number = $index + 1;
-            AppUserFactory::new()->adminOf($club)->create(['email' => sprintf('club-admin-%d@example.com', $number)]);
 
             // Hall times: most clubs both, club 3 only the opening time, the last two none.
             $venue = match (true) {
@@ -102,6 +101,12 @@ final class AppStory extends Story
                     $this->register($player, $season, $club);
                 }
             }
+
+            // The club admin plays in the club's first team (account and player share the person).
+            AppUserFactory::new()->adminOf($club)->create([
+                'email' => sprintf('club-admin-%d@example.com', $number),
+                'person' => $playersByClub[$number][0]->person,
+            ]);
 
             // Examples for "Spieler aus Vorsaison übernehmen": played last season, not registered yet.
             if ($number <= self::CLUBS_WITH_CARRY_OVER) {

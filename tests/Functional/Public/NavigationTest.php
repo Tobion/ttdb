@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Public;
 
+use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\MatchGroupFactory;
+use App\Factory\PersonFactory;
+use App\Factory\PlayerFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -66,5 +69,32 @@ final class NavigationTest extends WebTestCase
 
         $client->request('GET', $cupUrl);
         self::assertSelectorExists(sprintf('nav.site-nav a[href="%s"][aria-current="page"]', $cupUrl));
+    }
+
+    #[Test]
+    public function accountNameLinksToThePlayerPage(): void
+    {
+        $client = static::createClient();
+        $person = PersonFactory::createOne(['firstName' => 'Erika', 'lastName' => '<b>Muster</b>']);
+        $player = PlayerFactory::createOne(['person' => $person]);
+        $client->loginUser(AppUserFactory::createOne(['person' => $person]));
+
+        $client->request('GET', '/');
+
+        self::assertSelectorTextSame('.site-account__name', 'Angemeldet als Erika <b>Muster</b>');
+        self::assertSelectorExists(sprintf('.site-account__name a[href="/player/%s"]', $player->id->toRfc4122()));
+        self::assertSelectorNotExists('.site-account__name b');
+    }
+
+    #[Test]
+    public function accountNameOfANonPlayerIsNoLink(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(AppUserFactory::new()->tk()->create());
+
+        $client->request('GET', '/');
+
+        self::assertSelectorTextContains('.site-account__name', 'Angemeldet als');
+        self::assertSelectorNotExists('.site-account__name a');
     }
 }
