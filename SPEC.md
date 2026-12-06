@@ -163,7 +163,7 @@ manual standings/PDFs.
   Sets won:lost and balls won:lost are **not shown as columns**, but appear as a **tooltip on the
   games cell** (hover on desktop; tap/focus on mobile – must be accessible, not hover-only).
 - **Decision matches (Entscheidungsspiele, WR 15)**: **not in v1** (rare; TK communicates the outcome
-  via news). Later: extra match type in a group, excluded from regular standings.
+  via the start page text). Later: extra match type in a group, excluded from regular standings.
 - **Player usage & eligibility** (WR 12): per team the club registers **3 regular players
   (Stammspieler)** by a TK deadline. Per match the lineup can change within these rules:
   - Regular players of a higher team are **not eligible for lower teams** of the same club (12.2).
@@ -438,14 +438,17 @@ WR 24 mentions TK-organised individual championships: singles Herren / Damen / S
 in the season) / Veteranen (turning 50); doubles Herren / Damen / Mixed. Ladies may play in the
 men's category if no ladies' event takes place. Tournaments like the season-opening tournament or the
 Rheumaliga handicap tournament are currently only news items.
-**Decided: not in v1** (results published as news). Planned for a later version → keep the
+**Decided: not in v1** (results published in the start page text). Planned for a later version → keep the
 model open for generic tournaments (events with categories, groups/KO, singles & doubles; the
 generic match/game/set storage already supports this).
 
 ### 2.7 Content
 
-- News / announcements on the homepage (Markdown, by TK), documents (rules PDF, Modus PDFs),
-  external links.
+- **Start page text** instead of dated news (decided 2026-12-06): one text in Markdown that the TK
+  edits in the admin and that is shown on the start page above the results (announcements, links to
+  documents or forms). No titles, dates or archive; changes are kept in the audit log.
+- **No document upload** (decided 2026-12-06): PDFs such as the Wettspielreglement are hosted
+  elsewhere and linked from the start page text.
 
 ### 2.8 Persistence model (draft proposal)
 
@@ -479,8 +482,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `game` | match_id, number, type (`Single`/`Double`), label (`A-X`, `Doppel`), status (`Played`/`Walkover`/`NotPlayed`), home_sets, away_sets | |
 | `game_player` | game_id, side, slot (1/2), player_id? | null = "Unbekannter Spieler"; missing slot = nobody played (only for the loser of a walkover or a game not played) |
 | `game_set` | game_id, number, home_points, away_points | optional (ball points) |
-| `news` | title, body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), published_at, author_id | |
-| `document` | title, file path, published | rules PDF etc. |
+| `content_block` | key (unique, e.g. `home`), body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), updated_at, updated_by_id | start page text; more keys later if needed |
 | `audit_log` | entity, entity_id, user_id, at, action, changes (jsonb) | report corrections, admin changes |
 
 Derived (SQL views/queries → readonly DTOs): standings per group (with the group's rule set applied in
@@ -494,7 +496,7 @@ PHP), team player usage (regular/substitute), player game list, cup bracket.
 | Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams; maintain venues, weekdays, start times |
-| TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, news, report corrections, forfeits |
+| TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, start page text, report corrections, forfeits |
 
 **Authentication: personal accounts** (one login per person, no shared club logins). A person
 can have several roles (e.g. club admin of a club + captain + TK admin). Roles are scoped to a club
@@ -512,7 +514,7 @@ scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
 ## 4. Functional Requirements (draft)
 
 1. Public: standings, group schedules, team pages, match reports, clubs, venues (with map link),
-   player lists & player pages, cup brackets, news, season switcher/archive.
+   player lists & player pages, cup brackets, start page text, season switcher/archive.
 2. Match report entry form (league + cup): player selection from the club's registered players or
    "Unbekannter Spieler", no eligibility checks; set score validation (strict ITTF); auto-computed result.
 3. Automatic standings and player usage per team (who played how often, regular players and substitutes
@@ -550,7 +552,7 @@ team `swiss-life-1`.
 
 | URL | Page |
 |---|---|
-| `/` | News, latest results, upcoming matches |
+| `/` | Start page text, links into the current season, latest results, upcoming matches |
 | `/season/{season}` | Season overview: competitions (league, cup), links to standings, schedule, clubs |
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
@@ -566,7 +568,7 @@ team `swiss-life-1`.
 | `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
 | `/login` | Magic-link request; `/login/check` link target; `/logout` |
 | `/club-admin/...` (club admins) | Player registrations, teams, cup teams, venues of own club |
-| `/admin/...` (TK) | Seasons (incl. blocked dates), competitions, categories/groups, schedule generation, registrations & classifications, cup bracket, report corrections, unknown players, accounts, news, documents |
+| `/admin/...` (TK) | Seasons (incl. blocked dates), competitions, categories/groups, schedule generation, registrations & classifications, cup bracket, report corrections, unknown players, accounts, start page text |
 
 ## 5. Non-functional Requirements
 
@@ -580,7 +582,7 @@ team `swiss-life-1`.
 ### 6.1 Decided
 
 - **Scope v1**: team championship (MM), team cup (MC), player statistics & classification,
-  news/content, administration.
+  start page text/content, administration.
   **Later versions**: ranking tournament (RL, 2.3), individual championships & other tournaments (2.6),
   import of legacy seasons (4, item 8), optional non-blocking rule-violation warnings.
 - **Language/runtime**: latest stable **PHP** (8.6 at project start; always target the newest

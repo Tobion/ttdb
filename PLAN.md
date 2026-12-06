@@ -12,7 +12,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | **July 2027** | TK enters (later: generates) & publishes the league schedule; public schedule/team pages | M5, M7 (pairing admin), M8 (partly), M6 when ready |
 | **Mid-Aug 2027** (first matches) | Match report entry, standings, public pages, iCal | M7–M9 |
 | **Oct 2027** (cup registration/draw) | Cup | M10 |
-| any time before go-live | News/documents, hardening, deployment | M11, M12 |
+| any time before go-live | Start page text, calendars, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
 M7 → M8 → M9 → M13 → M10 → M11 (next) → M6 → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
@@ -129,7 +129,7 @@ are redirected to `/login` (`LoginEntryPoint`). Admin texts in `translations/adm
 
 Decision to confirm at start of M3: **custom admin (Symfony Forms + Twig)** vs. **EasyAdmin**
 for plain CRUD screens. Recommendation: EasyAdmin for simple CRUD (clubs, persons/accounts,
-seasons, blocked dates, news), custom pages for workflows (registrations, schedule, cup).
+seasons, blocked dates, start page text), custom pages for workflows (registrations, schedule, cup).
 
 - Seasons (create, set current, deadlines, substitute limit, blocked dates).
 - Clubs, persons, **accounts** (create user for a person, TK flag, club-admin assignment) – accounts
@@ -247,7 +247,7 @@ Result: `Query/StandingsQuery` (set/ball totals per match in SQL, `StandingsCalc
 group's rule set; withdrawn teams lose all their matches 0:10 and are placed last),
 `Query/PlayerUsageQuery` (Stammspieler incl. 0 matches, Ersatzspieler, singles score and doubles
 pairs without walkovers or unknown players), match lists in `TeamMatchRepository`. Pages: home
-(latest results, upcoming matches; news in M11), `/season/{season}` (competitions, groups, season
+(latest results, upcoming matches; start page text in M11), `/season/{season}` (competitions, groups, season
 archive), `/league/{uuid}`, `/group/{uuid}` (standings with sets/balls in a popover – Popover API, works
 on tap and keyboard – plus schedule/results), `/season/{season}/team/{team-slug}`,
 `/season/{season}/schedule` (GET filter form: club, team, category, from/to, "Diese Woche").
@@ -257,7 +257,7 @@ Dev fixtures: some matches with a substitute from the club's second team. Not do
 
 - `StandingsQuery` (SQL aggregates per team: played, W/D/L, games, sets, balls, points by scoring
   mode) + `StandingsCalculator` applying the tie-break rule; withdrawn teams last (WR 13.3).
-- Pages: `/` (news, latest results, upcoming), `/season/{season}`, `/league/{uuid}`,
+- Pages: `/` (start page text, latest results, upcoming), `/season/{season}`, `/league/{uuid}`,
   `/group/{uuid}` (standings with sets/balls tooltip – accessible on tap/focus –
   + schedule/results), `/season/{season}/team/{team-slug}` (schedule, captain,
   player usage: Stammspieler and Ersatzspieler visually distinguished, each with team matches and
@@ -324,11 +324,14 @@ with the first round played, cup B (4 teams) as a draft.
 
 ## M11 – Content & calendars (next)
 
-- News (Markdown via league/commonmark, raw HTML disabled, safe links), documents (upload PDFs,
-  e.g. Wettspielreglement), shown on home page / footer.
+- **Start page text** (no dated news, SPEC §2.7): one Markdown text (`ContentBlock` with key `home`,
+  `#[Auditable]`), edited by the TK in the admin (textarea with a preview/help on the Markdown
+  syntax), rendered on the start page above the season links via league/commonmark (raw HTML
+  disabled, unsafe links stripped, external links `rel="noopener"`). Empty text → nothing shown.
 - iCal feeds: `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (current
   season), stable event UIDs (match UUID) so reschedules update calendar entries; `Cache-Control`.
-- **Tests**: ICS validity (RFC 5545 line folding, timezone Europe/Zurich).
+- **Tests**: start page text rendered and HTML/`javascript:` links neutralised; ICS validity (RFC 5545
+  line folding, timezone Europe/Zurich).
 
 ## M13 – Scoresheet photo recognition (Claude) – implemented, evaluation pending
 
