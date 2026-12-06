@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Homepage and logo of a club – edited by the TK-Chef (club admin) and the TK (admin).
+ * Homepage and logo of a club – edited by the club admins (club admin area) and the TK (admin).
  */
 final class ClubProfileData
 {

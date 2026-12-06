@@ -51,17 +51,19 @@ manual standings/PDFs.
   teams for it until its late registration deadline – and is made current by the TK at season start
   (action "Als aktuelle Saison setzen", not a form field, because it also unsets the previous season).
 - **Club (Verein)** – name (e.g. "TTC Swiss Life"), short name used for
-  teams ("Swiss Life"), contact person (TK-Chef). The legacy pseudo-club "Gäste" (99) is
+  teams ("Swiss Life"), contact persons = its club admins (see Person). The legacy pseudo-club "Gäste" (99) is
   **not** carried over.
   WR 5 combined teams of two clubs: **not supported in v1** (rare; TK can model as one club if needed).
 - **Venue (Spiellokal)** – name, address (street, ZIP, city), phone, weekday, hall opening/closing
   time, default match start time; belongs to a club (not season-scoped; an `active` flag hides venues no longer in use); teams assigned to it.
 - **Person** – name, contact data (company, department, address, phones, emails) – private.
-  Roles: player, captain, club contact (TK-Chef), TK member/admin.
+  Roles: player, captain, club admin, TK member/admin. **Club admin** is a permission in the app:
+  a club can have several. It is independent of a person's role in the club – the club's TK-Chef
+  (club contact in the league) is often one of its club admins, but not necessarily the only one.
 - **Player licence** – SFFS licence number (e.g. 4279, stable across seasons; **auto-assigned by the
   app** as the next free number **when the TK confirms the registration** – sequence **starts at
   5000** (all legacy numbers are below 4500), so a later legacy import doesn't collide; per WR 29.1 the player is
-  eligible from then on. Registration status: `Pending` (entered by TK-Chef) → `Confirmed` (TK)), club per season
+  eligible from then on. Registration status: `Pending` (entered by a club admin) → `Confirmed` (TK)), club per season
   (WR 27.2: only one club per season), **classification (Klassierung)** per season (integer,
   observed range 1–12; higher = stronger), gender and birth year (needed for Damen/Senioren/
   Veteranen categories, WR 24 – only needed later, optional in v1), eligibility status.
@@ -312,7 +314,7 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
   **detects the match** and continues on that match's edit page with the prefilled form.
   - **The user's clubs** – people normally enter the results of their own club: the club the user's
     person is registered with as a player in the current season, the clubs they administer
-    (TK-Chef) and the clubs of teams they captain. A user without any club – the TK included, so the
+    (club admin) and the clubs of teams they captain. A user without any club – the TK included, so the
     request stays small when the league grows – sees a hint to open the match in the schedule and
     upload there.
   - **Candidates**: the open matches (**no result**) of the current season of the user's clubs,
@@ -439,7 +441,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `club` | name, short_name, slug, homepage?, logo?, legacy_id? (legacy club number `ClNr`, unique, editable in the admin) | identified by the slug; no own club number |
 | `person` | last_name, first_name, email, phone_mobile, phone_business, phone_private, company, department, address_street/zip/city (embedded `Address`), gender?, birth_year? | contact data private |
 | `app_user` | person_id (unique), email (unique, login), is_tk, last_login_at | account; magic-link login |
-| `club_admin` | user_id, club_id | TK-Chef rights (`ROLE_CLUB_ADMIN` voter) |
+| `club_admin` | user_id, club_id | club admin rights (`ROLE_CLUB_ADMIN` voter); several per club |
 | `player` | person_id (unique), licence_number (unique, nullable until confirmed) | licence number sequence starts at 5000 |
 | `player_registration` | player_id, season_id, club_id, status (`Pending`/`Confirmed`), registered_by/at, confirmed_by/at | unique (player, season) – one club per season |
 | `classification` | player_id, season_id, value (smallint), provisional, valid_from, set_by, set_at | history; current = latest valid |
@@ -472,20 +474,20 @@ PHP), team player usage (regular/substitute), player game list, cup bracket.
 | Public (anonymous) | Browse everything except personal contact data |
 | Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Reschedule any league/cup match** (new date/time; schedule history shows who changed what). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
-| TK-Chef (club admin) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams; maintain venues, weekdays, start times |
+| Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, news, report corrections, forfeits |
 
 **Authentication: personal accounts** (one login per person, no shared club logins). A person
-can have several roles (e.g. TK-Chef of a club + captain + TK admin). Roles are scoped to a club
+can have several roles (e.g. club admin of a club + captain + TK admin). Roles are scoped to a club
 (and season where relevant). **Login via magic link** (passwordless, link sent by email; Symfony
 Security login link authenticator; valid 15 minutes, single use; "remember me" session of 60 days;
 requests rate-limited; the form never reveals whether an address has an account).
 The first TK account after deployment is created with `bin/console app:user:create <email> <first> <last> --tk`.
 **Accounts are created only by the TK** (name, email, club, role); the person then logs in via magic
 link. No self-signup, no invitations by clubs. Roles: `ROLE_USER` (every account), `ROLE_CLUB_ADMIN`
-scoped to a club (TK-Chef, checked via a Symfony security voter), `ROLE_TK`.
+scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
 
-**Contact data** (phones, emails, addresses of captains, TK-Chefs, TK members): visible to
+**Contact data** (phones, emails, addresses of captains, club admins, TK members): visible to
 **logged-in users only**; the public sees names and roles only.
 
 ## 4. Functional Requirements (draft)
@@ -538,13 +540,13 @@ team `swiss-life-1`.
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); TK: correction, status/forfeit, date/time/venue, public note (later also rescheduling for logged-in users, M6) |
 | `/season/{season}/team/{team-slug}` | League team (e.g. `swiss-life-1`): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs – not season-scoped |
-| `/club/{club-slug}` | Club (not season-scoped): TK-Chef (club admin), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=2026-27`), same as the player page. Contacts if logged in. |
+| `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=2026-27`), same as the player page. Contacts if logged in. |
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
 | `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |
 | `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
 | `/login` | Magic-link request; `/login/check` link target; `/logout` |
-| `/club-admin/...` (TK-Chef) | Player registrations, teams, cup teams, venues of own club |
+| `/club-admin/...` (club admins) | Player registrations, teams, cup teams, venues of own club |
 | `/admin/...` (TK) | Seasons (incl. blocked dates), competitions, categories/groups, schedule generation, registrations & classifications, cup bracket, report corrections, unknown players, accounts, news, documents |
 
 ## 5. Non-functional Requirements

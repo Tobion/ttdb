@@ -19,7 +19,7 @@ final readonly class AccountManager
     ) {}
 
     /**
-     * @param iterable<Club> $administeredClubs clubs the user manages as club admin (TK-Chef)
+     * @param iterable<Club> $administeredClubs clubs the user manages as club admin
      */
     public function create(Person $person, string $email, bool $tk, iterable $administeredClubs): AppUser
     {

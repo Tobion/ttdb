@@ -12,7 +12,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * MANAGE: maintain a club's players, teams and venues – its club admins (TK-Chefs) and the TK.
+ * MANAGE: maintain a club's players, teams and venues – its club admins and the TK.
  *
  * @extends Voter<string, Club>
  */

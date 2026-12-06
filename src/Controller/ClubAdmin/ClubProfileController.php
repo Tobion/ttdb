@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use function Symfony\Component\Translation\t;
 
 /**
- * Club homepage and logo, edited by the TK-Chef.
+ * Club homepage and logo, edited by the club admins.
  */
 final class ClubProfileController extends AbstractController
 {

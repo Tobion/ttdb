@@ -339,8 +339,8 @@ player:
 club:
     title: Vereine
     none: Noch keine Vereine erfasst.
-    contact: TK-Chef
-    no_contact: Kein TK-Chef erfasst.
+    contact: Club-Admins
+    no_contact: Kein Club-Admin erfasst.
     contact_login: Kontaktdaten sind nach dem Anmelden sichtbar.
     venues: Spiellokale
     no_venues: Keine Spiellokale erfasst.

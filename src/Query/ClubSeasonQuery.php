@@ -16,7 +16,7 @@ use App\Repository\TeamRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Club page: contacts (TK-Chefs), active venues, and the teams and players of a season.
+ * Club page: contacts (club admins), active venues, and the teams and players of a season.
  */
 final readonly class ClubSeasonQuery
 {
@@ -28,7 +28,7 @@ final readonly class ClubSeasonQuery
     ) {}
 
     /**
-     * @return list<Person> the club's TK-Chefs
+     * @return list<Person> the club's club admins
      */
     public function contacts(Club $club): array
     {

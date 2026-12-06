@@ -10,7 +10,7 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Grants a user the club admin role (TK-Chef) for one club: manage its players, teams and venues.
+ * Grants a user the club admin role for one club (a club can have several; independent of a person's role in the club, e.g. TK-Chef): manage its players, teams and venues.
  */
 #[ORM\Entity]
 #[ORM\UniqueConstraint(name: 'club_admin_user_club', columns: ['user_id', 'club_id'])]

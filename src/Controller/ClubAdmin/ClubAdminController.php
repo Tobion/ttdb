@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Entry point of the club admin area (TK-Chef, SPEC §3). Access: ROLE_CLUB_ADMIN (access_control)
+ * Entry point of the club admin area (club admins, SPEC §3). Access: ROLE_CLUB_ADMIN (access_control)
  * and {@see ClubVoter::MANAGE} for the club in the URL.
  */
 final class ClubAdminController extends AbstractController

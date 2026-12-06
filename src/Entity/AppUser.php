@@ -18,7 +18,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * A login account of a person. Accounts are created by the TK only; login via magic link.
  *
- * Roles: every account has ROLE_USER, TK members ROLE_TK, club admins (TK-Chefs) ROLE_CLUB_ADMIN.
+ * Roles: every account has ROLE_USER, TK members ROLE_TK, club admins ROLE_CLUB_ADMIN.
  * Which club a club admin may manage is decided by {@see \App\Security\Voter\ClubVoter}.
  */
 #[ORM\Entity(repositoryClass: AppUserRepository::class)]

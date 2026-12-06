@@ -20,7 +20,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 use function Zenstruck\Foundry\Persistence\refresh;
 
 /**
- * Club homepage and logo in the club admin (TK-Chef) and the TK admin; shown on the public club pages.
+ * Club homepage and logo in the club admin area and the TK admin; shown on the public club pages.
  */
 final class ClubProfileTest extends WebTestCase
 {

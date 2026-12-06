@@ -8,7 +8,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 
 | When (approx.) | What must work | Milestones |
 |---|---|---|
-| **May 2027** | TK sets up the season, creates accounts; TK-Chefs register players, teams, venues | M0–M4 |
+| **May 2027** | TK sets up the season, creates accounts; club admins register players, teams, venues | M0–M4 |
 | **July 2027** | TK enters (later: generates) & publishes the league schedule; public schedule/team pages | M5, M7 (pairing admin), M8 (partly), M6 when ready |
 | **Mid-Aug 2027** (first matches) | Match report entry, standings, public pages, iCal | M7–M9 |
 | **Oct 2027** (cup registration/draw) | Cup | M10 |
@@ -137,9 +137,9 @@ seasons, blocked dates, news), custom pages for workflows (registrations, schedu
 - Registration queue: pending player registrations → confirm (assigns licence number), set/confirm
   classification (provisional flag), change a single player's classification (history kept, §2.5).
   No bulk editing: returning players' classifications carry over to the new season automatically.
-- **Done when**: TK can prepare a season and onboard TK-Chefs who receive a login link.
+- **Done when**: TK can prepare a season and onboard club admins who receive a login link.
 
-## M4 – Club admin (TK-Chef) ✅ players & venues (done 2026-12-04); teams move to M5
+## M4 – Club admin ✅ players & venues (done 2026-12-04); teams move to M5
 
 Result: `/club-admin/{club-slug}` in the site layout (ClubVoter::MANAGE; TK sees all clubs):
 player registrations per season with "Spieler aus Vorsaison übernehmen" (multi-select, classification
@@ -157,7 +157,7 @@ per club). Domain: `Player\PlayerRegistrar`, `Venue\VenueCreator`.
 - League teams (number, venue, captain = select any existing person – no inline person creation),
   3 regular players; → implemented in M5 together with the competition entities;
   cup teams (2 players) – the team UI depends on M5 entities, so this part lands with/after M5.
-- **Done when**: a TK-Chef can complete their club's season registration end-to-end.
+- **Done when**: a club admin can complete their club's season registration end-to-end.
 
 ## M5 – Competitions, formats & scoring (domain core) ✅ (done 2026-12-05)
 
@@ -277,12 +277,12 @@ latest), record cards per competition (singles with win rate, doubles, matches; 
 not counted), teams (Stammspieler / Ersatzspieler with match count), games grouped by match with a
 won/lost icon, partner, opponents with their classification at the match date and set scores. Every
 player name on match reports, team and club pages links to the player page of that season.
-`/clubs`, `/club/{club-slug}?season=…` (`Query/ClubSeasonQuery`): TK-Chef (contact data only when
+`/clubs`, `/club/{club-slug}?season=…` (`Query/ClubSeasonQuery`): club admins (contact data only when
 logged in), active venues with `#venue-{slug}` anchors (linked from the match page) and map link,
 teams and registered players of the season. Captain contact data on the team page when logged in.
 Postponed: the per-season player list `/season/{season}/players` (search, club filter).
 
-- `/clubs`, `/club/{club-slug}` (TK-Chef, venues inline with `#venue-{slug}` anchors and map link,
+- `/clubs`, `/club/{club-slug}` (club admins, venues inline with `#venue-{slug}` anchors and map link,
   teams & players with `?season=` selector, contacts only when logged in).
 - `/player/{uuid}` (season selector, teams, games count per competition, simple games list;
   unknown-player games excluded).
@@ -291,7 +291,7 @@ Postponed: the per-season player list `/season/{season}/players` (search, club f
 
 ## M10 – Cup
 
-- Cup team registration (TK-Chef, M4 UI), seeding list sorted by classification sum, TK assigns
+- Cup team registration (club admins, M4 UI), seeding list sorted by classification sum, TK assigns
   category A/B.
 - `BracketBuilder`: bracket size = next power of two, standard seeding positions, byes to top seeds,
   lower seed is home team (first-named); TK adjusts pairings, then publishes; round deadlines.

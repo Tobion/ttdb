@@ -28,7 +28,7 @@ use function Symfony\Component\Translation\t;
 
 /**
  * Login accounts, created by the TK only (SPEC §3). "Anmeldelink senden" emails a login link, e.g. to
- * onboard a new TK-Chef.
+ * onboard a new club admin.
  *
  * @extends DtoCrudController<AppUser, AccountData>
  */

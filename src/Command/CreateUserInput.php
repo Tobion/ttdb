@@ -24,6 +24,6 @@ final class CreateUserInput
     #[Option(description: 'Grant TK rights (full administration)')]
     public bool $tk = false;
 
-    #[Option(description: 'Make the user club admin (TK-Chef) of the club with this slug')]
+    #[Option(description: 'Make the user club admin of the club with this slug')]
     public ?string $club = null;
 }

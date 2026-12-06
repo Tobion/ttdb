@@ -14,7 +14,7 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * A natural person: player, captain, club admin (TK-Chef) or TK member. Contact data is private
+ * A natural person: player, captain, club admin or TK member. Contact data is private
  * and only shown to logged-in users.
  */
 #[ORM\Entity(repositoryClass: PersonRepository::class)]

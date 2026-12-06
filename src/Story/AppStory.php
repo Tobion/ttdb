@@ -33,7 +33,7 @@ use Zenstruck\Foundry\Story;
  * licence numbers, registrations and classifications. Examples for the club admin: clubs 1–3 each have
  * 2 players from 2026/27 not yet registered for 2027/28 (carry over); 3 former players (licence, no
  * registration) and 3 players without licence and registration (register an existing player). Accounts (login via magic link, see Mailpit):
- * tk@example.com (TK) and tk-chef-{club number}@example.com (club admin of club 1–10). Load with
+ * tk@example.com (TK) and club-admin-{n}@example.com (club admin of club 1–10). Load with
  * `bin/console foundry:load-fixtures main`. Contains no real personal data.
  */
 #[AsFixture(name: 'main')]
@@ -79,7 +79,7 @@ final class AppStory extends Story
         foreach (ClubFactory::createMany(self::CLUBS) as $index => $club) {
             // Clubs are numbered in creation order (1–10) for the examples below.
             $number = $index + 1;
-            AppUserFactory::new()->adminOf($club)->create(['email' => sprintf('tk-chef-%d@example.com', $number)]);
+            AppUserFactory::new()->adminOf($club)->create(['email' => sprintf('club-admin-%d@example.com', $number)]);
 
             VenueFactory::createOne([
                 'club' => $club,

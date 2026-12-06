@@ -126,7 +126,7 @@ account:
     email: E-Mail (Login)
     email_help: An diese Adresse werden die Anmeldelinks geschickt.
     tk: TK-Mitglied (volle Administration)
-    clubs: TK-Chef von
+    clubs: Club-Admin von
     clubs_help: Darf Spieler, Mannschaften und Spiellokale dieser Vereine verwalten.
     last_login: Letzte Anmeldung
     send_login_link: Anmeldelink senden
