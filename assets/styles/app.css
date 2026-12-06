@@ -1047,6 +1047,33 @@
         }
     }
 
+    /* Club page: contacts and venues side by side (stacked on small screens). */
+    .club-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: 0 var(--space-8);
+        align-items: start;
+    }
+
+    .club-season-part {
+        margin-block-start: var(--space-6);
+    }
+
+    .club-season-part h4 {
+        margin-block: var(--space-2) var(--space-1);
+        font-size: 1rem;
+    }
+
+    .club-teams {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        & li {
+            padding-block: var(--space-1);
+        }
+    }
+
     .venue h3 {
         margin-block: var(--space-4) var(--space-1);
     }
@@ -1062,11 +1089,6 @@
         flex-wrap: wrap;
         gap: var(--space-1) var(--space-2);
         align-items: baseline;
-
-        & .hint {
-            flex-basis: 100%;
-            font-size: 0.875rem;
-        }
     }
 
     /* Search results (suggestion list and results page). */

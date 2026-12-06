@@ -9,10 +9,14 @@ use App\Domain\Match\MatchFormat;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
 use App\Entity\Club;
+use App\Entity\Team;
 use App\Factory\AppUserFactory;
+use App\Factory\CategoryFactory;
 use App\Factory\ClubFactory;
+use App\Factory\CompetitionFactory;
 use App\Factory\PersonFactory;
 use App\Factory\SeasonFactory;
+use App\Factory\TeamFactory;
 use App\Factory\VenueFactory;
 use App\Tests\Functional\Match\MatchFixture;
 use App\Tests\Support\NoMissingTranslationsTrait;
@@ -166,6 +170,39 @@ final class PlayerAndClubPagesTest extends WebTestCase
             $club->slug,
             $fixture->match->venue?->slug,
         ));
+    }
+
+    #[Test]
+    public function clubPageGroupsTeamsByCompetition(): void
+    {
+        $fixture = new MatchFixture();
+        $league = $fixture->match->homeTeam;
+        \assert($league instanceof Team, description: 'home team');
+        $cup = CompetitionFactory::new()->cup()->create(['season' => $league->competition->season]);
+        $category = CategoryFactory::createOne(['competition' => $cup, 'name' => 'Kategorie A']);
+        $cupTeam = TeamFactory::createOne([
+            'competition' => $cup,
+            'club' => $league->club,
+            'number' => 1,
+            'slug' => 'heim-1',
+        ]);
+        $cupTeam->replacePlayers([$fixture->home[0], $fixture->home[1]]);
+        $cupTeam->assignTo($category, null);
+        save($cupTeam);
+
+        $this->client->request('GET', '/club/' . $league->club->slug);
+
+        $groups = $this->client->getCrawler()->filter('.club-season-part .club-columns > div');
+        self::assertCount(2, $groups);
+        self::assertSame('Mannschaftsmeisterschaft', $groups->eq(0)->filter('h4')->text());
+        self::assertSame('Mannschaftscup', $groups->eq(1)->filter('h4')->text());
+        self::assertCount(1, $groups->eq(0)->filter('a[href="/season/2027-28/team/heim-1"]'));
+        self::assertCount(1, $groups->eq(0)->filter(sprintf('a[href="/group/%s"]', $league->group?->id->toRfc4122())));
+        self::assertCount(
+            1,
+            $groups->eq(1)->filter(sprintf('a[href="/cup/%s#%s"]', $cup->id->toRfc4122(), $category->id->toRfc4122())),
+        );
+        self::assertStringContainsString('Heim1 Spieler, Heim2 Spieler', $groups->eq(1)->text());
     }
 
     #[Test]

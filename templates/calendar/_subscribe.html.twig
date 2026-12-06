@@ -1,9 +1,11 @@
 {#
-    Calendar subscription links: "feed" (absolute URL of the .ics feed), "scope" (translated hint text).
-    webcal:// opens the subscription dialog of Apple/Outlook calendars; Google Calendar takes the https URL.
+    Calendar subscription links: "feed" (absolute URL of the .ics feed), "scope" (translated text of the popover
+    on "Kalender"). webcal:// opens the subscription dialog of Apple/Outlook calendars; Google Calendar takes the
+    https URL.
 #}
 <p class="calendar-links">
+    <button type="button" class="details-trigger" popovertarget="calendar-help">{{ 'calendar.label'|trans }}</button>:
     <a href="{{ feed|replace({'https://': 'webcal://', 'http://': 'webcal://'}) }}">{{ 'calendar.subscribe'|trans }}</a>
     · <a href="{{ feed }}">{{ 'calendar.file'|trans }}</a>
-    <span class="hint">{{ scope }} {{ 'calendar.help'|trans }}</span>
+    <span id="calendar-help" popover class="details-popover details-popover--wrap">{{ scope }} {{ 'calendar.help'|trans }}</span>
 </p>

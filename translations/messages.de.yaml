@@ -381,7 +381,8 @@ contact:
 
 calendar:
     name: '%name% – Firmensport Tischtennis'
-    subscribe: Kalender abonnieren
+    label: Kalender
+    subscribe: abonnieren
     file: iCal-Datei
     scope_team: Alle Spiele dieser Mannschaft.
     scope_club: Alle Spiele der Mannschaften dieses Vereins in der aktuellen Saison (Meisterschaft und Cup).

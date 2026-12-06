@@ -18,41 +18,47 @@
         </div>
     </header>
 
-    <h2>{{ 'club.contact'|trans }}</h2>
-    {% for person in contacts %}
-        <p>
-            {{ person.fullName }}
-            {% if is_granted('CONTACT_DATA_VIEW') %}
-                {% if person.email %}<br><a href="mailto:{{ person.email }}">{{ person.email }}</a>{% endif %}
-                {% for phone in [person.phoneMobile, person.phoneBusiness]|filter(phone => phone) %}<br><a href="tel:{{ phone|replace({' ': ''}) }}">{{ phone }}</a>{% endfor %}
+    <div class="club-columns">
+        <section>
+            <h2>{{ 'club.contact'|trans }}</h2>
+            {% for person in contacts %}
+                <p>
+                    {{ person.fullName }}
+                    {% if is_granted('CONTACT_DATA_VIEW') %}
+                        {% if person.email %}<br><a href="mailto:{{ person.email }}">{{ person.email }}</a>{% endif %}
+                        {% for phone in [person.phoneMobile, person.phoneBusiness]|filter(phone => phone) %}<br><a href="tel:{{ phone|replace({' ': ''}) }}">{{ phone }}</a>{% endfor %}
+                    {% endif %}
+                </p>
+            {% else %}
+                <p class="hint">{{ 'club.no_contact'|trans }}</p>
+            {% endfor %}
+            {% if contacts is not empty and not is_granted('CONTACT_DATA_VIEW') %}
+                <p class="hint">{{ 'club.contact_login'|trans }}</p>
             {% endif %}
-        </p>
-    {% else %}
-        <p class="hint">{{ 'club.no_contact'|trans }}</p>
-    {% endfor %}
-    {% if contacts is not empty and not is_granted('CONTACT_DATA_VIEW') %}
-        <p class="hint">{{ 'club.contact_login'|trans }}</p>
-    {% endif %}
-
-    <h2>{{ 'club.venues'|trans }}</h2>
-    {% for venue in venues %}
-        <section class="venue" id="venue-{{ venue.slug }}">
-            <h3>{{ venue.name }}</h3>
-            <p>
-                {% if venue.address.street %}{{ venue.address.street }}, {{ venue.address.zip }} {{ venue.address.city }} · {{ venue_macros.map_link(venue) }}<br>{% endif %}
-                {{ ('weekday.' ~ venue.weekday.value)|trans }}, {{ 'club.start'|trans }} {{ venue.defaultStartTime|date('H:i') }} {{ 'team.oclock'|trans }}
-                {% if venue.opensAt and venue.closesAt %}
-                    <br><span class="hint">{{ 'club.hall_times'|trans({'%from%': venue.opensAt|date('H:i'), '%to%': venue.closesAt|date('H:i')}) }}</span>
-                {% elseif venue.opensAt %}
-                    <br><span class="hint">{{ 'club.hall_opens'|trans({'%from%': venue.opensAt|date('H:i')}) }}</span>
-                {% elseif venue.closesAt %}
-                    <br><span class="hint">{{ 'club.hall_closes'|trans({'%to%': venue.closesAt|date('H:i')}) }}</span>
-                {% endif %}
-            </p>
         </section>
-    {% else %}
-        <p class="hint">{{ 'club.no_venues'|trans }}</p>
-    {% endfor %}
+
+        <section>
+            <h2>{{ 'club.venues'|trans }}</h2>
+            {% for venue in venues %}
+                <section class="venue" id="venue-{{ venue.slug }}">
+                    <h3>{{ venue.name }}</h3>
+                    <p>
+                        {% if venue.address.street %}{{ venue.address.street }}, {{ venue.address.zip }} {{ venue.address.city }} · {{ venue_macros.map_link(venue) }}<br>{% endif %}
+                        {{ ('weekday.' ~ venue.weekday.value)|trans }}, {{ 'club.start'|trans }} {{ venue.defaultStartTime|date('H:i') }} {{ 'team.oclock'|trans }}
+                        {% if venue.opensAt and venue.closesAt %}
+                            <br><span class="hint">{{ 'club.hall_times'|trans({'%from%': venue.opensAt|date('H:i'), '%to%': venue.closesAt|date('H:i')}) }}</span>
+                        {% elseif venue.opensAt %}
+                            <br><span class="hint">{{ 'club.hall_opens'|trans({'%from%': venue.opensAt|date('H:i')}) }}</span>
+                        {% elseif venue.closesAt %}
+                            <br><span class="hint">{{ 'club.hall_closes'|trans({'%to%': venue.closesAt|date('H:i')}) }}</span>
+                        {% endif %}
+                    </p>
+                </section>
+            {% else %}
+                <p class="hint">{{ 'club.no_venues'|trans }}</p>
+            {% endfor %}
+        </section>
+    </div>
 
     {% if season %}
         <h2>{{ 'season.title'|trans({'%season%': season.name}) }}</h2>
@@ -64,41 +70,68 @@
             </nav>
         {% endif %}
 
-        <h3>{{ 'club.teams'|trans }}</h3>
-        {% for team in teams %}
-            <p>
-                {{ m.team_link(team) }} <span class="hint">· {{ team.competition.name }}{% if team.group %} · {{ team.category.name }} – {{ team.group.name }}{% elseif team.category %} · {{ team.category.name }}{% endif %}</span>
-            </p>
-        {% else %}
-            <p class="hint">{{ 'club.no_teams'|trans }}</p>
-        {% endfor %}
+        <section class="club-season-part">
+            <h3>{{ 'club.teams'|trans }}</h3>
+            {% if teams is empty %}
+                <p class="hint">{{ 'club.no_teams'|trans }}</p>
+            {% else %}
+                {# Grouped by competition: league and cup teams usually have the same name ("Muster 1"). #}
+                {% set competitions = {} %}
+                {% for team in teams %}
+                    {% set competitions = competitions|merge({(team.competition.id.toRfc4122()): team.competition}) %}
+                {% endfor %}
+                <div class="club-columns">
+                    {% for competition in competitions %}
+                        {% set is_league = competition.type.value == 'league' %}
+                        <div>
+                            <h4><a href="{{ is_league ? path('app_league_show', {id: competition.id}) : path('app_cup_show', {id: competition.id}) }}">{{ competition.name }}</a></h4>
+                            <ul class="club-teams">
+                                {% for team in teams|filter(team => team.competition.id.equals(competition.id)) %}
+                                    <li>
+                                        {% if is_league %}
+                                            {{ m.team_link(team) }}
+                                            {% if team.group %}<span class="hint">· <a href="{{ path('app_group_show', {id: team.group.id}) }}">{{ team.category.name }} – {{ team.group.name }}</a></span>{% endif %}
+                                        {% else %}
+                                            <a href="{{ path('app_cup_show', {id: competition.id}) }}{{ team.category ? '#' ~ team.category.id }}">{{ team.name }}</a>
+                                            <span class="hint">{% if team.category %}· {{ team.category.name }} {% endif %}· {{ team.players()|map(player => player.person.fullName)|join(', ') }}</span>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
 
-        <h3>{{ 'club.players'|trans }}</h3>
-        {% if players is empty %}
-            <p class="hint">{{ 'club.no_players'|trans }}</p>
-        {% else %}
-            <div class="table-scroll">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>{{ 'usage.player'|trans }}</th>
-                            <th class="numeric">{{ 'player.licence'|trans }}</th>
-                            <th class="numeric"><abbr title="{{ 'usage.classification'|trans }}">{{ 'match.classification_short'|trans }}</abbr></th>
-                            <th>{{ 'club.regular_in'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in players %}
+        <section class="club-season-part">
+            <h3>{{ 'club.players'|trans }}</h3>
+            {% if players is empty %}
+                <p class="hint">{{ 'club.no_players'|trans }}</p>
+            {% else %}
+                <div class="table-scroll">
+                    <table>
+                        <thead>
                             <tr>
-                                <td>{{ m.player_link(row.player, season) }}</td>
-                                <td class="numeric">{{ row.player.licenceNumber ?? '–' }}</td>
-                                <td class="numeric">{{ row.classification.value ?? '–' }}</td>
-                                <td>{% for team in row.teams %}{{ m.team_link(team) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+                                <th><span class="visually-hidden">{{ 'usage.player'|trans }}</span></th>
+                                <th class="numeric">{{ 'player.licence'|trans }}</th>
+                                <th class="numeric"><abbr title="{{ 'usage.classification'|trans }}">{{ 'match.classification_short'|trans }}</abbr></th>
+                                <th>{{ 'club.regular_in'|trans }}</th>
                             </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% endif %}
+                        </thead>
+                        <tbody>
+                            {% for row in players %}
+                                <tr>
+                                    <td>{{ m.player_link(row.player, season) }}</td>
+                                    <td class="numeric">{{ row.player.licenceNumber ?? '–' }}</td>
+                                    <td class="numeric">{{ row.classification.value ?? '–' }}</td>
+                                    <td>{% for team in row.teams %}{{ m.team_link(team) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
     {% endif %}
 {% endblock %}
