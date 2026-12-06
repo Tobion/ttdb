@@ -123,10 +123,10 @@ manual standings/PDFs.
   TK can set a forfeit with a public note. Partial forfeits (single games lost, WR 31.1/31.2) are
   done by the TK editing the games (status `Walkover`).
 - **Postponements** (WR 10): bringing forward = both teams agree, TK informed; postponing <14 days =
-  both agree + inform Technischer Leiter; >14 days needs TK approval. **Any logged-in user may enter an
-  agreed new date/time for any match** (the rules about agreement/approval are handled
-  outside the app); TK can change any match. Every change is kept in a **schedule history**
-  (old/new date, who, when) visible to the TK and shown on the match ("verschoben vom …").
+  both agree + inform Technischer Leiter; >14 days needs TK approval (agreement/approval are handled
+  outside the app). **No rescheduling ahead by users**: whoever enters the report records the date
+  the match was actually played (2.2.3); only the TK sets future dates. Every change is kept in a
+  **schedule history** (old/new date, who, when) and shown on the match ("verschoben vom …").
 - **Start time**: default per venue (usually 20:00, WR 8.1); 15 min tolerance.
 - **Storage is format-agnostic**: a match has N games (ordered, each `Single` or `Double`, with
   1–2 players per side), each game has N sets. **Each game references its players directly**
@@ -249,6 +249,11 @@ when ball points are not known; or "w.o." per game. Live totals; mobile-friendly
   TK can correct any report in the admin (audit log keeps who changed what).
   Late entry is fined (WR 7.4) – **no overdue tracking/reminders in v1**; TK checks the schedule
   manually (the schedule shows matches in the past without result anyway).
+- **Match date in the report** (league and cup): the date and time a match is played is often agreed
+  by the teams and differs from the schedule. Whoever enters or corrects the report sets the date and
+  time it was **actually played** (prefilled with the scheduled date; **not in the future**). A change
+  is recorded in the schedule history and shown as "Verschoben vom …". Only the TK sets future dates
+  (rescheduling ahead, e.g. a final evening).
 - **Protests** (WR 34–37) and **fines** (Bussen, WR 38) are **handled outside the app** (not tracked). A match can carry a public note (e.g. "unter Protest", "Forfait").
 
 #### 2.2.4 Scoresheet photo recognition ("Spielbericht aus Foto erfassen")
@@ -390,6 +395,20 @@ match/game/set model (see 2.2), with its own fixed entry form format.
   (no draw possible). ⚠ Legacy report shows the doubles last; new app follows the WR.
 - **Result entry**: like the league – any logged-in user enters the report (rule: home club); only TK can edit afterwards.
 - **Bracket view** replaces the Excel HTML: rounds, pairings, results, home right, links to reports.
+- **Decided (2026-12-06):**
+  - The seeding sum uses the classifications **in effect when the TK builds the bracket**; later
+    reclassifications don't change it.
+  - **Lower seed plays at home in every round** (higher seed number = weaker); TK can swap.
+  - The bracket is built as a **draft** only the TK sees and can adjust (swap teams between pairings,
+    swap home/away); **publishing** makes it public and allows report entry.
+  - **Advancement**: when a report is saved, the winner moves into the next round's match; byes
+    advance immediately, a forfeit advances the opponent. When the TK **corrects** a result, the new
+    winner replaces the old one in the next round **as long as that match has no result**; otherwise
+    the TK gets a warning and fixes the bracket by hand.
+  - **No round deadlines in the data**: a free-text **"Hinweise"** field on the cup (e.g. "1. Runde
+    bis 29.01.2027, 2. Runde bis 26.02.2027, Finalabend 23.04.2027") is shown on the cup page. Clubs
+    agree the dates themselves; whoever enters the report records the date it was played (see 2.2.3),
+    the TK can set dates and venues ahead (semi-finals and final evening).
 
 ### 2.5 Player statistics
 
@@ -472,7 +491,7 @@ PHP), team player usage (regular/substitute), player game list, cup bracket.
 | Role | Capabilities |
 |---|---|
 | Public (anonymous) | Browse everything except personal contact data |
-| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Reschedule any league/cup match** (new date/time; schedule history shows who changed what). See contact data. |
+| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, news, report corrections, forfeits |
@@ -537,7 +556,7 @@ team `swiss-life-1`.
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
 | `/cup/{uuid}` | Cup: entry/seeding list with players, bracket per category (A/B tabs); **no separate cup team pages** |
 | `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten" (TK) |
-| `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); TK: correction, status/forfeit, date/time/venue, public note (later also rescheduling for logged-in users, M6) |
+| `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
 | `/season/{season}/team/{team-slug}` | League team (e.g. `swiss-life-1`): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs – not season-scoped |
 | `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=2026-27`), same as the player page. Contacts if logged in. |

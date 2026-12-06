@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | News/documents, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 → M13b (next) → M6 → M10 → M11 → M12. Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M10 (next) → M11 → M6 → M12; M13b still to be scheduled. Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -226,7 +226,7 @@ pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fi
 - **Tests**: display, entry (happy path, validation errors, unknown player, walkover, set score only,
   shorthand), no second entry, permissions, TK correction, forfeit, reschedule history, pairing admin.
 
-## M6 – League schedule generator (postponed: after M9, before M10)
+## M6 – League schedule generator (postponed: after M11)
 
 Matches can be entered by hand in the pairing admin (M7) until the generator exists.
 
@@ -238,8 +238,6 @@ Matches can be entered by hand in the pairing admin (M7) until the generator exi
 - Admin schedule editor (Live Component): generate → preview (table per group, conflicts highlighted)
   → edit dates/times/venues → regenerate or **publish**. After publishing: edits recorded in
   `MatchScheduleChange`.
-- Rescheduling for any logged-in user on the match page (M7 offers it to the TK; here the
-  permission is widened, SPEC §2.2).
 - **Tests**: generator properties (every pair meets twice, home/away swapped, no team twice per
   round), date proposer with blocked dates and venue capacity.
 
@@ -289,17 +287,31 @@ Postponed: the per-season player list `/season/{season}/players` (search, club f
 - Later: `/season/{season}/players` (search, club filter, classification).
 - **Tests**: contact data hidden for anonymous users; season selector behaviour.
 
-## M10 – Cup
+## M10 – Cup (next)
 
-- Cup team registration (club admins, M4 UI), seeding list sorted by classification sum, TK assigns
-  category A/B.
-- `BracketBuilder`: bracket size = next power of two, standard seeding positions, byes to top seeds,
-  lower seed is home team (first-named); TK adjusts pairings, then publishes; round deadlines.
-- Winner advancement: after a cup report is saved, the winner is placed into the next round's match
-  (byes advance automatically); TK can override.
-- `/cup/{uuid}`: seeding list with players, bracket per category (responsive bracket view in CSS
-  grid), links to reports.
-- **Tests**: seeding/bye placement for 8, 11, 14, 16 teams; advancement; home-right rule.
+Spec: SPEC §2.4 (with the decisions of 2026-12-06). Already in place: cup team registration (club
+admin), category/seed in the team admin, cup report form (Cup2v2), cup matches in schedule, player
+pages and breadcrumbs.
+
+- **Seeding list** for the TK: cup teams with players, classifications and the classification sum
+  (in effect at the draw), sorted by it; assign category A/B there.
+- **Draw** per category (`BracketBuilder`): next power of two, standard seeding positions, byes to the
+  top seeds, lower seed at home; all rounds created at once (later rounds without teams yet).
+- **Draft → publish**: the TK adjusts pairings (swap teams, swap home/away) while the bracket is a
+  draft only the TK sees; publishing makes it public and enables report entry.
+- **Cup "Hinweise"**: free text on the cup (round deadlines, final evening), shown on the cup page –
+  no deadline data. TK enters date/venue ahead where needed (final evening).
+- **Match date in the report** (league and cup, SPEC §2.2.3): "Datum und Zeit des Spiels" in the
+  report form for everyone who may report, prefilled, not in the future; a change goes through
+  `MatchScheduler::reschedule()` (history, "Verschoben vom …"). The TK section keeps setting any date.
+- **Advancement**: winner into the next round when a report is saved, byes immediately, forfeit
+  advances the opponent; on a TK correction the new winner replaces the old one if the next match
+  has no result, otherwise a warning.
+- **Public page** `/cup/{uuid}`: tabs per category with seeding list (players, sums) and the bracket
+  by round (CSS grid, responsive) with results and links to the reports; linked from the season page.
+- **Tests**: bracket shape and byes for 8, 11, 14, 16 teams; home right in all rounds; advancement
+  (report, bye, forfeit); correction before/after the next match was played; draft not public;
+  seeding sum at the draw date; match date in the report (history, not in the future, league and cup).
 
 ## M11 – Content & calendars
 
