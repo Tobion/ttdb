@@ -28,12 +28,12 @@ final class AuditLogTest extends KernelTestCase
     {
         self::mockTime('2027-07-01 10:00');
 
-        $club = ClubFactory::createOne(['number' => 27, 'name' => 'TTC Muster', 'shortName' => 'Muster']);
+        $club = ClubFactory::createOne(['name' => 'TTC Muster', 'shortName' => 'Muster', 'slug' => 'muster']);
 
         $logs = self::logsFor(Club::class, $club->id);
         self::assertCount(1, $logs);
         self::assertSame(AuditAction::Create, $logs[0]->action);
-        self::assertSame(27, $logs[0]->changes['number']);
+        self::assertSame('muster', $logs[0]->changes['slug']);
         self::assertSame('TTC Muster', $logs[0]->changes['name']);
         self::assertArrayNotHasKey('id', $logs[0]->changes);
         self::assertNull($logs[0]->actorId);

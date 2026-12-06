@@ -50,7 +50,7 @@ manual standings/PDFs.
   admin preselects. A new season can be created and prepared beforehand – clubs register players and
   teams for it until its late registration deadline – and is made current by the TK at season start
   (action "Als aktuelle Saison setzen", not a form field, because it also unsets the previous season).
-- **Club (Verein)** – number (legacy `ClNr`, e.g. 27), name (e.g. "TTC Swiss Life"), short name used for
+- **Club (Verein)** – name (e.g. "TTC Swiss Life"), short name used for
   teams ("Swiss Life"), contact person (TK-Chef). The legacy pseudo-club "Gäste" (99) is
   **not** carried over.
   WR 5 combined teams of two clubs: **not supported in v1** (rare; TK can model as one club if needed).
@@ -436,7 +436,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | Table | Key columns | Notes |
 |---|---|---|
 | `season` | name (`2027/28`), starts_on, ends_on, registration_deadline, late_registration_deadline (31.1.), substitute_limit, is_current | |
-| `club` | number (unique), name, short_name, legacy_id | |
+| `club` | name, short_name, slug, homepage?, logo?, legacy_id? (legacy club number `ClNr`, unique, editable in the admin) | identified by the slug; no own club number |
 | `person` | last_name, first_name, email, phone_mobile, phone_business, phone_private, company, department, address_street/zip/city (embedded `Address`), gender?, birth_year? | contact data private |
 | `app_user` | person_id (unique), email (unique, login), is_tk, last_login_at | account; magic-link login |
 | `club_admin` | user_id, club_id | TK-Chef rights (`ROLE_CLUB_ADMIN` voter) |

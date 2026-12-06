@@ -79,12 +79,16 @@ final class DevFixturesTest extends KernelTestCase
         $previous = SeasonFactory::repository()->findOneBy(['slug' => '2026-27']);
         self::assertInstanceOf(Season::class, $previous);
 
-        foreach (ClubFactory::repository()->findAll() as $club) {
-            self::assertCount(
-                $club->number <= 3 ? 2 : 0,
-                $players->findRegisteredButNotIn($club, $previous, $current),
-                sprintf('Carry-over candidates of club %d', $club->number),
-            );
-        }
+        $candidates = array_map(static fn(Club $club): int => count($players->findRegisteredButNotIn(
+            $club,
+            $previous,
+            $current,
+        )), ClubFactory::repository()->findAll());
+        sort($candidates);
+        self::assertSame(
+            [0, 0, 0, 0, 0, 0, 0, 2, 2, 2],
+            $candidates,
+            'Three clubs have two carry-over candidates each',
+        );
     }
 }

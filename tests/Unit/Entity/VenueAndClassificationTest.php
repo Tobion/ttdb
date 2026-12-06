@@ -69,7 +69,7 @@ final class VenueAndClassificationTest extends TestCase
     private static function venue(): Venue
     {
         return new Venue(
-            new Club(3, 'TTC Muster', 'Muster', 'muster'),
+            new Club('TTC Muster', 'Muster', 'muster'),
             'Schulanlage Buhn',
             'schulanlage-buhn',
             Weekday::Tuesday,

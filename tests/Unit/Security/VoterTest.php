@@ -20,8 +20,8 @@ final class VoterTest extends TestCase
     #[Test]
     public function clubAdminMayManageOnlyOwnClub(): void
     {
-        $own = new Club(1, 'TTC Eins', 'Eins', 'eins');
-        $other = new Club(2, 'TTC Zwei', 'Zwei', 'zwei');
+        $own = new Club('TTC Eins', 'Eins', 'eins');
+        $other = new Club('TTC Zwei', 'Zwei', 'zwei');
         $user = self::user();
         $user->makeAdminOf($own);
         $voter = new ClubVoter();
@@ -37,7 +37,7 @@ final class VoterTest extends TestCase
         $user = self::user();
         $user->grantTk();
 
-        $vote = new ClubVoter()->vote(self::token($user), new Club(1, 'TTC Eins', 'Eins', 'eins'), [ClubVoter::MANAGE]);
+        $vote = new ClubVoter()->vote(self::token($user), new Club('TTC Eins', 'Eins', 'eins'), [ClubVoter::MANAGE]);
 
         self::assertSame(VoterInterface::ACCESS_GRANTED, $vote);
         self::assertSame([AppUser::ROLE_USER, AppUser::ROLE_TK], $user->getRoles());
@@ -48,7 +48,7 @@ final class VoterTest extends TestCase
     {
         $vote = new ClubVoter()->vote(
             self::token(self::user()),
-            new Club(1, 'TTC Eins', 'Eins', 'eins'),
+            new Club('TTC Eins', 'Eins', 'eins'),
             [
                 ClubVoter::MANAGE,
             ],

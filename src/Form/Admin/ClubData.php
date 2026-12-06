@@ -11,14 +11,19 @@ use App\Validator\UniqueField;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[UniqueField(entityClass: Club::class, entityField: 'number', property: 'number', message: 'club.number_unique')]
+#[UniqueField(
+    entityClass: Club::class,
+    entityField: 'legacyId',
+    property: 'legacyId',
+    message: 'club.legacy_id_unique',
+)]
 final class ClubData
 {
     public ?Uuid $id = null;
 
-    #[Assert\NotNull]
-    #[Assert\Range(min: 1, max: 32_767)]
-    public ?int $number = null;
+    /** Club number in the legacy system, optional */
+    #[Assert\Positive]
+    public ?int $legacyId = null;
 
     #[Assert\NotBlank]
     #[Assert\Length(max: 100)]
@@ -40,7 +45,7 @@ final class ClubData
     {
         $data = new self();
         $data->id = $club->id;
-        $data->number = $club->number;
+        $data->legacyId = $club->legacyId;
         $data->name = $club->name;
         $data->shortName = $club->shortName;
         $data->profile = ClubProfileData::fromEntity($club);
@@ -51,6 +56,7 @@ final class ClubData
     public function applyTo(Club $club, ClubLogoStorage $logos): void
     {
         $club->rename((string) $this->name, (string) $this->shortName);
+        $club->changeLegacyId($this->legacyId);
         $this->profile->applyTo($club, $logos);
     }
 }

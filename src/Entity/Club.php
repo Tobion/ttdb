@@ -8,7 +8,6 @@ use App\Domain\Audit\Auditable;
 use App\Repository\ClubRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
@@ -24,10 +23,6 @@ final class Club
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
-
-    /** Club number (legacy "ClNr"). */
-    #[ORM\Column(type: Types::SMALLINT, unique: true)]
-    public private(set) int $number;
 
     #[ORM\Column(length: 100)]
     public private(set) string $name;
@@ -46,7 +41,7 @@ final class Club
     #[ORM\Column(length: 100, nullable: true)]
     public private(set) ?string $logo = null;
 
-    /** Id in the legacy database, for the later import of past seasons. */
+    /** Club number in the legacy system ("ClNr"), for the later import of past seasons; optional. */
     #[ORM\Column(nullable: true, unique: true)]
     public private(set) ?int $legacyId = null;
 
@@ -55,14 +50,9 @@ final class Club
     #[ORM\OrderBy(['name' => 'ASC'])]
     public private(set) Collection $venues;
 
-    public function __construct(int $number, string $name, string $shortName, string $slug)
+    public function __construct(string $name, string $shortName, string $slug)
     {
-        if ($number < 1) {
-            throw new \InvalidArgumentException('The club number must be positive.');
-        }
-
         $this->id = Uuid::v7();
-        $this->number = $number;
         $this->slug = $slug;
         $this->venues = new ArrayCollection();
         $this->rename($name, $shortName);
@@ -100,8 +90,12 @@ final class Club
         $this->logo = $logo;
     }
 
-    public function linkLegacyId(int $legacyId): void
+    public function changeLegacyId(?int $legacyId): void
     {
+        if (null !== $legacyId && $legacyId < 1) {
+            throw new \InvalidArgumentException('The legacy id must be positive.');
+        }
+
         $this->legacyId = $legacyId;
     }
 }

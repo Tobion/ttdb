@@ -79,7 +79,8 @@ blocked_date:
 club:
     singular: Verein
     plural: Vereine
-    number: Nummer
+    legacy_id: Legacy-ID
+    legacy_id_help: Vereinsnummer im bisherigen System («ClNr»), für die spätere Übernahme alter Saisons. Optional.
     name: Name
     name_help: 'Vollständiger Name, z. B. «TTC Swiss Life».'
     short_name: Kurzname

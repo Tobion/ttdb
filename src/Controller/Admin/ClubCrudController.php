@@ -47,12 +47,12 @@ final class ClubCrudController extends DtoCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
-        yield IntegerField::new('number', 'club.number');
         yield TextField::new('name', 'club.name');
         yield TextField::new('shortName', 'club.short_name');
         yield TextField::new('slug', 'club.slug');
         yield ImageField::new('logo', 'club.logo')->setBasePath(ClubLogoStorage::PUBLIC_PATH)->onlyOnIndex();
         yield UrlField::new('homepage', 'club.homepage')->onlyOnIndex();
+        yield IntegerField::new('legacyId', 'club.legacy_id')->onlyOnIndex();
     }
 
     #[Override]
@@ -96,8 +96,8 @@ final class ClubCrudController extends DtoCrudController
     #[Override]
     protected function createFromFormData(object $data): object
     {
-        $club = $this->clubCreator->create((int) $data->number, (string) $data->name, (string) $data->shortName);
-        $data->profile->applyTo($club, $this->logos);
+        $club = $this->clubCreator->create((string) $data->name, (string) $data->shortName);
+        $data->applyTo($club, $this->logos);
 
         return $club;
     }

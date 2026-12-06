@@ -21,10 +21,10 @@ final readonly class ClubCreator
         private EntityManagerInterface $entityManager,
     ) {}
 
-    public function create(int $number, string $name, string $shortName): Club
+    public function create(string $name, string $shortName): Club
     {
         $slug = $this->slugGenerator->uniqueSlug($shortName, $this->clubs->isSlugTaken(...));
-        $club = new Club($number, $name, $shortName, $slug);
+        $club = new Club($name, $shortName, $slug);
         $this->entityManager->persist($club);
 
         return $club;

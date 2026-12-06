@@ -68,7 +68,7 @@ final class PlayerRegistrationTest extends TestCase
         return new PlayerRegistration(
             $player,
             new Season(2027, new \DateTimeImmutable('2027-08-01'), new \DateTimeImmutable('2028-05-31')),
-            new Club(27, 'TTC Muster', 'Muster', 'muster'),
+            new Club('TTC Muster', 'Muster', 'muster'),
             new \DateTimeImmutable('2027-06-15'),
         );
     }

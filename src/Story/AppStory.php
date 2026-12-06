@@ -76,24 +76,20 @@ final class AppStory extends Story
         $playersByClub = [];
         $clubs = [];
 
-        foreach (ClubFactory::createSequence(static fn(): iterable => array_map(
-            static fn(int $number): array => ['number' => $number],
-            range(1, self::CLUBS),
-        )) as $club) {
-            AppUserFactory::new()->adminOf($club)->create(['email' => sprintf(
-                'tk-chef-%d@example.com',
-                $club->number,
-            )]);
+        foreach (ClubFactory::createMany(self::CLUBS) as $index => $club) {
+            // Clubs are numbered in creation order (1–10) for the examples below.
+            $number = $index + 1;
+            AppUserFactory::new()->adminOf($club)->create(['email' => sprintf('tk-chef-%d@example.com', $number)]);
 
             VenueFactory::createOne([
                 'club' => $club,
-                'weekday' => Weekday::cases()[$club->number % 4],
+                'weekday' => Weekday::cases()[$number % 4],
             ]);
 
             for ($i = 0; $i < self::PLAYERS_PER_CLUB; ++$i) {
                 $player = PlayerFactory::createOne();
-                $playersByClub[$club->number][] = $player;
-                $clubs[$club->number] = $club;
+                $playersByClub[$number][] = $player;
+                $clubs[$number] = $club;
 
                 foreach ([$previous, $current] as $season) {
                     $this->register($player, $season, $club);
@@ -101,7 +97,7 @@ final class AppStory extends Story
             }
 
             // Examples for "Spieler aus Vorsaison übernehmen": played last season, not registered yet.
-            if ($club->number <= self::CLUBS_WITH_CARRY_OVER) {
+            if ($number <= self::CLUBS_WITH_CARRY_OVER) {
                 for ($i = 0; $i < self::NOT_YET_CARRIED_OVER; ++$i) {
                     $this->register(PlayerFactory::createOne(), $previous, $club);
                 }

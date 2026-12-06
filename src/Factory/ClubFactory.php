@@ -27,7 +27,6 @@ final class ClubFactory extends PersistentObjectFactory
             self::faker()->unique()->lastName() . ' ' . ['AG', 'Bank', 'Group'][self::faker()->numberBetween(0, 2)];
 
         return [
-            'number' => self::faker()->unique()->numberBetween(1, 999),
             'name' => 'TTC ' . $shortName,
             'shortName' => $shortName,
             'slug' => new SlugGenerator()->slugify($shortName),

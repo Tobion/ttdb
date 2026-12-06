@@ -17,15 +17,16 @@ final class ClubType extends AbstractType
     #[Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('number', IntegerType::class, [
-            'label' => 'club.number',
-            'disabled' => $options['edit'],
-        ])->add('name', TextType::class, [
+        $builder->add('name', TextType::class, [
             'label' => 'club.name',
             'help' => 'club.name_help',
         ])->add('shortName', TextType::class, [
             'label' => 'club.short_name',
             'help' => 'club.short_name_help',
+        ])->add('legacyId', IntegerType::class, [
+            'label' => 'club.legacy_id',
+            'help' => 'club.legacy_id_help',
+            'required' => false,
         ])->add('profile', ClubProfileType::class, [
             'label' => false,
             'has_logo' => $options['has_logo'],
