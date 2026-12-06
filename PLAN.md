@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | News/documents, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 → M10 (next) → M11 → M6 → M12; M13b still to be scheduled. Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M10 (next) → M11 → M6 → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -377,7 +377,7 @@ sets). The evaluation set includes sheets with crossed-out names. Claude Sonnet 
   only for logged-in users); the evaluation run documented with its accuracy before enabling the
   feature in production.
 
-## M13b – Scoresheet upload with match detection
+## M13b – Scoresheet upload with match detection (optional, after go-live)
 
 Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
 
