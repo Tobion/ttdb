@@ -375,6 +375,10 @@ search:
     more: Es gibt weitere Treffer – bitte die Suche verfeinern.
     results_count: '{0} Keine Treffer|{1} 1 Treffer|]1,Inf[ %count% Treffer'
 
+contact:
+    title: Kontakt
+    empty: Die Kontaktangaben folgen.
+
 calendar:
     name: '%name% – Firmensport Tischtennis'
     subscribe: Kalender abonnieren

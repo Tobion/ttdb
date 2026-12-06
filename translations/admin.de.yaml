@@ -197,6 +197,7 @@ content:
     plural: Texte
     key: Text
     key_home: Startseite
+    key_contact: Kontakt
     updated_at: Geändert am
     updated_by: Geändert von
     body: Text (Markdown)

@@ -11,4 +11,7 @@ enum ContentKey: string
 {
     /** Shown on the start page above the season links (announcements, links to documents). */
     case Home = 'home';
+
+    /** The contact page linked in the footer (who to contact for what: TK, results, registrations). */
+    case Contact = 'contact';
 }

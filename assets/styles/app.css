@@ -1153,6 +1153,11 @@
         font-size: 0.875rem;
     }
 
+    /* Markdown pages (e.g. contact): readable line length. */
+    .prose {
+        max-inline-size: 65ch;
+    }
+
     /* The TK's Markdown text on the start page. */
     .content-text {
         margin-block: var(--space-4) var(--space-6);

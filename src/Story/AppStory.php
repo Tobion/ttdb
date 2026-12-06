@@ -75,7 +75,7 @@ final class AppStory extends Story
         );
 
         AppUserFactory::new()->tk()->create(['email' => 'tk@example.com']);
-        $this->createStartPageText();
+        $this->createTexts();
 
         $playersByClub = [];
         $clubs = [];
@@ -231,9 +231,9 @@ final class AppStory extends Story
     }
 
     /**
-     * The start page text (the row comes from the migration).
+     * The start page and contact texts (the rows come from the migrations).
      */
-    private function createStartPageText(): void
+    private function createTexts(): void
     {
         $text = $this->entityManager
             ->getRepository(ContentBlock::class)
@@ -247,6 +247,22 @@ final class AppStory extends Story
             - Fragen an die TK: tk@example.com
             MARKDOWN, null, new \DateTimeImmutable('2027-08-01 10:00'));
         $this->persist($text);
+
+        $contact = $this->entityManager
+            ->getRepository(ContentBlock::class)
+            ->findOneBy([
+                'key' => ContentKey::Contact,
+            ]) ?? new ContentBlock(ContentKey::Contact);
+        $contact->rewrite(<<<'MARKDOWN'
+            ## Technische Kommission (TK)
+
+            Fragen zu Spielplan, Resultaten und Spielberechtigungen: tk@example.com
+
+            ## Anmeldungen
+
+            Spieler- und Mannschaftsanmeldungen erfassen die Club-Admins unter «Mein Verein».
+            MARKDOWN, null, new \DateTimeImmutable('2027-08-01 10:00'));
+        $this->persist($contact);
     }
 
     private function persist(object ...$entities): void

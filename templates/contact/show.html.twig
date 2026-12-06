@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'contact.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'contact.title'|trans }}</h1>
+    {% if text %}
+        <div class="prose">{{ text|markdown }}</div>
+    {% else %}
+        <p class="hint">{{ 'contact.empty'|trans }}</p>
+    {% endif %}
+{% endblock %}

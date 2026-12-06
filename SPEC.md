@@ -447,6 +447,8 @@ generic match/game/set storage already supports this).
 - **Start page text** instead of dated news (decided 2026-12-06): one text in Markdown that the TK
   edits in the admin and that is shown on the start page above the results (announcements, links to
   documents or forms). No titles, dates or archive; changes are kept in the audit log.
+- **Contact page** `/contact`, linked in the footer: a second Markdown text ("Kontakt") edited the
+  same way (who to contact for what); a hint is shown while it is empty.
 - **No document upload** (decided 2026-12-06): PDFs such as the Wettspielreglement are hosted
   elsewhere and linked from the start page text.
 
@@ -566,6 +568,7 @@ team `swiss-life-1`.
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
 | `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |
+| `/contact` | Contact page: the TK's Markdown text "Kontakt" (§2.7), linked in the footer |
 | `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
 | `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
 | `/login` | Magic-link request; `/login/check` link target; `/logout` |
