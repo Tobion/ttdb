@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | Start page text, calendars, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 → M10 → M11 → M6 (next) → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M10 → M11 → M6 (next) → M14 → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -396,6 +396,32 @@ sets). The evaluation set includes sheets with crossed-out names. Claude Sonnet 
   form, nothing saved, uncertain highlighting, permissions, rate limit, feature off without key, photo
   only for logged-in users); the evaluation run documented with its accuracy before enabling the
   feature in production.
+
+## M14 – Search
+
+Spec: SPEC §4.2. Depends on M9 (player and club pages).
+
+- **Database**: migration enabling `unaccent` and `pg_trgm`; an immutable wrapper
+  `search_normalize(text)` (= `lower(unaccent(…))`) and trigram GIN indexes on the normalised
+  person name (`first_name || ' ' || last_name`) and club name/short name, so matching stays fast
+  without a separate search engine.
+- **Read model** `src/Query/SearchQuery` (DBAL): splits the query into words (max. 5, each ≥ 1
+  character, LIKE wildcards escaped), every word must match a word start
+  of the normalised text (`LIKE 'word%' OR LIKE '% word%'`, served by the trigram index); players
+  limited to persons with a player record and at least one registration, with the latest
+  registration (club, season) for display; ordering as specified; separate limits for suggestions
+  and the results page.
+- **Controller** `SearchController`: `/search` (results page, `noindex`) and `/search/suggest`
+  (fragment for the dropdown, rate-limited per IP, short public cache); `#[MapQueryString]` with a
+  `SearchRequest` DTO (`q`, length 2–100).
+- **UI**: search field in the navigation (`base.html.twig`), Stimulus controller `search` (debounce
+  ~200 ms, fetches the fragment into a Turbo frame / list, ARIA combobox: `aria-expanded`,
+  `aria-activedescendant`, arrow keys, Enter, Escape, live region with the result count); mobile:
+  icon toggles the field; results page with "Vereine" and "Spieler" sections, matched words
+  highlighted.
+- **Tests**: query unit/integration tests (accents, word order, prefixes, past-season players found
+  and ranked after current ones, persons without player not found, LIKE wildcards in the query);
+  functional tests for the results page, the fragment, the minimum length and the rate limit.
 
 ## M13b – Scoresheet upload with match detection (optional, after go-live)
 

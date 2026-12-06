@@ -538,6 +538,7 @@ scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
    them as regular past seasons. Source still unknown (legacy DB dump vs. scraping public HTML) ❓.
    Design implication: the model must be able to represent legacy data (licence numbers, legacy club
    numbers kept as `legacy_id`, games with set scores only, possibly incomplete data).
+9. **Search** for clubs and players by name (§4.2).
 
 ### 4.1 Pages & URLs
 
@@ -556,7 +557,7 @@ team `swiss-life-1`.
 | `/season/{season}` | Season overview: competitions (league, cup), links to standings, schedule, clubs |
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
-| `/cup/{uuid}` | Cup: entry/seeding list with players, bracket per category (A/B tabs); **no separate cup team pages** |
+| `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |
 | `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten" (TK) |
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
 | `/season/{season}/team/{team-slug}` | League team (e.g. `swiss-life-1`): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
@@ -565,10 +566,34 @@ team `swiss-life-1`.
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
 | `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |
+| `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
 | `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
 | `/login` | Magic-link request; `/login/check` link target; `/logout` |
 | `/club-admin/...` (club admins) | Player registrations, teams, cup teams, venues of own club |
 | `/admin/...` (TK) | Seasons (incl. blocked dates), competitions, categories/groups, schedule generation, registrations & classifications, cup bracket, report corrections, unknown players, accounts, start page text |
+
+### 4.2 Search (decided 2026-12-06)
+
+- **Where**: a search field in the top navigation on every public page (on small screens a search
+  icon that opens the field). Suggestions appear while typing (from 2 characters, short debounce);
+  Enter or "Alle Resultate" opens the results page `/search?q=…`, which also works without
+  JavaScript.
+- **What is found**: **clubs** (name and short name) and **players** – every player with a player
+  page, i.e. registered in any season (current and past). No teams (reachable from the club page), no
+  persons without a player record (e.g. TK members), no contact data.
+- **Matching**: case- and accent-insensitive (`muller` finds "Müller", `zurich` "Zürich"); every
+  word of the query must match the start of a word of the name, in any order (`erika mu` and
+  `muster e` find "Erika Muster"; `bank` finds "Burri Bank"). Licence numbers are not searched.
+- **Ranking**: players registered in the current season first, then by last and first name; clubs by
+  name. Suggestions show up to 5 clubs and 8 players, the results page up to 50 per group (with a
+  hint to refine the search when there are more).
+- **Results show**: club – logo, name, current teams; player – name, club and season of the
+  latest registration ("Muster AG, 2027/28"), linking to the player page.
+- **Accessibility**: the suggestion list follows the ARIA combobox pattern (arrow keys, Enter,
+  Escape, screen reader announcement of the number of results); without JavaScript the field is a
+  plain GET form.
+- **Protection**: public, read-only; a generous rate limit per IP on the suggestion endpoint; the
+  results page is `noindex`.
 
 ## 5. Non-functional Requirements
 
@@ -605,6 +630,9 @@ team `swiss-life-1`.
   (plus a minimal web server container, e.g. nginx, in front of PHP-FPM).
 - **Deployment/hosting**: **undecided** – keep the app portable (12-factor config via env vars,
   Docker images usable in production, no provider-specific services).
+  Requirement for the database: the standard PostgreSQL extensions `unaccent` and `pg_trgm`
+  (search, §4.2; trusted extensions, enabled by the migration – available with common managed
+  PostgreSQL offerings, on Azure after allow-listing them).
 
 - **Frontend**: server-rendered Twig + Symfony UX (Turbo, Stimulus, Live Components for the match
   report form); no SPA.
