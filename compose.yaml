@@ -38,12 +38,24 @@ services:
       timeout: 5s
       retries: 10
     ports:
-      - "${DATABASE_PORT:-5432}:5432"
+      # Only from this machine (desktop database tools); not from the network.
+      - "127.0.0.1:${DATABASE_PORT:-5432}:5432"
 
   mailpit:
     image: axllent/mailpit:latest
     ports:
       - "${MAILPIT_PORT:-8025}:8025"
+
+  # Database web UI for development: http://localhost:8081/?pgsql=database&username=app&db=app
+  # (password app). Only reachable from this machine.
+  adminer:
+    image: adminer:latest
+    environment:
+      ADMINER_DEFAULT_SERVER: database
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-8081}:8080"
+    depends_on:
+      - database
 
 volumes:
   database_data:

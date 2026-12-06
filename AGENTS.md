@@ -95,7 +95,7 @@ Three specifics worth spelling out, because they are easy to get wrong:
 ## Everyday workflow
 
 - Everything runs in Docker (no PHP on the host): `docker compose up -d --build`, then
-  `docker compose exec php bin/console ...`. App: http://localhost:8080, Mailpit: http://localhost:8025.
+  `docker compose exec php bin/console ...`. App: http://localhost:8080, Mailpit: http://localhost:8025, Adminer (DB): http://localhost:8081/?pgsql=database&username=app&db=app (password `app`).
   The `Makefile` wraps the common commands (`make up`, `make qa`, `make test`, `make fix`).
 - When something fails, read `var/log/dev.log` and the web profiler
   (`/_profiler`) before changing code.

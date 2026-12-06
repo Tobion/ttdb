@@ -9,7 +9,7 @@ CONSOLE := $(PHP) bin/console
 help: ## Show available targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
-up: ## Start the dev stack (http://localhost:8080, Mailpit http://localhost:8025)
+up: ## Start the dev stack (http://localhost:8080, Mailpit :8025, Adminer :8081)
 	HOST_UID=$$(id -u) HOST_GID=$$(id -g) $(COMPOSE) up -d --build
 
 down: ## Stop the dev stack

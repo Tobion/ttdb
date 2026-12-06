@@ -11,7 +11,7 @@ fixtures, match reports, standings, team cup, players and classifications.
 Requirements: Docker with Compose (PHP runs only inside the container).
 
 ```sh
-make up        # build and start php-fpm, nginx, PostgreSQL 19, Mailpit
+make up        # build and start php-fpm, nginx, PostgreSQL 19, Mailpit, Adminer
 make install   # composer install (first run)
 make db        # create/migrate the dev database
 make fixtures  # reset the dev database and load fake development data
@@ -19,6 +19,8 @@ make fixtures  # reset the dev database and load fake development data
 
 - App: http://localhost:8080
 - Mailpit (outgoing mail, e.g. login links): http://localhost:8025
+- Adminer (database UI): http://localhost:8081/?pgsql=database&username=app&db=app – password `app`
+  (the link preselects PostgreSQL; on the plain login page choose system "PostgreSQL", server `database`)
 
 Login is passwordless: enter an address on `/login` and open the link from Mailpit. The dev fixtures
 contain `tk@example.com` (TK) and `tk-chef-1@example.com` … `tk-chef-10@example.com` (club admins).
