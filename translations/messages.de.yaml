@@ -204,10 +204,8 @@ match:
     not_played: nicht gespielt
     played_at: Datum und Zeit des Spiels
     played_at_help: Falls abweichend vom geplanten Termin. Die Verschiebung wird im Spielplan vermerkt.
-    started_at: Spielbeginn
-    ended_at: Spielende
     remarks: Bemerkungen
-    remarks_help: 'Z. B. Verspätungen oder «unter Protest».'
+    remarks_help: Z. B. Verspätungen.
     entered_by: 'Erfasst von %name% am %date%'
     entered: 'Erfasst am %date%'
     changed_by: 'Geändert von %name% (TK) am %date%'
@@ -237,7 +235,7 @@ match:
     status_forfeit_away: Forfait Gastmannschaft
     status_forfeit_both: Forfait beide Mannschaften
     public_note: Öffentliche Notiz
-    public_note_help: 'Wird beim Spiel angezeigt, z. B. «unter Protest».'
+    public_note_help: Wird beim Spiel angezeigt.
 
 season:
     title: 'Saison %season%'

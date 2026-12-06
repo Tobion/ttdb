@@ -24,8 +24,6 @@ final readonly class MatchReport
         public array $lineup,
         public array $doubles,
         public array $games,
-        public ?\DateTimeImmutable $startedAt = null,
-        public ?\DateTimeImmutable $endedAt = null,
         public ?string $remarks = null,
         /** when the match was actually played (null: keep the scheduled date) */
         public ?\DateTimeImmutable $playedAt = null,

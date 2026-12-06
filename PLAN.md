@@ -211,7 +211,7 @@ pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fi
   each row links to the match page. Filter "Spiele mit unbekannten Spielern".
 - **One match page** `/match/{uuid}` for display, entry and correction (§2.2.1 layout: header, lineups
   with classification, games with set points, sets, games, "(wo)", totals,
-  start/end time, remarks, public note, "Letzte Änderung Verein/Admin"). Same layout in edit mode
+  remarks, public note, "Letzte Änderung Verein/Admin"). Same layout in edit mode
   `/match/{uuid}/edit` with input fields:
   - Logged-in users: "Resultat erfassen" while the match has no result (afterwards read-only, §3).
   - TK: "Bearbeiten" at any time, plus status (postponed/cancelled/forfeit home/away/both, 0:10),
@@ -220,7 +220,7 @@ pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fi
   of the club's registered players of the season, "Unbekannter Spieler" or "Nicht angetreten" (no row;
   its games must be walkovers for the opponent); per game 5 set inputs
   (shorthand expanded by JavaScript on blur, also accepted by the backend), set score only ("3:1")
-  or walkover / not played; start/end time, remarks. Validation via `SetScoreParser`/`GameResult`
+  or walkover / not played; remarks. Validation via `SetScoreParser`/`GameResult`
   with German messages. `MatchReporter` stores lineup and games and completes the match.
 - Dev fixtures: double round robin per group with dates, part of the first half with results.
 - **Tests**: display, entry (happy path, validation errors, unknown player, walkover, set score only,

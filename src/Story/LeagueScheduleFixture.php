@@ -141,13 +141,6 @@ final readonly class LeagueScheduleFixture
             }
         }
 
-        return new MatchReport(
-            $lineup,
-            $report->doubles,
-            $report->games,
-            $report->startedAt,
-            $report->endedAt,
-            $report->remarks,
-        );
+        return new MatchReport($lineup, $report->doubles, $report->games, $report->remarks);
     }
 }

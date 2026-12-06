@@ -78,10 +78,6 @@
     </div>
 
     <dl class="match-info">
-        {% if match.startedAt or match.endedAt %}
-            <dt>{{ 'match.started_at'|trans }} / {{ 'match.ended_at'|trans }}</dt>
-            <dd>{{ match.startedAt ? match.startedAt|date('H:i') : '–' }} – {{ match.endedAt ? match.endedAt|date('H:i') : '–' }}</dd>
-        {% endif %}
         {% if match.remarks %}
             <dt>{{ 'match.remarks'|trans }}</dt>
             <dd>{{ match.remarks|nl2br }}</dd>

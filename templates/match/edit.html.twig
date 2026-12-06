@@ -95,11 +95,11 @@
             </table>
         </div>
 
-        <div class="form narrow">
-            {{ form_row(form.playedAt) }}
-            {{ form_row(form.startedAt) }}
-            {{ form_row(form.endedAt) }}
-            {{ form_row(form.remarks) }}
+        <div class="form">
+            <div class="form-columns">
+                {{ form_row(form.playedAt) }}
+                {{ form_row(form.remarks) }}
+            </div>
             {{ form_rest(form) }}
             <button type="submit" class="button">{{ 'match.save_report'|trans }}</button>
         </div>
@@ -108,8 +108,15 @@
     {% if admin_form %}
         <section class="admin-section">
             <h2>{{ 'match.admin_title'|trans }}</h2>
-            {{ form_start(admin_form, {attr: {class: 'form narrow', novalidate: 'novalidate'}}) }}
-                {{ form_widget(admin_form) }}
+            {{ form_start(admin_form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+                {{ form_errors(admin_form) }}
+                <div class="form-columns">
+                    {{ form_row(admin_form.scheduledAt) }}
+                    {{ form_row(admin_form.venue) }}
+                    {{ form_row(admin_form.status) }}
+                    {{ form_row(admin_form.publicNote) }}
+                </div>
+                {{ form_rest(admin_form) }}
                 <button type="submit" class="button">{{ 'match.save_admin'|trans }}</button>
             {{ form_end(admin_form) }}
         </section>

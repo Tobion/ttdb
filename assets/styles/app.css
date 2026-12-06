@@ -264,6 +264,20 @@
             margin-block-end: var(--space-1);
         }
 
+        /* Two columns side by side (one on narrow screens); buttons stay below. */
+        .form-columns {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+            gap: var(--space-4) var(--space-6);
+            align-items: start;
+            max-inline-size: 48rem;
+
+            input:not([type='checkbox'], [type='radio']),
+            textarea {
+                inline-size: 100%;
+            }
+        }
+
         [id$='_address'] {
             display: grid;
             gap: var(--space-2);

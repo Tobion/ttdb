@@ -83,12 +83,6 @@ final class TeamMatch
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     public private(set) ?int $awayGames = null;
 
-    #[ORM\Column(type: Types::TIME_IMMUTABLE, nullable: true)]
-    public private(set) ?\DateTimeImmutable $startedAt = null;
-
-    #[ORM\Column(type: Types::TIME_IMMUTABLE, nullable: true)]
-    public private(set) ?\DateTimeImmutable $endedAt = null;
-
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public private(set) ?string $remarks = null;
 
@@ -308,11 +302,9 @@ final class TeamMatch
         $this->adminChangedAt = $at;
     }
 
-    public function changeInfo(?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $endedAt, ?string $remarks): void
+    public function changeRemarks(?string $remarks): void
     {
         $remarks = null === $remarks ? null : trim($remarks);
-        $this->startedAt = $startedAt;
-        $this->endedAt = $endedAt;
         $this->remarks = '' === $remarks ? null : $remarks;
     }
 
@@ -368,8 +360,6 @@ final class TeamMatch
         $this->homeGames = null;
         $this->awayGames = null;
         $this->forfeit = null;
-        $this->startedAt = null;
-        $this->endedAt = null;
         $this->status = MatchStatus::Scheduled;
     }
 

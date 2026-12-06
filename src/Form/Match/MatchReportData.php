@@ -31,10 +31,6 @@ final class MatchReportData
     #[Assert\NotNull(message: 'match.played_at_required')]
     public ?\DateTimeImmutable $playedAt = null;
 
-    public ?\DateTimeImmutable $startedAt = null;
-
-    public ?\DateTimeImmutable $endedAt = null;
-
     public ?string $remarks = null;
 
     public static function forMatch(TeamMatch $match): self
@@ -69,8 +65,6 @@ final class MatchReportData
         }
 
         $data->playedAt = $match->scheduledAt;
-        $data->startedAt = $match->startedAt;
-        $data->endedAt = $match->endedAt;
         $data->remarks = $match->remarks;
 
         return $data;

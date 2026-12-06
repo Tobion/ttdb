@@ -77,15 +77,7 @@ final readonly class MatchReportMapper
         }
 
         return 0 === $form->getErrors(deep: true)->count()
-            ? new MatchReport(
-                $lineup,
-                $doubles,
-                $games,
-                $data->startedAt,
-                $data->endedAt,
-                $data->remarks,
-                $data->playedAt,
-            )
+            ? new MatchReport($lineup, $doubles, $games, $data->remarks, $data->playedAt)
             : null;
     }
 

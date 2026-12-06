@@ -46,9 +46,6 @@ final class RandomMatchReports
                 Side::Away->value => array_slice($players[Side::Away->value], offset: 0, length: 2),
             ],
             $games,
-            $match->scheduledAt,
-            $match->scheduledAt?->modify('+2 hours'),
-            null,
         );
     }
 
@@ -65,8 +62,6 @@ final class RandomMatchReports
             $lineup,
             $report->doubles,
             [3 => $walkover, 5 => $walkover, 8 => $walkover] + $report->games,
-            $report->startedAt,
-            $report->endedAt,
             'Gast nur zu zweit angetreten.',
         );
     }
@@ -80,8 +75,6 @@ final class RandomMatchReports
             ['Y' => null] + $report->lineup,
             $report->doubles,
             $report->games,
-            $report->startedAt,
-            $report->endedAt,
             'Spieler Y hat noch keine Lizenz.',
         );
     }

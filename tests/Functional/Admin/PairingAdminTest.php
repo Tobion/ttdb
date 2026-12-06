@@ -125,14 +125,7 @@ final class PairingAdminTest extends WebTestCase
         \assert($reporter instanceof MatchReporter, description: 'match reporter service');
         flush_after(static fn() => $reporter->enter(
             $match,
-            new MatchReport(
-                ['A' => null, 'B' => null, 'Y' => null, 'Z' => null],
-                ['home' => [], 'away' => []],
-                $games,
-                null,
-                null,
-                null,
-            ),
+            new MatchReport(['A' => null, 'B' => null, 'Y' => null, 'Z' => null], ['home' => [], 'away' => []], $games),
             null,
         ));
     }

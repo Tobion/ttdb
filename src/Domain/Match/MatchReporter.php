@@ -85,7 +85,7 @@ final readonly class MatchReporter
         }
 
         $match->complete();
-        $match->changeInfo($report->startedAt, $report->endedAt, $report->remarks);
+        $match->changeRemarks($report->remarks);
     }
 
     /**
