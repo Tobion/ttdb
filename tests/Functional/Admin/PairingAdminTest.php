@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Admin;
 
+use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
 use App\Entity\MatchScheduleChange;
+use App\Entity\MatchScoresheet;
 use App\Entity\TeamMatch;
 use App\Factory\AppUserFactory;
 use App\Factory\MatchGroupFactory;
@@ -15,15 +17,18 @@ use App\Tests\Functional\Match\MatchFixture;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
+use function Zenstruck\Foundry\Persistence\save;
 
 final class PairingAdminTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use ResetDatabase;
 
@@ -106,10 +111,66 @@ final class PairingAdminTest extends WebTestCase
             'The match page is a public page, not a page inside the admin.',
         );
 
-        $crawler = $this->client->request('GET', '/admin/team-match?unknown=1');
+        self::assertSame([$played->id->toRfc4122()], $this->listed('unknownPlayers', '1'));
+        self::assertSame([$open->id->toRfc4122()], $this->listed('unknownPlayers', '0'));
+    }
+
+    #[Test]
+    public function filtersMatchesAwaitingTheResult(): void
+    {
+        self::mockTime('2027-09-08 12:00');
+        $past = $this->fixture->match;
+        $forfeit = $this->otherMatch('2027-09-01 20:00');
+        $forfeit->forfeit(Forfeit::Home);
+        $cancelled = $this->otherMatch('2027-09-02 20:00');
+        $cancelled->cancel();
+        $postponed = $this->otherMatch('2027-09-03 20:00');
+        $postponed->postpone();
+        $this->otherMatch('2027-09-20 20:00');
+        flush_after(static fn() => null);
+
+        $listed = $this->listed('awaitingResult', '1');
+        sort($listed);
+        $expected = [$past->id->toRfc4122(), $postponed->id->toRfc4122()];
+        sort($expected);
+        self::assertSame($expected, $listed);
+    }
+
+    #[Test]
+    public function filtersMatchesWithScoresheetPhoto(): void
+    {
+        $match = $this->fixture->match;
+        $other = $this->otherMatch('2027-09-14 20:00');
+        save(new MatchScoresheet($other, 'photo.jpg', null, new \DateTimeImmutable()));
+
+        self::assertSame([$other->id->toRfc4122()], $this->listed('scoresheet', '1'));
+        self::assertSame([$match->id->toRfc4122()], $this->listed('scoresheet', '0'));
+    }
+
+    private function otherMatch(string $date): TeamMatch
+    {
+        $match = $this->fixture->match;
+
+        return save(
+            new TeamMatch(
+                $match->competition,
+                $match->awayTeam,
+                $match->homeTeam,
+                new \DateTimeImmutable($date),
+                $match->venue,
+            ),
+        );
+    }
+
+    /**
+     * @return list<string> ids of the matches listed with the filter
+     */
+    private function listed(string $filter, string $value): array
+    {
+        $crawler = $this->client->request('GET', sprintf('/admin/team-match?filters[%s]=%s', $filter, $value));
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('tbody tr[data-id]'));
-        self::assertCount(1, $crawler->filter(sprintf('tr[data-id="%s"]', $played->id)));
+
+        return $crawler->filter('tbody tr[data-id]')->each(static fn($row): string => (string) $row->attr('data-id'));
     }
 
     private function enterWithUnknownPlayer(TeamMatch $match): void

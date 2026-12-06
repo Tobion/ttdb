@@ -12,7 +12,6 @@ menu:
     groups: Gruppen
     teams: Mannschaften
     matches: Spiele
-    unknown_players: Unbekannte Spieler
     blocked_dates: Sperrdaten
     registrations: Anmeldungen
     players: Spieler
@@ -260,7 +259,10 @@ team:
 pairing:
     singular: Spiel
     plural: Spiele
-    index_help: 'Begegnungen der Meisterschaft. Resultate werden auf der Spielseite erfasst und korrigiert («Spielbericht»). Die Liste «Unbekannte Spieler» zeigt Spiele, in denen noch ein unbekannter Spieler eingetragen ist.'
+    index_help: 'Begegnungen von Meisterschaft und Cup. Resultate werden auf der Spielseite erfasst und korrigiert («Spielbericht»). Mit den Filtern lassen sich Spiele ohne Resultat, mit unbekannten Spielern oder mit Foto des Spielberichts finden.'
+    filter_awaiting_result: Resultat ausstehend
+    filter_unknown_players: Unbekannte Spieler
+    filter_scoresheet: Foto des Spielberichts
     competition: Wettbewerb
     group: Gruppe
     home_team: Heim

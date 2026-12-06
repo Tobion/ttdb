@@ -57,7 +57,9 @@ final class AdminPagesTest extends WebTestCase
         yield 'matches' => ['/admin/team-match'];
         yield 'new match' => ['/admin/team-match/new'];
         yield 'match filters' => ['/admin/team-match/render-filters'];
-        yield 'matches with unknown players' => ['/admin/team-match?unknown=1'];
+        yield 'matches with unknown players' => ['/admin/team-match?filters[unknownPlayers]=1'];
+        yield 'matches awaiting the result' => ['/admin/team-match?filters[awaitingResult]=1'];
+        yield 'matches with scoresheet photo' => ['/admin/team-match?filters[scoresheet]=1'];
     }
 
     #[Test]

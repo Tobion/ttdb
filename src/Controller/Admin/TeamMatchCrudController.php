@@ -6,43 +6,34 @@ namespace App\Controller\Admin;
 
 use App\Domain\Match\MatchScheduler;
 use App\Entity\AppUser;
-use App\Entity\GamePlayer;
-use App\Entity\MatchLineup;
 use App\Entity\TeamMatch;
 use App\Form\Admin\CompetitionChoiceType;
 use App\Form\Admin\PairingData;
 use App\Form\Admin\PairingType;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\QueryBuilder;
-use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
-use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
-use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
-use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use Override;
-use Symfony\Component\HttpFoundation\RequestStack;
+use Psr\Clock\ClockInterface;
 
 /**
  * League pairings (TK): create matches by hand until the schedule generator exists (M6), change date,
  * time and venue (recorded as schedule history), delete matches without result. Results are entered
- * and corrected on the match page. "?unknown=1" lists matches with unknown players.
+ * and corrected on the match page. Filters for unknown players, scoresheet photos and missing results.
  *
  * @extends DtoCrudController<TeamMatch, PairingData>
  */
 final class TeamMatchCrudController extends DtoCrudController
 {
-    public const string UNKNOWN_PLAYERS = 'unknown';
-
     public function __construct(
         private readonly MatchScheduler $scheduler,
-        private readonly RequestStack $requestStack,
+        private readonly ClockInterface $clock,
     ) {}
 
     #[Override]
@@ -85,13 +76,34 @@ final class TeamMatchCrudController extends DtoCrudController
     #[Override]
     public function configureFilters(Filters $filters): Filters
     {
-        return $filters->add(EntityFilter::new('competition', 'pairing.competition')->setFormTypeOption(
-            'value_type_options.choice_label',
-            CompetitionChoiceType::label(...),
-        ))->add(EntityFilter::new('group', 'pairing.group')->setFormTypeOption(
-            'value_type_options.choice_label',
-            'name',
-        ))->add(DateTimeFilter::new('scheduledAt', 'pairing.scheduled_at'));
+        return $filters
+            ->add(EntityFilter::new('competition', 'pairing.competition')->setFormTypeOption(
+                'value_type_options.choice_label',
+                CompetitionChoiceType::label(...),
+            ))
+            ->add(EntityFilter::new('group', 'pairing.group')->setFormTypeOption(
+                'value_type_options.choice_label',
+                'name',
+            ))
+            ->add(DateTimeFilter::new('scheduledAt', 'pairing.scheduled_at'))
+            ->add(MatchConditionFilter::new(
+                'awaitingResult',
+                'pairing.filter_awaiting_result',
+                MatchCondition::AwaitingResult,
+                $this->clock->now(),
+            ))
+            ->add(MatchConditionFilter::new(
+                'unknownPlayers',
+                'pairing.filter_unknown_players',
+                MatchCondition::UnknownPlayers,
+                $this->clock->now(),
+            ))
+            ->add(MatchConditionFilter::new(
+                'scoresheet',
+                'pairing.filter_scoresheet',
+                MatchCondition::Scoresheet,
+                $this->clock->now(),
+            ));
     }
 
     #[Override]
@@ -111,27 +123,6 @@ final class TeamMatchCrudController extends DtoCrudController
                 static fn(TeamMatch $match): bool => !$match->hasResult(),
             ))
             ->disable(Action::BATCH_DELETE);
-    }
-
-    #[Override]
-    public function createIndexQueryBuilder(
-        SearchDto $searchDto,
-        EntityDto $entityDto,
-        FieldCollection $fields,
-        FilterCollection $filters,
-    ): QueryBuilder {
-        $queryBuilder = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
-
-        if ($this->requestStack->getCurrentRequest()?->query->getBoolean(self::UNKNOWN_PLAYERS) ?? false) {
-            $queryBuilder->andWhere(sprintf(
-                '(EXISTS (SELECT 1 FROM %s lineup WHERE lineup.match = entity AND lineup.player IS NULL)'
-                . ' OR EXISTS (SELECT 1 FROM %s gamePlayer JOIN gamePlayer.game game WHERE game.match = entity AND gamePlayer.player IS NULL))',
-                MatchLineup::class,
-                GamePlayer::class,
-            ));
-        }
-
-        return $queryBuilder;
     }
 
     #[Override]

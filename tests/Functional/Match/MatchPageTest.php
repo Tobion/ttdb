@@ -184,7 +184,7 @@ final class MatchPageTest extends WebTestCase
         $this->client->request('GET', $this->url('/edit'));
         self::assertSelectorExists('select[name="match_report[lineup][Z]"] option[value="none"][selected]');
         self::assertSelectorExists('select[name="match_report[doubles][away2]"] option[value="none"][selected]');
-        $crawler = $this->client->request('GET', '/admin/team-match?unknown=1');
+        $crawler = $this->client->request('GET', '/admin/team-match?filters[unknownPlayers]=1');
         self::assertCount(0, $crawler->filter('tbody tr[data-id]'));
     }
 
