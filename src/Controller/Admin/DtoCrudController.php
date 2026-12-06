@@ -31,6 +31,13 @@ use function Symfony\Component\Translation\t;
  */
 abstract class DtoCrudController extends AbstractCrudController
 {
+    /**
+     * Session-based CSRF token for admin forms: the stateless "submit" token needs the app's JavaScript
+     * (csrf-protection controller), which EasyAdmin pages don't load – once a session used it on the
+     * public site, admin forms without it were rejected.
+     */
+    public const string CSRF_TOKEN_ID = 'admin';
+
     private EntityManagerInterface $entityManager;
     private AdminUrlGeneratorInterface $adminUrlGenerator;
 
@@ -79,7 +86,11 @@ abstract class DtoCrudController extends AbstractCrudController
     public function new(AdminContext $context): Response
     {
         $data = $this->newFormData();
-        $form = $this->createForm($this->formType(), $data, ['edit' => false, ...$this->formOptions(null)]);
+        $form = $this->createForm($this->formType(), $data, [
+            'edit' => false,
+            'csrf_token_id' => self::CSRF_TOKEN_ID,
+            ...$this->formOptions(null),
+        ]);
 
         return $this->handleDtoForm(
             $context,
@@ -98,7 +109,11 @@ abstract class DtoCrudController extends AbstractCrudController
         /** @var TEntity $entity */
         $entity = $context->getEntity()->getInstance() ?? throw $this->createNotFoundException();
         $data = $this->editFormData($entity);
-        $form = $this->createForm($this->formType(), $data, ['edit' => true, ...$this->formOptions($entity)]);
+        $form = $this->createForm($this->formType(), $data, [
+            'edit' => true,
+            'csrf_token_id' => self::CSRF_TOKEN_ID,
+            ...$this->formOptions($entity),
+        ]);
 
         return $this->handleDtoForm(
             $context,

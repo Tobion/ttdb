@@ -114,7 +114,9 @@ final class PlayerCrudController extends AbstractCrudController
         $data->validFrom = new \DateTimeImmutable('today');
         $data->value = null === $data->season ? null : $this->currentClassification->of($player, $data->season)?->value;
 
-        $form = $this->createForm(ClassificationType::class, $data);
+        $form = $this->createForm(ClassificationType::class, $data, [
+            'csrf_token_id' => DtoCrudController::CSRF_TOKEN_ID,
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && null !== $data->season && null !== $data->validFrom) {

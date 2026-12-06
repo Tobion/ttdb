@@ -80,9 +80,10 @@ final class LoginController extends AbstractController
     }
 
     /**
-     * Handled by the firewall's logout listener (POST with CSRF token).
+     * Handled by the firewall's logout listener (with session CSRF token: POST from the site's logout
+     * button, GET from EasyAdmin's logout link).
      */
-    #[Route('/logout', name: 'app_logout', methods: ['POST'])]
+    #[Route('/logout', name: 'app_logout', methods: ['GET', 'POST'])]
     public function logout(): never
     {
         throw new \LogicException('This code is never reached: the firewall handles the logout.');

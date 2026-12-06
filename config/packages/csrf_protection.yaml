@@ -2,7 +2,8 @@
 # Enable stateless CSRF protection
 framework:
     csrf_protection:
+        # Stateless only where there is no session yet (login). Logout is session-based: EasyAdmin's
+        # logout link doesn't run the app's csrf-protection JavaScript.
         stateless_token_ids:
             - authenticate
-            - logout
             - switch_user
