@@ -81,10 +81,13 @@ final class AppStory extends Story
             $number = $index + 1;
             AppUserFactory::new()->adminOf($club)->create(['email' => sprintf('club-admin-%d@example.com', $number)]);
 
-            VenueFactory::createOne([
-                'club' => $club,
-                'weekday' => Weekday::cases()[$number % 4],
-            ]);
+            // Hall times: most clubs both, club 3 only the opening time, the last two none.
+            $venue = match (true) {
+                3 === $number => VenueFactory::new()->withHallTimes(closesAt: null),
+                $number <= (self::CLUBS - 2) => VenueFactory::new()->withHallTimes(),
+                default => VenueFactory::new(),
+            };
+            $venue->create(['club' => $club, 'weekday' => Weekday::cases()[$number % 4]]);
 
             for ($i = 0; $i < self::PLAYERS_PER_CLUB; ++$i) {
                 $player = PlayerFactory::createOne();

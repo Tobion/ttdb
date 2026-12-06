@@ -22,6 +22,21 @@ final class VenueFactory extends PersistentObjectFactory
         return Venue::class;
     }
 
+    /**
+     * Hall opens 30 minutes before the start and closes at the given time (empty: only the opening time).
+     */
+    public function withHallTimes(?string $closesAt = '22:00'): self
+    {
+        return $this->afterInstantiate(static function (Venue $venue) use ($closesAt): void {
+            $venue->changeSchedule(
+                $venue->weekday,
+                $venue->defaultStartTime,
+                $venue->defaultStartTime->modify('-30 minutes'),
+                null === $closesAt ? null : new \DateTimeImmutable($closesAt),
+            );
+        });
+    }
+
     #[Override]
     protected function defaults(): array
     {

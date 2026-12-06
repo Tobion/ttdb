@@ -37,7 +37,13 @@
             <p>
                 {% if venue.address.street %}{{ venue.address.street }}, {{ venue.address.zip }} {{ venue.address.city }} · {{ venue_macros.map_link(venue) }}<br>{% endif %}
                 {{ ('weekday.' ~ venue.weekday.value)|trans }}, {{ 'club.start'|trans }} {{ venue.defaultStartTime|date('H:i') }} {{ 'team.oclock'|trans }}
-                {% if venue.opensAt and venue.closesAt %}<br><span class="hint">{{ 'club.hall_times'|trans({'%from%': venue.opensAt|date('H:i'), '%to%': venue.closesAt|date('H:i')}) }}</span>{% endif %}
+                {% if venue.opensAt and venue.closesAt %}
+                    <br><span class="hint">{{ 'club.hall_times'|trans({'%from%': venue.opensAt|date('H:i'), '%to%': venue.closesAt|date('H:i')}) }}</span>
+                {% elseif venue.opensAt %}
+                    <br><span class="hint">{{ 'club.hall_opens'|trans({'%from%': venue.opensAt|date('H:i')}) }}</span>
+                {% elseif venue.closesAt %}
+                    <br><span class="hint">{{ 'club.hall_closes'|trans({'%to%': venue.closesAt|date('H:i')}) }}</span>
+                {% endif %}
             </p>
         </section>
     {% else %}

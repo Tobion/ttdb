@@ -346,6 +346,8 @@ club:
     no_venues: Keine Spiellokale erfasst.
     start: Spielbeginn
     hall_times: 'Halle offen %from%–%to% Uhr'
+    hall_opens: 'Halle offen ab %from% Uhr'
+    hall_closes: 'Halle offen bis %to% Uhr'
     teams: Mannschaften
     no_teams: Keine Mannschaften gemeldet.
     players: Spieler

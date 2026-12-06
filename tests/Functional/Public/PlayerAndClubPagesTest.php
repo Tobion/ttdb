@@ -10,8 +10,10 @@ use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
 use App\Entity\Club;
 use App\Factory\AppUserFactory;
+use App\Factory\ClubFactory;
 use App\Factory\PersonFactory;
 use App\Factory\SeasonFactory;
+use App\Factory\VenueFactory;
 use App\Tests\Functional\Match\MatchFixture;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
@@ -164,6 +166,27 @@ final class PlayerAndClubPagesTest extends WebTestCase
             $club->slug,
             $fixture->match->venue?->slug,
         ));
+    }
+
+    #[Test]
+    public function clubPageShowsHallTimes(): void
+    {
+        $club = ClubFactory::createOne(['slug' => 'muster']);
+        VenueFactory::new()->withHallTimes()->create([
+            'club' => $club,
+            'name' => 'Halle Voll',
+            'defaultStartTime' => new \DateTimeImmutable('20:00'),
+        ]);
+        VenueFactory::new()->withHallTimes(closesAt: null)->create([
+            'club' => $club,
+            'name' => 'Halle Offen',
+            'defaultStartTime' => new \DateTimeImmutable('19:30'),
+        ]);
+
+        $this->client->request('GET', '/club/muster');
+
+        self::assertSelectorTextContains('main', 'Halle offen 19:30–22:00 Uhr');
+        self::assertSelectorTextContains('main', 'Halle offen ab 19:00 Uhr');
     }
 
     #[Test]
