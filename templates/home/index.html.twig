@@ -5,10 +5,52 @@
     <p class="lead">{{ 'home.intro'|trans }}</p>
 
     {% if season %}
-        <p class="actions">
-            <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'home.season_overview'|trans({'%season%': season.name}) }}</a>
-            <a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a>
-        </p>
+        <section class="season-links" aria-labelledby="season-links-title">
+            <h2 id="season-links-title">{{ 'home.season'|trans({'%season%': season.name}) }}</h2>
+            <div class="season-cards">
+                {% for competition in competitions %}
+                    <article class="season-card">
+                        {% if competition.type.value == 'league' %}
+                            <h3><a href="{{ path('app_league_show', {id: competition.id}) }}">{{ competition.name }}</a></h3>
+                            <ul>
+                                {% for category in competition.categories %}
+                                    <li>
+                                        {% for group in category.groups %}
+                                            <a href="{{ path('app_group_show', {id: group.id}) }}">{{ category.name }} – {{ group.name }}</a>{% if not loop.last %}, {% endif %}
+                                        {% else %}
+                                            {{ category.name }}: <span class="hint">{{ 'season.no_groups'|trans }}</span>
+                                        {% endfor %}
+                                    </li>
+                                {% endfor %}
+                                <li><a href="{{ path('app_league_show', {id: competition.id}) }}">{{ 'home.standings'|trans }}</a></li>
+                            </ul>
+                        {% else %}
+                            <h3><a href="{{ path('app_cup_show', {id: competition.id}) }}">{{ competition.name }}</a></h3>
+                            <ul>
+                                {% for category in competition.categories %}
+                                    <li>
+                                        {% if category.bracketPublished %}
+                                            <a href="{{ path('app_cup_show', {id: competition.id}) }}#{{ category.id }}">{{ category.name }}: {{ 'home.bracket'|trans }}</a>
+                                        {% else %}
+                                            {{ category.name }}: <span class="hint">{{ 'home.draw_pending'|trans }}</span>
+                                        {% endif %}
+                                    </li>
+                                {% else %}
+                                    <li class="hint">{{ 'home.draw_pending'|trans }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+                <article class="season-card">
+                    <h3><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a></h3>
+                    <ul>
+                        <li><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'home.schedule_all'|trans }}</a></li>
+                        <li><a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'home.season_overview'|trans }}</a></li>
+                    </ul>
+                </article>
+            </div>
+        </section>
 
         <h2>{{ 'home.latest_results'|trans }}</h2>
         {% include 'competition/_match_list.html.twig' with {matches: latest_results, show_group: true} %}

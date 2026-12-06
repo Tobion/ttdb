@@ -11,7 +11,7 @@
     {% endif %}
 
     {% for entry in categories %}
-        <section class="cup-category">
+        <section class="cup-category" id="{{ entry.category.id }}">
             <h2>{{ entry.category.name }}</h2>
             {% if entry.rounds is empty %}
                 <p class="hint">{{ 'cup.not_drawn'|trans }}</p>

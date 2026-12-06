@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Public;
 
+use App\Factory\CategoryFactory;
+use App\Factory\CompetitionFactory;
+use App\Factory\MatchGroupFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\save;
 
 final class NavigationTest extends WebTestCase
 {
@@ -24,5 +29,42 @@ final class NavigationTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertSelectorTextSame('nav a[href="/season/2027-28"]', 'Tabellen');
+        self::assertSelectorNotExists('nav.site-nav a[href$="/schedule"]', 'The schedule is linked from the home page');
+        self::assertSelectorTextNotContains('nav.site-nav', 'Cup');
+    }
+
+    #[Test]
+    public function homeLinksIntoTheCurrentSeasonAndTheNavigationToTheCup(): void
+    {
+        $client = static::createClient();
+        $season = SeasonFactory::new()->forYear(2027)->current()->create();
+        $league = CompetitionFactory::createOne(['season' => $season]);
+        $group = MatchGroupFactory::createOne([
+            'category' => CategoryFactory::new(['competition' => $league, 'name' => 'Kategorie A']),
+            'name' => 'Gruppe A1',
+        ]);
+        $cup = CompetitionFactory::new()->cup()->create(['season' => $season]);
+        $drawn = CategoryFactory::createOne(['competition' => $cup, 'name' => 'Kategorie A']);
+        $drawn->publishBracket(new \DateTimeImmutable());
+        save($drawn);
+        CategoryFactory::createOne(['competition' => $cup, 'name' => 'Kategorie B', 'sort' => 2]);
+
+        $client->request('GET', '/');
+
+        $cupUrl = '/cup/' . $cup->id->toRfc4122();
+        self::assertSelectorTextSame(sprintf('nav.site-nav a[href="%s"]', $cupUrl), 'Cup');
+        self::assertSelectorTextSame(
+            sprintf('.season-cards a[href="/group/%s"]', $group->id->toRfc4122()),
+            'Kategorie A – Gruppe A1',
+        );
+        self::assertSelectorTextSame(
+            sprintf('.season-cards a[href="%s#%s"]', $cupUrl, $drawn->id->toRfc4122()),
+            'Kategorie A: Tableau',
+        );
+        self::assertSelectorTextContains('.season-cards', 'Kategorie B: Auslosung folgt');
+        self::assertSelectorExists('.season-cards a[href="/season/2027-28/schedule"]');
+
+        $client->request('GET', $cupUrl);
+        self::assertSelectorExists(sprintf('nav.site-nav a[href="%s"][aria-current="page"]', $cupUrl));
     }
 }

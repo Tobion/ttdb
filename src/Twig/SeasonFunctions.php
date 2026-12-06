@@ -12,7 +12,7 @@ use App\Repository\SeasonRepository;
 use Twig\Attribute\AsTwigFunction;
 
 /**
- * The current season and its league for the navigation (standings and schedule).
+ * The current season with its league and cup for the navigation.
  */
 final readonly class SeasonFunctions
 {
@@ -33,12 +33,22 @@ final readonly class SeasonFunctions
     #[AsTwigFunction('current_league')]
     public function currentLeague(): ?Competition
     {
+        return $this->currentCompetition(CompetitionType::League);
+    }
+
+    /**
+     * The cup of the current season ("Cup" in the navigation, once it exists).
+     */
+    #[AsTwigFunction('current_cup')]
+    public function currentCup(): ?Competition
+    {
+        return $this->currentCompetition(CompetitionType::Cup);
+    }
+
+    private function currentCompetition(CompetitionType $type): ?Competition
+    {
         $season = $this->seasons->findCurrent();
 
-        return (
-            null === $season
-                ? null
-                : $this->competitions->findOneBy(['season' => $season, 'type' => CompetitionType::League])
-        );
+        return null === $season ? null : $this->competitions->findOneBy(['season' => $season, 'type' => $type]);
     }
 }

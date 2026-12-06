@@ -57,7 +57,7 @@ final class CompetitionPagesTest extends WebTestCase
             sprintf('nav a[href="/league/%s"]', $this->fixture->match->competition->id->toRfc4122()),
             '"Tabellen" shows the league standings',
         );
-        self::assertSelectorExists('nav a[href="/season/2027-28/schedule"]');
+        self::assertSelectorExists('.season-cards a[href="/season/2027-28/schedule"]');
     }
 
     #[Test]

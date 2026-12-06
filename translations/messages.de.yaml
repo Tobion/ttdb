@@ -11,6 +11,7 @@ nav:
     home: Start
     standings: Tabellen
     schedule: Spielplan
+    cup: Cup
     clubs: Vereine
     login: Anmelden
     logout: Abmelden
@@ -32,7 +33,12 @@ login:
 
 home:
     intro: Resultate, Tabellen und Spielpläne der Firmensport-Tischtennismeisterschaft und des Mannschaftscups.
-    season_overview: 'Saison %season%: Tabellen'
+    season: 'Saison %season%'
+    season_overview: Saisonübersicht und frühere Saisons
+    standings: Tabelle aller Gruppen
+    bracket: Tableau
+    draw_pending: Auslosung folgt
+    schedule_all: Alle Spiele und Resultate, filterbar nach Verein und Mannschaft
     latest_results: Letzte Resultate
     upcoming: Nächste Spiele
 
