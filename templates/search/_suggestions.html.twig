@@ -1,0 +1,27 @@
+{#
+    Suggestion list of the search field (search_controller.js): ARIA options, a count for the live region.
+    Empty when the query is too short.
+#}
+{% import 'search/_hits.html.twig' as h %}
+{% set count = results.clubs|length + results.players|length %}
+<div class="search-suggestions" role="presentation" data-search-status="{{ results.words is empty ? '' : 'search.results_count'|trans({'%count%': count}) }}">
+    {% if results.words is not empty %}
+        {% if results.isEmpty() %}
+            <p class="search-suggestions__empty" role="presentation">{{ 'search.no_results'|trans({'%query%': query}) }}</p>
+        {% else %}
+            {% if results.clubs is not empty %}
+                <div role="group" aria-labelledby="search-group-clubs">
+                    <p class="search-suggestions__group" id="search-group-clubs" role="presentation">{{ 'search.clubs'|trans }}</p>
+                    {% for hit in results.clubs %}{{ h.club(hit, results.words, true) }}{% endfor %}
+                </div>
+            {% endif %}
+            {% if results.players is not empty %}
+                <div role="group" aria-labelledby="search-group-players">
+                    <p class="search-suggestions__group" id="search-group-players" role="presentation">{{ 'search.players'|trans }}</p>
+                    {% for hit in results.players %}{{ h.player(hit, results.words, true) }}{% endfor %}
+                </div>
+            {% endif %}
+        {% endif %}
+        <a href="{{ path('app_search', {q: query}) }}" class="search-hit search-suggestions__all" role="option" id="search-all" tabindex="-1">{{ 'search.all_results'|trans }}</a>
+    {% endif %}
+</div>

@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+{% import 'search/_hits.html.twig' as h %}
+
+{% block title %}{{ 'search.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'search.title'|trans }}</h1>
+
+    <form class="search-page-form" action="{{ path('app_search') }}" method="get" role="search">
+        <label class="visually-hidden" for="search-page-q">{{ 'search.label'|trans }}</label>
+        <input type="search" id="search-page-q" name="q" value="{{ query }}" placeholder="{{ 'search.placeholder'|trans }}" minlength="{{ min_length }}" maxlength="100" autocomplete="off">
+        <button type="submit" class="button">{{ 'search.submit'|trans }}</button>
+    </form>
+
+    {% if results.words is empty %}
+        {% if query is not empty %}<p class="hint">{{ 'search.too_short'|trans({'%min%': min_length}) }}</p>{% endif %}
+    {% elseif results.isEmpty() %}
+        <p>{{ 'search.no_results'|trans({'%query%': query}) }}</p>
+    {% else %}
+        {% if results.clubs is not empty %}
+            <section class="search-section">
+                <h2>{{ 'search.clubs'|trans }}</h2>
+                <ul class="search-results">
+                    {% for hit in results.clubs %}
+                        <li>
+                            {{ h.club(hit, results.words, false) }}
+                            {% if hit.teams is not empty %}
+                                <span class="search-results__teams">
+                                    {% for team in hit.teams %}<a href="{{ path('app_team_show', {season: team.season, slug: team.slug}) }}">{{ team.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+                                </span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if results.moreClubs %}<p class="hint">{{ 'search.more'|trans }}</p>{% endif %}
+            </section>
+        {% endif %}
+        {% if results.players is not empty %}
+            <section class="search-section">
+                <h2>{{ 'search.players'|trans }}</h2>
+                <ul class="search-results">
+                    {% for hit in results.players %}<li>{{ h.player(hit, results.words, false) }}</li>{% endfor %}
+                </ul>
+                {% if results.morePlayers %}<p class="hint">{{ 'search.more'|trans }}</p>{% endif %}
+            </section>
+        {% endif %}
+    {% endif %}
+{% endblock %}

@@ -46,7 +46,15 @@ final readonly class ClubLogoStorage
 
     public function url(Club $club): ?string
     {
-        return null === $club->logo ? null : self::PUBLIC_PATH . rawurlencode($club->logo);
+        return null === $club->logo ? null : self::publicUrl($club->logo);
+    }
+
+    /**
+     * URL of a stored logo by its file name (for read models without the entity).
+     */
+    public static function publicUrl(string $fileName): string
+    {
+        return self::PUBLIC_PATH . rawurlencode($fileName);
     }
 
     public function path(Club $club): ?string

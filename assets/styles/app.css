@@ -186,6 +186,46 @@
         }
     }
 
+    /* Search field with suggestions (search_controller.js); full width on its own line on small screens. */
+    .site-search {
+        position: relative;
+        flex: 1 1 14rem;
+        max-inline-size: 22rem;
+
+        input {
+            inline-size: 100%;
+            padding: var(--space-1) var(--space-3);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-bg);
+            color: var(--color-text);
+            font: inherit;
+        }
+
+        @media (width < 40rem) {
+            flex-basis: 100%;
+            max-inline-size: none;
+        }
+    }
+
+    .site-search__list {
+        position: absolute;
+        z-index: 10;
+        inset-inline: 0;
+        inset-block-start: calc(100% + var(--space-1));
+        max-block-size: min(70vh, 32rem);
+        overflow-y: auto;
+        padding-block: var(--space-1);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-bg);
+        box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.15);
+
+        @media (width >= 40rem) {
+            min-inline-size: 22rem;
+        }
+    }
+
     .site-account {
         display: flex;
         align-items: center;
@@ -971,6 +1011,11 @@
         flex: none;
     }
 
+    .club-logo--small {
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+    }
+
     .club-logo--large {
         inline-size: 6rem;
         block-size: 6rem;
@@ -1022,6 +1067,90 @@
             flex-basis: 100%;
             font-size: 0.875rem;
         }
+    }
+
+    /* Search results (suggestion list and results page). */
+    .search-hit {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0 var(--space-3);
+        padding: var(--space-1) var(--space-3);
+        color: var(--color-text);
+        text-decoration: none;
+
+        &:hover,
+        &[aria-selected='true'] {
+            background: var(--color-surface);
+        }
+
+        & mark {
+            background: none;
+            color: inherit;
+            font-weight: 700;
+        }
+    }
+
+    .search-hit__meta {
+        color: var(--color-text-muted);
+        font-size: 0.875rem;
+    }
+
+    .search-suggestions__group {
+        margin: var(--space-2) var(--space-3) var(--space-1);
+        color: var(--color-text-muted);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .search-suggestions__empty {
+        margin: var(--space-2) var(--space-3);
+        color: var(--color-text-muted);
+    }
+
+    .search-suggestions__all {
+        margin-block-start: var(--space-1);
+        border-block-start: 1px solid var(--color-border);
+        color: var(--color-accent);
+    }
+
+    .search-page-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        max-inline-size: 32rem;
+        margin-block-end: var(--space-6);
+
+        input {
+            flex: 1;
+            padding: var(--space-2) var(--space-3);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            font: inherit;
+        }
+    }
+
+    .search-results {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        & li {
+            border-block-end: 1px solid var(--color-border);
+        }
+
+        & .search-hit {
+            padding-inline: 0;
+        }
+    }
+
+    .search-results__teams {
+        display: block;
+        padding-block-end: var(--space-2);
+        font-size: 0.875rem;
     }
 
     /* The TK's Markdown text on the start page. */

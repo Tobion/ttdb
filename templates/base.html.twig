@@ -39,6 +39,18 @@
                         {% endblock %}
                     </ul>
                 </nav>
+                <form class="site-search" action="{{ path('app_search') }}" method="get" role="search"
+                      data-controller="search" data-search-url-value="{{ path('app_search_suggest') }}">
+                    <label class="visually-hidden" for="site-search-q">{{ 'search.label'|trans }}</label>
+                    <input type="search" id="site-search-q" name="q" placeholder="{{ 'search.placeholder'|trans }}"
+                           maxlength="100" autocomplete="off" spellcheck="false"
+                           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="site-search-list"
+                           data-search-target="input"
+                           data-action="input->search#update keydown->search#navigate focus->search#update">
+                    <div class="site-search__list" id="site-search-list" role="listbox" aria-label="{{ 'search.label'|trans }}" hidden
+                         data-search-target="list" data-action="mousedown->search#keepFocus"></div>
+                    <p class="visually-hidden" role="status" aria-live="polite" data-search-target="status"></p>
+                </form>
                 <div class="site-account">
                     {% if app.user %}
                         {% set account_player = player_of(app.user.person) %}

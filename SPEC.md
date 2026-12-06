@@ -574,8 +574,8 @@ team `swiss-life-1`.
 
 ### 4.2 Search (decided 2026-12-06)
 
-- **Where**: a search field in the top navigation on every public page (on small screens a search
-  icon that opens the field). Suggestions appear while typing (from 2 characters, short debounce);
+- **Where**: a search field in the header on every public page (on small screens on its own line,
+  full width – always visible rather than behind an icon). Suggestions appear while typing (from 2 characters, short debounce);
   Enter or "Alle Resultate" opens the results page `/search?q=…`, which also works without
   JavaScript.
 - **What is found**: **clubs** (name and short name) and **players** – every player with a player
@@ -592,8 +592,9 @@ team `swiss-life-1`.
 - **Accessibility**: the suggestion list follows the ARIA combobox pattern (arrow keys, Enter,
   Escape, screen reader announcement of the number of results); without JavaScript the field is a
   plain GET form.
-- **Protection**: public, read-only; a generous rate limit per IP on the suggestion endpoint; the
-  results page is `noindex`.
+- **Protection**: public and read-only; each lookup is a cheap indexed query and only shows what is
+  public anyway, so there is **no rate limit** (it would hit colleagues behind a shared company IP);
+  general abuse protection is part of the go-live hardening (M12). The results page is `noindex`.
 
 ## 5. Non-functional Requirements
 

@@ -1,0 +1,14 @@
+{# Result entries of the search: "results" (SearchResults), "option" (true: ARIA options of the suggestion list). #}
+{% macro club(hit, words, option) %}
+    <a href="{{ path('app_club_show', {slug: hit.slug}) }}" class="search-hit"{% if option %} role="option" id="search-club-{{ hit.id }}" tabindex="-1"{% endif %}>
+        <span class="search-hit__name">{{ hit.name|search_highlight(words) }}</span>
+        {% if hit.logoUrl %}<img class="club-logo club-logo--small" src="{{ hit.logoUrl }}" alt="">{% endif %}
+    </a>
+{% endmacro %}
+
+{% macro player(hit, words, option) %}
+    <a href="{{ path('app_player_show', {id: hit.id}) }}" class="search-hit"{% if option %} role="option" id="search-player-{{ hit.id }}" tabindex="-1"{% endif %}>
+        <span class="search-hit__name">{{ hit.name|search_highlight(words) }}</span>
+        <span class="search-hit__meta">{{ hit.club }}, {{ hit.season }}</span>
+    </a>
+{% endmacro %}

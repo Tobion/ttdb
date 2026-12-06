@@ -362,6 +362,19 @@ player:
     walkover: w.o. – zählt nicht in der Bilanz
     games_help: 'Klassierung der Gegner am Spieltag. w.o.-Spiele werden aufgeführt, zählen aber nicht in der Bilanz.'
 
+search:
+    title: Suche
+    label: Vereine und Spieler suchen
+    placeholder: Verein oder Spieler suchen
+    submit: Suchen
+    clubs: Vereine
+    players: Spieler
+    all_results: Alle Resultate anzeigen
+    no_results: 'Keine Vereine oder Spieler gefunden für «%query%».'
+    too_short: 'Bitte mindestens %min% Zeichen eingeben.'
+    more: Es gibt weitere Treffer – bitte die Suche verfeinern.
+    results_count: '{0} Keine Treffer|{1} 1 Treffer|]1,Inf[ %count% Treffer'
+
 calendar:
     name: '%name% – Firmensport Tischtennis'
     subscribe: Kalender abonnieren
