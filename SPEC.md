@@ -528,12 +528,30 @@ scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
    distinguished – information for the TK, no rule checks).
 4. **Schedule generation** (league): the app generates the double round robin for a group and
    proposes dates; the TK reviews and edits before publishing.
-   - Pairings via circle method; Rückrunde = Vorrunde with home/away swapped; balanced home/away.
-   - Dates proposed from the home team's venue weekday and default start time, within the season's
-     Vorrunde/Rückrunde periods, skipping blocked dates (holidays, school holidays, cup final evening
+   - **Seeding** (decided 2026-12-07): per group by the sum of the 3 regular players' classifications
+     in effect when the TK generates (strongest = seed 1; ties by team number, then name); the TK can
+     change seeds and regenerate.
+   - **Round order** (decided 2026-12-07): teams of the **same club play each other in the first
+     round** (3 teams of a club in the lowest category: rounds 1–3); the **decisive matches 1–2, 3–4,
+     … are the last round**, and in the rounds between, matches of close seeds tend to come later. The
+     club rule wins over the seed rule (seed neighbours of one club play in round 1, the last round
+     takes the next closest pairs). If not everything can be met, the best order is taken and the TK
+     sees which wish was not met.
+   - Pairings via circle method; Rückrunde = Vorrunde **in the same round order** with home/away
+     swapped (derby first, decisive matches last in both halves); balanced home/away (who hosts the
+     same-club match does not matter); odd team counts: one bye ("spielfrei") per team and half.
+   - **Draft** (decided 2026-12-07): generated matches are stored as normal matches of the group but
+     hidden until the TK **publishes the group's schedule** (only the TK sees them; not in lists or
+     feeds; no report entry) – like the cup bracket. Generating again replaces the draft; changes in
+     the draft are not recorded as postponements.
+   - Dates proposed from the home team's venue weekday and default start time, rounds **spread
+     evenly** over the season's Vorrunde/Rückrunde periods (one week per round), skipping blocked dates (holidays, school holidays, cup final evening
      – maintained by the TK per season).
    - Each venue has a **max. number of parallel matches** per evening (default 1); the generator
-     respects it when proposing dates. Non-blocking hint for a team playing twice in a week.
+     respects it when proposing dates, counting the other matches at the venue that evening (published
+     ones and other groups' drafts); the TK generates one group at a time. Manual date changes are not
+     blocked – capacity conflicts are only highlighted. Non-blocking hint for a team playing twice in a
+     week.
    - **No match numbers**: matches are identified by UUID and listed by date.
    - TK can regenerate before publishing; after publishing changes are edits (with history).
 5. **Schedule page** across all groups and the cup: matches by date, filters by club, team,

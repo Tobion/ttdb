@@ -228,18 +228,38 @@ pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fi
 
 ## M6 – League schedule generator (next)
 
-Matches can be entered by hand in the pairing admin (M7) until the generator exists.
+Spec: SPEC §4 item 4 (decisions of 2026-12-07). Matches can be entered by hand in the pairing admin (M7)
+until the generator exists.
 
-- `RoundRobinGenerator`: circle method, Vorrunde + mirrored Rückrunde, balanced home/away, odd team
-  counts (bye rounds).
-- `DateProposer`: per round, home venue weekday + default start time within the half-season period,
-  skipping blocked dates, respecting `max_parallel_matches` per venue/evening; hint if a team plays
-  twice in a week.
-- Admin schedule editor (Live Component): generate → preview (table per group, conflicts highlighted)
-  → edit dates/times/venues → regenerate or **publish**. After publishing: edits recorded in
-  `MatchScheduleChange`.
-- **Tests**: generator properties (every pair meets twice, home/away swapped, no team twice per
-  round), date proposer with blocked dates and venue capacity.
+- **Seeding**: `Domain/Schedule/GroupSeeding` – classification sum of the regular players in effect at
+  generation (`CurrentClassification`), seeds 1…n stored on the team (league use of `Team::seed`/
+  `seedPoints`), TK can change them before (re)generating.
+- **Pairings** `Domain/Schedule/RoundRobinGenerator` (pure, unit-tested): circle method on n teams (+ a
+  bye for odd n); searches team arrangements (n ≤ ~10: cheap) for a 1-factorization where one round
+  holds the same-club pairs and one the seed pairs 1–2, 3–4, …; rounds ordered club round first, seed
+  round last, the others by ascending closeness of seeds (sum of seed differences descending); returns
+  the unmet wishes if no arrangement fulfils all. Home/away balanced (few breaks); Rückrunde = same
+  order, home/away swapped.
+- **Dates** `Domain/Schedule/DateProposer`: rounds spread evenly over each half period (one week per
+  round, blocked dates skip to the next free week), match on the home venue's weekday and default start
+  time; venue capacity (`max_parallel_matches`) counts every other match at the venue that evening –
+  published ones of any group or the cup and other groups' drafts, not the group's own draft (it is
+  replaced) – so the group generated first gets the free evenings; overflow moves to the next possible
+  evening or is flagged; hint if a team plays twice within 7 days. Manual date changes are never blocked
+  (capacity conflicts are only highlighted).
+- **Draft & publishing**: `MatchGroup::schedulePublishedAt`; draft matches hidden like cup drafts
+  (`TeamMatch::isPublic()`, `MatchVoter::VIEW`/`REPORT`, `TeamMatchRepository` lists, iCal); migration
+  marks groups that already have (hand-entered) matches as published. Regenerating replaces only draft
+  matches; draft edits are not recorded in `MatchScheduleChange`.
+- **Admin "Spielplan"** per league (custom admin page, like the cup draw): seeding table per group
+  (seeds editable, sums), "Generieren" **per group** (one group at a time keeps the preview manageable), preview per group and round with dates,
+  conflicts and unmet wishes highlighted, swap home/away, edit date/venue (match edit page), then
+  "Veröffentlichen" per group.
+- **Tests**: generator properties (every pair twice, home/away swapped, one match per team and round,
+  byes for odd n), same-club pairs in round 1 (also 3 teams of a club), seed pairs last and close seeds
+  later, conflict club vs. seed rule, unmet wishes reported; date proposer (even spread, blocked dates,
+  venue capacity across groups, twice-a-week hint); draft hidden for the public, publish, regenerate
+  only drafts.
 
 ## M8 – Standings & public competition pages ✅ (done 2026-12-05)
 
