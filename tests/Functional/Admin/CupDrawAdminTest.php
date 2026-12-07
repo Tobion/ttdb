@@ -48,7 +48,7 @@ final class CupDrawAdminTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('body', 'Noch kein Tableau erstellt.');
 
-        $this->client->submitForm('Nach Punkten setzen');
+        $this->client->submitForm('Nach Klassierung setzen');
         $this->client->followRedirect();
         self::assertSame(1, refresh($this->fixture->teams[1])->seed);
         self::assertInputValueSame($this->seedField(1), '1');

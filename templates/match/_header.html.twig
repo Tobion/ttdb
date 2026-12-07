@@ -12,13 +12,13 @@
             ? (match.homeGames > match.awayGames ? 'home' : 'away')
     %}
     <h1 class="scoreboard">
-        <span class="scoreboard__team scoreboard__team--home{{ winner == 'home' ? ' scoreboard__team--winner' }}">{{ m.team_link(match.homeTeam) }}</span>
+        <span class="scoreboard__team scoreboard__team--home{{ winner == 'home' ? ' scoreboard__team--winner' }}">{{ m.team_link(match.homeTeam) }}{{ m.withdrawn(match.homeTeam) }}</span>
         {% if match.hasResult() %}
             <span class="scoreboard__score">{{ match.homeGames }}<span aria-hidden="true">:</span><span class="visually-hidden"> {{ 'match.score_separator'|trans }} </span>{{ match.awayGames }}</span>
         {% else %}
             <span class="scoreboard__score scoreboard__score--open"><span aria-hidden="true">–:–</span><span class="visually-hidden"> {{ 'match.versus'|trans }} </span></span>
         {% endif %}
-        <span class="scoreboard__team scoreboard__team--away{{ winner == 'away' ? ' scoreboard__team--winner' }}">{{ m.team_link(match.awayTeam) }}</span>
+        <span class="scoreboard__team scoreboard__team--away{{ winner == 'away' ? ' scoreboard__team--winner' }}">{{ m.team_link(match.awayTeam) }}{{ m.withdrawn(match.awayTeam) }}</span>
     </h1>
     <p class="match-meta">
         {% if match.status.value != 'played' %}<span class="badge badge--{{ match.status.value }}">{{ ('match.state.' ~ match.status.value)|trans }}</span>{% endif %}

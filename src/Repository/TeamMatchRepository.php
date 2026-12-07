@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Domain\Match\MatchStatus;
+use App\Domain\Schedule\VenueOccupancy;
 use App\Entity\Category;
 use App\Entity\MatchGroup;
 use App\Entity\Season;
@@ -86,6 +87,36 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * Matches per venue and evening (local date), all competitions, drafts included, cancelled ones not –
+     * for the venue capacity of the schedule generator. The given group's matches can be left out (its
+     * draft is about to be replaced).
+     *
+     */
+    public function venueOccupancy(?MatchGroup $without = null): VenueOccupancy
+    {
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(
+                <<<'SQL'
+                    SELECT venue_id, (scheduled_at AT TIME ZONE 'Europe/Zurich')::date AS day, COUNT(*) AS matches
+                    FROM team_match
+                    WHERE venue_id IS NOT NULL AND scheduled_at IS NOT NULL AND status <> :cancelled
+                        AND (CAST(:group AS uuid) IS NULL OR group_id IS DISTINCT FROM CAST(:group AS uuid))
+                    GROUP BY venue_id, day
+                    SQL,
+                ['cancelled' => MatchStatus::Cancelled->value, 'group' => $without?->id->toRfc4122()],
+            );
+        $counts = [];
+
+        foreach ($rows as $row) {
+            $counts[(string) $row['venue_id'] . '|' . (string) $row['day']] = (int) $row['matches'];
+        }
+
+        return new VenueOccupancy($counts);
+    }
+
+    /**
      * Cup bracket of a category (also a draft: the caller checks publication), by round and slot.
      *
      * @return list<TeamMatch>
@@ -147,8 +178,9 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
-     * Matches with everything a match list shows (teams, clubs, venue, group), by date. Cup matches of
-     * an unpublished bracket (draft, SPEC §2.4) are left out.
+     * Matches with everything a match list shows (teams, clubs, venue, group), by date. Drafts – cup
+     * matches of an unpublished bracket (SPEC §2.4), league matches of an unpublished group schedule
+     * (SPEC §4) – are left out.
      */
     private function listQuery(): QueryBuilder
     {
@@ -164,6 +196,7 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->leftJoin('g.category', 'cat')
             ->leftJoin('m.category', 'bracket')
             ->andWhere('m.category IS NULL OR bracket.bracketPublishedAt IS NOT NULL')
+            ->andWhere('m.group IS NULL OR g.schedulePublishedAt IS NOT NULL')
             ->addSelect('c', 'home', 'homeClub', 'away', 'awayClub', 'v', 'g', 'cat')
             ->addSelect('CASE WHEN m.scheduledAt IS NULL THEN 1 ELSE 0 END AS HIDDEN undated')
             ->orderBy('undated', 'ASC')

@@ -206,17 +206,21 @@ content:
 cup:
     draw: Auslosung
     draw_of: 'Auslosung %competition%, %category%'
-    draw_help: 'Setzliste festlegen (nach Punkten oder von Hand), dann das Tableau erstellen. Der Entwurf ist nur für die TK sichtbar und kann neu erstellt werden; Heim/Gast lässt sich pro Spiel tauschen. Mit «Veröffentlichen» wird der Cup öffentlich und die Resultate können erfasst werden.'
+    draw_help: 'Setzliste festlegen (nach der Summe der Klassierungen oder von Hand), dann das Tableau erstellen. Der Entwurf ist nur für die TK sichtbar und kann neu erstellt werden; Heim/Gast lässt sich pro Spiel tauschen. Mit «Veröffentlichen» wird der Cup öffentlich und die Resultate können erfasst werden.'
     draw_impossible: 'Nicht möglich: %reason%'
+    impossible_reason:
+        too_few_teams: Ein Tableau braucht mindestens zwei Mannschaften.
+        nothing_to_publish: Es gibt noch kein Tableau.
+        published: Das Tableau ist bereits veröffentlicht.
     published_at: 'Veröffentlicht am %date%. Setzliste und Tableau sind nicht mehr änderbar; Sieger rücken mit dem Spielbericht automatisch vor.'
     seed: Setzung
     team: Mannschaft
     players: Spieler
-    points_now: Punkte aktuell
-    points_at_draw: Punkte bei Auslosung
+    points_now: Klassierung aktuell
+    points_at_draw: Klassierung bei Auslosung
     withdrawn: Zurückgezogen
     no_teams: Keine Mannschaften in dieser Kategorie.
-    seed_by_points: Nach Punkten setzen
+    seed_by_points: Nach Klassierung setzen
     save_seeds: Setzliste speichern
     build: Tableau erstellen
     publish: Veröffentlichen
@@ -240,6 +244,50 @@ group:
     rule_set_help: 'Firmensport: Punkte = gewonnene Spiele, bei Gleichstand zählen die Direktbegegnungen. STT: 4-3-2-1-0 Punkte, bei Gleichstand Spiel-, Satz- und Balldifferenz.'
     rule_set_firmensport: Firmensport
     rule_set_stt: STT
+
+schedule:
+    title: Spielplan
+    title_of: 'Spielplan %competition%, %group%'
+    help: 'Setzliste festlegen (nach der Summe der Klassierungen der Stammspieler oder von Hand), dann den Spielplan generieren: Mannschaften desselben Vereins spielen zuerst gegeneinander, die Spiele 1–2, 3–4, … am Schluss; die Rückrunde folgt in derselben Reihenfolge mit getauschtem Heimrecht. Der Entwurf ist nur für die TK sichtbar; Datum, Zeit und Spiellokal lassen sich pro Spiel ändern, generieren ersetzt ihn. Mit «Veröffentlichen» wird der Spielplan öffentlich.'
+    impossible: 'Nicht möglich: %reason%'
+    impossible_reason:
+        no_halves: Für die Meisterschaft sind noch keine Daten der Vor- und Rückrunde erfasst (Wettbewerb bearbeiten).
+        too_few_teams: Eine Gruppe braucht mindestens zwei Mannschaften.
+        not_league: Kein Spiel der Meisterschaft.
+        nothing_to_publish: Es gibt noch keinen Spielplan.
+        published: Der Spielplan ist bereits veröffentlicht.
+    published_at: 'Veröffentlicht am %date%. Änderungen sind nur noch pro Spiel möglich und werden als Verschiebung vermerkt.'
+    seed: Setzung
+    team: Mannschaft
+    players: Stammspieler
+    points_now: Klassierung aktuell
+    points_at_generation: Klassierung beim Generieren
+    no_teams: Dieser Gruppe sind keine Mannschaften zugeteilt.
+    seed_by_points: Nach Klassierung setzen
+    save_seeds: Setzliste speichern
+    generate: Spielplan generieren
+    publish: Veröffentlichen
+    step_done_seedByPoints: Nach der Summe der aktuellen Klassierungen gesetzt.
+    step_done_saveSeeds: Setzliste gespeichert.
+    step_done_generate: Spielplan generiert.
+    step_done_publish: Spielplan veröffentlicht.
+    matches: Spiele
+    draft: Spielplan (Entwurf)
+    no_matches: Noch keine Spiele.
+    round: '%round%. Runde'
+    first_half: Vorrunde
+    second_half: Rückrunde
+    without_round: Ohne Runde (von Hand erfasst)
+    edit_match: Bearbeiten
+    swap_home_away: Heim/Gast tauschen
+    club_pair_late: '%a% und %b% (derselbe Verein) spielen nicht in den ersten Runden gegeneinander.'
+    seed_pair_not_last: '%a% und %b% (Setzung) spielen nicht in der letzten Runde der Vorrunde gegeneinander.'
+    conflict:
+        no_date: kein Datum
+        outside_period: ausserhalb der Vor-/Rückrunde
+        blocked: Sperrdatum
+        venue_full: Spiellokal voll
+        short_rest: zweimal in 7 Tagen
 
 team:
     singular: Mannschaft

@@ -429,6 +429,24 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function openMatchOfAWithdrawnTeamStaysListedAndIsMarked(): void
+    {
+        $away = $this->fixture->match->awayTeam;
+        \assert(null !== $away, description: 'away team');
+        $away->withdraw(new \DateTimeImmutable('2027-09-01'));
+        save($away);
+
+        $group = $this->fixture->match->group;
+        \assert(null !== $group, description: 'league match');
+        $this->client->request('GET', '/group/' . $group->id->toRfc4122());
+        self::assertSelectorTextContains('table.match-list', 'Gast 1 zurückgezogen');
+
+        $this->client->request('GET', $this->url());
+        self::assertSelectorTextContains('h1 .scoreboard__team--away', 'Gast 1 zurückgezogen');
+        self::assertSelectorTextNotContains('h1 .scoreboard__team--home', 'zurückgezogen');
+    }
+
+    #[Test]
     public function cupFormHasTwoPlayersPerSideAndFixedDoubles(): void
     {
         $cup = new MatchFixture(cup: true, season: $this->fixture->match->competition->season);

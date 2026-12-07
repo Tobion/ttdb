@@ -29,8 +29,8 @@
                                 {% if match.group %}<a href="{{ path('app_group_show', {id: match.group.id}) }}">{{ match.group.name }}</a>{% elseif match.cupRound %}{{ match.competition.name }}, {{ 'match.cup_round'|trans({'%round%': match.cupRound}) }}{% endif %}
                             </td>
                         {% endif %}
-                        <td>{{ m.team_link(match.homeTeam) }}</td>
-                        <td>{{ m.team_link(match.awayTeam) }}</td>
+                        <td>{{ m.team_link(match.homeTeam) }}{{ m.withdrawn(match.homeTeam) }}</td>
+                        <td>{{ m.team_link(match.awayTeam) }}{{ m.withdrawn(match.awayTeam) }}</td>
                         <td class="numeric nowrap">
                             <a href="{{ path('app_match_show', {id: match.id}) }}">
                                 {%- if match.hasResult() -%}

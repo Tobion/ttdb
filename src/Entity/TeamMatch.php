@@ -44,6 +44,10 @@ final class TeamMatch
     #[ORM\ManyToOne]
     public private(set) ?MatchGroup $group = null;
 
+    /** League: round of the generated schedule (1…, the second half continuing the count). */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $scheduleRound = null;
+
     /** Cup: round (1 = first round) and position in the bracket. */
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     public private(set) ?int $cupRound = null;
@@ -139,6 +143,33 @@ final class TeamMatch
         $this->group = $group;
     }
 
+    /**
+     * League: the round of the generated schedule.
+     */
+    public function placeInRound(int $round): void
+    {
+        if ($round < 1) {
+            throw new \InvalidArgumentException('Rounds start at 1.');
+        }
+
+        $this->scheduleRound = $round;
+    }
+
+    /**
+     * Home team becomes away team and vice versa (draft schedule, cup draft); the venue is the new home
+     * team's. Not after a result.
+     */
+    public function swapHomeAndAway(?Venue $venue, ?\DateTimeImmutable $scheduledAt): void
+    {
+        if ($this->hasResult()) {
+            throw new \LogicException('The teams of a match with a result cannot be changed.');
+        }
+
+        [$this->homeTeam, $this->awayTeam] = [$this->awayTeam, $this->homeTeam];
+        $this->venue = $venue;
+        $this->scheduledAt = $scheduledAt;
+    }
+
     public function placeInBracket(Category $category, int $cupRound, int $bracketSlot): void
     {
         $this->category = $category;
@@ -164,11 +195,14 @@ final class TeamMatch
     }
 
     /**
-     * Cup: the visible bracket (public once its category is published).
+     * Public once the cup bracket or the group's schedule is published (drafts: TK only).
      */
     public function isPublic(): bool
     {
-        return null === $this->category || $this->category->isBracketPublished();
+        return (
+            (null === $this->category || $this->category->isBracketPublished())
+            && (null === $this->group || $this->group->isSchedulePublished())
+        );
     }
 
     /**

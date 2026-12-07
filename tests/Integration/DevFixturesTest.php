@@ -8,6 +8,7 @@ use App\Domain\Club\ClubLogoStorage;
 use App\Domain\Match\MatchStatus;
 use App\Domain\Player\RegistrationStatus;
 use App\Entity\Club;
+use App\Entity\MatchGroup;
 use App\Entity\MatchScheduleChange;
 use App\Entity\Player;
 use App\Entity\Season;
@@ -74,7 +75,15 @@ final class DevFixturesTest extends KernelTestCase
         $matches = repository(TeamMatch::class);
         self::assertSame(36, $matches->count(['category' => null]), 'Double round robin of the league groups');
         self::assertSame(8, $matches->count() - 36, 'Cup brackets: A with 6 teams (5 matches), B with 4 (3)');
-        self::assertSame(20, $matches->count(['status' => MatchStatus::Played]), 'League and cup A first round');
+        self::assertSame(
+            17,
+            $matches->count(['status' => MatchStatus::Played]),
+            'League (not the draft group D1) and cup A first round',
+        );
+        $draft = repository(MatchGroup::class)->findOneBy(['name' => 'Gruppe D1']);
+        self::assertInstanceOf(MatchGroup::class, $draft);
+        self::assertFalse($draft->isSchedulePublished(), 'D1 has a generated draft schedule');
+        self::assertSame(6, $matches->count(['group' => $draft]));
         self::assertSame(5, repository(MatchScheduleChange::class)->count(), 'Postponed league match, 4 cup dates set');
 
         $previous = SeasonFactory::repository()->findOneBy(['slug' => '2026-27']);

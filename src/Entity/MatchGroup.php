@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Domain\Audit\Auditable;
 use App\Domain\Standings\RuleSet;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
@@ -32,11 +33,25 @@ final class MatchGroup
     #[ORM\Column(length: 20, enumType: RuleSet::class)]
     public private(set) RuleSet $ruleSet;
 
+    /** Until set, the group's matches are a draft only the TK sees (generated schedule, SPEC §4). */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $schedulePublishedAt = null;
+
     public function __construct(Category $category, string $name, RuleSet $ruleSet = RuleSet::Firmensport)
     {
         $this->id = Uuid::v7();
         $this->category = $category;
         $this->change($name, $ruleSet);
+    }
+
+    public function publishSchedule(\DateTimeImmutable $at): void
+    {
+        $this->schedulePublishedAt ??= $at;
+    }
+
+    public function isSchedulePublished(): bool
+    {
+        return null !== $this->schedulePublishedAt;
     }
 
     public function change(string $name, RuleSet $ruleSet): void

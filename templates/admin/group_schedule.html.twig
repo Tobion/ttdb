@@ -1,0 +1,127 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% form_theme form '@EasyAdmin/crud/form_theme.html.twig' %}
+
+{% block content_title %}{{ 'schedule.title_of'|trans({'%group%': group.category.name ~ ' – ' ~ group.name, '%competition%': group.category.competition.name ~ ' ' ~ group.category.competition.season.name}, 'admin') }}{% endblock %}
+
+{% block main %}
+    <div class="ea-not-prose">
+        {% if group.schedulePublished %}
+            <div class="alert alert-success">{{ 'schedule.published_at'|trans({'%date%': group.schedulePublishedAt|format_datetime(pattern: 'dd.MM.yyyy HH:mm', locale: 'de_CH')}, 'admin') }}</div>
+        {% else %}
+            <p class="text-muted">{{ 'schedule.help'|trans({}, 'admin') }}</p>
+        {% endif %}
+
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            <table class="table datagrid">
+                <thead>
+                    <tr>
+                        <th>{{ 'schedule.seed'|trans({}, 'admin') }}</th>
+                        <th>{{ 'schedule.team'|trans({}, 'admin') }}</th>
+                        <th>{{ 'schedule.players'|trans({}, 'admin') }}</th>
+                        <th class="text-end">{{ 'schedule.points_now'|trans({}, 'admin') }}</th>
+                        <th class="text-end">{{ 'schedule.points_at_generation'|trans({}, 'admin') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in list %}
+                        {% set team = entry.team %}
+                        {% set child = form[team.id.toRfc4122()] %}
+                        <tr>
+                            <td style="max-width: 6rem">{{ form_widget(child) }}{{ form_errors(child) }}</td>
+                            <td>{{ team.name }}</td>
+                            <td>{{ team.players()|map(p => p.person.fullName)|join(', ') }}</td>
+                            <td class="text-end">{{ entry.points }}</td>
+                            <td class="text-end">{{ team.seedPoints ?? '–' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5">{{ 'schedule.no_teams'|trans({}, 'admin') }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if not group.schedulePublished %}
+                <div class="d-flex gap-2 flex-wrap">
+                    {{ form_widget(form.seedByPoints) }}
+                    {{ form_widget(form.saveSeeds) }}
+                    {{ form_widget(form.generate) }}
+                    {% if review.rounds is not empty %}{{ form_widget(form.publish) }}{% endif %}
+                    <a class="btn btn-link" href="{{ back_url }}">{{ 'action.back'|trans({}, 'admin') }}</a>
+                </div>
+            {% else %}
+                {% do form.seedByPoints.setRendered() %}{% do form.saveSeeds.setRendered() %}{% do form.generate.setRendered() %}{% do form.publish.setRendered() %}
+            {% endif %}
+        {{ form_end(form) }}
+
+        <h2 class="mt-4">{{ group.schedulePublished ? 'schedule.matches'|trans({}, 'admin') : 'schedule.draft'|trans({}, 'admin') }}</h2>
+
+        {% if review.clubPairsLate is not empty or review.seedPairsNotLast is not empty %}
+            <div class="alert alert-warning">
+                <ul class="mb-0">
+                    {% for pair in review.clubPairsLate %}
+                        <li>{{ 'schedule.club_pair_late'|trans({'%a%': pair[0].name, '%b%': pair[1].name}, 'admin') }}</li>
+                    {% endfor %}
+                    {% for pair in review.seedPairsNotLast %}
+                        <li>{{ 'schedule.seed_pair_not_last'|trans({'%a%': pair[0].name, '%b%': pair[1].name}, 'admin') }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if review.rounds is empty %}
+            <p class="text-muted">{{ 'schedule.no_matches'|trans({}, 'admin') }}</p>
+        {% endif %}
+
+        {% if review.rounds is not empty %}
+            {# One table for all rounds: the columns line up from round to round. #}
+            <table class="table datagrid">
+                {% for number, matches in review.rounds %}
+                    <tbody>
+                        <tr>
+                            <th colspan="6" class="pt-4">
+                                {% if number == 0 %}
+                                    {{ 'schedule.without_round'|trans({}, 'admin') }}
+                                {% else %}
+                                    {{ 'schedule.round'|trans({'%round%': number}, 'admin') }}
+                                    <span class="text-muted fw-normal">· {{ (number <= review.firstHalfRounds ? 'schedule.first_half' : 'schedule.second_half')|trans({}, 'admin') }}</span>
+                                {% endif %}
+                            </th>
+                        </tr>
+                        {% for match in matches %}
+                            {% set conflicts = review.conflicts[match.id.toRfc4122()] ?? [] %}
+                            <tr id="match-{{ match.id }}">
+                                <td class="text-nowrap" style="width: 14rem{% if conflicts is not empty %}; border-left: 3px solid var(--bs-warning, #f0ad4e){% endif %}">
+                                    {{
+                                        match.scheduledAt
+                                            ? match.scheduledAt|format_datetime(
+                                                pattern: 'EEE dd.MM.yyyy HH:mm',
+                                                locale: 'de_CH'
+                                            )
+                                            : '–'
+                                    }}
+                                </td>
+                                <td style="width: 18%">{{ match.homeTeam ? match.homeTeam.name : '–' }}</td>
+                                <td style="width: 18%">{{ match.awayTeam ? match.awayTeam.name : '–' }}</td>
+                                <td style="width: 18%">{{ match.venue ? match.venue.name : '–' }}</td>
+                                <td>
+                                    {% for conflict in conflicts %}
+                                        <span class="badge badge-warning">{{ ('schedule.conflict.' ~ conflict.value)|trans({}, 'admin') }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a href="{{ path('app_match_edit', {id: match.id}) }}" target="_blank" rel="noopener">{{ 'schedule.edit_match'|trans({}, 'admin') }}</a>
+                                    {% if not group.schedulePublished and not match.hasResult() %}
+                                        <form method="post" action="{{ path('admin_match_group_schedule_swap', {id: group.id, match: match.id}) }}" class="d-inline">
+                                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                            <button type="submit" class="btn btn-link btn-sm p-0 ms-2">{{ 'schedule.swap_home_away'|trans({}, 'admin') }}</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                {% endfor %}
+            </table>
+        {% endif %}
+    </div>
+{% endblock %}

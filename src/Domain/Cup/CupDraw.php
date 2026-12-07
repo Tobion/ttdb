@@ -96,7 +96,7 @@ final readonly class CupDraw
         $teams = $this->seeded($category);
 
         if (count($teams) < 2) {
-            throw new CupDrawImpossible('A bracket needs at least two teams.');
+            throw new CupDrawImpossible('too_few_teams', 'A bracket needs at least two teams.');
         }
 
         // Withdrawn teams take no part: their seeds would collide with the renumbered ones.
@@ -159,7 +159,7 @@ final readonly class CupDraw
     public function publish(Category $category): void
     {
         if ([] === $this->matches->findBy(['category' => $category])) {
-            throw new CupDrawImpossible('There is no bracket to publish.');
+            throw new CupDrawImpossible('nothing_to_publish', 'There is no bracket to publish.');
         }
 
         $category->publishBracket($this->clock->now());
@@ -207,7 +207,7 @@ final readonly class CupDraw
     private function assertDraft(Category $category): void
     {
         if ($category->isBracketPublished()) {
-            throw new CupDrawImpossible('The bracket is published.');
+            throw new CupDrawImpossible('published', 'The bracket is published.');
         }
     }
 }

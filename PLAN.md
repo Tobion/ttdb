@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | Start page text, calendars, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 → M10 → M11 → M14 → M6 (next) → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M10 → M11 → M14 → M6 → M12 (next); M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -226,10 +226,20 @@ pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fi
 - **Tests**: display, entry (happy path, validation errors, unknown player, walkover, set score only,
   shorthand), no second entry, permissions, TK correction, forfeit, reschedule history, pairing admin.
 
-## M6 – League schedule generator (next)
+## M6 – League schedule generator ✅ (done 2026-12-07)
 
 Spec: SPEC §4 item 4 (decisions of 2026-12-07). Matches can be entered by hand in the pairing admin (M7)
 until the generator exists.
+
+Status (2026-12-07): `Domain/Schedule` – `RoundRobinGenerator` (pure: `ClubRounds` first,
+`DecisiveRounds` candidates last, `RoundFactorization` backtracking for the rest, middle rounds by
+decreasing seed distance, `HomeAwayBalance` greedy + chain flips), `DateProposer` (pure, `SchedulePeriod`,
+`VenueOccupancy`), `GroupSeeding`, `GroupSchedule` (generate/swap/publish), `ScheduleReview` +
+`ScheduleConflicts` (derived from the stored matches, so manual edits are reviewed too). `MatchGroup::
+schedulePublishedAt` and `TeamMatch::scheduleRound` (migration publishes groups that already had
+matches); drafts hidden like cup drafts. Admin page "Spielplan" as an action on groups
+(`/admin/match-group/{id}/schedule`). Reasons of impossible schedule/cup steps are translated for the
+TK. Dev data: Gruppe D1 has a generated, unpublished draft.
 
 - **Seeding**: `Domain/Schedule/GroupSeeding` – classification sum of the regular players in effect at
   generation (`CurrentClassification`), seeds 1…n stored on the team (league use of `Team::seed`/
@@ -472,7 +482,7 @@ Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
   to +14 days; a user without club – also the TK – gets the hint; permissions). Evaluation cases with
   candidate lists (correct match + reading) in the evaluation command.
 
-## M12 – Hardening & go-live
+## M12 – Hardening & go-live (next)
 
 - Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall
   scenario (match entry on a phone), basic print stylesheet for match reports (nice-to-have).

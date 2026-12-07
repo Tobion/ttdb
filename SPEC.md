@@ -93,7 +93,11 @@ manual standings/PDFs.
 - Group of ~7 teams, **double round robin** (Vor- und Rückrunde, WR 13.1) → 12 matches per team, 42 per group.
 - Winner of category A = **Regionalmeister** (WR 16), qualifies for the Swiss team championship.
 - **Team withdrawal** after entry deadline (WR 13.3): all its matches are scored 0:10, team is placed
-  last and relegated.
+  last and relegated. Its matches stay in the schedule (they carry the 0:10 in the standings – they must not
+  be cancelled), marked "zurückgezogen" in match lists and on the match page. A team withdrawn before the
+  schedule is generated gets no matches (the ranking of the others is the same; their point totals lack
+  the 0:10 wins). The schedule review is based on the generated schedule, so later withdrawals don't
+  change the Vorrunde/Rückrunde boundary or the round-order wishes.
 - **Promotion/relegation** between categories for the next season: **TK assigns teams to
   categories/groups manually** when setting up the new season (no automation; last season's final
   standings are shown for reference).

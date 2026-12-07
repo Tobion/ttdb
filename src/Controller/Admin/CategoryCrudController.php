@@ -139,7 +139,10 @@ final class CategoryCrudController extends DtoCrudController
                 $form->addError(new FormError($this->translator->trans(
                     'cup.draw_impossible',
                     [
-                        '%reason%' => $exception->getMessage(),
+                        '%reason%' => $this->translator->trans(
+                            'cup.impossible_reason.' . $exception->reason,
+                            domain: 'admin',
+                        ),
                     ],
                     'admin',
                 )));

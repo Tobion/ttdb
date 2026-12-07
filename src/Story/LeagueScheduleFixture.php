@@ -7,6 +7,8 @@ namespace App\Story;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
 use App\Domain\Match\MatchScheduler;
+use App\Domain\Schedule\GroupSchedule;
+use App\Domain\Schedule\GroupSeeding;
 use App\Entity\MatchGroup;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
@@ -17,17 +19,22 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class LeagueScheduleFixture
 {
+    /** Its schedule is generated as a draft (M6) instead, see {@see generateDraft()}. */
+    private const string DRAFT_GROUP = 'Gruppe D1';
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MatchScheduler $scheduler,
         private MatchReporter $reporter,
+        private GroupSeeding $seeding,
+        private GroupSchedule $schedule,
     ) {}
 
     /**
      * Double round robin per league group (not the M6 generator, just a simple circle method): first half
      * from mid-August, second half mirrored from January, each match on the home venue's weekday. Matches
      * before 1 October 2027 have results; one with a player who did not appear, one with an unknown player;
-     * one match is postponed.
+     * one match is postponed. Gruppe D1 gets a generated draft schedule (M6) instead, not published.
      */
     public function create(): void
     {
@@ -37,6 +44,13 @@ final readonly class LeagueScheduleFixture
         $groups = $this->entityManager->getRepository(MatchGroup::class)->findBy([], ['name' => 'ASC']);
 
         foreach ($groups as $group) {
+            if (self::DRAFT_GROUP === $group->name) {
+                $this->generateDraft($group);
+
+                continue;
+            }
+
+            $group->publishSchedule(new \DateTimeImmutable('2027-07-01'));
             $teams = $this->entityManager->getRepository(Team::class)->findBy(['group' => $group], ['slug' => 'ASC']);
 
             foreach (self::roundRobin($teams) as $round => $pairings) {
@@ -66,6 +80,16 @@ final readonly class LeagueScheduleFixture
         \assert($postponed instanceof TeamMatch, description: 'there are matches');
         $this->scheduler->reschedule($postponed, $postponed->scheduledAt?->modify('+2 days'), $postponed->venue, null);
         $this->entityManager->flush();
+    }
+
+    /**
+     * A generated, unpublished schedule for the TK to try the schedule page with.
+     */
+    private function generateDraft(MatchGroup $group): void
+    {
+        $this->seeding->seedByPoints($group);
+        $this->entityManager->flush();
+        $this->schedule->generate($group);
     }
 
     /**
