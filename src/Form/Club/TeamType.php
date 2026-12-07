@@ -46,18 +46,19 @@ final class TeamType extends AbstractType
             ]);
         }
 
-        if ($options['with_venue']) {
-            $builder->add('venue', EntityType::class, [
-                'label' => 'club_admin.team.venue',
-                'class' => Venue::class,
-                'choices' => $venues,
-                'choice_label' => 'name',
-                'placeholder' => 'club_admin.team.choose_venue',
-                'constraints' => [new NotNull(message: 'team.venue_required')],
-            ]);
+        // League teams have a venue and a captain; cup teams only their two players.
+        if (!$options['league']) {
+            return;
         }
 
-        $builder->add('captain', EntityType::class, [
+        $builder->add('venue', EntityType::class, [
+            'label' => 'club_admin.team.venue',
+            'class' => Venue::class,
+            'choices' => $venues,
+            'choice_label' => 'name',
+            'placeholder' => 'club_admin.team.choose_venue',
+            'constraints' => [new NotNull(message: 'team.venue_required')],
+        ])->add('captain', EntityType::class, [
             'label' => 'club_admin.team.captain',
             'help' => 'club_admin.team.captain_help',
             'class' => Person::class,
@@ -74,11 +75,11 @@ final class TeamType extends AbstractType
     #[Override]
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => TeamData::class, 'with_venue' => true]);
+        $resolver->setDefaults(['data_class' => TeamData::class, 'league' => true]);
         $resolver->setRequired(['players', 'venues', 'player_count']);
         $resolver->setAllowedTypes('players', 'array');
         $resolver->setAllowedTypes('venues', 'array');
         $resolver->setAllowedTypes('player_count', 'int');
-        $resolver->setAllowedTypes('with_venue', 'bool');
+        $resolver->setAllowedTypes('league', 'bool');
     }
 }

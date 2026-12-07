@@ -191,7 +191,7 @@ final class TeamController extends AbstractController
             ),
             'venues' => array_values($club->venues->filter(static fn(Venue $venue): bool => $venue->active)->toArray()),
             'player_count' => count($competition->format->positions(Side::Home)),
-            'with_venue' => CompetitionType::League === $competition->type,
+            'league' => CompetitionType::League === $competition->type,
         ]);
     }
 

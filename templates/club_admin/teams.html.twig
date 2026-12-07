@@ -34,7 +34,7 @@
                             <th>{{ 'club_admin.team.name'|trans }}</th>
                             <th>{{ 'club_admin.team.category'|trans }}</th>
                             <th>{{ 'club_admin.team.players'|trans }}</th>
-                            <th>{{ 'club_admin.team.captain'|trans }}</th>
+                            {% if competition.type.value == 'league' %}<th>{{ 'club_admin.team.captain'|trans }}</th>{% endif %}
                             <th><span class="visually-hidden">{{ 'club_admin.actions'|trans }}</span></th>
                         </tr>
                     </thead>
@@ -44,7 +44,7 @@
                                 <td>{{ team.name }}</td>
                                 <td>{{ team.group ? team.group.name : (team.category ? team.category.name : 'club_admin.team.not_assigned'|trans) }}</td>
                                 <td>{{ team.players|map(p => p.person.fullName)|join(', ') ?: '–' }}</td>
-                                <td>{{ team.captain ? team.captain.fullName : '–' }}</td>
+                                {% if competition.type.value == 'league' %}<td>{{ team.captain ? team.captain.fullName : '–' }}</td>{% endif %}
                                 <td>{% if is_granted('TEAM_EDIT', team) %}<a href="{{ path('club_admin_teams_edit', {clubSlug: club.slug, id: team.id}) }}">{{ 'club_admin.edit'|trans }}</a>{% endif %}</td>
                             </tr>
                         {% endfor %}

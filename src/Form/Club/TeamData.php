@@ -12,7 +12,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Club admin: number, players, venue (league) and captain of a team – all required. The form shows as
+ * Club admin: number, players, venue and captain (league only) of a team – all required. The form shows as
  * many player slots as the competition format has positions (league: 3 regular players, cup: 2).
  */
 final class TeamData

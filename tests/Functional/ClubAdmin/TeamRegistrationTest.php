@@ -180,19 +180,38 @@ final class TeamRegistrationTest extends WebTestCase
     }
 
     #[Test]
-    public function cupTeamNeedsTwoPlayersAndNoVenue(): void
+    public function cupTeamNeedsTwoPlayersAndNoVenueOrCaptain(): void
     {
         $crawler = $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->cup->id));
         self::assertCount(2, $crawler->filter('select[name^="team[player"]'));
         self::assertSelectorNotExists('select[name="team[venue]"]');
+        self::assertSelectorNotExists('select[name="team[captain]"]');
 
         $this->client->submitForm('Speichern', [
             'team[number]' => '1',
             'team[player1]' => $this->players[0]->id->toRfc4122(),
-            'team[captain]' => $this->captain->id->toRfc4122(),
         ]);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('body', 'Bitte einen Spieler wählen.');
+
+        $this->client->submitForm('Speichern', [
+            'team[number]' => '1',
+            'team[player1]' => $this->players[0]->id->toRfc4122(),
+            'team[player2]' => $this->players[1]->id->toRfc4122(),
+        ]);
+        self::assertResponseRedirects();
+        $team = $this->team('muster-1', $this->cup);
+        self::assertNull($team->captain);
+
+        // Editing the cup team works without a captain.
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/%s/edit', $team->id));
+        $this->client->submitForm('Speichern', [
+            'team[number]' => '1',
+            'team[player1]' => $this->players[1]->id->toRfc4122(),
+            'team[player2]' => $this->players[2]->id->toRfc4122(),
+        ]);
+        self::assertResponseRedirects();
+        self::assertSame($this->ids([1, 2]), self::playerIds(refresh($team)));
     }
 
     #[Test]
@@ -326,9 +345,12 @@ final class TeamRegistrationTest extends WebTestCase
         return array_map(static fn(Player $player): string => $player->id->toRfc4122(), $team->players());
     }
 
-    private function team(string $slug): Team
+    private function team(string $slug, ?Competition $competition = null): Team
     {
-        $team = TeamFactory::repository()->findOneBy(['competition' => $this->league, 'slug' => $slug]);
+        $team = TeamFactory::repository()->findOneBy([
+            'competition' => $competition ?? $this->league,
+            'slug' => $slug,
+        ]);
         self::assertInstanceOf(Team::class, $team);
 
         return $team;
