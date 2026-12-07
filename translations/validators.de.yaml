@@ -25,6 +25,10 @@ venue:
 club_admin:
     select_at_least_one: Bitte mindestens einen Spieler auswählen.
 
+category:
+    classification_range: Die Klassierung «bis» muss leer sein oder mindestens so gross wie «von».
+    classification_overlap: 'Der Klassierungsbereich überschneidet sich mit %category%.'
+
 competition:
     period_order: Vorrunde und Rückrunde müssen aufeinanderfolgende Zeiträume sein.
 

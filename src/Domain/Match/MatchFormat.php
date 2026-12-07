@@ -21,6 +21,9 @@ enum MatchFormat: string
      */
     case Cup2v2 = 'cup_2v2';
 
+    /** Individual tournaments (SPEC §2.3): one player against one, a single game. */
+    case Single = 'single';
+
     public const int SETS_TO_WIN = 3;
 
     /**
@@ -33,6 +36,8 @@ enum MatchFormat: string
             [self::League3v3, Side::Away] => ['X', 'Y', 'Z'],
             [self::Cup2v2, Side::Home] => ['A', 'B'],
             [self::Cup2v2, Side::Away] => ['Y', 'Z'],
+            [self::Single, Side::Home] => ['A'],
+            [self::Single, Side::Away] => ['X'],
         };
     }
 
@@ -44,6 +49,7 @@ enum MatchFormat: string
         $pairings = match ($this) {
             self::League3v3 => ['A-X', 'B-Y', 'C-Z', 'B-X', 'A-Z', 'C-Y', 'Doppel', 'B-Z', 'C-X', 'A-Y'],
             self::Cup2v2 => ['A-Y', 'B-Z', 'A+B-Y+Z', 'A-Z', 'B-Y'],
+            self::Single => ['A-X'],
         };
 
         return array_map(self::definition(...), array_keys($pairings), $pairings);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Form\Admin;
 
 use App\Domain\Competition\CompetitionType;
+use App\Domain\Tournament\TournamentRule;
 use App\Entity\Competition;
 use App\Entity\Season;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -35,6 +36,12 @@ final class CompetitionData
     #[Assert\Length(max: 5000)]
     public ?string $notes = null;
 
+    /** Tournament: ranking rule (SPEC §2.3). */
+    public ?TournamentRule $tournamentRule = TournamentRule::SffsRanking;
+
+    /** Tournament: club admins register players until this day. */
+    public ?\DateTimeImmutable $registrationDeadline = null;
+
     public static function fromEntity(Competition $competition): self
     {
         $data = new self();
@@ -46,8 +53,15 @@ final class CompetitionData
         $data->secondHalfFrom = $competition->secondHalfFrom;
         $data->secondHalfTo = $competition->secondHalfTo;
         $data->notes = $competition->notes;
+        $data->tournamentFromEntity($competition);
 
         return $data;
+    }
+
+    private function tournamentFromEntity(Competition $competition): void
+    {
+        $this->tournamentRule = $competition->tournamentRule ?? TournamentRule::SffsRanking;
+        $this->registrationDeadline = $competition->registrationDeadline;
     }
 
     public function createEntity(): Competition
@@ -72,5 +86,12 @@ final class CompetitionData
             $this->secondHalfTo,
         );
         $competition->changeNotes($this->notes);
+
+        if (CompetitionType::Tournament === $competition->type) {
+            $competition->changeTournamentSettings(
+                $this->tournamentRule ?? TournamentRule::SffsRanking,
+                $this->registrationDeadline,
+            );
+        }
     }
 }

@@ -31,7 +31,7 @@ final class NavigationTest extends WebTestCase
 
         $client->request('GET', '/');
 
-        self::assertSelectorTextSame('nav a[href="/season/2027-28"]', 'Tabellen');
+        self::assertSelectorTextSame('nav a[href="/season/2027-28"]', 'Meisterschaft');
         self::assertSelectorNotExists('nav.site-nav a[href$="/schedule"]', 'The schedule is linked from the home page');
         self::assertSelectorTextNotContains('nav.site-nav', 'Cup');
     }
@@ -96,5 +96,28 @@ final class NavigationTest extends WebTestCase
 
         self::assertSelectorTextContains('.site-account__name', 'Angemeldet als');
         self::assertSelectorNotExists('.site-account__name a');
+    }
+
+    #[Test]
+    public function tablesAreOnlyHighlightedOnLeaguePagesAndTheTournamentHasItsOwnItem(): void
+    {
+        $client = static::createClient();
+        $season = SeasonFactory::new()->forYear(2027)->current()->create();
+        $league = CompetitionFactory::createOne(['season' => $season]);
+        $tournament = CompetitionFactory::createOne([
+            'season' => $season,
+            'type' => \App\Domain\Competition\CompetitionType::Tournament,
+            'name' => 'Ranglistenturnier',
+        ]);
+
+        $client->request('GET', '/season/2027-28');
+        self::assertSelectorNotExists('nav.site-nav [aria-current="page"]');
+
+        $client->request('GET', '/league/' . $league->id->toRfc4122());
+        self::assertSelectorTextSame('nav.site-nav [aria-current="page"]', 'Meisterschaft');
+
+        $client->request('GET', '/tournament/' . $tournament->id->toRfc4122());
+        self::assertSelectorTextSame('nav.site-nav [aria-current="page"]', 'RLT');
+        self::assertSelectorExists(sprintf('nav.site-nav a[href="/tournament/%s"]', $tournament->id->toRfc4122()));
     }
 }

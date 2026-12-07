@@ -120,7 +120,8 @@ final readonly class PlayerSeasonQuery
         }
 
         $side = $mine->side;
-        $match = $game->match;
+        // Only team games are loaded here (GameRepository::findPlayedBy()).
+        $match = $game->match ?? throw new \LogicException('A team game has a match.');
         $partners = array_values(array_filter(
             $game->playersOf($side),
             static fn(?Player $other): bool => !(true === $other?->id->equals($player->id)),

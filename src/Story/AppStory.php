@@ -57,6 +57,7 @@ final class AppStory extends Story
         private readonly LeagueScheduleFixture $leagueSchedule,
         private readonly ClubProfileFixture $clubProfiles,
         private readonly CupDrawFixture $cupDraw,
+        private readonly TournamentDevFixture $tournament,
     ) {}
 
     #[Override]
@@ -121,6 +122,7 @@ final class AppStory extends Story
         $cupCategories = $this->createCompetitions($current, $clubs, $playersByClub);
         $this->leagueSchedule->create();
         $this->cupDraw->create(...$cupCategories);
+        $this->tournament->create($current, array_values($clubs));
     }
 
     /**

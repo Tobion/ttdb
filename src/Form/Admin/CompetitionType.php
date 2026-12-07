@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Form\Admin;
 
 use App\Domain\Competition\CompetitionType as Type;
+use App\Domain\Tournament\TournamentRule;
 use App\Entity\Season;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -47,6 +48,21 @@ final class CompetitionType extends AbstractType
             ->add('firstHalfTo', DateType::class, ['label' => 'competition.first_half_to', ...$date])
             ->add('secondHalfFrom', DateType::class, ['label' => 'competition.second_half_from', ...$date])
             ->add('secondHalfTo', DateType::class, ['label' => 'competition.second_half_to', ...$date])
+            ->add('tournamentRule', EnumType::class, [
+                'label' => 'competition.tournament_rule',
+                'help' => 'competition.tournament_rule_help',
+                'class' => TournamentRule::class,
+                'choice_label' => static fn(TournamentRule $rule): string => (
+                    'competition.tournament_rule_' . $rule->value
+                ),
+                'required' => false,
+                'placeholder' => false,
+            ])
+            ->add('registrationDeadline', DateType::class, [
+                'label' => 'competition.registration_deadline',
+                'help' => 'competition.registration_deadline_help',
+                ...$date,
+            ])
             ->add('notes', TextareaType::class, [
                 'label' => 'competition.notes',
                 'help' => 'competition.notes_help',

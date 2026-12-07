@@ -9,6 +9,7 @@ use App\Entity\Competition;
 use App\Entity\Season;
 use App\Repository\CompetitionRepository;
 use App\Repository\SeasonRepository;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Attribute\AsTwigFunction;
 
 /**
@@ -19,6 +20,7 @@ final readonly class SeasonFunctions
     public function __construct(
         private SeasonRepository $seasons,
         private CompetitionRepository $competitions,
+        private UrlGeneratorInterface $urls,
     ) {}
 
     #[AsTwigFunction('current_season')]
@@ -43,6 +45,28 @@ final readonly class SeasonFunctions
     public function currentCup(): ?Competition
     {
         return $this->currentCompetition(CompetitionType::Cup);
+    }
+
+    /**
+     * The tournament of the current season ("RLT" in the navigation, once it exists).
+     */
+    #[AsTwigFunction('current_tournament')]
+    public function currentTournament(): ?Competition
+    {
+        return $this->currentCompetition(CompetitionType::Tournament);
+    }
+
+    /**
+     * The public page of a competition: league standings, cup bracket or tournament overview.
+     */
+    #[AsTwigFunction('competition_path')]
+    public function competitionPath(Competition $competition): string
+    {
+        return $this->urls->generate(match ($competition->type) {
+            CompetitionType::League => 'app_league_show',
+            CompetitionType::Cup => 'app_cup_show',
+            CompetitionType::Tournament => 'app_tournament_show',
+        }, ['id' => $competition->id->toRfc4122()]);
     }
 
     private function currentCompetition(CompetitionType $type): ?Competition

@@ -1,0 +1,252 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Tournament;
+
+use App\Domain\Tournament\EntryStatus;
+use App\Domain\Tournament\TournamentDraw;
+use App\Domain\Tournament\TournamentRegistration;
+use App\Entity\TournamentEntry;
+use App\Entity\TournamentGroup;
+use App\Factory\AppUserFactory;
+use App\Repository\TournamentGroupRepository;
+use App\Tests\Support\NoMissingTranslationsTrait;
+use App\Tests\Support\TournamentFixture;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\refresh;
+use function Zenstruck\Foundry\Persistence\repository;
+
+final class TournamentPagesTest extends WebTestCase
+{
+    use ClockSensitiveTrait;
+    use Factories;
+    use NoMissingTranslationsTrait;
+    use ResetDatabase;
+
+    private KernelBrowser $client;
+    private TournamentFixture $fixture;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime('2027-09-01 10:00');
+        $this->client = static::createClient();
+        $this->fixture = new TournamentFixture([
+            'Alpha' => [9, 8, 5],
+            'Beta' => [7, 6, 4],
+        ]);
+    }
+
+    #[Test]
+    public function clubAdminRegistersAndWithdrawsPlayers(): void
+    {
+        $this->client->loginUser($this->fixture->admins['Alpha']);
+        $this->client->enableProfiler();
+        $this->client->request('GET', '/club-admin/alpha/tournaments');
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+
+        $form = $this->client->getCrawler()->selectButton('Anmelden')->form();
+        $wanted = [
+            $this->fixture->players['Alpha 1']->id->toRfc4122(),
+            $this->fixture->players['Alpha 3']->id->toRfc4122(),
+        ];
+
+        $checkboxes = $form->get('players');
+        \assert(is_array($checkboxes), description: 'several checkboxes');
+
+        foreach ($checkboxes as $checkbox) {
+            \assert($checkbox instanceof ChoiceFormField, description: 'checkbox');
+
+            if (in_array($checkbox->availableOptionValues()[0] ?? '', $wanted, strict: true)) {
+                $checkbox->tick();
+            }
+        }
+
+        $this->client->submit($form);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('main', '2 Spieler angemeldet.');
+        self::assertSelectorTextContains('main table', 'Kategorie 1');
+        self::assertSame(2, repository(TournamentEntry::class)->count());
+
+        $this->client->submit($this->client->getCrawler()->filter('main form[action$="/withdraw"]')->form());
+        $this->client->followRedirect();
+        self::assertSame(1, repository(TournamentEntry::class)->count());
+    }
+
+    #[Test]
+    public function tkAssignsCategoriesDrawsAndPublishesARound(): void
+    {
+        $this->registerAll();
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $id = $this->fixture->tournament->id->toRfc4122();
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', sprintf('/admin/competition/%s/entries', $id));
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('body', 'Kategorien nach Klassierung zuteilen');
+
+        $round = $this->fixture->rounds[1]->id->toRfc4122();
+        $category = $this->fixture->categories[1]->id->toRfc4122();
+        $this->client->request('GET', sprintf('/admin/tournament-round/%s/draw?category=%s', $round, $category));
+        $this->client->submitForm('Gruppen vorschlagen');
+        $this->client->enableProfiler();
+        $this->client->followRedirect();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('body', 'Gruppe A');
+
+        // Not public yet
+        $group = $this->roundGroups()[0];
+        $this->client->request('GET', '/tournament-group/' . $group->id->toRfc4122());
+        self::assertResponseIsSuccessful();
+
+        $this->client->request('GET', sprintf('/admin/tournament-round/%s/draw?category=%s', $round, $category));
+        $this->client->submitForm('Veröffentlichen');
+        self::assertTrue(refresh($group)->isPublished());
+    }
+
+    #[Test]
+    public function draftGroupsAreHiddenAndResultsAreEnteredLikeInTheLeague(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+        $group = $this->roundGroups()[0];
+        $url = '/tournament-group/' . $group->id->toRfc4122();
+
+        $this->client->request('GET', $url);
+        self::assertResponseStatusCodeSame(404, 'draft');
+
+        $draw->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', '/tournament/' . $this->fixture->tournament->id->toRfc4122());
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('.season-cards', '5 Spieler', 'category 1: classifications 9, 8, 7, 6, 5');
+        $this->client->enableProfiler();
+        $this->client->clickLink('Kategorie 1');
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorExists(sprintf('a[href="%s"]', $url));
+        self::assertLessThan(20, $this->queryCount(), 'groups, games and clubs are loaded in batches');
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', $url);
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextSame('main h2', 'Spieler');
+        self::assertSelectorTextContains('main', 'Noch keine Resultate erfasst.');
+        self::assertSelectorNotExists('main table td.numeric:contains("*")');
+
+        $this->client->request('GET', $url . '/edit');
+        self::assertResponseRedirects('/login');
+
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->enableProfiler();
+        $this->client->request('GET', $url . '/edit');
+        self::assertNoMissingTranslations($this->client);
+        // 5 players (category 1): 10 games; the first is entered, the others stay open
+        $this->client->submitForm('Resultate speichern', [
+            'group_result[games][1][set1]' => '5',
+            'group_result[games][1][set2]' => '7',
+            'group_result[games][1][set3]' => '9',
+        ]);
+        self::assertResponseRedirects($url);
+        self::assertCount(1, refresh($group)->games);
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', $url);
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('main', 'Vorläufige Tabelle');
+        self::assertSelectorTextNotContains('main', 'Los', 'no lot remark while games are open');
+        self::assertSelectorTextContains('main', '11:5, 11:7, 11:9');
+
+        // Only the TK corrects an entered game and sets a status
+        $this->client->request('GET', $url . '/edit');
+        self::assertSelectorExists('input[name="group_result[games][1][set1]"][disabled]');
+        self::assertSelectorExists(
+            'select[name="group_result[statuses][' . $group->atPosition(1)->id->toRfc4122() . ']"][disabled]',
+        );
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $url . '/edit');
+        $fields = [
+            'group_result[statuses][' . $group->atPosition(3)->id->toRfc4122() . ']' => EntryStatus::Excused->value,
+        ];
+
+        foreach (range(2, 10) as $number) {
+            $fields[sprintf('group_result[games][%d][setScore]', $number)] = '3:1';
+        }
+
+        $this->client->submitForm('Resultate speichern', $fields);
+        self::assertResponseRedirects($url);
+        $this->client->followRedirect();
+        self::assertSelectorNotExists('main .hint:contains("Vorläufige")');
+        self::assertSelectorTextContains('main', 'entschuldigt');
+        self::assertSelectorExists('tr.annulled');
+    }
+
+    private function queryCount(): int
+    {
+        $profile = $this->client->getProfile();
+        self::assertInstanceOf(\Symfony\Component\HttpKernel\Profiler\Profile::class, $profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(\Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector::class, $collector);
+
+        return $collector->getQueryCount();
+    }
+
+    private function registerAll(): void
+    {
+        $registration = $this->service(TournamentRegistration::class);
+
+        foreach ($this->fixture->clubs as $name => $club) {
+            $registration->register(
+                $this->fixture->tournament,
+                $club,
+                $registration->candidates($this->fixture->tournament, $club),
+                $this->fixture->admins[$name],
+            );
+        }
+
+        $this->service(EntityManagerInterface::class)->flush();
+    }
+
+    /**
+     * @return list<TournamentGroup>
+     */
+    private function roundGroups(): array
+    {
+        return $this->service(TournamentGroupRepository::class)->findByRoundAndCategory(
+            $this->fixture->rounds[1],
+            $this->fixture->categories[1],
+        );
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $id
+     *
+     * @return T
+     */
+    private function service(string $id): object
+    {
+        $service = self::getContainer()->get($id);
+        self::assertInstanceOf($id, $service);
+
+        return $service;
+    }
+}

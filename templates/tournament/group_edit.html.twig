@@ -1,0 +1,69 @@
+{% extends 'base.html.twig' %}
+
+{% set tournament = group.round.competition %}
+{% block title %}{{ 'tournament.enter_results'|trans }} – {{ group.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {%
+        include 'competition/_breadcrumb.html.twig' with {
+            competition: tournament,
+            trail: [
+                {
+                    label: group.category.name,
+                    url: path('app_tournament_category', {id: tournament.id, category: group.category.id})
+                },
+                {label: group.round.name},
+                {label: group.name, url: path('app_tournament_group', {id: group.id})}
+            ]
+        } only
+    %}
+    <h1>{{ 'tournament.enter_results'|trans }}: {{ group.name }}</h1>
+    <p class="hint">{{ (correct ? 'tournament.edit_help_tk' : 'tournament.edit_help')|trans }}</p>
+
+    {{ form_start(form, {attr: {class: 'match-form', novalidate: 'novalidate', 'data-controller': 'set-score'}}) }}
+        {{ form_errors(form) }}
+        <h2>{{ 'tournament.games'|trans }}</h2>
+        <p class="hint">{{ 'match.sets_help'|trans }}</p>
+        <div class="table-scroll">
+            <table class="games games--edit">
+                <thead>
+                    <tr>
+                        <th></th>
+                        {% for set in 1..5 %}<th>{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
+                        <th>{{ 'match.set_score_only'|trans }}</th>
+                        <th>{{ 'match.outcome'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order %}
+                        {% set game = form.games[item[0]] %}
+                        {% set label = item[1].player.person.sortName ~ ' – ' ~ item[2].player.person.sortName %}
+                        <tr>
+                            <th scope="row">{{ label }}</th>
+                            {% for set in 1..5 %}<td>{{ form_widget(game['set' ~ set], {attr: {'aria-label': label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
+                            <td>{{ form_widget(game.setScore, {attr: {'aria-label': label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
+                            <td>{{ form_widget(game.outcome, {attr: {'aria-label': label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>
+                        </tr>
+                        {% if game.vars.errors|length > 0 %}
+                            <tr class="row-error"><td></td><td colspan="7">{{ form_errors(game) }}</td></tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h2>{{ 'tournament.statuses'|trans }}</h2>
+        <p class="hint">{{ 'tournament.statuses_help'|trans }}</p>
+        <div class="form-columns">
+            {% for membership in group.entries %}
+                {% set field = form.statuses[membership.entry.id.toRfc4122()] %}
+                <div>
+                    <label for="{{ field.vars.id }}">{{ membership.entry.player.person.sortName }}</label>
+                    {{ form_widget(field) }}
+                </div>
+            {% endfor %}
+        </div>
+
+        <p><button type="submit" class="button">{{ 'tournament.save_results'|trans }}</button></p>
+    {{ form_end(form) }}
+{% endblock %}

@@ -20,10 +20,12 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * One game (Einzel or Doppel) of a match with its players and – if known – the ball points per set.
+ * One game (Einzel or Doppel) of a team match – or of a tournament group (SPEC §2.3) – with its players
+ * and, if known, the ball points per set. Exactly one of match and tournament group is set (DB check).
  */
 #[ORM\Entity(repositoryClass: GameRepository::class)]
 #[ORM\UniqueConstraint(name: 'game_match_number', columns: ['match_id', 'number'])]
+#[ORM\UniqueConstraint(name: 'game_tournament_group_number', columns: ['tournament_group_id', 'number'])]
 #[Auditable]
 final class Game
 {
@@ -32,8 +34,12 @@ final class Game
     public private(set) Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'games')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    public private(set) TeamMatch $match;
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    public private(set) ?TeamMatch $match = null;
+
+    #[ORM\ManyToOne(inversedBy: 'games')]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    public private(set) ?TournamentGroup $tournamentGroup = null;
 
     #[ORM\Column(type: Types::SMALLINT)]
     public private(set) int $number;
@@ -65,20 +71,23 @@ final class Game
     public private(set) Collection $sets;
 
     /**
-     * @internal use {@see TeamMatch::recordGame()}
+     * @internal use {@see TeamMatch::recordGame()} or the tournament's result entry
      *
      * @param list<Player|null> $homePlayers
      * @param list<Player|null> $awayPlayers
      */
     public function __construct(
-        TeamMatch $match,
+        TeamMatch|TournamentGroup $parent,
         GameDefinition $definition,
         GameResult $result,
         array $homePlayers,
         array $awayPlayers,
     ) {
         $this->id = Uuid::v7();
-        $this->match = $match;
+
+        $this->match = $parent instanceof TeamMatch ? $parent : null;
+        $this->tournamentGroup = $parent instanceof TournamentGroup ? $parent : null;
+
         $this->number = $definition->number;
         $this->type = $definition->type;
         $this->label = $definition->label;

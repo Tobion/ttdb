@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Domain\Audit\Auditable;
 use App\Domain\Competition\CompetitionType;
 use App\Domain\Match\MatchFormat;
+use App\Domain\Tournament\TournamentRule;
 use App\Repository\CompetitionRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -57,6 +58,14 @@ final class Competition
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public private(set) ?string $notes = null;
 
+    /** Tournament: ranking rule (SPEC §2.3). */
+    #[ORM\Column(length: 20, nullable: true, enumType: TournamentRule::class)]
+    public private(set) ?TournamentRule $tournamentRule = null;
+
+    /** Tournament: club admins register players until this day (null: until the season ends). */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $registrationDeadline = null;
+
     /** @var Collection<int, Category> */
     #[ORM\OneToMany(targetEntity: Category::class, mappedBy: 'competition')]
     #[ORM\OrderBy(['sort' => 'ASC', 'name' => 'ASC'])]
@@ -69,7 +78,35 @@ final class Competition
         $this->type = $type;
         $this->format = $type->defaultFormat();
         $this->categories = new ArrayCollection();
+        $this->tournamentRule = CompetitionType::Tournament === $type ? TournamentRule::SffsRanking : null;
         $this->rename($name);
+    }
+
+    /**
+     * Tournament: ranking rule and registration deadline.
+     */
+    public function changeTournamentSettings(TournamentRule $rule, ?\DateTimeImmutable $registrationDeadline): void
+    {
+        if (CompetitionType::Tournament !== $this->type) {
+            throw new \LogicException('Only tournaments have a ranking rule.');
+        }
+
+        $this->tournamentRule = $rule;
+        $this->registrationDeadline = $registrationDeadline;
+    }
+
+    /**
+     * Tournament: club admins may register players (until the deadline, never after the season ended).
+     */
+    public function isTournamentRegistrationOpen(\DateTimeImmutable $now): bool
+    {
+        $today = $now->setTime(hour: 0, minute: 0);
+
+        return (
+            CompetitionType::Tournament === $this->type
+            && $today <= $this->season->endsOn
+            && (null === $this->registrationDeadline || $today <= $this->registrationDeadline)
+        );
     }
 
     public function changeNotes(?string $notes): void

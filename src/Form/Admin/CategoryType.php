@@ -25,6 +25,13 @@ final class CategoryType extends AbstractType
         ])->add('sort', IntegerType::class, [
             'label' => 'category.sort',
             'help' => 'category.sort_help',
+        ])->add('classificationMin', IntegerType::class, [
+            'label' => 'category.classification_min',
+            'help' => 'category.classification_help',
+            'required' => false,
+        ])->add('classificationMax', IntegerType::class, [
+            'label' => 'category.classification_max',
+            'required' => false,
         ]);
     }
 

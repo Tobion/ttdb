@@ -1,0 +1,35 @@
+{#
+    Table of a tournament group or the final: "table" (list<GroupStanding>), "entries", "clubs" by entry id, "final"
+    (no points column), "provisional" (optional: not all games entered – no tie marks, no lot remark).
+#}
+{% set provisional = provisional|default(false) %}
+<div class="table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th class="numeric">{{ 'tournament.rank'|trans }}</th>
+                <th>{{ 'tournament.player'|trans }}</th>
+                <th>{{ 'tournament.club'|trans }}</th>
+                <th class="numeric">{{ 'tournament.wins'|trans }}</th>
+                <th class="numeric">{{ 'tournament.sets'|trans }}</th>
+                <th class="numeric">{{ 'tournament.balls'|trans }}</th>
+                {% if not final %}<th class="numeric">{{ 'tournament.points'|trans }}</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in table %}
+                {% set entry = entries[s.entry] ?? null %}
+                <tr{% if s.rank is null %} class="annulled"{% endif %}>
+                    <td class="numeric">{{ s.rank ?? '–' }}{% if s.tied and not provisional %}*{% endif %}</td>
+                    <td>{% if entry %}<a href="{{ path('app_player_show', {id: entry.player.id, season: entry.competition.season.slug}) }}">{{ entry.player.person.sortName }}</a>{% endif %}</td>
+                    <td>{{ clubs[s.entry] ?? '' }}</td>
+                    <td class="numeric">{{ s.record.wins }}</td>
+                    <td class="numeric nowrap">{{ s.record.setsWon }}:{{ s.record.setsLost }}</td>
+                    <td class="numeric nowrap">{{ s.record.ballsWon }}:{{ s.record.ballsLost }}</td>
+                    {% if not final %}<td class="numeric"><strong>{{ s.points }}</strong></td>{% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if not provisional and table|filter(s => s.tied)|length > 0 %}<p class="hint">{{ 'tournament.tied_help'|trans }}</p>{% endif %}

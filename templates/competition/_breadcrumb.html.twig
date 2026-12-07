@@ -1,13 +1,17 @@
 {#
     Breadcrumb of competition pages: "Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1".
-    "competition" (optional: season only via "season"), "group" (optional), "suffix" (optional plain text, e.g. a cup round).
+    "competition" (optional: season only via "season"), "group" (optional), "trail" (optional list of {label, url?}
+    after the competition, e.g. a tournament's category and round), "suffix" (optional plain text, e.g. a cup round).
 #}
 {% set season = competition is defined and competition ? competition.season : season %}
 <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}">
     <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a>
     {%- if competition is defined and competition %}
-        › {% if competition.type.value == 'league' %}<a href="{{ path('app_league_show', {id: competition.id}) }}">{{ competition.name }}</a>{% else %}<a href="{{ path('app_cup_show', {id: competition.id}) }}">{{ competition.name }}</a>{% endif %}
+        › <a href="{{ competition_path(competition) }}">{{ competition.name }}</a>
     {%- endif %}
+    {%- for item in trail|default([]) %}
+        › {% if item.url is defined and item.url %}<a href="{{ item.url }}">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}
+    {%- endfor %}
     {%- if group is defined and group %}
         › <a href="{{ path('app_group_show', {id: group.id}) }}">{{ group.category.name }} – {{ group.name }}</a>
     {%- endif %}

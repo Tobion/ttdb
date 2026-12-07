@@ -20,6 +20,8 @@ menu:
     persons: Personen
     accounts: Konten
     content: Texte
+    tournament_rounds: Turnierrunden
+    tournament_entries: Turnieranmeldungen
     website: Zur Website
 
 dashboard:
@@ -175,12 +177,18 @@ competition:
     type: Art
     type_league: Meisterschaft
     type_cup: Cup
+    type_tournament: Turnier
     name: Name
     first_half_from: Vorrunde von
     first_half_to: Vorrunde bis
     second_half_from: Rückrunde von
     second_half_to: Rückrunde bis
     notes: Hinweise
+    tournament_rule: Wertung (Turnier)
+    tournament_rule_help: Nur für Turniere.
+    tournament_rule_sffs_ranking: SFFS Ranglistenturnier (Punkte pro Runde, Final der besten 6 pro Kategorie in der letzten Runde)
+    registration_deadline: Anmeldeschluss (Turnier)
+    registration_deadline_help: 'Nur für Turniere: bis zu diesem Tag melden die Club-Admins ihre Spieler an.'
     notes_help: 'Öffentlich auf der Cup-Seite, z. B. bis wann die Runden gespielt sein müssen.'
 
 category:
@@ -191,6 +199,9 @@ category:
     name_help: 'Z. B. «Kategorie A» (Stärkeklasse, WR Art. 11).'
     sort: Reihenfolge
     sort_help: Stärkste Kategorie zuerst (1).
+    classification_min: Klassierung von
+    classification_max: Klassierung bis
+    classification_help: 'Nur für Turniere: Spieler mit dieser Klassierung werden der Kategorie automatisch zugeteilt (z. B. von 5 ohne «bis» für Kategorie 1, 3–4 für Kategorie 2). Bereiche dürfen sich nicht überschneiden.'
 
 content:
     singular: Text
@@ -244,6 +255,84 @@ group:
     rule_set_help: 'Firmensport: Punkte = gewonnene Spiele, bei Gleichstand zählen die Direktbegegnungen. STT: 4-3-2-1-0 Punkte, bei Gleichstand Spiel-, Satz- und Balldifferenz.'
     rule_set_firmensport: Firmensport
     rule_set_stt: STT
+
+tournament:
+    impossible_reason:
+        not_a_tournament: Kein Turnier.
+        registration_closed: Der Anmeldeschluss ist vorbei.
+        not_a_candidate: Der Spieler ist nicht für den Verein gemeldet oder bereits angemeldet.
+        drawn: Nach der ersten Auslosung können keine Spieler mehr abgemeldet werden.
+        categories_fixed: Nach der ersten Auslosung sind die Kategorien fest.
+        too_few_players: Eine Gruppe braucht mindestens zwei Spieler.
+        published: Die Runde ist bereits veröffentlicht.
+        nothing_to_publish: Es gibt noch keine Gruppen.
+
+tournament_entry:
+    title: Anmeldungen
+    title_of: 'Anmeldungen %tournament%'
+    help: 'Die Club-Admins melden ihre Spieler an; die Kategorie wird nach den Klassierungsbereichen der Kategorien zugeteilt. Bereiche und Kategorien lassen sich anpassen («Kategorien» im Menü), dann «Kategorien nach Klassierung zuteilen». Von Hand verschobene Spieler («von Hand») bleiben dabei, wo sie sind.'
+    help_drawn: Die erste Runde ist ausgelost – die Kategorien sind fest.
+    distribution: Klassierungen der Angemeldeten
+    categories: Kategorien
+    category: Kategorie
+    range: Bereich
+    by_range: nach Bereich
+    assigned: zugeteilt
+    classification: Klassierung
+    players: Spieler
+    player: Spieler
+    club: Verein
+    assign: Kategorien nach Klassierung zuteilen
+    unassigned: noch nicht zugeteilt
+    manual: von Hand
+    no_classification: keine Klassierung
+    mismatch: 'passt zu %category%'
+    move: Zuteilen
+    reset: nach Klassierung
+    withdraw: Abmelden
+    none: Noch keine Anmeldungen.
+    step_done_assign: '{0} Keine Änderungen.|{1} 1 Spieler neu zugeteilt.|]1,Inf[ %count% Spieler neu zugeteilt.'
+    step_done_move: Spieler von Hand zugeteilt.
+    step_done_reset: Spieler wieder nach Klassierung zugeteilt.
+    step_done_withdraw: Spieler abgemeldet.
+
+tournament_round:
+    singular: Turnierrunde
+    plural: Turnierrunden
+    competition: Turnier
+    number: Nummer
+    number_help: 'Reihenfolge der Runden; beim Ranglistenturnier ist die letzte Runde der Final.'
+    name: Name
+    name_help: 'Z. B. «1. Runde» oder «Finalrunde».'
+    week_from: Woche von
+    week_to: Woche bis
+    draw: Auslosung
+    draw_of: 'Auslosung %tournament%, %round%'
+    regular_help: Ausgewogene Gruppen nach Klassierung (1. Runde) bzw. Punkten bisher; Spieler desselben Vereins und frühere Gegner werden wenn möglich getrennt.
+    final_help: 'Final: die 6 Besten der Rangliste dieser Kategorie. Bei Gleichstand an der Grenze entscheidet das Los – die betroffenen Spieler sind markiert und können der Finalgruppe zugeteilt werden.'
+    propose: Gruppen vorschlagen
+    publish: Veröffentlichen
+    published: Die Gruppen dieser Kategorie sind veröffentlicht; die Resultate können erfasst werden.
+    impossible: 'Nicht möglich: %reason%'
+    player: Spieler
+    club: Verein
+    classification: Klass.
+    points: Punkte bisher
+    leader: Gruppenchef
+    move: Verschieben
+    move_to: In Gruppe verschieben
+    place: Zuteilen
+    remove: Entfernen
+    scheduled_at: Datum und Zeit
+    venue: Spiellokal
+    no_groups: Noch keine Gruppen – «Gruppen vorschlagen» erstellt sie.
+    unplaced: Ohne Gruppe in dieser Runde
+    lot: Los
+    step_done_propose: Gruppen vorgeschlagen.
+    step_done_move: Spieler verschoben.
+    step_done_remove: Spieler aus der Gruppe entfernt.
+    step_done_schedule: Gruppe gespeichert.
+    step_done_publish: Gruppen veröffentlicht.
 
 schedule:
     title: Spielplan

@@ -38,6 +38,14 @@ final class Category
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $bracketPublishedAt = null;
 
+    /** Tournament: classification range of the players assigned automatically (SPEC §2.3). */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $classificationMin = null;
+
+    /** Null: open-ended. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    public private(set) ?int $classificationMax = null;
+
     /** @var Collection<int, MatchGroup> */
     #[ORM\OneToMany(targetEntity: MatchGroup::class, mappedBy: 'category')]
     #[ORM\OrderBy(['name' => 'ASC'])]
@@ -59,6 +67,33 @@ final class Category
     public function isBracketPublished(): bool
     {
         return null !== $this->bracketPublishedAt;
+    }
+
+    /**
+     * Tournament: players with a classification in [min, max] (max null: no upper limit) are assigned to
+     * this category automatically; no range (both null): only by hand.
+     */
+    public function changeClassificationRange(?int $min, ?int $max): void
+    {
+        if (null === $min && null !== $max) {
+            throw new \InvalidArgumentException('A classification range needs a minimum.');
+        }
+
+        if (null !== $min && null !== $max && $max < $min) {
+            throw new \InvalidArgumentException('The classification range ends before it starts.');
+        }
+
+        $this->classificationMin = $min;
+        $this->classificationMax = $max;
+    }
+
+    public function coversClassification(int $value): bool
+    {
+        return (
+            null !== $this->classificationMin
+            && $value >= $this->classificationMin
+            && (null === $this->classificationMax || $value <= $this->classificationMax)
+        );
     }
 
     public function change(string $name, int $sort): void

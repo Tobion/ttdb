@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ tournament.name }} {{ tournament.season.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% include 'competition/_breadcrumb.html.twig' with {season: tournament.season} only %}
+    <h1>{{ tournament.name }} {{ tournament.season.name }}</h1>
+    {% if tournament.notes %}<aside class="notes" aria-label="{{ 'cup.notes'|trans }}">{{ tournament.notes|nl2br }}</aside>{% endif %}
+
+    <h2>{{ 'tournament.categories'|trans }}</h2>
+    <div class="season-cards">
+        {% for item in categories %}
+            <article class="season-card">
+                <h3><a href="{{ path('app_tournament_category', {id: tournament.id, category: item.category.id}) }}">{{ item.category.name }}</a></h3>
+                <p class="hint">{{ 'tournament.players_count'|trans({'%count%': item.players}) }}</p>
+            </article>
+        {% else %}
+            <p class="hint">{{ 'season.no_categories'|trans }}</p>
+        {% endfor %}
+    </div>
+
+    <h2>{{ 'tournament.rounds'|trans }}</h2>
+    <ul class="club-teams">
+        {% for round in rounds %}
+            <li>{{ round.name }} <span class="hint">· {{ round.weekFrom|format_date(pattern: 'dd.MM.', locale: 'de_CH') }}–{{ round.weekTo|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}</span></li>
+        {% endfor %}
+    </ul>
+{% endblock %}

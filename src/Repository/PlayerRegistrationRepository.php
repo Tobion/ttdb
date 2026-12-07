@@ -9,6 +9,7 @@ use App\Entity\Player;
 use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -42,6 +43,38 @@ final class PlayerRegistrationRepository extends ServiceEntityRepository
             ->getQuery();
 
         return self::resultsOf($query->getResult(), PlayerRegistration::class);
+    }
+
+    /**
+     * The club short names of players in a season, in one query.
+     *
+     * @param list<Player> $players
+     *
+     * @return array<string, string> by player id (RFC 4122)
+     */
+    public function clubNamesOf(array $players, Season $season): array
+    {
+        if ([] === $players) {
+            return [];
+        }
+
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(<<<'SQL'
+                SELECT r.player_id, c.short_name FROM player_registration r JOIN club c ON c.id = r.club_id
+                WHERE r.season_id = :season AND r.player_id IN (:players)
+                SQL, [
+                'season' => $season->id->toRfc4122(),
+                'players' => array_map(static fn(Player $player): string => $player->id->toRfc4122(), $players),
+            ], ['players' => ArrayParameterType::STRING]);
+        $names = [];
+
+        foreach ($rows as $row) {
+            $names[(string) $row['player_id']] = (string) $row['short_name'];
+        }
+
+        return $names;
     }
 
     public function findFor(Player $player, Season $season): ?PlayerRegistration

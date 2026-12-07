@@ -1,0 +1,228 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Domain\Audit\Auditable;
+use App\Domain\Match\GameDefinition;
+use App\Domain\Match\GameResult;
+use App\Domain\Match\GameType;
+use App\Domain\Tournament\EntryStatus;
+use App\Repository\TournamentGroupRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * A group of players of a tournament round and category (SPEC §2.3): round robin on one evening at a host
+ * club's venue, run by its group leader. A draft until the TK publishes the round.
+ */
+#[ORM\Entity(repositoryClass: TournamentGroupRepository::class)]
+#[Auditable]
+final class TournamentGroup
+{
+    #[ORM\Id]
+    #[ORM\Column(type: UuidType::NAME)]
+    public private(set) Uuid $id;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public private(set) TournamentRound $round;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    public private(set) Category $category;
+
+    #[ORM\Column(length: 50)]
+    public private(set) string $name;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $scheduledAt = null;
+
+    #[ORM\ManyToOne]
+    public private(set) ?Venue $venue = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?TournamentEntry $leader = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $publishedAt = null;
+
+    /** @var Collection<int, TournamentGroupEntry> */
+    #[ORM\OneToMany(
+        targetEntity: TournamentGroupEntry::class,
+        mappedBy: 'group',
+        cascade: ['persist'],
+        orphanRemoval: true,
+    )]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    public private(set) Collection $entries;
+
+    /** @var Collection<int, Game> */
+    #[ORM\OneToMany(targetEntity: Game::class, mappedBy: 'tournamentGroup', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['number' => 'ASC'])]
+    public private(set) Collection $games;
+
+    public function __construct(TournamentRound $round, Category $category, string $name)
+    {
+        if (!$category->competition->id->equals($round->competition->id)) {
+            throw new \InvalidArgumentException('The category belongs to another competition.');
+        }
+
+        $this->id = Uuid::v7();
+        $this->round = $round;
+        $this->category = $category;
+        $this->entries = new ArrayCollection();
+        $this->games = new ArrayCollection();
+        $this->rename($name);
+    }
+
+    public function rename(string $name): void
+    {
+        $name = trim($name);
+
+        if ('' === $name) {
+            throw new \InvalidArgumentException('A group needs a name.');
+        }
+
+        $this->name = $name;
+    }
+
+    public function schedule(?\DateTimeImmutable $at, ?Venue $venue, ?TournamentEntry $leader): void
+    {
+        if (null !== $leader && null === $this->membership($leader)) {
+            throw new \InvalidArgumentException('The group leader must play in the group.');
+        }
+
+        $this->scheduledAt = $at;
+        $this->venue = $venue;
+        $this->leader = $leader;
+    }
+
+    /**
+     * Adds a player at the end (the position is the order of the game list). Only in a draft.
+     */
+    public function add(TournamentEntry $entry): void
+    {
+        $this->assertDraft();
+
+        if (null !== $this->membership($entry)) {
+            return;
+        }
+
+        if (null === $entry->category || !$entry->category->id->equals($this->category->id)) {
+            throw new \InvalidArgumentException('The player plays in another category.');
+        }
+
+        $this->entries->add(new TournamentGroupEntry($this, $entry, $this->entries->count() + 1));
+    }
+
+    /**
+     * Removes a player (moved to another group). Only in a draft.
+     */
+    public function remove(TournamentEntry $entry): void
+    {
+        $this->assertDraft();
+        $membership = $this->membership($entry);
+
+        if (null === $membership) {
+            return;
+        }
+
+        $this->entries->removeElement($membership);
+
+        if ($this->leader === $entry) {
+            $this->leader = null;
+        }
+
+        $position = 0;
+
+        foreach ($this->entries as $remaining) {
+            $remaining->moveTo(++$position);
+        }
+    }
+
+    public function membership(TournamentEntry $entry): ?TournamentGroupEntry
+    {
+        foreach ($this->entries as $membership) {
+            if ($membership->entry->id->equals($entry->id)) {
+                return $membership;
+            }
+        }
+
+        return null;
+    }
+
+    public function changeStatus(TournamentEntry $entry, EntryStatus $status): void
+    {
+        ($this->membership($entry) ?? throw new \InvalidArgumentException('Not a player of the group.'))->changeStatus(
+            $status,
+        );
+    }
+
+    /**
+     * The game between the players at two positions (number = place in the game order). Only when
+     * published; a correction updates the game in place.
+     */
+    public function recordGame(int $number, int $homePosition, int $awayPosition, GameResult $result): Game
+    {
+        if (!$this->isPublished()) {
+            throw new \LogicException('Results can only be entered for published groups.');
+        }
+
+        $home = $this->atPosition($homePosition);
+        $away = $this->atPosition($awayPosition);
+        $definition = new GameDefinition($number, GameType::Single, $homePosition . '–' . $awayPosition, [], []);
+
+        foreach ($this->games as $game) {
+            if ($game->number !== $number) {
+                continue;
+            }
+
+            $game->change($result, [$home->player], [$away->player]);
+
+            return $game;
+        }
+
+        $game = new Game($this, $definition, $result, [$home->player], [$away->player]);
+        $this->games->add($game);
+
+        return $game;
+    }
+
+    public function atPosition(int $position): TournamentEntry
+    {
+        foreach ($this->entries as $membership) {
+            if ($membership->position === $position) {
+                return $membership->entry;
+            }
+        }
+
+        throw new \InvalidArgumentException(sprintf('No player at position %d.', $position));
+    }
+
+    /**
+     * Published with its round: the group is public and results can be entered.
+     */
+    public function publish(\DateTimeImmutable $at): void
+    {
+        $this->publishedAt ??= $at;
+    }
+
+    public function isPublished(): bool
+    {
+        return null !== $this->publishedAt;
+    }
+
+    private function assertDraft(): void
+    {
+        if ($this->isPublished()) {
+            throw new \LogicException('The players of a published group are fixed.');
+        }
+    }
+}

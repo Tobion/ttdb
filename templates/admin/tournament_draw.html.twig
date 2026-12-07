@@ -1,0 +1,154 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}{{ 'tournament_round.draw_of'|trans({'%round%': round.name, '%tournament%': round.competition.name ~ ' ' ~ round.competition.season.name}, 'admin') }}{% endblock %}
+
+{% macro post(step, round, category, csrf_token_id, label, fields = {}, class = 'btn btn-secondary btn-sm') %}
+    <form method="post" action="{{ path('admin_tournament_round_draw_step', {id: round.id, step: step}) }}" class="d-inline">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+        <input type="hidden" name="category" value="{{ category.id }}">
+        {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <button type="submit" class="{{ class }}">{{ label|trans({}, 'admin') }}</button>
+    </form>
+{% endmacro %}
+
+{% block main %}
+    {% import _self as d %}
+    <div class="ea-not-prose">
+        <ul class="nav nav-tabs mb-3">
+            {% for c in categories %}
+                <li class="nav-item"><a class="nav-link{{ c.id.equals(category.id) ? ' active' }}" href="{{ path('admin_tournament_round_draw', {id: round.id, category: c.id}) }}">{{ c.name }}</a></li>
+            {% endfor %}
+        </ul>
+
+        <p class="text-muted">
+            {{ round.weekFrom|format_date(pattern: 'dd.MM.', locale: 'de_CH') }}–{{ round.weekTo|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}
+            · {{ (final ? 'tournament_round.final_help' : 'tournament_round.regular_help')|trans({}, 'admin') }}
+        </p>
+
+        {% if published %}
+            <div class="alert alert-success">{{ 'tournament_round.published'|trans({}, 'admin') }}</div>
+        {% else %}
+            <p class="d-flex gap-2">
+                {{
+                    d.post('propose', round, category, csrf_token_id, 'tournament_round.propose', {}, 'btn btn-primary')
+                }}
+                {% if groups is not empty %}{{ d.post('publish', round, category, csrf_token_id, 'tournament_round.publish', {}, 'btn btn-success') }}{% endif %}
+            </p>
+        {% endif %}
+
+        {% for group in groups %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h3 class="h5">{{ group.name }} <span class="text-muted fw-normal">({{ group.entries|length }})</span></h3>
+                    <table class="table datagrid">
+                        <thead>
+                            <tr>
+                                <th>{{ 'tournament_round.player'|trans({}, 'admin') }}</th>
+                                <th>{{ 'tournament_round.club'|trans({}, 'admin') }}</th>
+                                <th class="text-end">{{ 'tournament_round.classification'|trans({}, 'admin') }}</th>
+                                <th class="text-end">{{ 'tournament_round.points'|trans({}, 'admin') }}</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for membership in group.entries %}
+                                {% set entry = membership.entry %}
+                                {% set i = info[entry.id.toRfc4122()] %}
+                                <tr>
+                                    <td>{{ entry.player.person.sortName }}{% if group.leader and group.leader.id.equals(entry.id) %} <span class="badge badge-info">{{ 'tournament_round.leader'|trans({}, 'admin') }}</span>{% endif %}</td>
+                                    <td>{{ i.club }}</td>
+                                    <td class="text-end">{{ i.classification ?? '–' }}</td>
+                                    <td class="text-end">{{ i.points ?? '–' }}</td>
+                                    <td class="text-end text-nowrap">
+                                        {% if not published %}
+                                            <form method="post" action="{{ path('admin_tournament_round_draw_step', {id: round.id, step: 'move'}) }}" class="d-inline">
+                                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                                <input type="hidden" name="category" value="{{ category.id }}">
+                                                <input type="hidden" name="entry" value="{{ entry.id }}">
+                                                <select name="group" class="form-select form-select-sm d-inline-block w-auto" aria-label="{{ 'tournament_round.move_to'|trans({}, 'admin') }}">
+                                                    {% for other in groups|filter(g => not g.id.equals(group.id)) %}<option value="{{ other.id }}">{{ other.name }}</option>{% endfor %}
+                                                </select>
+                                                <button type="submit" class="btn btn-link btn-sm">{{ 'tournament_round.move'|trans({}, 'admin') }}</button>
+                                            </form>
+                                            {{
+                                                d.post(
+                                                    'remove',
+                                                    round,
+                                                    category,
+                                                    csrf_token_id,
+                                                    'tournament_round.remove',
+                                                    {entry: entry.id, group: group.id},
+                                                    'btn btn-link btn-sm text-danger'
+                                                )
+                                            }}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <form method="post" action="{{ path('admin_tournament_round_draw_step', {id: round.id, step: 'schedule'}) }}" class="row g-2 align-items-end">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <input type="hidden" name="category" value="{{ category.id }}">
+                        <input type="hidden" name="group" value="{{ group.id }}">
+                        <div class="col-auto">
+                            <label class="form-label" for="at-{{ group.id }}">{{ 'tournament_round.scheduled_at'|trans({}, 'admin') }}</label>
+                            <input class="form-control form-control-sm" type="datetime-local" id="at-{{ group.id }}" name="scheduled_at" value="{{ group.scheduledAt ? group.scheduledAt|date('Y-m-d\\TH:i') }}">
+                        </div>
+                        <div class="col-auto">
+                            <label class="form-label" for="venue-{{ group.id }}">{{ 'tournament_round.venue'|trans({}, 'admin') }}</label>
+                            <select class="form-select form-select-sm" id="venue-{{ group.id }}" name="venue">
+                                <option value="">–</option>
+                                {% for venue in venues %}<option value="{{ venue.id }}" {{ group.venue and group.venue.id.equals(venue.id) ? 'selected' }}>{{ venue.club.shortName }}: {{ venue.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <label class="form-label" for="leader-{{ group.id }}">{{ 'tournament_round.leader'|trans({}, 'admin') }}</label>
+                            <select class="form-select form-select-sm" id="leader-{{ group.id }}" name="leader">
+                                <option value="">–</option>
+                                {% for membership in group.entries %}<option value="{{ membership.entry.id }}" {{ group.leader and group.leader.id.equals(membership.entry.id) ? 'selected' }}>{{ membership.entry.player.person.sortName }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-auto"><button type="submit" class="btn btn-secondary btn-sm">{{ 'action.save'|trans({}, 'admin') }}</button></div>
+                    </form>
+                </div>
+            </div>
+        {% else %}
+            <p class="text-muted">{{ 'tournament_round.no_groups'|trans({}, 'admin') }}</p>
+        {% endfor %}
+
+        {% if unplaced is not empty %}
+            <h2 class="h5 mt-4">{{ 'tournament_round.unplaced'|trans({}, 'admin') }}</h2>
+            <table class="table datagrid">
+                <tbody>
+                    {% for entry in unplaced %}
+                        {% set i = info[entry.id.toRfc4122()] %}
+                        <tr>
+                            <td>{{ entry.player.person.sortName }}
+                                {% if final and i.tied %} <span class="badge badge-warning">{{ 'tournament_round.lot'|trans({}, 'admin') }}</span>{% endif %}
+                            </td>
+                            <td>{{ i.club }}</td>
+                            <td class="text-end">{{ i.classification ?? '–' }}</td>
+                            <td class="text-end">{{ i.points ?? '–' }}</td>
+                            <td class="text-end">
+                                {% if not published and groups is not empty %}
+                                    <form method="post" action="{{ path('admin_tournament_round_draw_step', {id: round.id, step: 'move'}) }}" class="d-inline">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                        <input type="hidden" name="category" value="{{ category.id }}">
+                                        <input type="hidden" name="entry" value="{{ entry.id }}">
+                                        <select name="group" class="form-select form-select-sm d-inline-block w-auto" aria-label="{{ 'tournament_round.move_to'|trans({}, 'admin') }}">
+                                            {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-link btn-sm">{{ 'tournament_round.place'|trans({}, 'admin') }}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        <p><a href="{{ back_url }}">{{ 'action.back'|trans({}, 'admin') }}</a></p>
+    </div>
+{% endblock %}

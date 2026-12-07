@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Query;
+
+use App\Domain\Tournament\CumulativeStanding;
+use App\Domain\Tournament\EntryStatus;
+use App\Domain\Tournament\GroupResults;
+use App\Domain\Tournament\GroupStanding;
+use App\Domain\Tournament\TournamentScoring;
+use App\Entity\Category;
+use App\Entity\Competition;
+use App\Entity\Game;
+use App\Entity\TournamentEntry;
+use App\Entity\TournamentGroup;
+use App\Entity\TournamentRound;
+use App\Repository\PlayerRegistrationRepository;
+use App\Repository\TournamentEntryRepository;
+use App\Repository\TournamentGroupRepository;
+
+/**
+ * The public tournament pages (SPEC §2.3): the overview (rounds, categories), a category (its rounds with
+ * the published groups, the ranking over the regular rounds, the final) and a group (table and games).
+ * Groups, games and clubs are loaded in batches.
+ */
+final readonly class TournamentView
+{
+    public function __construct(
+        private TournamentScoring $scoring,
+        private TournamentGroupRepository $groups,
+        private TournamentEntryRepository $entries,
+        private PlayerRegistrationRepository $registrations,
+    ) {}
+
+    /**
+     * @return array{rounds: list<TournamentRound>, categories: list<array{category: Category, players: int}>}
+     */
+    public function overview(Competition $tournament): array
+    {
+        $counts = $this->entries->countByCategory($tournament);
+
+        return [
+            'rounds' => $this->scoring->rounds($tournament),
+            'categories' => array_map(static fn(Category $category): array => [
+                'category' => $category,
+                'players' => $counts[$category->id->toRfc4122()] ?? 0,
+            ], $tournament->categories->getValues()),
+        ];
+    }
+
+    /**
+     * @return array{
+     *     rounds: list<array{round: TournamentRound, final: bool, groups: list<TournamentGroup>}>,
+     *     standings: list<CumulativeStanding>,
+     *     final: ?list<GroupStanding>,
+     *     entries: array<string, TournamentEntry>,
+     *     clubs: array<string, string>
+     * } clubs by entry id
+     */
+    public function category(Competition $tournament, Category $category): array
+    {
+        $groups = array_values(array_filter(
+            $this->groups->findByCategoryWithResults($category),
+            static fn(TournamentGroup $group): bool => $group->isPublished(),
+        ));
+        $rounds = [];
+        $final = null;
+
+        foreach ($this->scoring->rounds($tournament) as $round) {
+            $roundGroups = array_values(array_filter(
+                $groups,
+                static fn(TournamentGroup $group): bool => $group->round === $round,
+            ));
+            $isFinal = $this->scoring->isFinal($round);
+            $rounds[] = ['round' => $round, 'final' => $isFinal, 'groups' => $roundGroups];
+
+            if ($isFinal && [] !== $roundGroups) {
+                $final = $this->scoring->groupTable($roundGroups[0]);
+            }
+        }
+
+        $entries = [];
+
+        foreach ($this->entries->findWithPlayers($tournament, $category) as $entry) {
+            $entries[$entry->id->toRfc4122()] = $entry;
+        }
+
+        return [
+            'rounds' => $rounds,
+            'standings' => $this->scoring->standings($tournament, $category, $groups),
+            'final' => $final,
+            'entries' => $entries,
+            'clubs' => $this->clubs(array_values($entries)),
+        ];
+    }
+
+    /**
+     * @return array{
+     *     table: list<GroupStanding>,
+     *     complete: bool,
+     *     games: list<array{number: int, home: TournamentEntry, away: TournamentEntry, game: ?Game}>,
+     *     entries: array<string, TournamentEntry>,
+     *     clubs: array<string, string>,
+     *     statuses: array<string, EntryStatus>
+     * }
+     */
+    public function group(TournamentGroup $group): array
+    {
+        $this->groups->loadDetails($group);
+        $byNumber = [];
+
+        foreach ($group->games as $game) {
+            $byNumber[$game->number] = $game;
+        }
+
+        $entries = [];
+        $statuses = [];
+
+        foreach ($group->entries as $membership) {
+            $id = $membership->entry->id->toRfc4122();
+            $entries[$id] = $membership->entry;
+            $statuses[$id] = $membership->status;
+        }
+
+        return [
+            'table' => $this->scoring->groupTable($group),
+            'complete' => TournamentScoring::isComplete($group),
+            'games' => array_map(static fn(array $item): array => [
+                'number' => $item[0],
+                'home' => $item[1],
+                'away' => $item[2],
+                'game' => $byNumber[$item[0]] ?? null,
+            ], GroupResults::order($group)),
+            'entries' => $entries,
+            'clubs' => $this->clubs(array_values($entries)),
+            'statuses' => $statuses,
+        ];
+    }
+
+    /**
+     * @param list<TournamentEntry> $entries
+     *
+     * @return array<string, string> club short name by entry id
+     */
+    private function clubs(array $entries): array
+    {
+        if ([] === $entries) {
+            return [];
+        }
+
+        $byPlayer = $this->registrations->clubNamesOf(
+            array_map(static fn(TournamentEntry $entry): \App\Entity\Player => $entry->player, $entries),
+            $entries[0]->competition->season,
+        );
+        $clubs = [];
+
+        foreach ($entries as $entry) {
+            $clubs[$entry->id->toRfc4122()] = $byPlayer[$entry->player->id->toRfc4122()] ?? '–';
+        }
+
+        return $clubs;
+    }
+}

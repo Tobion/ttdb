@@ -422,6 +422,8 @@ for **individual tournaments** of players (singles now, doubles possible later);
 - **Results**: as in the league – any logged-in user enters a group's results (set scores per game in the
   fixed order, statuses of the players), the TK corrects. "Unbekannter Spieler" is not needed (the players
   of a group are known).
+- **Points count once a group is complete** (all games between players who played are entered); until
+  then its table is shown as provisional (decided 2026-12-07).
 - **Pages**: tournament overview (rounds and groups per category, cumulative ranking with the points per
   round and the final qualification marked, final ranking), group page (players with status, game list
   with set scores, group table with wins, sets, balls and the points awarded), group result entry page.
@@ -556,7 +558,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `game_set` | game_id, number, home_points, away_points | optional (ball points) |
 | `content_block` | key (unique, e.g. `home`), body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), updated_at, updated_by_id | start page text; more keys later if needed |
 | `tournament_round` | competition_id, number, name, week_from, week_to | tournaments (§2.3); the final is the last round (by the ranking rule) |
-| `tournament_entry` | competition_id, category_id?, category_assignment (automatic/manual), registered_by/at; `tournament_entry_player` (entry_id, slot, player_id) | one player (doubles: two) |
+| `tournament_entry` | competition_id, player_id (unique per competition), category_id?, category_assignment (automatic/manual), registered_by/at | one player; doubles later add a partner column |
 | `tournament_group` | round_id, category_id, name, scheduled_at?, venue_id?, leader_entry_id?, published_at? | per round and category |
 | `tournament_group_entry` | group_id, entry_id, position (game order), status (played/excused/disqualified/forfeited) | |
 | `game` (extended) | match_id? **or** tournament_group_id? (exactly one) | tournament games reuse games, sets and game players |

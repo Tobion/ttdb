@@ -27,6 +27,13 @@
                                 {% endfor %}
                                 <li><a href="{{ path('app_league_show', {id: competition.id}) }}">{{ 'home.standings'|trans }}</a></li>
                             </ul>
+                        {% elseif competition.type.value == 'tournament' %}
+                            <h3><a href="{{ competition_path(competition) }}">{{ competition.name }}</a></h3>
+                            <ul>
+                                {% for category in competition.categories %}
+                                    <li><a href="{{ path('app_tournament_category', {id: competition.id, category: category.id}) }}">{{ category.name }}</a></li>
+                                {% endfor %}
+                            </ul>
                         {% else %}
                             <h3><a href="{{ path('app_cup_show', {id: competition.id}) }}">{{ competition.name }}</a></h3>
                             <ul>

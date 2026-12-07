@@ -1304,15 +1304,30 @@
         border-radius: var(--radius);
         background: var(--color-surface);
 
+        & h2,
         & h3 {
             margin-block: 0 var(--space-2);
             font-size: 1.125rem;
+        }
+
+        & .hint {
+            margin-block: 0 var(--space-1);
         }
 
         & ul {
             margin: 0;
             padding-inline-start: var(--space-4);
         }
+    }
+
+    /* Tournament pages: finalists and annulled lines marked. */
+    tr.qualified td:first-child {
+        box-shadow: inset 3px 0 0 var(--color-success);
+    }
+
+    tr.annulled td {
+        color: var(--color-text-muted);
+        text-decoration: line-through;
     }
 
     /* Cup bracket: one column per round, matches spread evenly so pairings line up with the next round. */

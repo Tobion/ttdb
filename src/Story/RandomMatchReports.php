@@ -79,7 +79,7 @@ final class RandomMatchReports
         );
     }
 
-    private static function randomGame(): GameResult
+    public static function randomGame(): GameResult
     {
         $faker = faker();
         $won = [Side::Home->value => 0, Side::Away->value => 0];

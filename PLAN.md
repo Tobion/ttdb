@@ -461,6 +461,17 @@ the field takes its own line instead of an icon toggle. Club results show logo a
 
 ## M15 – Tournaments: ranking tournament (RLT) (next, before go-live: the RLT starts in late September)
 
+Status (2026-12-07): implemented – `Domain/Tournament` (pure: `GroupRanking`, `TournamentStandings`,
+`GroupDraw`, `GameOrder`, `TiedRanks`; services: `TournamentRegistration`, `CategoryAssigner`,
+`TournamentDraw` + `DrawCandidates`, `GroupResults`, `TournamentScoring`), entities `TournamentRound`,
+`TournamentEntry` (player column, unique per tournament), `TournamentGroup`, `TournamentGroupEntry`,
+`Game` belongs to a team match or a tournament group (DB check). Admin: competition type "Turnier"
+(rule, deadline), category classification ranges (no overlaps), "Turnierrunden" with the draw page,
+"Anmeldungen" page per tournament. Club admin tab "Turniere". Public `/tournament/{uuid}`,
+`/tournament-group/{uuid}` (+ `/edit`). Dev data: RLT 2027/28 with round 1 published and partly played.
+Open: tournament games on the player pages; the "Final" mark is shown from the first round on (it marks
+the current top 6).
+
 Spec: SPEC §2.3 (decisions of 2026-12-07). Builds on M5 (registrations), M7 (game/set input), M6 (drafts).
 
 - **Model & migration**: `CompetitionType::Tournament` with a ranking rule (`TournamentRule::SffsRanking`)

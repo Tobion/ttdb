@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Domain\Tournament;
+
+use App\Domain\Match\GameResult;
+use App\Domain\Tournament\CategoryAssigner;
+use App\Domain\Tournament\CategoryAssignment;
+use App\Domain\Tournament\CumulativeStanding;
+use App\Domain\Tournament\EntryStatus;
+use App\Domain\Tournament\GameOrder;
+use App\Domain\Tournament\GroupResults;
+use App\Domain\Tournament\TournamentDraw;
+use App\Domain\Tournament\TournamentImpossible;
+use App\Domain\Tournament\TournamentRegistration;
+use App\Domain\Tournament\TournamentScoring;
+use App\Entity\TournamentEntry;
+use App\Entity\TournamentGroup;
+use App\Repository\TournamentEntryRepository;
+use App\Repository\TournamentGroupRepository;
+use App\Tests\Support\TournamentFixture;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+final class TournamentFlowTest extends KernelTestCase
+{
+    use ClockSensitiveTrait;
+    use Factories;
+    use ResetDatabase;
+
+    private TournamentFixture $fixture;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        self::mockTime('2027-09-01 10:00');
+        self::bootKernel();
+        // 14 players of category 1 over 4 clubs, two of category 2, one without classification
+        $this->fixture = new TournamentFixture([
+            'Alpha' => [9, 8, 7, 5],
+            'Beta' => [9, 7, 6, 5],
+            'Gamma' => [8, 6, 6, 5],
+            'Delta' => [7, 5, 4, 3, null],
+        ]);
+    }
+
+    #[Test]
+    public function registrationAssignsCategoriesByClassification(): void
+    {
+        $this->registerAll();
+
+        self::assertSame('Kategorie 1', $this->entry('Alpha 1')->category?->name);
+        self::assertSame('Kategorie 2', $this->entry('Delta 3')->category?->name);
+        self::assertSame('Kategorie 2', $this->entry('Delta 4')->category?->name);
+        self::assertNull($this->entry('Delta 5')->category, 'no classification: unassigned');
+
+        // The TK places Delta 3 in category 1 by hand and narrows category 2: the button keeps the hand placement
+        $assigner = $this->service(CategoryAssigner::class);
+        $assigner->moveByHand($this->entry('Delta 3'), $this->fixture->categories[1]);
+        $this->fixture->categories[2]->changeClassificationRange(4, 4);
+        $this->fixture->categories[3]->changeClassificationRange(1, 3);
+        $assigner->assignAll($this->fixture->tournament);
+
+        self::assertSame('Kategorie 1', $this->entry('Delta 3')->category?->name);
+        self::assertSame(CategoryAssignment::Manual, $this->entry('Delta 3')->categoryAssignment);
+        self::assertSame(
+            'Kategorie 3',
+            $this->entry('Delta 4')->category?->name,
+            'classification 3 moved by the button',
+        );
+        $assigner->resetToAutomatic($this->entry('Delta 3'));
+        self::assertSame('Kategorie 2', $this->entry('Delta 3')->category?->name, 'classification 4: back by range');
+        self::assertSame(CategoryAssignment::Automatic, $this->entry('Delta 3')->categoryAssignment);
+    }
+
+    #[Test]
+    public function registrationClosesWithTheDeadline(): void
+    {
+        $this->fixture->tournament->changeTournamentSettings(
+            \App\Domain\Tournament\TournamentRule::SffsRanking,
+            new \DateTimeImmutable('2027-08-31'),
+        );
+
+        $this->expectException(TournamentImpossible::class);
+        $this->service(TournamentRegistration::class)->register(
+            $this->fixture->tournament,
+            $this->fixture->clubs['Alpha'],
+            [$this->fixture->players['Alpha 1']],
+            $this->fixture->admins['Alpha'],
+        );
+    }
+
+    #[Test]
+    public function roundsAreDrawnBalancedScoredAndQualifyTheBestSixForTheFinal(): void
+    {
+        $this->registerAll();
+        $category = $this->fixture->categories[1];
+        $draw = $this->service(TournamentDraw::class);
+
+        // Round 1: 14 players → 5, 5, 4 by classification in a zig-zag
+        $draw->propose($this->fixture->rounds[1], $category);
+        $round1 = $this->roundGroups(1);
+        self::assertSame([5, 5, 4], array_map(static fn(TournamentGroup $g): int => $g->entries->count(), $round1));
+        self::assertTrue($this->service(CategoryAssigner::class)->isDrawn($this->fixture->tournament));
+
+        $draw->publish($this->fixture->rounds[1], $category);
+        $this->flush();
+
+        foreach ($round1 as $group) {
+            // the player at the lower position always wins 3:1
+            $this->playAll($group);
+        }
+
+        $this->flush();
+        $scoring = $this->service(TournamentScoring::class);
+        $table = $scoring->groupTable($round1[0]);
+        self::assertSame([6, 5, 4, 3, 2], array_map(static fn($s): int => $s->points, $table));
+
+        // Round 2: earlier opponents are not put together where the balance allows
+        $draw->propose($this->fixture->rounds[2], $category);
+        $met = 0;
+
+        foreach ($this->roundGroups(2) as $group) {
+            $ids = array_map(static fn($m): string => $m->entry->id->toRfc4122(), $group->entries->toArray());
+
+            foreach ($round1 as $earlier) {
+                $earlierIds = array_map(
+                    static fn($m): string => $m->entry->id->toRfc4122(),
+                    $earlier->entries->toArray(),
+                );
+                $met += max(0, count(array_intersect($ids, $earlierIds)) - 1);
+            }
+        }
+
+        // 14 players in groups of 5, 5, 4 out of three round-1 groups: at least 2 + 2 + 1 repeat pairings
+        self::assertSame(5, $met, 'the fewest possible repeat pairings');
+
+        // Final: the 6 best of the cumulative ranking (3 winners with 6, 3 runners-up with 5 points)
+        $draw->propose($this->fixture->rounds[4], $category);
+        $final = $this->roundGroups(4);
+        self::assertCount(1, $final);
+        self::assertSame('Final', $final[0]->name);
+        self::assertSame(6, $final[0]->entries->count());
+        $qualified = array_filter(
+            $scoring->standings($this->fixture->tournament, $category),
+            static fn(CumulativeStanding $s): bool => $s->qualified,
+        );
+        self::assertCount(6, $qualified);
+    }
+
+    #[Test]
+    public function annulledPlayerScoresNothing(): void
+    {
+        $this->registerAll();
+        $category = $this->fixture->categories[1];
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $category);
+        $draw->publish($this->fixture->rounds[1], $category);
+        $this->flush();
+        $group = $this->roundGroups(1)[0];
+        $excused = $group->atPosition(1)->id->toRfc4122();
+
+        GroupResults::record($group, $this->results($group), [$excused => EntryStatus::Excused]);
+        $this->flush();
+
+        $table = $this->service(TournamentScoring::class)->groupTable($group);
+        $last = $table[count($table) - 1];
+        self::assertSame($excused, $last->entry);
+        self::assertNull($last->rank);
+        self::assertSame(0, $last->points);
+        self::assertSame(6, $table[0]->points);
+    }
+
+    private function registerAll(): void
+    {
+        $registration = $this->service(TournamentRegistration::class);
+
+        foreach ($this->fixture->clubs as $name => $club) {
+            $registration->register(
+                $this->fixture->tournament,
+                $club,
+                $registration->candidates($this->fixture->tournament, $club),
+                $this->fixture->admins[$name],
+            );
+        }
+
+        $this->flush();
+    }
+
+    private function playAll(TournamentGroup $group): void
+    {
+        GroupResults::record($group, $this->results($group), []);
+    }
+
+    /**
+     * The player at the lower position wins every game 3:1.
+     *
+     * @return array<int, GameResult>
+     */
+    private function results(TournamentGroup $group): array
+    {
+        $results = [];
+
+        foreach (GameOrder::pairs($group->entries->count()) as $index => [$home, $away]) {
+            $results[$index + 1] = $home < $away
+                ? GameResult::fromSetCount(3, 1, 3)
+                : GameResult::fromSetCount(1, 3, 3);
+        }
+
+        return $results;
+    }
+
+    /**
+     * @return list<TournamentGroup>
+     */
+    private function roundGroups(int $round): array
+    {
+        return $this->service(TournamentGroupRepository::class)->findByRoundAndCategory(
+            $this->fixture->rounds[$round],
+            $this->fixture->categories[1],
+        );
+    }
+
+    private function entry(string $player): TournamentEntry
+    {
+        $entry = $this->service(TournamentEntryRepository::class)->findOneBy([
+            'competition' => $this->fixture->tournament,
+            'player' => $this->fixture->players[$player],
+        ]);
+        self::assertInstanceOf(TournamentEntry::class, $entry);
+
+        return $entry;
+    }
+
+    private function flush(): void
+    {
+        $this->service(EntityManagerInterface::class)->flush();
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $id
+     *
+     * @return T
+     */
+    private function service(string $id): object
+    {
+        $service = self::getContainer()->get($id);
+        self::assertInstanceOf($id, $service);
+
+        return $service;
+    }
+}

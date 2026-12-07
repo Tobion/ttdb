@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ category.name }} – {{ tournament.name }} {{ tournament.season.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% include 'competition/_breadcrumb.html.twig' with {competition: tournament} only %}
+    <h1>{{ tournament.name }}: {{ category.name }}</h1>
+
+    <div class="season-cards">
+        {% for r in rounds %}
+            <article class="season-card">
+                <h2 class="h3">{{ r.round.name }}</h2>
+                <p class="hint">{{ r.round.weekFrom|format_date(pattern: 'dd.MM.', locale: 'de_CH') }}–{{ r.round.weekTo|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}</p>
+                <ul class="club-teams">
+                    {% for group in r.groups %}
+                        <li><a href="{{ path('app_tournament_group', {id: group.id}) }}">{{ group.name }}</a>
+                            {% if group.scheduledAt %}<span class="hint">· {{ group.scheduledAt|format_datetime(pattern: 'EEE dd.MM. HH:mm', locale: 'de_CH') }}</span>{% endif %}</li>
+                    {% else %}
+                        <li class="hint">{{ 'tournament.not_drawn'|trans }}</li>
+                    {% endfor %}
+                </ul>
+            </article>
+        {% endfor %}
+    </div>
+
+    {% if final %}
+        <h2>{{ 'tournament.final_ranking'|trans }}</h2>
+        {%
+            include 'tournament/_table.html.twig' with {table: final, entries: entries, clubs: clubs, final: true} only
+        %}
+    {% endif %}
+
+    <h2>{{ 'tournament.ranking'|trans }}</h2>
+    {% if standings is empty %}
+        <p class="hint">{{ 'tournament.no_results'|trans }}</p>
+    {% else %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="numeric">{{ 'tournament.rank'|trans }}</th>
+                        <th>{{ 'tournament.player'|trans }}</th>
+                        <th>{{ 'tournament.club'|trans }}</th>
+                        {% for r in rounds|filter(r => not r.final) %}<th class="numeric"><abbr title="{{ r.round.name }}">{{ r.round.number }}.</abbr></th>{% endfor %}
+                        <th class="numeric">{{ 'tournament.points'|trans }}</th>
+                        <th class="numeric">{{ 'tournament.sets'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in standings %}
+                        {% set entry = entries[s.entry] ?? null %}
+                        <tr{% if s.qualified %} class="qualified"{% endif %}>
+                            <td class="numeric">{{ s.rank }}{% if s.tied %}*{% endif %}</td>
+                            <td>{% if entry %}<a href="{{ path('app_player_show', {id: entry.player.id, season: tournament.season.slug}) }}">{{ entry.player.person.sortName }}</a>{% endif %}
+                                {% if s.qualified %}<span class="badge">{{ 'tournament.qualified'|trans }}</span>{% endif %}</td>
+                            <td>{{ clubs[s.entry] ?? '' }}</td>
+                            {% for r in rounds|filter(r => not r.final) %}<td class="numeric">{{ s.roundPoints[r.round.number] ?? '–' }}</td>{% endfor %}
+                            <td class="numeric"><strong>{{ s.points }}</strong></td>
+                            <td class="numeric nowrap">{{ s.record.setsWon }}:{{ s.record.setsLost }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="hint">{{ 'tournament.ranking_help'|trans }}</p>
+    {% endif %}
+{% endblock %}

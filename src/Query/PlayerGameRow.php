@@ -38,7 +38,7 @@ final readonly class PlayerGameRow
 
     public function teamMatch(): TeamMatch
     {
-        return $this->game->match;
+        return $this->game->match ?? throw new \LogicException('A team game has a match.');
     }
 
     /**

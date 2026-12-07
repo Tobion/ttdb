@@ -14,11 +14,15 @@ enum CompetitionType: string
     /** Team cup (Mannschaftscup): categories A/B, knockout bracket. */
     case Cup = 'cup';
 
+    /** Individual tournament (e.g. Ranglistenturnier): rounds of player groups (SPEC §2.3). */
+    case Tournament = 'tournament';
+
     public function defaultFormat(): MatchFormat
     {
         return match ($this) {
             self::League => MatchFormat::League3v3,
             self::Cup => MatchFormat::Cup2v2,
+            self::Tournament => MatchFormat::Single,
         };
     }
 }

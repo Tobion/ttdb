@@ -8,10 +8,10 @@ layout:
     breadcrumb: Navigationspfad
 
 nav:
-    home: Start
-    standings: Tabellen
+    standings: Meisterschaft
     schedule: Spielplan
     cup: Cup
+    tournament: RLT
     clubs: Vereine
     login: Anmelden
     logout: Abmelden
@@ -72,6 +72,7 @@ club_admin:
     players: Spieler
     teams: Mannschaften
     venues: Spiellokale
+    tournaments: Turniere
     choose_club: 'Wähle einen Verein:'
     public_page: Öffentliche Vereinsseite
     overview_deadline: 'Meldeschluss für Spieler und Mannschaften: %deadline%'
@@ -126,6 +127,22 @@ club_admin:
         email: E-Mail
         phone_mobile: Mobile
         classification_help: Provisorische Klassierung (1–20). Hat der Spieler eine STT-Klassierung, ist diese zu übernehmen (WR Art. 28).
+    tournament:
+        title: 'Turniere Saison %season%'
+        info_open: 'Anmeldeschluss: %deadline%.'
+        info_open_no_deadline: Anmeldung offen.
+        info_closed: Die Anmeldung ist geschlossen. Änderungen nimmt die TK vor.
+        info_categories: Die Kategorie ergibt sich aus der Klassierung; die TK kann sie anpassen.
+        none: Noch keine Spieler angemeldet.
+        player: Spieler
+        category: Kategorie
+        unassigned: noch nicht zugeteilt
+        withdraw: Abmelden
+        register: Spieler anmelden
+        submit: Anmelden
+        registered: '{0} Keine Spieler gewählt.|{1} 1 Spieler angemeldet.|]1,Inf[ %count% Spieler angemeldet.'
+        withdrawn: '%player% wurde abgemeldet.'
+        no_tournaments: In dieser Saison gibt es keine Turniere.
     team:
         title: 'Mannschaften Saison %season%'
         no_competitions: Die TK hat für diese Saison noch keine Wettbewerbe erfasst.
@@ -393,6 +410,44 @@ search:
 contact:
     title: Kontakt
     empty: Die Kontaktangaben folgen.
+
+tournament:
+    not_drawn: noch nicht ausgelost
+    categories: Kategorien
+    rounds: Runden
+    players_count: '{0} Noch keine Spieler|{1} 1 Spieler|]1,Inf[ %count% Spieler'
+    ranking: Rangliste
+    final_ranking: Final
+    ranking_help: 'Punkte pro Runde: Rang 1 = 6, 2 = 5, … (in Gruppen über 6 Spielern je 1 Punkt mehr). Bei Punktgleichheit entscheiden Satz- und Ballverhältnis aller Spiele; * = gleichauf, die TK entscheidet durch das Los. Die 6 Besten jeder Kategorie spielen den Final.'
+    tied_help: '* gleichauf nach allen Kriterien: die TK entscheidet durch das Los.'
+    no_results: Noch keine Resultate.
+    rank: Rang
+    player: Spieler
+    club: Verein
+    wins: Siege
+    sets: Sätze
+    balls: Bälle
+    points: Punkte
+    qualified: Final
+    table: Tabelle
+    players: Spieler
+    games: Spiele
+    no_results_yet: Noch keine Resultate erfasst.
+    provisional: Vorläufige Tabelle – die Punkte werden vergeben, sobald alle Spiele der Gruppe erfasst sind.
+    leader: Gruppenchef
+    enter_results: Resultate erfassen
+    edit_help: Nur noch nicht erfasste Spiele können eingetragen werden; Korrekturen nimmt die TK vor.
+    edit_help_tk: Als TK kannst du alle Spiele und den Status der Spieler ändern.
+    statuses: Status der Spieler
+    statuses_help: 'Entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait: alle Spiele des Spielers in dieser Runde werden annulliert.'
+    save_results: Resultate speichern
+    results_saved: Die Resultate wurden gespeichert.
+    annulled: seine Spiele dieser Runde sind annulliert.
+    status:
+        played: gespielt
+        excused: entschuldigt
+        disqualified: disqualifiziert
+        forfeited: Forfait
 
 calendar:
     name: '%name% – Firmensport Tischtennis'

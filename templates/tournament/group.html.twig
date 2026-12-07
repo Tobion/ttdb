@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+{% import 'venue/_macros.html.twig' as venue_macros %}
+
+{% set tournament = group.round.competition %}
+{% block title %}{{ group.name }} – {{ group.round.name }} – {{ tournament.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {%
+        include 'competition/_breadcrumb.html.twig' with {
+            competition: tournament,
+            trail: [
+                {
+                    label: group.category.name,
+                    url: path('app_tournament_category', {id: tournament.id, category: group.category.id})
+                },
+                {label: group.round.name}
+            ]
+        } only
+    %}
+    <h1>{{ group.name }}</h1>
+    {% if group.scheduledAt or group.venue %}
+        <p class="match-venue">
+            {%- if group.scheduledAt %}{{ group.scheduledAt|format_datetime(pattern: "EEEE, dd.MM.yyyy, HH:mm 'Uhr'", locale: 'de_CH') }}{% endif %}
+            {%- if group.scheduledAt and group.venue %} · {% endif %}
+            {%- if group.venue %}<a href="{{ path('app_club_show', {slug: group.venue.club.slug}) }}#venue-{{ group.venue.slug }}">{{ group.venue.name }}</a>{% endif -%}
+        </p>
+    {% endif %}
+    {% if group.leader %}<p class="match-venue">{{ 'tournament.leader'|trans }}: {{ group.leader.player.person.fullName }}</p>{% endif %}
+    {% if is_granted('TOURNAMENT_GROUP_REPORT', group) %}
+        <p class="actions"><a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ 'tournament.enter_results'|trans }}</a></p>
+    {% endif %}
+
+    {% set started = games|filter(item => item.game)|length > 0 %}
+    <h2>{{ (started ? 'tournament.table' : 'tournament.players')|trans }}</h2>
+    {% if not started %}
+        {# No results yet: the players in their order, no ranking. #}
+        <ol class="club-teams">
+            {% for membership in group.entries %}
+                <li>{{ membership.position }}. <a href="{{ path('app_player_show', {id: membership.entry.player.id, season: tournament.season.slug}) }}">{{ membership.entry.player.person.sortName }}</a> <span class="hint">· {{ clubs[membership.entry.id.toRfc4122()] ?? '' }}</span></li>
+            {% endfor %}
+        </ol>
+        <p class="hint">{{ 'tournament.no_results_yet'|trans }}</p>
+    {% else %}
+        {% if not complete %}<p class="hint">{{ 'tournament.provisional'|trans }}</p>{% endif %}
+        {%
+            include 'tournament/_table.html.twig' with {
+                table: table,
+                entries: entries,
+                clubs: clubs,
+                final: final or not complete,
+                provisional: not complete
+            } only
+        %}
+    {% endif %}
+    {% for id, status in statuses|filter(s => s.value != 'played') %}
+        <p class="hint">{{ entries[id].player.person.fullName }}: {{ ('tournament.status.' ~ status.value)|trans }} – {{ 'tournament.annulled'|trans }}</p>
+    {% endfor %}
+
+    <h2>{{ 'tournament.games'|trans }}</h2>
+    <div class="table-scroll">
+        <table class="games">
+            <tbody>
+                {% for item in games %}
+                    {% set g = item.game %}
+                    {%
+                        set annulled = statuses[item.home.id.toRfc4122()].value != 'played'
+                            or statuses[item.away.id.toRfc4122()].value != 'played'
+                    %}
+                    <tr{% if annulled %} class="annulled"{% endif %}>
+                        <td class="numeric">{{ item.number }}</td>
+                        <td>{{ item.home.player.person.sortName }}</td>
+                        <td>{{ item.away.player.person.sortName }}</td>
+                        <td class="numeric nowrap">{{ g ? g.homeSets ~ ':' ~ g.awaySets : '–' }}</td>
+                        <td class="hint nowrap">{% if g %}{{ g.setScores()|map(s => s|trim)|join(', ') }}{% if g.status.value == 'walkover' %} (w.o.){% endif %}{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

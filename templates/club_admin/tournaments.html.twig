@@ -1,0 +1,64 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ 'club_admin.tournament.title'|trans({'%season%': season.name}) }}</h1>
+
+    {% for section in sections %}
+        {% set tournament = section.tournament %}
+        <section class="club-season-part">
+            <h2>{{ tournament.name }}</h2>
+            <div class="deadline-info">
+                {% if section.open %}
+                    <p>{{ (tournament.registrationDeadline ? 'club_admin.tournament.info_open' : 'club_admin.tournament.info_open_no_deadline')|trans({'%deadline%': tournament.registrationDeadline ? tournament.registrationDeadline|date('d.m.Y') : ''}) }}</p>
+                {% else %}
+                    <p>{{ 'club_admin.tournament.info_closed'|trans }}</p>
+                {% endif %}
+                <p>{{ 'club_admin.tournament.info_categories'|trans }}</p>
+            </div>
+
+            {% if section.entries is empty %}
+                <p>{{ 'club_admin.tournament.none'|trans }}</p>
+            {% else %}
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>{{ 'club_admin.tournament.player'|trans }}</th><th>{{ 'club_admin.tournament.category'|trans }}</th><th><span class="visually-hidden">{{ 'club_admin.actions'|trans }}</span></th></tr></thead>
+                        <tbody>
+                            {% for entry in section.entries %}
+                                <tr>
+                                    <td>{{ entry.player.person.fullName }}</td>
+                                    <td>{{ entry.category ? entry.category.name : 'club_admin.tournament.unassigned'|trans }}</td>
+                                    <td>
+                                        {% if section.open %}
+                                            <form method="post" action="{{ path('club_admin_tournaments_withdraw', {clubSlug: club.slug, id: entry.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('club-admin-tournament') }}">
+                                                <button type="submit" class="button button--link">{{ 'club_admin.tournament.withdraw'|trans }}</button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            {% if section.open and section.candidates is not empty %}
+                <form method="post" action="{{ path('club_admin_tournaments_register', {clubSlug: club.slug, id: tournament.id}) }}" class="form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('club-admin-tournament') }}">
+                    <fieldset>
+                        <legend>{{ 'club_admin.tournament.register'|trans }}</legend>
+                        <div class="choice-list">
+                            {% for player in section.candidates %}
+                                <input type="checkbox" id="player-{{ tournament.id }}-{{ player.id }}" name="players[]" value="{{ player.id }}">
+                                <label for="player-{{ tournament.id }}-{{ player.id }}">{{ player.person.fullName }}</label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <button type="submit" class="button">{{ 'club_admin.tournament.submit'|trans }}</button>
+                </form>
+            {% endif %}
+        </section>
+    {% else %}
+        <p>{{ 'club_admin.tournament.no_tournaments'|trans }}</p>
+    {% endfor %}
+{% endblock %}

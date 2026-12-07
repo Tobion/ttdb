@@ -1,0 +1,104 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}{{ 'tournament_entry.title_of'|trans({'%tournament%': tournament.name ~ ' ' ~ tournament.season.name}, 'admin') }}{% endblock %}
+
+{% block main %}
+    <div class="ea-not-prose">
+        <p class="text-muted">{{ (drawn ? 'tournament_entry.help_drawn' : 'tournament_entry.help')|trans({}, 'admin') }}</p>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <h2 class="h6">{{ 'tournament_entry.distribution'|trans({}, 'admin') }}</h2>
+                <table class="table table-sm datagrid">
+                    <thead><tr><th>{{ 'tournament_entry.classification'|trans({}, 'admin') }}</th><th class="text-end">{{ 'tournament_entry.players'|trans({}, 'admin') }}</th></tr></thead>
+                    <tbody>
+                        {% for value, count in distribution %}<tr><td>{{ value }}</td><td class="text-end">{{ count }}</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h2 class="h6">{{ 'tournament_entry.categories'|trans({}, 'admin') }}</h2>
+                <table class="table table-sm datagrid">
+                    <thead><tr><th>{{ 'tournament_entry.category'|trans({}, 'admin') }}</th><th>{{ 'tournament_entry.range'|trans({}, 'admin') }}</th><th class="text-end">{{ 'tournament_entry.by_range'|trans({}, 'admin') }}</th><th class="text-end">{{ 'tournament_entry.assigned'|trans({}, 'admin') }}</th></tr></thead>
+                    <tbody>
+                        {% for category in tournament.categories %}
+                            <tr>
+                                <td>{{ category.name }}</td>
+                                <td>{{ category.classificationMin is null ? '–' : (category.classificationMax is null ? 'ab ' ~ category.classificationMin : category.classificationMin ~ '–' ~ category.classificationMax) }}</td>
+                                <td class="text-end">{{ byRange[category.id.toRfc4122()] ?? 0 }}</td>
+                                <td class="text-end">{{ rows|filter(r => r.entry.category and r.entry.category.id.equals(category.id))|length }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if not drawn %}
+                    <form method="post" action="{{ path('admin_competition_entries_step', {id: tournament.id, step: 'assign'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <button type="submit" class="btn btn-primary btn-sm">{{ 'tournament_entry.assign'|trans({}, 'admin') }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <table class="table datagrid">
+            <thead>
+                <tr>
+                    <th>{{ 'tournament_entry.player'|trans({}, 'admin') }}</th>
+                    <th>{{ 'tournament_entry.club'|trans({}, 'admin') }}</th>
+                    <th class="text-end">{{ 'tournament_entry.classification'|trans({}, 'admin') }}</th>
+                    <th>{{ 'tournament_entry.category'|trans({}, 'admin') }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    {% set entry = row.entry %}
+                    <tr>
+                        <td>{{ entry.player.person.sortName }}</td>
+                        <td>{{ row.club }}</td>
+                        <td class="text-end">{{ row.classification ?? '–' }}</td>
+                        <td>
+                            {{
+                                entry.category
+                                    ? entry.category.name
+                                    : ('tournament_entry.unassigned'|trans({}, 'admin'))
+                            }}
+                            {% if entry.categoryAssignment.value == 'manual' %}<span class="badge badge-secondary">{{ 'tournament_entry.manual'|trans({}, 'admin') }}</span>{% endif %}
+                            {% if row.classification is null %}<span class="badge badge-warning">{{ 'tournament_entry.no_classification'|trans({}, 'admin') }}</span>
+                            {% elseif row.mismatch %}<span class="badge badge-warning">{{ 'tournament_entry.mismatch'|trans({'%category%': row.suggested ? row.suggested.name : '–'}, 'admin') }}</span>{% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            {% if not drawn %}
+                                <form method="post" action="{{ path('admin_competition_entries_step', {id: tournament.id, step: 'move'}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                    <input type="hidden" name="entry" value="{{ entry.id }}">
+                                    <select name="category" class="form-select form-select-sm d-inline-block w-auto" aria-label="{{ 'tournament_entry.category'|trans({}, 'admin') }}">
+                                        <option value="">{{ 'tournament_entry.unassigned'|trans({}, 'admin') }}</option>
+                                        {% for category in tournament.categories %}<option value="{{ category.id }}" {{ entry.category and entry.category.id.equals(category.id) ? 'selected' }}>{{ category.name }}</option>{% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-link btn-sm">{{ 'tournament_entry.move'|trans({}, 'admin') }}</button>
+                                </form>
+                                {% if entry.categoryAssignment.value == 'manual' %}
+                                    <form method="post" action="{{ path('admin_competition_entries_step', {id: tournament.id, step: 'reset'}) }}" class="d-inline">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                        <input type="hidden" name="entry" value="{{ entry.id }}">
+                                        <button type="submit" class="btn btn-link btn-sm">{{ 'tournament_entry.reset'|trans({}, 'admin') }}</button>
+                                    </form>
+                                {% endif %}
+                            {% endif %}
+                            <form method="post" action="{{ path('admin_competition_entries_step', {id: tournament.id, step: 'withdraw'}) }}" class="d-inline">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                <input type="hidden" name="entry" value="{{ entry.id }}">
+                                <button type="submit" class="btn btn-link btn-sm text-danger">{{ 'tournament_entry.withdraw'|trans({}, 'admin') }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">{{ 'tournament_entry.none'|trans({}, 'admin') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p><a href="{{ back_url }}">{{ 'action.back'|trans({}, 'admin') }}</a></p>
+    </div>
+{% endblock %}
