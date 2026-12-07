@@ -42,7 +42,7 @@
                 <form class="site-search" action="{{ path('app_search') }}" method="get" role="search"
                       data-controller="search" data-search-url-value="{{ path('app_search_suggest') }}">
                     <label class="visually-hidden" for="site-search-q">{{ 'search.label'|trans }}</label>
-                    <input type="search" id="site-search-q" name="q" placeholder="{{ 'search.placeholder'|trans }}"
+                    <input type="search" id="site-search-q" name="q" placeholder="{{ 'search.placeholder_short'|trans }}"
                            maxlength="100" autocomplete="off" spellcheck="false"
                            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="site-search-list"
                            data-search-target="input"

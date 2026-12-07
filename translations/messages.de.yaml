@@ -380,6 +380,7 @@ search:
     title: Suche
     label: Vereine und Spieler suchen
     placeholder: Verein oder Spieler suchen
+    placeholder_short: Verein oder Spieler
     submit: Suchen
     clubs: Vereine
     players: Spieler

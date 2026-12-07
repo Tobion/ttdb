@@ -189,8 +189,8 @@
     /* Search field with suggestions (search_controller.js); full width on its own line on small screens. */
     .site-search {
         position: relative;
-        flex: 1 1 14rem;
-        max-inline-size: 22rem;
+        flex: 1 1 9.5rem;
+        max-inline-size: 14.5rem;
 
         input {
             inline-size: 100%;
