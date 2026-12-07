@@ -1,6 +1,7 @@
 {#
     Table of a tournament group or the final: "table" (list<GroupStanding>), "entries", "clubs" by entry id, "final"
-    (no points column), "provisional" (optional: not all games entered – no tie marks, no lot remark).
+    (no points column), "provisional" (optional: not all games entered – no tie marks, no lot remark), "highlight"
+    (optional: rows highlight the player's games, tournament_group_controller.js).
 #}
 {% set provisional = provisional|default(false) %}
 <div class="table-scroll">
@@ -19,7 +20,10 @@
         <tbody>
             {% for s in table %}
                 {% set entry = entries[s.entry] ?? null %}
-                <tr{% if s.rank is null %} class="annulled"{% endif %}>
+                <tr{% if s.rank is null %} class="annulled"{% endif %}
+                    {%- if highlight|default(false) %} data-tournament-group-target="player" data-entry="{{ s.entry }}" tabindex="0" role="button" aria-pressed="false"
+                    data-action="mouseenter->tournament-group#preview mouseleave->tournament-group#endPreview focus->tournament-group#preview blur->tournament-group#endPreview click->tournament-group#toggle keydown.enter->tournament-group#toggle keydown.space->tournament-group#toggle"
+                    title="{{ 'tournament.highlight_games'|trans }}"{% endif %}>
                     <td class="numeric">{{ s.rank ?? '–' }}{% if s.tied and not provisional %}*{% endif %}</td>
                     <td>{% if entry %}<a href="{{ path('app_player_show', {id: entry.player.id, season: entry.competition.season.slug}) }}">{{ entry.player.person.sortName }}</a>{% endif %}</td>
                     <td>{{ clubs[s.entry] ?? '' }}</td>

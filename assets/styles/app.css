@@ -1325,6 +1325,19 @@
         box-shadow: inset 3px 0 0 var(--color-success);
     }
 
+    /* Group page: a player's row and their games highlighted (tournament_group_controller.js). */
+    [data-tournament-group-target='player'] {
+        cursor: pointer;
+    }
+
+    tr.is-highlighted td {
+        background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+    }
+
+    tr[aria-pressed='true'] td:first-child {
+        box-shadow: inset 3px 0 0 var(--color-accent);
+    }
+
     tr.annulled td {
         color: var(--color-text-muted);
         text-decoration: line-through;

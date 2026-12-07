@@ -170,6 +170,11 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->request('GET', $url);
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('main', 'Vorläufige Tabelle');
+        // Rows of the table highlight the player's games (tournament_group_controller.js)
+        $first = $group->atPosition(1)->id->toRfc4122();
+        self::assertSelectorExists('[data-controller="tournament-group"]');
+        self::assertSelectorExists(sprintf('tr[data-tournament-group-target="player"][data-entry="%s"]', $first));
+        self::assertSelectorCount(4, sprintf('tr[data-tournament-group-target="game"][data-entries*="%s"]', $first), '5 players: 4 games each');
         self::assertSelectorTextNotContains('main', 'Los', 'no lot remark while games are open');
         self::assertSelectorTextContains('main', '11:5, 11:7, 11:9');
 

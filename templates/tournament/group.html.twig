@@ -30,6 +30,7 @@
         <p class="actions"><a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ 'tournament.enter_results'|trans }}</a></p>
     {% endif %}
 
+    <div data-controller="tournament-group">
     {% set started = games|filter(item => item.game)|length > 0 %}
     <h2>{{ (started ? 'tournament.table' : 'tournament.players')|trans }}</h2>
     {% if not started %}
@@ -48,7 +49,8 @@
                 entries: entries,
                 clubs: clubs,
                 final: final or not complete,
-                provisional: not complete
+                provisional: not complete,
+                highlight: true
             } only
         %}
     {% endif %}
@@ -66,7 +68,7 @@
                         set annulled = statuses[item.home.id.toRfc4122()].value != 'played'
                             or statuses[item.away.id.toRfc4122()].value != 'played'
                     %}
-                    <tr{% if annulled %} class="annulled"{% endif %}>
+                    <tr{% if annulled %} class="annulled"{% endif %} data-tournament-group-target="game" data-entries="{{ item.home.id }} {{ item.away.id }}">
                         <td class="numeric">{{ item.number }}</td>
                         <td>{{ item.home.player.person.sortName }}</td>
                         <td>{{ item.away.player.person.sortName }}</td>
@@ -76,5 +78,6 @@
                 {% endfor %}
             </tbody>
         </table>
+    </div>
     </div>
 {% endblock %}

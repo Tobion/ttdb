@@ -430,6 +430,7 @@ tournament:
     points: Punkte
     qualified: Final
     table: Tabelle
+    highlight_games: Spiele dieses Spielers hervorheben
     players: Spieler
     games: Spiele
     no_results_yet: Noch keine Resultate erfasst.
