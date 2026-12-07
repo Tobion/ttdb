@@ -12,9 +12,12 @@ use App\Entity\Club;
 use App\Entity\Team;
 use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
+use App\Factory\ClassificationFactory;
 use App\Factory\ClubFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\PersonFactory;
+use App\Factory\PlayerFactory;
+use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Factory\VenueFactory;
@@ -203,6 +206,49 @@ final class PlayerAndClubPagesTest extends WebTestCase
             $groups->eq(1)->filter(sprintf('a[href="/cup/%s#%s"]', $cup->id->toRfc4122(), $category->id->toRfc4122())),
         );
         self::assertStringContainsString('Heim1 Spieler, Heim2 Spieler', $groups->eq(1)->text());
+    }
+
+    #[Test]
+    public function clubPageListsPlayersStrongestFirstWithTheClassificationInTheFirstColumn(): void
+    {
+        $fixture = new MatchFixture();
+        $club = $fixture->match->homeTeam?->club;
+        \assert($club instanceof Club, description: 'home team with club');
+        $season = $fixture->match->competition->season;
+        $strong = PlayerRegistrationFactory::createOne([
+            'club' => $club,
+            'season' => $season,
+            'player' => PlayerFactory::new(['person' => PersonFactory::new([
+                'firstName' => 'Zora',
+                'lastName' => 'Stark',
+            ])]),
+        ])->player;
+        ClassificationFactory::createOne([
+            'player' => $strong,
+            'season' => $season,
+            'value' => 9,
+            'validFrom' => new \DateTimeImmutable('2027-08-01'),
+        ]);
+        PlayerRegistrationFactory::createOne([
+            'club' => $club,
+            'season' => $season,
+            'player' => PlayerFactory::new(['person' => PersonFactory::new([
+                'firstName' => 'Anna',
+                'lastName' => 'Neu',
+            ])]),
+        ]);
+
+        $crawler = $this->client->request('GET', '/club/' . $club->slug);
+
+        $rows = $crawler
+            ->filter('.club-season-part table tbody tr')
+            ->each(static fn($row): array => [
+                trim($row->filter('td')->eq(0)->text()),
+                trim($row->filter('td')->eq(1)->text()),
+            ]);
+        self::assertSame(['9', 'Stark, Zora'], $rows[0], 'strongest first, classification in the first column');
+        self::assertSame(['5', 'Spieler, Heim1'], $rows[1], 'equal classification: by name');
+        self::assertSame(['–', 'Neu, Anna'], end($rows), 'without classification last');
     }
 
     #[Test]

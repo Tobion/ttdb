@@ -113,18 +113,18 @@
                     <table>
                         <thead>
                             <tr>
+                                <th class="numeric"><abbr title="{{ 'usage.classification'|trans }}">{{ 'match.classification_short'|trans }}</abbr></th>
                                 <th><span class="visually-hidden">{{ 'usage.player'|trans }}</span></th>
                                 <th class="numeric">{{ 'player.licence'|trans }}</th>
-                                <th class="numeric"><abbr title="{{ 'usage.classification'|trans }}">{{ 'match.classification_short'|trans }}</abbr></th>
                                 <th>{{ 'club.regular_in'|trans }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for row in players %}
                                 <tr>
+                                    <td class="numeric">{{ row.classification.value ?? '–' }}</td>
                                     <td>{{ m.player_link(row.player, season) }}</td>
                                     <td class="numeric">{{ row.player.licenceNumber ?? '–' }}</td>
-                                    <td class="numeric">{{ row.classification.value ?? '–' }}</td>
                                     <td>{% for team in row.teams %}{{ m.team_link(team) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
                                 </tr>
                             {% endfor %}

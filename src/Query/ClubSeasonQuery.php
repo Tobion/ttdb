@@ -59,7 +59,8 @@ final readonly class ClubSeasonQuery
     }
 
     /**
-     * Registered players of the season with classification and the teams they are regular players of.
+     * Registered players of the season with classification and the teams they are regular players of;
+     * strongest first (highest classification), players without classification last, then by name.
      *
      * @param list<Team> $teams the club's teams of the season
      *
@@ -81,6 +82,14 @@ final readonly class ClubSeasonQuery
                 ))),
             ];
         }
+
+        // Registrations come sorted by name: usort is stable, so equal classifications keep that order.
+        usort(
+            $rows,
+            static fn(array $a, array $b): int => (
+                ($b['classification']->value ?? -1) <=> ($a['classification']->value ?? -1)
+            ),
+        );
 
         return $rows;
     }
