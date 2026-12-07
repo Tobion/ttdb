@@ -23,6 +23,7 @@ use App\Repository\SeasonRepository;
 use App\Repository\TeamRepository;
 use App\Security\Voter\ClubVoter;
 use App\Security\Voter\SeasonVoter;
+use App\Security\Voter\TeamVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -37,8 +38,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use function Symfony\Component\Translation\t;
 
 /**
- * League and cup teams of a club (team registration with regular players, venue and captain).
- * The TK assigns categories and groups in the admin.
+ * League and cup teams of a club (team registration with regular players, venue and captain) until the
+ * regular registration deadline; a team is fixed once the TK assigned it to a category or group.
  */
 #[Route('/club-admin/{clubSlug}/teams')]
 final class TeamController extends AbstractController
@@ -70,7 +71,7 @@ final class TeamController extends AbstractController
             'season' => $season,
             'competitions' => $this->competitions->findBySeason($season),
             'teams' => $this->teams->findByClubAndSeason($club, $season),
-            'can_register' => $this->isGranted(SeasonVoter::REGISTER_PLAYERS, $season),
+            'can_register' => $this->isGranted(SeasonVoter::REGISTER_TEAMS, $season),
         ]);
     }
 
@@ -83,7 +84,7 @@ final class TeamController extends AbstractController
         Request $request,
     ): Response {
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
-        $this->denyAccessUnlessGranted(SeasonVoter::REGISTER_PLAYERS, $competition->season);
+        $this->denyAccessUnlessGranted(SeasonVoter::REGISTER_TEAMS, $competition->season);
         $data = new TeamData();
         $data->number = $this->teamCreator->nextNumber($competition, $club);
         $form = $this->teamForm($club, $competition, $data);
@@ -118,6 +119,8 @@ final class TeamController extends AbstractController
         if (!$team->club->id->equals($club->id)) {
             throw $this->createNotFoundException('No such team of the club.');
         }
+
+        $this->denyAccessUnlessGranted(TeamVoter::EDIT, $team);
 
         $data = TeamData::fromEntity($team);
         $form = $this->teamForm($club, $team->competition, $data);

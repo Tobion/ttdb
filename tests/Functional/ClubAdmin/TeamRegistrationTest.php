@@ -11,6 +11,7 @@ use App\Entity\Player;
 use App\Entity\Team;
 use App\Entity\Venue;
 use App\Factory\AppUserFactory;
+use App\Factory\CategoryFactory;
 use App\Factory\ClubFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\PersonFactory;
@@ -87,6 +88,13 @@ final class TeamRegistrationTest extends WebTestCase
         $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
         self::assertResponseRedirects();
         self::assertSame($this->ids([0, 1, 2]), self::playerIds($this->team('muster-1')));
+
+        // The list shows the players as "First Last, First Last".
+        $this->client->request('GET', '/club-admin/muster/teams');
+        self::assertSelectorTextContains('main', implode(', ', array_map(
+            static fn(Player $player): string => $player->person->fullName,
+            [$this->players[3], $this->players[4], $this->players[5]],
+        )));
     }
 
     #[Test]
@@ -209,14 +217,78 @@ final class TeamRegistrationTest extends WebTestCase
     }
 
     #[Test]
-    public function registrationClosesWithTheSeasonDeadline(): void
+    public function teamsAreFixedAfterTheRegularDeadlineWhilePlayersMayStillBeRegistered(): void
     {
-        $this->league->season->changeRegistrationDeadlines(null, new \DateTimeImmutable('2027-07-01'));
+        $team = TeamFactory::createOne(['competition' => $this->league, 'club' => $this->club, 'slug' => 'muster-1']);
+        // Today is 15 July: past the regular deadline, before the late one (Nachmeldungen).
+        $this->league->season->changeRegistrationDeadlines(
+            new \DateTimeImmutable('2027-07-10'),
+            new \DateTimeImmutable('2028-01-31'),
+        );
         save($this->league->season);
 
         $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
-
         self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/%s/edit', $team->id));
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->request('GET', '/club-admin/muster/teams');
+        self::assertSelectorTextContains(
+            '.deadline-info',
+            'Der Meldeschluss für Mannschaften (10.07.2027) ist vorbei.',
+        );
+        self::assertSelectorNotExists('main a[href$="/edit"]');
+        self::assertSelectorNotExists('main a[href*="/teams/new/"]');
+
+        $this->client->request('GET', '/club-admin/muster/players/new');
+        self::assertResponseIsSuccessful();
+    }
+
+    #[Test]
+    public function teamIsFixedOnceTheTkAssignedIt(): void
+    {
+        $open = TeamFactory::createOne(['competition' => $this->cup, 'club' => $this->club, 'slug' => 'muster-1']);
+        $assigned = TeamFactory::createOne([
+            'competition' => $this->league,
+            'club' => $this->club,
+            'slug' => 'muster-1',
+        ]);
+        $assigned->assignTo(CategoryFactory::createOne(['competition' => $this->league]), null);
+        save($assigned);
+
+        $this->client->request('GET', '/club-admin/muster/teams');
+        self::assertSelectorTextContains('.deadline-info', 'Bis dahin kannst du Mannschaften anmelden und ändern.');
+        self::assertSelectorTextContains(
+            '.deadline-info',
+            'Sobald die TK eine Mannschaft einer Kategorie oder Gruppe zugeteilt hat',
+        );
+        self::assertSelectorExists(sprintf('main a[href="/club-admin/muster/teams/%s/edit"]', $open->id));
+        self::assertSelectorNotExists(sprintf('main a[href="/club-admin/muster/teams/%s/edit"]', $assigned->id));
+
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/%s/edit', $assigned->id));
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/%s/edit', $assigned->id));
+        self::assertResponseIsSuccessful();
+    }
+
+    #[Test]
+    public function tkChangesTheRegularPlayersOfAnAssignedTeam(): void
+    {
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
+        $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
+        $team = $this->team('muster-1');
+        $team->assignTo(CategoryFactory::createOne(['competition' => $this->league]), null);
+        save($team);
+
+        // Two players stay, one is replaced.
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/%s/edit', $team->id));
+        $this->client->submitForm('Speichern', $this->leagueFields(1, [2, 3, 0]));
+
+        self::assertResponseRedirects();
+        self::assertSame($this->ids([2, 3, 0]), self::playerIds(refresh($team)));
     }
 
     /**

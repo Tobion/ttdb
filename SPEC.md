@@ -47,8 +47,9 @@ manual standings/PDFs.
   past seasons remain browsable in the same app (replaces separate archive sites).
   Exactly one season is **current** ("aktuell"): the season being played, which the public site shows
   by default (home page, navigation, default of season selectors, club iCal feed) and which the
-  admin preselects. A new season can be created and prepared beforehand – clubs register players and
-  teams for it until its late registration deadline – and is made current by the TK at season start
+  admin preselects. A new season can be created and prepared beforehand – clubs register teams for it
+  until its registration deadline (Meldeschluss) and players until its late registration deadline
+  (Nachmeldungen are for players only) – and is made current by the TK at season start
   (action "Als aktuelle Saison setzen", not a form field, because it also unsets the previous season).
 - **Club (Verein)** – name (e.g. "TTC Swiss Life"), short name used for
   teams ("Swiss Life"), contact persons = its club admins (see Person). The legacy pseudo-club "Gäste" (99) is
@@ -474,7 +475,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
 | `category` | competition_id, name (displayed label, e.g. "Kategorie A"), sort (1 = strongest) | names need not be unique |
 | `match_group` | category_id, name (displayed label, e.g. "Gruppe A1"), rule_set (`Firmensport`/`Stt`) | league only; identified by UUID in URLs, so names need not be unique |
-| `team` | competition_id, club_id, number (chosen by the club, strongest team = 1; unique per club and competition; may be changed), slug (`{club-slug}-{number}`, follows the number, unique per competition), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered by the clubs in the same window as player registrations – all players, venue (league) and captain required –, category/group assigned by the TK |
+| `team` | competition_id, club_id, number (chosen by the club, strongest team = 1; unique per club and competition; may be changed), slug (`{club-slug}-{number}`, follows the number, unique per competition), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered and changed by the clubs until the regular registration deadline (not during the late registration period, which is for players only) and only while not yet assigned – all players, venue (league) and captain required –; category/group assigned by the TK, after which only the TK changes the team |
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |

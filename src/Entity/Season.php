@@ -94,6 +94,20 @@ final class Season
     }
 
     /**
+     * Clubs register and change teams until the regular registration deadline (Meldeschluss); late
+     * registrations (Nachmeldungen) are for players only. Never after the season ended.
+     */
+    public function isTeamRegistrationOpen(\DateTimeImmutable $now): bool
+    {
+        $today = $now->setTime(hour: 0, minute: 0);
+
+        return (
+            $today <= $this->endsOn
+            && (null === $this->registrationDeadline || $today <= $this->registrationDeadline)
+        );
+    }
+
+    /**
      * The given day if it lies within the season, otherwise the season's first or last day.
      */
     public function clampDate(\DateTimeImmutable $date): \DateTimeImmutable

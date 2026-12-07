@@ -13,14 +13,31 @@
         <noscript><button type="submit" class="button">{{ 'club_admin.show'|trans }}</button></noscript>
     </form>
 
+    {% set deadline = season.registrationDeadline ? season.registrationDeadline|date('d.m.Y') : null %}
+    {%
+        set late_deadline = season.lateRegistrationDeadline
+            ? season.lateRegistrationDeadline|date('d.m.Y')
+            : season.endsOn|date('d.m.Y')
+    %}
+    <div class="deadline-info">
+        {% if not can_register %}
+            <p>{{ 'club_admin.player.info_closed'|trans({'%late_deadline%': late_deadline}) }}</p>
+        {% elseif deadline and late_period %}
+            <p>{{ 'club_admin.player.info_late'|trans({'%deadline%': deadline, '%late_deadline%': late_deadline}) }}</p>
+        {% elseif deadline %}
+            <p>{{ 'club_admin.player.info_open'|trans({'%deadline%': deadline, '%late_deadline%': late_deadline}) }}</p>
+        {% else %}
+            <p>{{ 'club_admin.player.info_no_deadline'|trans({'%late_deadline%': late_deadline}) }}</p>
+        {% endif %}
+        <p>{{ 'club_admin.player.info_confirmation'|trans }}</p>
+    </div>
+
     {% if can_register %}
         <p class="actions">
             <a class="button" href="{{ path('club_admin_players_carry_over', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.player.carry_over'|trans }}</a>
             <a class="button" href="{{ path('club_admin_players_new', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.player.new'|trans }}</a>
             <a class="button" href="{{ path('club_admin_players_register', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.player.register_existing'|trans }}</a>
         </p>
-    {% else %}
-        <p class="hint">{{ 'club_admin.player.registration_closed'|trans }}</p>
     {% endif %}
 
     {% if registrations is empty %}

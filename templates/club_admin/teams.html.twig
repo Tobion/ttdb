@@ -3,6 +3,20 @@
 {% block content %}
     <h1>{{ 'club_admin.team.title'|trans({'%season%': season.name}) }}</h1>
 
+    {%
+        set deadline = season.registrationDeadline
+            ? season.registrationDeadline|date('d.m.Y')
+            : season.endsOn|date('d.m.Y')
+    %}
+    <div class="deadline-info">
+        {% if can_register %}
+            <p>{{ 'club_admin.team.info_open'|trans({'%deadline%': deadline}) }}</p>
+        {% else %}
+            <p>{{ 'club_admin.team.info_closed'|trans({'%deadline%': deadline}) }}</p>
+        {% endif %}
+        <p>{{ 'club_admin.team.info_assignment'|trans }}</p>
+    </div>
+
     {% if competitions is empty %}
         <p>{{ 'club_admin.team.no_competitions'|trans }}</p>
     {% endif %}
@@ -29,9 +43,9 @@
                             <tr>
                                 <td>{{ team.name }}</td>
                                 <td>{{ team.group ? team.group.name : (team.category ? team.category.name : 'club_admin.team.not_assigned'|trans) }}</td>
-                                <td>{{ team.players|map(p => p.person.sortName)|join('; ') ?: '–' }}</td>
+                                <td>{{ team.players|map(p => p.person.fullName)|join(', ') ?: '–' }}</td>
                                 <td>{{ team.captain ? team.captain.fullName : '–' }}</td>
-                                <td><a href="{{ path('club_admin_teams_edit', {clubSlug: club.slug, id: team.id}) }}">{{ 'club_admin.edit'|trans }}</a></td>
+                                <td>{% if is_granted('TEAM_EDIT', team) %}<a href="{{ path('club_admin_teams_edit', {clubSlug: club.slug, id: team.id}) }}">{{ 'club_admin.edit'|trans }}</a>{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

@@ -37,4 +37,12 @@ final class TeamPlayer
     ) {
         $this->id = Uuid::v7();
     }
+
+    /**
+     * @internal use {@see Team::replacePlayers()}
+     */
+    public function reorder(int $sort): void
+    {
+        $this->sort = $sort;
+    }
 }

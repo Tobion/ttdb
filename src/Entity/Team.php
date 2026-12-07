@@ -155,9 +155,10 @@ final class Team
      */
     public function players(): array
     {
-        return array_values(
-            $this->teamPlayers->map(static fn(TeamPlayer $teamPlayer): Player => $teamPlayer->player)->toArray(),
-        );
+        $teamPlayers = $this->teamPlayers->toArray();
+        usort($teamPlayers, static fn(TeamPlayer $a, TeamPlayer $b): int => $a->sort <=> $b->sort);
+
+        return array_map(static fn(TeamPlayer $teamPlayer): Player => $teamPlayer->player, $teamPlayers);
     }
 
     /**
@@ -179,10 +180,25 @@ final class Team
             throw new \InvalidArgumentException('A player can only be listed once.');
         }
 
-        $this->teamPlayers->clear();
+        // Players who stay keep their row (only the order changes): Doctrine inserts new rows before it
+        // deletes orphans, so re-adding a player would violate the unique (team, player) constraint.
+        $existing = [];
 
-        foreach (array_values($players) as $sort => $player) {
-            $this->teamPlayers->add(new TeamPlayer($this, $player, $sort + 1));
+        foreach ($this->teamPlayers as $teamPlayer) {
+            $existing[$teamPlayer->player->id->toRfc4122()] = $teamPlayer;
+
+            if (!in_array($teamPlayer->player->id->toRfc4122(), $ids, strict: true)) {
+                $this->teamPlayers->removeElement($teamPlayer);
+            }
+        }
+
+        foreach (array_values($players) as $index => $player) {
+            $teamPlayer = $existing[$player->id->toRfc4122()] ?? null;
+            $teamPlayer?->reorder($index + 1);
+
+            if (null === $teamPlayer) {
+                $this->teamPlayers->add(new TeamPlayer($this, $player, $index + 1));
+            }
         }
     }
 }

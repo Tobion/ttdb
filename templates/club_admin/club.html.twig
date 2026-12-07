@@ -2,18 +2,42 @@
 
 {% block content %}
     <h1>{{ club.name }}</h1>
+    <p><a href="{{ path('app_club_show', {slug: club.slug}) }}">{{ 'club_admin.public_page'|trans }}</a></p>
+
     {% if season %}
-        <p>
-            {{ 'club_admin.registered_players'|trans({'%season%': season.name, '%count%': registrations|length}) }}
-            {% set pending = registrations|filter(r => not r.confirmed)|length %}
-            {% if pending > 0 %}{{ 'club_admin.pending_players'|trans({'%count%': pending}) }}{% endif %}
-        </p>
-        {% if season.lateRegistrationDeadline %}
-            <p class="hint">{{ 'club_admin.deadlines'|trans({'%deadline%': season.registrationDeadline ? season.registrationDeadline|date : '–', '%late_deadline%': season.lateRegistrationDeadline|date}) }}</p>
+        <h2>{{ 'season.title'|trans({'%season%': season.name}) }}</h2>
+        {% if season.registrationDeadline or season.lateRegistrationDeadline %}
+            <div class="deadline-info">
+                {% if season.registrationDeadline %}<p>{{ 'club_admin.overview_deadline'|trans({'%deadline%': season.registrationDeadline|date('d.m.Y')}) }}</p>{% endif %}
+                {% if season.lateRegistrationDeadline %}<p>{{ 'club_admin.overview_late_deadline'|trans({'%deadline%': season.lateRegistrationDeadline|date('d.m.Y')}) }}</p>{% endif %}
+            </div>
         {% endif %}
-        <p><a class="button" href="{{ path('club_admin_players', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.manage_players'|trans }}</a></p>
     {% else %}
         <p>{{ 'club_admin.no_season'|trans }}</p>
     {% endif %}
-    <p>{{ 'club_admin.venue_count'|trans({'%count%': club.venues|filter(v => v.active)|length}) }} <a href="{{ path('club_admin_venues', {clubSlug: club.slug}) }}">{{ 'club_admin.manage_venues'|trans }}</a></p>
+
+    <dl class="stat-cards">
+        {% if season %}
+            <div>
+                <dt>{{ 'club_admin.players'|trans }}</dt>
+                <dd>{{ 'club_admin.overview_players'|trans({'%count%': registrations|length}) }}</dd>
+                {% set pending = registrations|filter(r => not r.confirmed)|length %}
+                {% if pending > 0 %}<dd class="hint">{{ 'club_admin.overview_pending'|trans({'%count%': pending}) }}</dd>{% endif %}
+            </div>
+            <div>
+                <dt>{{ 'club_admin.teams'|trans }}</dt>
+                {% for competition in competitions %}
+                    <dd>{{ competition.name }}: {{ teams|filter(t => t.competition.id.equals(competition.id))|length }}</dd>
+                {% else %}
+                    <dd>{{ 'club_admin.overview_teams'|trans({'%count%': teams|length}) }}</dd>
+                {% endfor %}
+                {% set unassigned = teams|filter(t => not t.category and not t.group)|length %}
+                {% if unassigned > 0 %}<dd class="hint">{{ 'club_admin.overview_unassigned'|trans({'%count%': unassigned}) }}</dd>{% endif %}
+            </div>
+        {% endif %}
+        <div>
+            <dt>{{ 'club_admin.venues'|trans }}</dt>
+            <dd>{{ 'club_admin.overview_venues'|trans({'%count%': club.venues|filter(v => v.active)|length}) }}</dd>
+        </div>
+    </dl>
 {% endblock %}

@@ -66,6 +66,8 @@ final class PlayerController extends AbstractController
                 $registrations,
             ),
             'can_register' => $this->isGranted(SeasonVoter::REGISTER_PLAYERS, $season),
+            // Past the regular deadline (Meldeschluss): only late registrations (Nachmeldungen).
+            'late_period' => !$season->isTeamRegistrationOpen($this->clock->now()),
         ]);
     }
 

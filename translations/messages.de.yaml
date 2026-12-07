@@ -73,14 +73,16 @@ club_admin:
     teams: Mannschaften
     venues: Spiellokale
     choose_club: 'Wähle einen Verein:'
+    public_page: Öffentliche Vereinsseite
+    overview_deadline: 'Meldeschluss für Spieler und Mannschaften: %deadline%'
+    overview_late_deadline: 'Nachmeldungen (nur Spieler) bis %deadline%'
+    overview_players: '{0} keine angemeldet|{1} 1 angemeldet|]1,Inf[ %count% angemeldet'
+    overview_pending: '{1} 1 noch nicht von der TK bestätigt|]1,Inf[ %count% noch nicht von der TK bestätigt'
+    overview_teams: '{0} keine angemeldet|{1} 1 angemeldet|]1,Inf[ %count% angemeldet'
+    overview_unassigned: '{1} 1 noch keiner Kategorie zugeteilt|]1,Inf[ %count% noch keiner Kategorie zugeteilt'
+    overview_venues: '{0} keine aktiven|{1} 1 aktives|]1,Inf[ %count% aktive'
     no_clubs: Du verwaltest keinen Verein.
     no_season: Es gibt noch keine Saison.
-    registered_players: '{0} Saison %season%: noch keine Spieler angemeldet.|{1} Saison %season%: 1 Spieler angemeldet.|]1,Inf[ Saison %season%: %count% Spieler angemeldet.'
-    pending_players: '{1} 1 Anmeldung ist noch nicht von der TK bestätigt.|]1,Inf[ %count% Anmeldungen sind noch nicht von der TK bestätigt.'
-    deadlines: 'Meldeschluss: %deadline%, Nachmeldungen bis %late_deadline%.'
-    manage_players: Spieler verwalten
-    venue_count: '{0} Keine aktiven Spiellokale.|{1} 1 aktives Spiellokal.|]1,Inf[ %count% aktive Spiellokale.'
-    manage_venues: Spiellokale verwalten
     season: Saison
     show: Anzeigen
     actions: Aktionen
@@ -99,7 +101,11 @@ club_admin:
         pending: offen
         withdraw: Zurückziehen
         withdrawn: 'Die Anmeldung von %player% wurde zurückgezogen.'
-        registration_closed: Die Anmeldefrist für diese Saison ist abgelaufen. Für Nachmeldungen wende dich an die TK.
+        info_open: 'Meldeschluss: %deadline%. Danach sind bis %late_deadline% noch Nachmeldungen möglich.'
+        info_late: 'Der Meldeschluss (%deadline%) ist vorbei. Nachmeldungen sind noch bis %late_deadline% möglich.'
+        info_no_deadline: 'Spieler können bis %late_deadline% angemeldet werden.'
+        info_closed: 'Die Anmeldefrist ist abgelaufen (Nachmeldungen bis %late_deadline%). Weitere Spieler meldet die TK an – bitte wende dich an sie.'
+        info_confirmation: Die TK bestätigt jede Anmeldung und vergibt neuen Spielern die Lizenznummer. Nicht bestätigte Anmeldungen kannst du zurückziehen.
         carry_over: Spieler aus Vorsaison übernehmen
         carry_over_title: 'Spieler aus Vorsaison übernehmen (Saison %season%)'
         carry_over_intro: 'Diese Spieler waren in der Saison %previous% für deinen Verein gemeldet. Ihre bisherige Klassierung wird übernommen.'
@@ -133,6 +139,9 @@ club_admin:
         name: Mannschaft
         category: Kategorie / Gruppe
         not_assigned: noch nicht zugeteilt
+        info_open: 'Meldeschluss für Mannschaften: %deadline%. Bis dahin kannst du Mannschaften anmelden und ändern.'
+        info_closed: 'Der Meldeschluss für Mannschaften (%deadline%) ist vorbei. Änderungen an Mannschaften nimmt die TK vor.'
+        info_assignment: Sobald die TK eine Mannschaft einer Kategorie oder Gruppe zugeteilt hat, kann sie nur noch die TK ändern.
         players: Spieler
         number: Nummer
         number_help: 'Die stärkste Mannschaft erhält die Nummer 1 («Swiss Life 1»), die nächste die 2 usw.'

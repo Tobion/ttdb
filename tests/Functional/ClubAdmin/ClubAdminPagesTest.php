@@ -33,7 +33,7 @@ final class ClubAdminPagesTest extends WebTestCase
         yield 'register existing player' => ['/players/register'];
         yield 'teams' => ['/teams'];
         yield 'new league team' => ['/teams/new/{league}'];
-        yield 'edit team' => ['/teams/{team}/edit'];
+        yield 'edit unassigned team' => ['/teams/{team}/edit'];
         yield 'venues' => ['/venues'];
         yield 'new venue' => ['/venues/new'];
     }
@@ -51,11 +51,36 @@ final class ClubAdminPagesTest extends WebTestCase
             '/club-admin/muster'
                 . strtr($path, [
                     '{league}' => PagesStory::league()->id->toRfc4122(),
-                    '{team}' => PagesStory::team()->id->toRfc4122(),
+                    '{team}' => PagesStory::cupTeam()->id->toRfc4122(),
                 ]),
         );
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($client);
+    }
+
+    #[Test]
+    public function overviewShowsTheSeasonsKeyFigures(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(PagesStory::clubAdmin());
+
+        $client->request('GET', '/club-admin/muster');
+
+        self::assertSelectorTextContains('h2', 'Saison 2027/28');
+        self::assertSelectorExists('main a[href="/club/muster"]');
+        $cards = $client
+            ->getCrawler()
+            ->filter('.stat-cards > div')
+            ->each(static fn($card): string => trim((string) preg_replace('/\s+/', ' ', $card->text())));
+        self::assertSame(
+            [
+                'Spieler 1 angemeldet 1 noch nicht von der TK bestätigt',
+                'Mannschaften Mannschaftsmeisterschaft: 1 Mannschaftscup: 1 1 noch keiner Kategorie zugeteilt',
+                'Spiellokale 1 aktives',
+            ],
+            $cards,
+        );
+        self::assertSelectorNotExists('main a.button');
     }
 }

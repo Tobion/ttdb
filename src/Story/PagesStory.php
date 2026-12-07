@@ -64,7 +64,15 @@ final class PagesStory extends Story
 
         $league = CompetitionFactory::createOne(['season' => $season]);
         $this->addState('league', $league);
-        $this->addState('cup', CompetitionFactory::new()->cup()->create(['season' => $season]));
+        $cup = CompetitionFactory::new()->cup()->create(['season' => $season]);
+        $this->addState('cup', $cup);
+        // Not assigned to a category yet: the club admin may still change it.
+        $this->addState('cupTeam', TeamFactory::createOne([
+            'competition' => $cup,
+            'club' => $club,
+            'number' => 1,
+            'slug' => 'muster-1',
+        ]));
         $group = MatchGroupFactory::createOne(['category' => CategoryFactory::new([
             'competition' => $league,
             'name' => 'Kategorie A',
@@ -83,6 +91,11 @@ final class PagesStory extends Story
     public static function team(): Team
     {
         return self::asTeam(self::get('team'));
+    }
+
+    public static function cupTeam(): Team
+    {
+        return self::asTeam(self::get('cupTeam'));
     }
 
     private static function asTeam(mixed $team): Team

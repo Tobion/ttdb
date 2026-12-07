@@ -16,6 +16,7 @@ use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
+use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -30,6 +31,7 @@ final class PlayerRegistrationTest extends WebTestCase
 {
     use ClockSensitiveTrait;
     use Factories;
+    use NoMissingTranslationsTrait;
     use ResetDatabase;
 
     private KernelBrowser $client;
@@ -124,12 +126,35 @@ final class PlayerRegistrationTest extends WebTestCase
     }
 
     #[Test]
+    public function playersPageShowsTheDeadlines(): void
+    {
+        $this->client->enableProfiler();
+        $this->client->request('GET', '/club-admin/muster/players');
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains(
+            '.deadline-info',
+            'Der Meldeschluss (30.06.2027) ist vorbei. Nachmeldungen sind noch bis 31.01.2028 möglich.',
+        );
+        self::assertSelectorTextContains('.deadline-info', 'Die TK bestätigt jede Anmeldung');
+
+        self::mockTime('2027-06-01 10:00');
+        $this->client->request('GET', '/club-admin/muster/players');
+        self::assertSelectorTextContains(
+            '.deadline-info',
+            'Meldeschluss: 30.06.2027. Danach sind bis 31.01.2028 noch Nachmeldungen möglich.',
+        );
+    }
+
+    #[Test]
     public function registrationClosesAfterLateDeadlineExceptForTk(): void
     {
         self::mockTime('2028-02-01 10:00');
 
         $this->client->request('GET', '/club-admin/muster/players');
-        self::assertSelectorTextContains('body', 'Die Anmeldefrist für diese Saison ist abgelaufen.');
+        self::assertSelectorTextContains(
+            '.deadline-info',
+            'Die Anmeldefrist ist abgelaufen (Nachmeldungen bis 31.01.2028).',
+        );
         $this->client->request('GET', '/club-admin/muster/players/new?season=2027-28');
         self::assertResponseStatusCodeSame(403);
 
