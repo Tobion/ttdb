@@ -15,7 +15,7 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | Start page text, calendars, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 → M10 → M11 → M14 → M6 → M12 (next); M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M10 → M11 → M14 → M6 → M15 (next) → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -459,6 +459,40 @@ the field takes its own line instead of an icon toggle. Club results show logo a
   and ranked after current ones, persons without player not found, LIKE wildcards in the query);
   functional tests for the results page, the fragment and the minimum length.
 
+## M15 – Tournaments: ranking tournament (RLT) (next, before go-live: the RLT starts in late September)
+
+Spec: SPEC §2.3 (decisions of 2026-12-07). Builds on M5 (registrations), M7 (game/set input), M6 (drafts).
+
+- **Model & migration**: `CompetitionType::Tournament` with a ranking rule (`TournamentRule::SffsRanking`)
+  and a registration deadline; `TournamentRound` (number, name, week – the final is the last round, derived from the rule); `TournamentEntry` +
+  entry players (one now, two for doubles later); `TournamentGroup` (round, category, name, evening,
+  venue, leader, published) with `TournamentGroupEntry` (position, status); `Game` belongs to a team match
+  **or** a tournament group (nullable FKs + CHECK exactly one) – sets, players, parsing and player stats
+  stay shared.
+- **Club admin**: tab "Turniere" – register the club's registered players for open tournaments until
+  the deadline, withdraw before the draw.
+- **TK admin**: competition form with type "Turnier", rule and deadline; rounds of a tournament; entries
+  list with category assignment (suggested by classification, bulk); **draw page** per round and
+  category – `Domain/Tournament/GroupDraw` (pure: balanced zig-zag by classification or points so far,
+  as few groups as possible ≤ 6, sizes differing ≤ 1, then swaps to avoid same-club players and earlier
+  opponents without unbalancing), move players between groups, evening/venue/leader per group, publish
+  the round; final round: the 6 qualified per category.
+- **Game order** per group: fixed round robin order (reuse `RoundRobinGenerator` on players, rounds
+  flattened) created on publish.
+- **Results**: `/tournament-group/{uuid}/edit` – set scores per game in order (existing `GameInputParser`),
+  status per player; any logged-in user while open, the TK corrects (audit log).
+- **Scoring** `Domain/Tournament/GroupRanking` and `TournamentStandings` (pure): group table (wins,
+  head-to-head for 2, sets/balls among 3+), annulled games of non-"played" players, points
+  max(6, group size) + 1 − rank, cumulative ranking with set/ball ratios over all games, final qualification (6 per
+  category, ties → TK decides by lot), final ranking.
+- **Public pages**: `/tournament/{uuid}` (per category: rounds and groups, cumulative ranking, final),
+  `/tournament-group/{uuid}`; linked from the season page and the navigation; tournament games on player
+  pages. No iCal (later).
+- **Dev data**: an RLT 2027/28 with ~30 entries, round 1 drawn and partly played, round 2 as a draft.
+- **Tests**: group ranking (2-way head-to-head, 3-way among themselves, annulled games, groups of 7),
+  cumulative standings and final qualification ties, draw balance and avoidance rules, registration
+  deadline, draft hidden, result entry and TK correction.
+
 ## M13b – Scoresheet upload with match detection (optional, after go-live)
 
 Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
@@ -482,7 +516,7 @@ Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
   to +14 days; a user without club – also the TK – gets the hint; permissions). Evaluation cases with
   candidate lists (correct match + reading) in the evaluation command.
 
-## M12 – Hardening & go-live (next)
+## M12 – Hardening & go-live
 
 - Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall
   scenario (match entry on a phone), basic print stylesheet for match reports (nice-to-have).

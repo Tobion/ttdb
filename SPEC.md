@@ -353,19 +353,63 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
   has a cup column, so it can follow), batch import of many sheets, recognition without a matching
   scheduled match.
 
-### 2.3 Ranking tournament (Ranglistenturnier, RL) – later version
+### 2.3 Tournaments: ranking tournament (Ranglistenturnier, RLT) – specified 2026-12-07
 
-**Decided: not in v1.** Notes below are kept from the legacy analysis for a later version; the
-generic match/game/set storage and the player statistics should not preclude it.
+Rules: `reference/RL Modus.pdf` (season 2026/27, "Spielmodus bleibt gleich"). The model is generic
+for **individual tournaments** of players (singles now, doubles possible later); the RLT is the first one.
 
-- Several **rounds** per season (e.g. 3 rounds + final), each a date range (e.g. 21.–24.09.2026).
-- Per round: **categories 1–3**, each with several groups of 3–6 players.
-- Group = round robin; table: club, name, classification, wins, set ratio; list of games with set scores.
-- Placement points: 1st = 6, 2nd = 5, 3rd = 4, … ; cumulative total across rounds.
-  Open for later: promotion/relegation between categories across rounds (see "RL Modus.pdf").
-- Match sheet (Matchblatt) PDF per group – app should generate printable sheets.
-- **Result entry** (decided for later): like the league – any logged-in user, TK corrects.
-  "Unbekannter Spieler" possible (2.2.2).
+**RLT rules (from the Modus)**
+- About 70 participants, split by classification into **categories 1, 2, 3**.
+- **3 rounds + final round**, each in a fixed week (Mon–Thu), e.g. weeks 39, 47, 4 and 10 (March).
+- Per round and category: **groups of at most 6 players** (exceptionally 7), round robin in the order of
+  the group's game list. All games best of 5 sets to 11 (ITTF/STT).
+- **Group ranking**: most wins; 2 players level → head-to-head; 3+ players level → set ratio, then ball
+  ratio, **only of the games among them**; still level → lot (decided by the TK).
+- **Points per round** (rounds 1–3): rank 1 = 6, 2 = 5, 3 = 4, 4 = 3, 5 = 2, 6 = 1; in a group of 7
+  every player gets 1 extra point. In general (decided 2026-12-07): **points = max(6, group size) + 1 −
+  rank** – independent of the size up to 6 players (in a group of 5 the last gets 2), and every player
+  beyond 6 gives everyone one more point (groups of 8 or more should not happen).
+- **Not counted**: a player more than 15 minutes late is disqualified for the round; an excused player
+  (Abmeldung); a player forfeiting the remaining games – in all three cases **all games of that player
+  in that round are annulled** (no win points for anybody).
+- **Final qualification**: sum of the points of rounds 1–3; level → set ratio, then ball ratio over
+  **all** games of rounds 1–3; still level → lot. The **6 best per category** play the final.
+- **Final**: one group of 6 per category; only the final counts – most wins; level → set ratio, then
+  ball ratio of the games among the tied players.
+
+**Model (decided)**
+- **Competition** of a third type **"Turnier"** (next to league and cup) with its categories (1, 2, 3)
+  and a **ranking rule** (like the league's rule set; first: "SFFS Ranglistenturnier" with the rules
+  above) and a registration deadline.
+- **Rounds** of a tournament: number, name ("1. Runde" … "Finalrunde"), week (from–to). Whether a round
+  is a **final** follows from the ranking rule, not from a field (decided 2026-12-07): with "SFFS
+  Ranglistenturnier" the **last round is the final** (the 6 qualified per category, ranked on its own),
+  all earlier rounds are regular rounds (all entries, points adding up). A tournament without a final
+  gets another rule.
+- **Entries** (instead of teams): an entry belongs to the competition and a category and has one player
+  (two for doubles later). **Club admins register** their club's registered players for the tournament
+  until the deadline; the **TK assigns the categories** (helped by the classification).
+- **Player groups** (like league groups, but of entries and per **round**, so a player can be in another
+  group each round): name, category, evening and venue (host club), a **group leader** (one of its
+  players, assigned by the TK), and per entry a **status**: played / excused / disqualified / forfeited.
+  Any status but "played" annuls the player's games of the round (shown as annulled, counted for nobody,
+  no points for the round).
+- **Games**: the existing game/set storage (as in the league's singles) – a game belongs either to a team
+  match or to a player group; set input and parsing, player pages and statistics are shared.
+- **Draw** per round and category with the help of the app: **balanced groups** – players sorted by
+  classification (round 1) or by the points so far (later rounds; classification between equal points),
+  distributed in a zig-zag over as few groups as possible with at most 6 players and sizes differing by
+  at most one; as far as the balance allows, **players of the same club and opponents of earlier rounds**
+  are not put together. Final round: the 6 qualified per category in one group. The TK moves players,
+  sets evening, venue and group leader, then **publishes** the round (draft hidden like league drafts).
+- **Results**: as in the league – any logged-in user enters a group's results (set scores per game in the
+  fixed order, statuses of the players), the TK corrects. "Unbekannter Spieler" is not needed (the players
+  of a group are known).
+- **Pages**: tournament overview (rounds and groups per category, cumulative ranking with the points per
+  round and the final qualification marked, final ranking), group page (players with status, game list
+  with set scores, group table with wins, sets, balls and the points awarded), group result entry page.
+- **Not in v1**: iCal feeds for tournament groups (player-based feeds later), the players' blocked dates
+  for the next round (stay on the paper form), printable match sheets, doubles.
 
 ### 2.4 Team cup (Mannschaftscup, MC)
 
@@ -447,9 +491,9 @@ WR 24 mentions TK-organised individual championships: singles Herren / Damen / S
 in the season) / Veteranen (turning 50); doubles Herren / Damen / Mixed. Ladies may play in the
 men's category if no ladies' event takes place. Tournaments like the season-opening tournament or the
 Rheumaliga handicap tournament are currently only news items.
-**Decided: not in v1** (results published in the start page text). Planned for a later version → keep the
-model open for generic tournaments (events with categories, groups/KO, singles & doubles; the
-generic match/game/set storage already supports this).
+**Decided: not in v1** (results published in the start page text). Planned for a later version on the
+tournament model of §2.3 (competition of type "Turnier", rounds, entries, player groups; KO brackets and
+doubles entries to be added then).
 
 ### 2.7 Content
 
@@ -494,6 +538,11 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `game_player` | game_id, side, slot (1/2), player_id? | null = "Unbekannter Spieler"; missing slot = nobody played (only for the loser of a walkover or a game not played) |
 | `game_set` | game_id, number, home_points, away_points | optional (ball points) |
 | `content_block` | key (unique, e.g. `home`), body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), updated_at, updated_by_id | start page text; more keys later if needed |
+| `tournament_round` | competition_id, number, name, week_from, week_to | tournaments (§2.3); the final is the last round (by the ranking rule) |
+| `tournament_entry` | competition_id, category_id?, registered_by/at; `tournament_entry_player` (entry_id, slot, player_id) | one player (doubles: two) |
+| `tournament_group` | round_id, category_id, name, scheduled_at?, venue_id?, leader_entry_id?, published_at? | per round and category |
+| `tournament_group_entry` | group_id, entry_id, position (game order), status (played/excused/disqualified/forfeited) | |
+| `game` (extended) | match_id? **or** tournament_group_id? (exactly one) | tournament games reuse games, sets and game players |
 | `audit_log` | entity, entity_id, user_id, at, action, changes (jsonb) | report corrections, admin changes |
 
 Derived (SQL views/queries → readonly DTOs): standings per group (with the group's rule set applied in
@@ -506,8 +555,8 @@ PHP), team player usage (regular/substitute), player game list, cup bracket.
 | Public (anonymous) | Browse everything except personal contact data |
 | Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
-| Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); maintain venues, weekdays, start times |
-| TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, start page text, report corrections, forfeits |
+| Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
+| TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
 
 **Authentication: personal accounts** (one login per person, no shared club logins). A person
 can have several roles (e.g. club admin of a club + captain + TK admin). Roles are scoped to a club
@@ -597,6 +646,8 @@ team `swiss-life-1`.
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |
 | `/contact` | Contact page: the TK's Markdown text "Kontakt" (§2.7), linked in the footer |
 | `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
+| `/tournament/{uuid}` | Tournament (e.g. RLT): rounds and groups per category, cumulative ranking, final |
+| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in; TK corrects) |
 | `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
 | `/login` | Magic-link request; `/login/check` link target; `/logout` |
 | `/club-admin/...` (club admins) | Player registrations, teams, cup teams, venues of own club |
@@ -639,7 +690,7 @@ team `swiss-life-1`.
 
 - **Scope v1**: team championship (MM), team cup (MC), player statistics & classification,
   start page text/content, administration.
-  **Later versions**: ranking tournament (RL, 2.3), individual championships & other tournaments (2.6),
+  **Later versions**: individual championships & other tournaments (2.6, on the tournament model of 2.3),
   import of legacy seasons (4, item 8), optional non-blocking rule-violation warnings.
 - **Language/runtime**: latest stable **PHP** (8.6 at project start; always target the newest
   stable release), using modern features throughout:
