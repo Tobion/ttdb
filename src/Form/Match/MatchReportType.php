@@ -105,20 +105,39 @@ final class MatchReportType extends AbstractType
     }
 
     /**
-     * @param array<array-key, mixed> $choices label => player id
+     * A player select: grouped choices, enhanced to an autocomplete (Symfony UX / Tom Select) that also
+     * finds players by licence number and shows it on the right (assets/player_select.js). Without
+     * JavaScript it is a plain select with the same groups.
+     *
+     * @param array<array-key, mixed> $choices {@see MatchPlayerChoices::choices()}
      *
      * @return array<string, mixed>
      */
     private static function playerField(array $choices, string $label, string $key): array
     {
+        /** @var array<string, string> $labels */
+        $labels = is_array($choices['labels'] ?? null) ? $choices['labels'] : [];
+        /** @var array<string, ?int> $licences */
+        $licences = is_array($choices['licences'] ?? null) ? $choices['licences'] : [];
+
         return [
             'label' => $label,
             'translation_domain' => false,
-            'choices' => $choices,
+            'choices' => $choices['choices'] ?? [],
+            'choice_label' => static fn(string $value): string => $labels[$value] ?? $value,
+            // Tom Select copies an option's data-* attributes into its data ("licence").
+            'choice_attr' => static fn(string $value): array => (
+                null === ($licences[$value] ?? null) ? [] : ['data-licence' => (string) $licences[$value]]
+            ),
             'choice_translation_domain' => false,
             'placeholder' => '–',
             'constraints' => [new NotBlank(message: 'match.player_required')],
             'property_path' => '[' . $key . ']',
+            'autocomplete' => true,
+            'tom_select_options' => [
+                'searchField' => ['text', 'licence'],
+                'lockOptgroupOrder' => true,
+            ],
         ];
     }
 }

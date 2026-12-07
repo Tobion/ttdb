@@ -7,8 +7,12 @@ namespace App\Tests\Functional\Match;
 use App\Domain\Match\MatchStatus;
 use App\Domain\Match\Side;
 use App\Entity\MatchScheduleChange;
+use App\Entity\Player;
+use App\Entity\TeamMatch;
 use App\Factory\AppUserFactory;
 use App\Factory\PersonFactory;
+use App\Factory\PlayerFactory;
+use App\Factory\PlayerRegistrationFactory;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -19,6 +23,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
+use function Zenstruck\Foundry\Persistence\save;
 
 final class MatchPageTest extends WebTestCase
 {
@@ -349,6 +354,78 @@ final class MatchPageTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('body', 'Bitte Datum und Zeit des Spiels angeben.');
+    }
+
+    #[Test]
+    public function playerSelectGroupsRegularUsedAndOtherPlayersWithLicence(): void
+    {
+        $homeTeam = $this->fixture->match->homeTeam;
+        \assert(null !== $homeTeam, description: 'home team');
+        $season = $this->fixture->match->competition->season;
+        $register = static fn(string $lastName, ?int $licence): Player => PlayerRegistrationFactory::createOne([
+            'club' => $homeTeam->club,
+            'season' => $season,
+            'player' => null === $licence
+                ? PlayerFactory::new(['person' => PersonFactory::new([
+                    'firstName' => 'Erika',
+                    'lastName' => $lastName,
+                ])])
+                : PlayerFactory::new([
+                    'person' => PersonFactory::new(['firstName' => 'Erika', 'lastName' => $lastName]),
+                ])->withLicenceNumber($licence),
+        ])->player;
+        $used = $register('Eingesetzt', 4711);
+        $register('Ersatz', null);
+        // The used player already played for the team in an earlier match.
+        $earlier = new TeamMatch(
+            $this->fixture->match->competition,
+            $homeTeam,
+            $this->fixture->match->awayTeam,
+            new \DateTimeImmutable('2027-08-31 20:00'),
+        );
+        $earlier->lineUp(Side::Home, 'A', $used);
+        save($earlier);
+
+        $this->client->loginUser(AppUserFactory::createOne());
+        $crawler = $this->client->request('GET', $this->url('/edit'));
+
+        $select = $crawler->filter('select[name="match_report[lineup][A]"]');
+        self::assertStringContainsString(
+            'symfony--ux-autocomplete--autocomplete',
+            (string) $select->attr('data-controller'),
+        );
+        $tomSelectOptions = json_decode(
+            (string) $select->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value'),
+            associative: true,
+            flags: JSON_THROW_ON_ERROR,
+        );
+        self::assertIsArray($tomSelectOptions);
+        self::assertSame(['text', 'licence'], $tomSelectOptions['searchField'] ?? null);
+        self::assertSame(
+            ['Stammspieler', 'Eingesetzte Spieler', 'Ersatzspieler', 'Sonstiges'],
+            $select->filter('optgroup')->each(static fn($group): string => (string) $group->attr('label')),
+        );
+        self::assertSame(
+            ['Eingesetzt, Erika (4711)'],
+            $select
+                ->filter('optgroup[label="Eingesetzte Spieler"] option')
+                ->each(static fn($option): string => $option->text()),
+        );
+        self::assertSame(
+            ['Ersatz, Erika'],
+            $select
+                ->filter('optgroup[label="Ersatzspieler"] option')
+                ->each(static fn($option): string => $option->text()),
+        );
+        self::assertSame(
+            ['Unbekannter Spieler', 'Nicht angetreten'],
+            $select->filter('optgroup[label="Sonstiges"] option')->each(static fn($option): string => $option->text()),
+        );
+        self::assertCount(3, $select->filter('optgroup[label="Stammspieler"] option'));
+        self::assertSame(
+            '4711',
+            $select->filter(sprintf('option[value="%s"]', $used->id->toRfc4122()))->attr('data-licence'),
+        );
     }
 
     #[Test]

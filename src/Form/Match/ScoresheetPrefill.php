@@ -23,7 +23,7 @@ use App\Entity\TeamMatch;
 final class ScoresheetPrefill
 {
     /**
-     * @param array<string, array<string, array{player: Player, label: string}>> $players side => id => player
+     * @param array<string, array<string, array{player: Player, label: string, group: string}>> $players side => id => player
      *                                                                                 ({@see MatchPlayerChoices})
      */
     public static function map(TeamMatch $match, ScoresheetReading $reading, array $players): ScoresheetPrefillResult
@@ -87,7 +87,7 @@ final class ScoresheetPrefill
     }
 
     /**
-     * @param array<string, array{player: Player, label: string}> $selectable id => player
+     * @param array<string, array{player: Player, label: string, group: string}> $selectable id => player
      *
      * @return array{?string, bool} form value, certain
      */

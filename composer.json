@@ -35,6 +35,7 @@
         "symfony/translation": "8.2.*",
         "symfony/twig-bundle": "8.2.*",
         "symfony/uid": "8.2.*",
+        "symfony/ux-autocomplete": "^3.8",
         "symfony/ux-turbo": "^3.8",
         "symfony/validator": "8.2.*",
         "symfony/yaml": "8.2.*",

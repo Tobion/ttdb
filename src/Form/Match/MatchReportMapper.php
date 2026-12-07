@@ -33,7 +33,7 @@ final readonly class MatchReportMapper
     /**
      * Game and lineup errors are added to the form.
      *
-     * @param array<string, array<string, array{player: Player, label: string}>> $players
+     * @param array<string, array<string, array{player: Player, label: string, group: string}>> $players
      */
     public function toReport(TeamMatch $match, MatchReportData $data, FormInterface $form, array $players): ?MatchReport
     {

@@ -44,7 +44,7 @@ final readonly class ScoresheetImport
 
     /**
      * @param UploadedFile $file validated image ({@see ScoresheetUploadType})
-     * @param array<string, array<string, array{player: Player, label: string}>> $players {@see MatchPlayerChoices::forMatch()}
+     * @param array<string, array<string, array{player: Player, label: string, group: string}>> $players {@see MatchPlayerChoices::forMatch()}
      *
      * @throws ScoresheetUnreadable the photo is discarded, the report must be entered by hand
      */
@@ -99,7 +99,7 @@ final readonly class ScoresheetImport
     }
 
     /**
-     * @param array<string, array<string, array{player: Player, label: string}>> $players
+     * @param array<string, array<string, array{player: Player, label: string, group: string}>> $players
      */
     private function context(TeamMatch $match, array $players): ScoresheetContext
     {

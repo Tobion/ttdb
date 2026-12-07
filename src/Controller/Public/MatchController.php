@@ -130,7 +130,7 @@ final class MatchController extends AbstractController
     }
 
     /**
-     * @param array<string, array<string, array{player: \App\Entity\Player, label: string}>> $players
+     * @param array<string, array<string, array{player: \App\Entity\Player, label: string, group: string}>> $players
      */
     private function reportForm(TeamMatch $match, MatchReportData $data, array $players): FormInterface
     {
@@ -144,7 +144,7 @@ final class MatchController extends AbstractController
     /**
      * Enters the report (or corrects it, for the TK); false if the data has errors (added to the form).
      *
-     * @param array<string, array<string, array{player: \App\Entity\Player, label: string}>> $players
+     * @param array<string, array<string, array{player: \App\Entity\Player, label: string, group: string}>> $players
      */
     private function saveReport(TeamMatch $match, MatchReportData $data, FormInterface $form, array $players): bool
     {

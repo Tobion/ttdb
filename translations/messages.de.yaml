@@ -180,6 +180,11 @@ match:
     score_separator: zu
     versus: gegen
     unknown_player: Unbekannter Spieler
+    player_group:
+        regular: Stammspieler
+        used: Eingesetzte Spieler
+        substitute: Ersatzspieler
+        other: Sonstiges
     no_player: Nicht angetreten
     side:
         home: Heim

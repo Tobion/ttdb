@@ -211,8 +211,12 @@ The same structure is used for the **entry form** and the **public report page**
 6. **Audit footer**: "Letzte Änderung Verein: dd.mm.yy hh:mm", "Letzte Änderung Admin: …".
 
 **Entry form UX**: select the 3 singles players per side and the 2 doubles players per side, each a
-free selection from the club's registered players for the season (own team's players listed first,
-no eligibility checks). If the player who actually played cannot be found, the user selects
+free selection from the club's registered players for the season (no eligibility checks). Each player
+field is an **autocomplete select** (Symfony UX Autocomplete, all options in the page – no lazy loading;
+a plain select without JavaScript) with the groups **Stammspieler** (the team's regular players),
+**Eingesetzte Spieler** (already played for the team), **Ersatzspieler** (the club's other registered
+players) and **Sonstiges** ("Unbekannter Spieler", "Nicht angetreten"); the licence number is shown on
+the right and can be typed to find a player. If the player who actually played cannot be found, the user selects
 **"Unbekannter Spieler"**; if nobody played at a position, **"Nicht angetreten"** (see 2.2.2). Then 10 rows with 5 set inputs each: **free text per set**
 in the form `11:5` (home:away; tolerant parsing of `11-5`, `11 5`, `11.5`, `11,5` so that mobile
 numeric keyboards without ":" work), validated per strict ITTF rules.

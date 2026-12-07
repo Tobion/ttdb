@@ -27,7 +27,11 @@
             form,
             {
                 action: path('app_match_edit', {id: match.id}),
-                attr: {class: 'match-form', novalidate: 'novalidate', 'data-controller': 'set-score'}
+                attr: {
+                    class: 'match-form',
+                    novalidate: 'novalidate',
+                    'data-controller': 'set-score'
+                }
             }
         )
     }}

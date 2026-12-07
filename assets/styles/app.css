@@ -1091,6 +1091,18 @@
         align-items: baseline;
     }
 
+    /* Player autocomplete of the match report: licence number on the right. */
+    .player-option {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+    }
+
+    .player-option__licence {
+        color: var(--color-text-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
     /* Search results (suggestion list and results page). */
     .search-hit {
         display: flex;
@@ -1346,4 +1358,55 @@
         text-align: end;
         font-variant-numeric: tabular-nums;
     }
+}
+
+/*
+ * Tom Select (player autocomplete of the match report) ships unlayered CSS, which beats every rule in the
+ * layers above, partly with compound selectors (".full .ts-control", ".ts-wrapper.single.input-active
+ * .ts-control"). These overrides are unlayered as well and use doubled classes for a higher specificity
+ * (independent of the surrounding markup). They adopt the colour tokens (light and dark mode).
+ */
+.ts-wrapper.ts-wrapper {
+    min-inline-size: 12rem;
+}
+
+.ts-wrapper.ts-wrapper .ts-control.ts-control,
+.ts-wrapper.ts-wrapper.full .ts-control.ts-control,
+.ts-wrapper.ts-wrapper.single.input-active .ts-control.ts-control,
+.ts-dropdown.ts-dropdown {
+    border-color: var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: inherit;
+    line-height: 1.4;
+}
+
+.ts-wrapper.ts-wrapper .ts-control.ts-control input {
+    color: var(--color-text);
+    font-size: inherit;
+}
+
+.ts-dropdown.ts-dropdown .option,
+.ts-dropdown.ts-dropdown .no-results {
+    color: var(--color-text);
+}
+
+.ts-dropdown.ts-dropdown .active,
+.ts-dropdown.ts-dropdown .option:hover {
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+/* Show more of the list on larger screens (Tom Select limits it to 200px). */
+.ts-dropdown.ts-dropdown .ts-dropdown-content {
+    max-block-size: min(60vh, 32rem);
+}
+
+.ts-dropdown.ts-dropdown .optgroup-header {
+    background: var(--color-bg);
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
