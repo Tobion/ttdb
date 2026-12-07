@@ -386,9 +386,26 @@ for **individual tournaments** of players (singles now, doubles possible later);
   Ranglistenturnier" the **last round is the final** (the 6 qualified per category, ranked on its own),
   all earlier rounds are regular rounds (all entries, points adding up). A tournament without a final
   gets another rule.
-- **Entries** (instead of teams): an entry belongs to the competition and a category and has one player
-  (two for doubles later). **Club admins register** their club's registered players for the tournament
-  until the deadline; the **TK assigns the categories** (helped by the classification).
+- **Entries** (instead of teams): an entry belongs to the competition and (once assigned) a category and
+  has one player (two for doubles later). **Club admins register** their club's registered players for
+  the tournament until the deadline – independent of whether categories exist yet.
+- **Categories by classification** (decided 2026-12-07): a tournament category may have a
+  **classification range** (min, max – max open-ended), e.g. Kategorie 1 from 5, Kategorie 2 3–4,
+  Kategorie 3 1–2; ranges of a tournament must not overlap (gaps allowed, shown as a hint).
+  - On registration the entry goes into the category whose range contains the player's current
+    classification – if one exists; otherwise it stays "noch nicht zugeteilt" (club admins see either).
+  - The number of categories and their ranges often depend on the participants: the TK's entries page
+    shows the **distribution of classifications** and how many entries each category's range would get;
+    the TK creates/deletes categories and changes ranges, then **"Kategorien nach Klassierung zuteilen"**
+    assigns all entries by their current classification.
+  - Each entry records **how its category was set**: automatically (by range, on registration or by the
+    button) or **by hand** (the TK moved it). The button only touches automatic and unassigned entries;
+    hand-placed ones are marked "von Hand" in the list and can be turned back into automatic ones. Every
+    change is in the audit log.
+  - Entries without classification stay unassigned and are highlighted; entries whose category no
+    longer matches their classification (e.g. a confirmed provisional classification) are highlighted.
+  - Categories and ranges can change until the **first round is drawn**; afterwards the categories are
+    fixed and nothing moves automatically.
 - **Player groups** (like league groups, but of entries and per **round**, so a player can be in another
   group each round): name, category, evening and venue (host club), a **group leader** (one of its
   players, assigned by the TK), and per entry a **status**: played / excused / disqualified / forfeited.
@@ -525,7 +542,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `venue` | club_id, name, slug, address_street/zip/city (embedded `Address`), phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
 | `competition` | season_id, type (`League`/`Cup`), name, match_format, first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
-| `category` | competition_id, name (displayed label, e.g. "Kategorie A"), sort (1 = strongest) | names need not be unique |
+| `category` | competition_id, name (displayed label, e.g. "Kategorie A"), sort (1 = strongest), classification_min?, classification_max? | names need not be unique; the classification range only for tournaments (§2.3) |
 | `match_group` | category_id, name (displayed label, e.g. "Gruppe A1"), rule_set (`Firmensport`/`Stt`) | league only; identified by UUID in URLs, so names need not be unique |
 | `team` | competition_id, club_id, number (chosen by the club, strongest team = 1; unique per club and competition; may be changed), slug (`{club-slug}-{number}`, follows the number, unique per competition), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered and changed by the clubs until the regular registration deadline (not during the late registration period, which is for players only) and only while not yet assigned – all players required, venue and captain for league teams (cup teams have no captain) –; category/group assigned by the TK, after which only the TK changes the team |
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
@@ -539,7 +556,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `game_set` | game_id, number, home_points, away_points | optional (ball points) |
 | `content_block` | key (unique, e.g. `home`), body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), updated_at, updated_by_id | start page text; more keys later if needed |
 | `tournament_round` | competition_id, number, name, week_from, week_to | tournaments (§2.3); the final is the last round (by the ranking rule) |
-| `tournament_entry` | competition_id, category_id?, registered_by/at; `tournament_entry_player` (entry_id, slot, player_id) | one player (doubles: two) |
+| `tournament_entry` | competition_id, category_id?, category_assignment (automatic/manual), registered_by/at; `tournament_entry_player` (entry_id, slot, player_id) | one player (doubles: two) |
 | `tournament_group` | round_id, category_id, name, scheduled_at?, venue_id?, leader_entry_id?, published_at? | per round and category |
 | `tournament_group_entry` | group_id, entry_id, position (game order), status (played/excused/disqualified/forfeited) | |
 | `game` (extended) | match_id? **or** tournament_group_id? (exactly one) | tournament games reuse games, sets and game players |

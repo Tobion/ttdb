@@ -470,9 +470,13 @@ Spec: SPEC §2.3 (decisions of 2026-12-07). Builds on M5 (registrations), M7 (ga
   **or** a tournament group (nullable FKs + CHECK exactly one) – sets, players, parsing and player stats
   stay shared.
 - **Club admin**: tab "Turniere" – register the club's registered players for open tournaments until
-  the deadline, withdraw before the draw.
-- **TK admin**: competition form with type "Turnier", rule and deadline; rounds of a tournament; entries
-  list with category assignment (suggested by classification, bulk); **draw page** per round and
+  the deadline (category assigned automatically if a range matches, else "noch nicht zugeteilt"),
+  withdraw before the draw.
+- **TK admin**: competition form with type "Turnier", rule and deadline; rounds of a tournament; categories
+  with classification ranges (no overlaps); entries page with the distribution of classifications and
+  the resulting category sizes, "Kategorien nach Klassierung zuteilen" (automatic and unassigned entries),
+  moving single entries (marked "von Hand", can be reset to automatic), highlights for missing
+  classification and mismatching categories; categories fixed once round 1 is drawn; **draw page** per round and
   category – `Domain/Tournament/GroupDraw` (pure: balanced zig-zag by classification or points so far,
   as few groups as possible ≤ 6, sizes differing ≤ 1, then swaps to avoid same-club players and earlier
   opponents without unbalancing), move players between groups, evening/venue/leader per group, publish
