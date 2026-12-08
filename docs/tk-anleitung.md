@@ -163,7 +163,8 @@ Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früher
 6. **Resultate**: Jede angemeldete Person (in der Regel der Gruppenchef) erfasst die Spiele auf der
    Gruppenseite unter **«Resultate erfassen»**. Die TK korrigiert erfasste Spiele und setzt den **Status**
    der Spieler: entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait – alle Spiele
-   dieses Spielers in der Runde werden dann annulliert.
+   dieses Spielers in der Runde werden dann annulliert. Abmeldungen für einen Turnierabend gehen an die
+   TK und wenn möglich auch an den Gruppenchef; die TK setzt dann «entschuldigt».
 7. **Punkte und Rangliste**: Die Punkte einer Gruppe zählen, sobald alle Spiele erfasst sind. Die
    Rangliste pro Kategorie summiert die Punkte der Runden; die 6 Besten sind für den Final markiert,
    sobald alle regulären Runden gespielt sind.

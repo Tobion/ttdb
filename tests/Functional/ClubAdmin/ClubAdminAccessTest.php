@@ -34,6 +34,29 @@ final class ClubAdminAccessTest extends WebTestCase
     }
 
     #[Test]
+    public function adminOfSeveralClubsChoosesAClubAndFindsTheGuide(): void
+    {
+        $client = static::createClient();
+        SeasonFactory::new()->current()->create();
+        $first = ClubFactory::createOne(['name' => 'Aaa Club', 'slug' => 'aaa']);
+        $second = ClubFactory::createOne(['name' => 'Bbb Club', 'slug' => 'bbb']);
+        $client->loginUser(AppUserFactory::new()->adminOf($first)->adminOf($second)->create());
+
+        $crawler = $client->request('GET', '/club-admin');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('main ul a'));
+        $client->click(
+            $crawler
+                ->filter('main .hint')
+                ->selectLink('Anleitung für Club-Admins – Anmelden, Spieler, Mannschaften, Spielberichte')
+                ->link(),
+        );
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Anleitung für Club-Admins');
+    }
+
+    #[Test]
     public function clubAdminCannotManageOtherClubs(): void
     {
         $client = static::createClient();
@@ -46,6 +69,7 @@ final class ClubAdminAccessTest extends WebTestCase
             '/club-admin/andere/players',
             '/club-admin/andere/players/new',
             '/club-admin/andere/venues/new',
+            '/club-admin/andere/help',
         ] as $url) {
             $client->request('GET', $url);
             self::assertResponseStatusCodeSame(403, $url);

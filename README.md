@@ -43,7 +43,11 @@ Infomaniak VPS with Docker Compose (`compose.prod.yaml`): FrankenPHP with automa
 nightly encrypted backups. Server setup, deployment (`docker/deploy.sh`), backups and restore:
 [docs/operations.md](docs/operations.md).
 
-## Guide for the TK
+## Guides
 
-German guide through a season in the administration (setup, championship, cup, ranking tournament,
-corrections): [docs/tk-anleitung.md](docs/tk-anleitung.md).
+German user guides, shown in the app from the same files:
+
+- [docs/tk-anleitung.md](docs/tk-anleitung.md) – for the TK: a season from setup to corrections
+  (administration, menu «Anleitung»).
+- [docs/club-admin-anleitung.md](docs/club-admin-anleitung.md) – for club admins: login, players, teams,
+  tournaments, venues, match reports (club administration, tab «Anleitung»).

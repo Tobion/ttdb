@@ -13,5 +13,6 @@
                 <li><a href="{{ path('club_admin_club', {clubSlug: club.slug}) }}">{{ club.name }}</a></li>
             {% endfor %}
         </ul>
+        <p class="hint"><a href="{{ path('club_admin_help', {clubSlug: (clubs|first).slug}) }}">{{ 'club_admin.help_link'|trans }}</a></p>
     {% endif %}
 {% endblock %}

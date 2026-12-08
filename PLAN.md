@@ -560,6 +560,9 @@ explained on tap (`templates/_ui.html.twig`); print stylesheet for match reports
 checked in the templates only (labels, error association, live regions) – no browser login here.
 TK guide: `docs/tk-anleitung.md`, shown in the admin under «Anleitung» (`/admin/guide`, German, one season from setup to corrections; deadline help texts in
 the season form corrected on the way: teams until the Meldeschluss, players until the Nachmeldeschluss).
+Club admin guide: `docs/club-admin-anleitung.md` (login, players, teams, tournaments, venues, club
+details, match reports, calendars), shown as tab «Anleitung» in the club administration; both guides
+read by `GuideReader` from `docs/`.
 Open: staging test run with the TK (needs server and domain).
 
 - Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall

@@ -36,6 +36,7 @@ final class ClubAdminPagesTest extends WebTestCase
         yield 'edit unassigned team' => ['/teams/{team}/edit'];
         yield 'venues' => ['/venues'];
         yield 'new venue' => ['/venues/new'];
+        yield 'help' => ['/help'];
     }
 
     #[Test]
@@ -57,6 +58,22 @@ final class ClubAdminPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($client);
+    }
+
+    #[Test]
+    public function helpTabShowsTheClubAdminGuide(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(PagesStory::clubAdmin());
+
+        $crawler = $client->request('GET', '/club-admin/muster');
+        $client->click($crawler->filter('.tabs')->selectLink('Anleitung')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Anleitung für Club-Admins');
+        self::assertSelectorExists('.tabs a[aria-current="page"][href="/club-admin/muster/help"]');
+        self::assertSelectorTextContains('.prose h2', 'Anmelden');
+        self::assertSelectorTextContains('.prose', 'Spieler aus Vorsaison übernehmen');
     }
 
     #[Test]

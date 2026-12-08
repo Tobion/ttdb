@@ -1,0 +1,6 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ title ?? 'club_admin.help'|trans }}</h1>
+    <div class="prose">{{ text|markdown }}</div>
+{% endblock %}
