@@ -115,10 +115,30 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorTextContains('table.games', 'Unbekannter Spieler (wo)');
         self::assertSelectorTextContains('table.lineup', 'Spieler, Heim1');
         self::assertSelectorTextContains('body', 'Bälle: 274:96');
+        self::assertSelectorTextContains('table.games thead', '1. Satz');
         self::assertSelectorNotExists('a[href$="/edit"]', 'A result can only be changed by the TK.');
 
         $this->client->request('GET', $this->url('/edit'));
         self::assertResponseStatusCodeSame(403);
+    }
+
+    #[Test]
+    public function withSetCountsOnlyTheSetColumnsAreLeftOut(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('Spielbericht speichern', $this->report(array_fill(1, 10, [
+            'sets' => [],
+            'setScore' => '3:1',
+        ])));
+        self::assertResponseRedirects($this->url());
+
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextNotContains('table.games thead', '1. Satz');
+        self::assertCount(5, $crawler->filter('table.games thead th'), 'game, teams, sets, games');
+        self::assertCount(4, $crawler->filter('table.games tbody tr')->first()->filter('td'));
+        self::assertSelectorTextContains('table.games tfoot', '30:10');
+        self::assertSelectorTextNotContains('main', 'Bälle');
     }
 
     #[Test]

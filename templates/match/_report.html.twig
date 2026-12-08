@@ -36,6 +36,8 @@
         {% endfor %}
     </section>
 
+    {# Set scores are optional (imported legacy results have set counts only): no columns without any. #}
+    {% set set_scores = report.games|filter(row => row.sets is not empty) is not empty %}
     <div class="table-scroll">
         <table class="games">
             <thead>
@@ -43,7 +45,9 @@
                     <th><span class="visually-hidden">{{ 'match.game'|trans }}</span></th>
                     <th>{{ m.team_name(match.homeTeam) }}</th>
                     <th>{{ m.team_name(match.awayTeam) }}</th>
-                    {% for set in 1..5 %}<th class="numeric">{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
+                    {% if set_scores %}
+                        {% for set in 1..5 %}<th class="numeric">{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
+                    {% endif %}
                     <th class="numeric">{{ 'match.sets'|trans }}</th>
                     <th class="numeric">{{ 'match.games'|trans }}</th>
                 </tr>
@@ -59,7 +63,9 @@
                                 {% if row.walkover and row.walkover.value == side %} (wo){% endif %}
                             </td>
                         {% endfor %}
-                        {% for set in 0..4 %}<td class="numeric">{{ row.sets[set] ?? '' }}</td>{% endfor %}
+                        {% if set_scores %}
+                            {% for set in 0..4 %}<td class="numeric">{{ row.sets[set] ?? '' }}</td>{% endfor %}
+                        {% endif %}
                         <td class="numeric">{{ game.status.value == 'not_played' ? 'match.not_played'|trans : game.homeSets ~ ':' ~ game.awaySets }}</td>
                         <td class="numeric">{{ game.winner() ? (game.winner().value == 'home' ? '1:0' : '0:1') : '–' }}</td>
                     </tr>
@@ -68,7 +74,7 @@
             {% if report.totals %}
                 <tfoot>
                     <tr>
-                        <td colspan="8" class="numeric">{% if report.totals.balls %}{{ 'match.balls'|trans }}: {{ report.totals.balls|join(':') }}{% endif %}</td>
+                        <td colspan="{{ set_scores ? 8 : 3 }}" class="numeric">{% if report.totals.balls %}{{ 'match.balls'|trans }}: {{ report.totals.balls|join(':') }}{% endif %}</td>
                         <td class="numeric"><strong>{{ report.totals.sets|join(':') }}</strong></td>
                         <td class="numeric"><strong>{{ report.totals.games|join(':') }}</strong></td>
                     </tr>
