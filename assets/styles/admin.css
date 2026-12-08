@@ -14,3 +14,13 @@
 .admin-conflict {
     border-left: 3px solid var(--bs-warning, #f0ad4e);
 }
+
+/* TK guide («Anleitung»): screenshots fit the content width. */
+.content-body img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0.75rem 0 1rem;
+    border: 1px solid var(--border-color, #dee2e6);
+    border-radius: 0.375rem;
+}

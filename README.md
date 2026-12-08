@@ -51,3 +51,7 @@ German user guides, shown in the app from the same files:
   (administration, menu «Anleitung»).
 - [docs/club-admin-anleitung.md](docs/club-admin-anleitung.md) – for club admins: login, players, teams,
   tournaments, venues, match reports (club administration, tab «Anleitung»).
+
+Screenshots (`assets/guide/`, one per feature) are regenerated with `make screenshots` against the running
+dev stack with the dev fixtures (Playwright in Docker, logs in via the Mailpit login link; on demand only,
+not in CI). After UI changes, rerun it and check the images before committing.

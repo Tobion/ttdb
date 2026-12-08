@@ -6,6 +6,8 @@ der Administration.
 
 ## Anmelden und Administration
 
+![Übersicht der Administration](../assets/guide/admin-dashboard.png)
+
 - Anmelden unter **«Anmelden»** (oben rechts) mit deiner E-Mail-Adresse: Du erhältst einen Link, der 15
   Minuten gültig ist und einmal verwendet werden kann. Danach bleibst du 60 Tage angemeldet.
 - Als TK-Mitglied findest du in der Navigation **«Administration»**. Die **«Übersicht»** zeigt die aktuelle
@@ -28,6 +30,8 @@ der Administration.
 
 ## 1. Saison vorbereiten
 
+![Saisons mit Fristen und «Als aktuelle Saison setzen»](../assets/guide/admin-seasons.png)
+
 **«Saisons» → «Saison erfassen»**
 
 - **Startjahr**: z. B. 2027 für die Saison 2027/28; Beginn und Ende der Saison.
@@ -47,6 +51,8 @@ Spielplangenerator berücksichtigt sie.
 
 ## 2. Vereine, Spiellokale und Konten
 
+![Konten mit Rollen](../assets/guide/admin-accounts.png)
+
 - **«Vereine»**: Name und **Kurzname** – der Kurzname bildet die Mannschaftsnamen («Swiss Life» →
   «Swiss Life 1»).
 - **«Spiellokale»** pflegen die Vereine selbst (Adresse, Spieltag, Spielbeginn, Hallenzeiten,
@@ -63,6 +69,8 @@ Spielberichte erfassen kann **jede angemeldete Person** – ein Konto für Capta
 braucht es dafür nicht.
 
 ## 3. Spieler, Anmeldungen und Klassierungen
+
+![Spieleranmeldungen der Saison](../assets/guide/admin-registrations.png)
 
 Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früheren Saisons übernommen).
 
@@ -88,6 +96,8 @@ Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früher
    Vorsaison steht). Ab der Zuteilung kann der Verein die Mannschaft nicht mehr ändern. Der Filter
    **«Verein»** hilft beim Kontrollieren (höchstens 2 Mannschaften eines Vereins pro Kategorie ausser in der
    untersten, WR Art. 11 Abs. 4).
+
+   ![Mannschaften mit Kategorie und Gruppe](../assets/guide/admin-teams.png)
 5. **Spielplan** – bei der Gruppe die Aktion **«Spielplan»**:
    - **Setzliste**: **«Nach Klassierung setzen»** (Summe der Klassierungen der Stammspieler) oder von Hand
      ändern und **«Setzliste speichern»**.
@@ -101,6 +111,8 @@ Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früher
    - **«Veröffentlichen»**: Der Spielplan wird öffentlich (Website, Kalender der Vereine). Danach sind
      Änderungen nur noch pro Spiel möglich und werden als Verschiebung angezeigt.
 
+   ![Spielplan-Entwurf einer Gruppe mit Setzliste und Runden](../assets/guide/admin-schedule.png)
+
 ## 5. Während der Saison: Resultate und Korrekturen
 
 - **Spielberichte** erfasst eine angemeldete Person der Mannschaften auf der Spielseite
@@ -113,15 +125,21 @@ Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früher
   - **Status**: offen, verschoben, abgesagt (entfernen ein erfasstes Resultat) oder **Forfait** Heim,
     Gast oder beide (0:10, im Cup 0:5 gegen die fehlbare Mannschaft).
   - **Öffentliche Notiz**: wird beim Spiel angezeigt.
+
+![TK-Verwaltung eines Spiels: Datum, Spiellokal, Status und Notiz](../assets/guide/match-tk.png)
 - **«Spiele»** in der Administration listet alle Begegnungen von Meisterschaft und Cup. Nützliche Filter:
   **«Resultat ausstehend»** (Spiele in der Vergangenheit ohne Resultat), **«Unbekannte Spieler»**
   (im Spielbericht als «Unbekannter Spieler» erfasst – den richtigen Spieler nachtragen),
   **«Foto des Spielberichts»** und **«Mannschaft (Heim oder Gast)»**.
+
+![Liste der Spiele mit Filtern](../assets/guide/admin-matches.png)
 - **Rückzug einer Mannschaft**: bei der Mannschaft **«Zurückgezogen am»** setzen. Alle ihre Spiele werden
   0:10 gegen sie gewertet und die Mannschaft am Schluss der Tabelle aufgeführt (WR Art. 13 Abs. 3).
 - **Nachmeldungen** nach dem Nachmeldeschluss erfasst die TK in der Vereinsverwaltung des Vereins.
 
 ## 6. Cup
+
+![Cup-Auslosung mit Setzliste und Tableau](../assets/guide/admin-cup-draw.png)
 
 1. **«Wettbewerbe»**: Art **Cup** für die Saison; unter **Hinweise** z. B. bis wann die Runden gespielt sein
    müssen (öffentlich auf der Cup-Seite).
@@ -151,6 +169,8 @@ Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früher
      Resultate und Punkte; fehlt er in einer Runde, in der Gruppe **«entschuldigt»** setzen und ihn aus dem
      Entwurf der nächsten Runde entfernen.
    - Mit der ersten Auslosung werden die Kategorien fest.
+
+   ![Anmeldungen zum Ranglistenturnier mit Verteilung der Klassierungen](../assets/guide/admin-tournament-entries.png)
 5. **Auslosung** pro Runde und Kategorie: bei der Turnierrunde die Aktion **«Auslosung»**:
    - **«Gruppen vorschlagen»**: ausgewogene Gruppen von höchstens 6 Spielern nach Klassierung (1. Runde)
      bzw. Punkten bisher; Spieler desselben Vereins und frühere Gegner werden wenn möglich getrennt.
@@ -160,16 +180,22 @@ Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früher
      **Gruppenchef** setzen.
    - **«Veröffentlichen»**: Die Gruppen dieser Kategorie werden öffentlich und die Resultate können
      erfasst werden.
+
+   ![Auslosung einer Turnierrunde mit Gruppen und Gruppenchef](../assets/guide/admin-tournament-draw.png)
 6. **Resultate**: Jede angemeldete Person (in der Regel der Gruppenchef) erfasst die Spiele auf der
    Gruppenseite unter **«Resultate erfassen»**. Die TK korrigiert erfasste Spiele und setzt den **Status**
    der Spieler: entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait – alle Spiele
    dieses Spielers in der Runde werden dann annulliert. Abmeldungen für einen Turnierabend gehen an die
    TK und wenn möglich auch an den Gruppenchef; die TK setzt dann «entschuldigt».
+
+   ![Resultate einer Turniergruppe erfassen](../assets/guide/tournament-results.png)
 7. **Punkte und Rangliste**: Die Punkte einer Gruppe zählen, sobald alle Spiele erfasst sind. Die
    Rangliste pro Kategorie summiert die Punkte der Runden; die 6 Besten sind für den Final markiert,
    sobald alle regulären Runden gespielt sind.
 
 ## 8. Texte der Website
+
+![Texte der Website](../assets/guide/admin-texts.png)
 
 **«Texte»** – drei Texte in Markdown (Titel mit `##`, **fett** mit `**…**`, Aufzählungen mit `- `, Links
 mit `[Text](https://…)`):

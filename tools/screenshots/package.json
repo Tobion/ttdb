@@ -1,0 +1,9 @@
+{
+    "name": "ttdb-guide-screenshots",
+    "private": true,
+    "type": "module",
+    "description": "Screenshots for docs/*-anleitung.md (make screenshots)",
+    "dependencies": {
+        "playwright": "1.58.0"
+    }
+}

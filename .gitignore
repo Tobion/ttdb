@@ -26,4 +26,7 @@
 /reference/
 # Production settings and secrets on the server (template: docker/prod.env.dist)
 /prod.env
+# Guide screenshot tool (make screenshots): dependencies and the generated page addresses
+/tools/screenshots/node_modules/
+/tools/screenshots/urls.json
 ###< project ###

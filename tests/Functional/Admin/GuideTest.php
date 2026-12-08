@@ -32,6 +32,7 @@ final class GuideTest extends WebTestCase
         self::assertSelectorExists('#main h2');
         self::assertSelectorExists('#main table th', 'the timeline is a Markdown table');
         self::assertSelectorTextContains('#main', 'Als aktuelle Saison setzen');
+        self::assertSelectorExists('#main img[src^="/assets/guide/admin-dashboard-"][alt]');
     }
 
     #[Test]

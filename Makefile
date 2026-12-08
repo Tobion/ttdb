@@ -4,7 +4,7 @@ COMPOSE := docker compose
 PHP     := $(COMPOSE) exec php
 CONSOLE := $(PHP) bin/console
 
-.PHONY: help up down sh install db fixtures test qa fix
+.PHONY: help up down sh install db fixtures test qa fix screenshots
 
 help: ## Show available targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -46,3 +46,8 @@ fix: ## Apply safe lint fixes, then auto-format PHP and Twig
 	-$(PHP) vendor/bin/mago lint --fix
 	$(PHP) vendor/bin/mago format
 	$(PHP) vendor/bin/mago twig:fmt templates
+
+screenshots: ## Regenerate the guide screenshots in assets/guide (dev stack with `make fixtures` running)
+	tools/screenshots/urls.sh > tools/screenshots/urls.json
+	docker run --rm --network host --user $$(id -u):$$(id -g) -e HOME=/tmp -e LANG=de_CH.UTF-8 -e LANGUAGE=de_CH:de -v $(CURDIR):/work -w /work/tools/screenshots \
+		mcr.microsoft.com/playwright:v1.58.0-noble sh -c 'npm install --no-audit --no-fund --silent && node screenshots.mjs'

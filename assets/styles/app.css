@@ -1269,6 +1269,22 @@
         max-inline-size: 65ch;
     }
 
+    /* Guides (club admin «Anleitung»): readable text width, screenshots over the full content width. */
+    .guide {
+        & :is(h2, h3, ul, ol, p:not(:has(> img))) {
+            max-inline-size: 65ch;
+        }
+
+        & img {
+            display: block;
+            max-inline-size: 100%;
+            block-size: auto;
+            margin-block: var(--space-3) var(--space-4);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+        }
+    }
+
     /* Links within running text are underlined: colour alone is not enough to recognise them. */
     :is(main p, .prose, .content-text, .hint, .player-teams, .club-teams, .game-section h3) a:not(.button) {
         text-decoration: underline;

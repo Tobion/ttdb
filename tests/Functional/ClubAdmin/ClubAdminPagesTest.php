@@ -72,8 +72,10 @@ final class ClubAdminPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', 'Anleitung für Club-Admins');
         self::assertSelectorExists('.tabs a[aria-current="page"][href="/club-admin/muster/help"]');
-        self::assertSelectorTextContains('.prose h2', 'Anmelden');
-        self::assertSelectorTextContains('.prose', 'Spieler aus Vorsaison übernehmen');
+        self::assertSelectorTextContains('.guide h2', 'Anmelden');
+        self::assertSelectorTextContains('.guide', 'Spieler aus Vorsaison übernehmen');
+        // Screenshots are served as versioned assets
+        self::assertSelectorExists('.guide img[src^="/assets/guide/club-overview-"][alt]');
     }
 
     #[Test]
