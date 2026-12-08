@@ -10,6 +10,7 @@ use App\Entity\Player;
 use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use App\Entity\Team;
+use App\Entity\TournamentEntry;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -82,7 +83,10 @@ final class SeasonRepository extends ServiceEntityRepository
                 . ' OR EXISTS (SELECT 1 FROM '
                 . GamePlayer::class
                 . ' gp JOIN gp.game g JOIN g.match m JOIN m.competition c'
-                . ' WHERE c.season = s AND gp.player = :player)',
+                . ' WHERE c.season = s AND gp.player = :player)'
+                . ' OR EXISTS (SELECT 1 FROM '
+                . TournamentEntry::class
+                . ' te JOIN te.competition tc WHERE tc.season = s AND te.player = :player)',
             )
             ->setParameter('player', $player)
             ->orderBy('s.startsOn', 'DESC')

@@ -63,4 +63,40 @@ final class GameRepository extends ServiceEntityRepository
 
         return self::resultsOf($query->getResult(), Game::class);
     }
+
+    /**
+     * Games the player played in a season's tournaments (published groups only), with group, round,
+     * memberships (for annulled games), all players and sets loaded, newest round first.
+     *
+     * @return list<Game>
+     */
+    public function findTournamentGamesOf(Player $player, Season $season): array
+    {
+        $query = $this
+            ->createQueryBuilder('g')
+            ->join('g.tournamentGroup', 'tg')
+            ->join('tg.round', 'r')
+            ->join('r.competition', 'c')
+            ->join('tg.category', 'cat')
+            ->leftJoin('tg.entries', 'ge')
+            ->leftJoin('ge.entry', 'e')
+            ->join('g.players', 'gp')
+            ->leftJoin('gp.player', 'p')
+            ->leftJoin('p.person', 'person')
+            ->leftJoin('g.sets', 's')
+            ->addSelect('tg', 'r', 'c', 'cat', 'ge', 'e', 'gp', 'p', 'person', 's')
+            ->andWhere('c.season = :season')
+            ->andWhere('tg.publishedAt IS NOT NULL')
+            ->andWhere('g.status <> :notPlayed')
+            ->andWhere('g.id IN (SELECT IDENTITY(me.game) FROM ' . GamePlayer::class . ' me WHERE me.player = :player)')
+            ->setParameter('season', $season)
+            ->setParameter('notPlayed', GameStatus::NotPlayed)
+            ->setParameter('player', $player)
+            ->orderBy('r.number', 'DESC')
+            ->addOrderBy('tg.id', 'ASC')
+            ->addOrderBy('g.number', 'ASC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Game::class);
+    }
 }

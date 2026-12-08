@@ -17,6 +17,18 @@ enum CompetitionType: string
     /** Individual tournament (e.g. Ranglistenturnier): rounds of player groups (SPEC §2.3). */
     case Tournament = 'tournament';
 
+    /**
+     * Display order: league, cup, tournament.
+     */
+    public function order(): int
+    {
+        return match ($this) {
+            self::League => 0,
+            self::Cup => 1,
+            self::Tournament => 2,
+        };
+    }
+
     public function defaultFormat(): MatchFormat
     {
         return match ($this) {

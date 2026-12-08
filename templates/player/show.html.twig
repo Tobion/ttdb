@@ -43,8 +43,12 @@
                         <p class="hint">{{ 'player.win_rate'|trans({'%rate%': rate}) }}</p>
                     {% endif %}
                     <dl class="record-card__details">
-                        <div><dt>{{ 'player.doubles'|trans }}</dt><dd>{{ record.doublesWon }}:{{ record.doublesLost }}</dd></div>
-                        <div><dt>{{ 'player.matches'|trans }}</dt><dd>{{ record.matches }}</dd></div>
+                        {% if record.competition.type.value == 'tournament' %}
+                            <div><dt>{{ 'player.rounds'|trans }}</dt><dd>{{ record.matches }}</dd></div>
+                        {% else %}
+                            <div><dt>{{ 'player.doubles'|trans }}</dt><dd>{{ record.doublesWon }}:{{ record.doublesLost }}</dd></div>
+                            <div><dt>{{ 'player.matches'|trans }}</dt><dd>{{ record.matches }}</dd></div>
+                        {% endif %}
                     </dl>
                 </article>
             {% endfor %}
@@ -68,7 +72,10 @@
         <section class="game-section">
             <h3>
                 {{ section.competition.name }}
-                {%- if section.group %} · <a href="{{ path('app_group_show', {id: section.group.id}) }}">{{ section.group.category.name }} – {{ section.group.name }}</a>
+                {%- if section.tournamentGroup %}
+                    {%- set tg = section.tournamentGroup %} · {{ tg.round.name }} · <a href="{{ path('app_tournament_group', {id: tg.id}) }}">{{ tg.category.name }} – {{ tg.name }}</a>
+                    {%- if tg.scheduledAt %} <span class="hint">· {{ tg.scheduledAt|format_datetime(pattern: 'dd.MM.yy', locale: 'de_CH') }}</span>{% endif %}
+                {%- elseif section.group %} · <a href="{{ path('app_group_show', {id: section.group.id}) }}">{{ section.group.category.name }} – {{ section.group.name }}</a>
                 {%- elseif section.category %} · {{ section.category.name }}{% endif %}
             </h3>
             {% for type in ['singles', 'doubles'] %}
@@ -84,13 +91,12 @@
                                     {% if type == 'doubles' %}<th>{{ 'player.partner'|trans }}</th>{% endif %}
                                     <th>{{ 'player.opponent'|trans }}</th>
                                     <th>{{ 'match.sets'|trans }}</th>
-                                    <th>{{ 'player.match'|trans }}</th>
+                                    {% if not section.tournamentGroup %}<th>{{ 'player.match'|trans }}</th>{% endif %}
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for row in rows %}
-                                    {% set match = row.teamMatch() %}
-                                    <tr class="player-game player-game--{{ row.walkover ? 'walkover' : (row.won ? 'won' : 'lost') }}">
+                                    <tr class="player-game player-game--{{ row.walkover ? 'walkover' : (row.won ? 'won' : 'lost') }}{{ row.annulled ? ' annulled' }}"{% if row.annulled %} title="{{ 'player.annulled'|trans }}"{% endif %}>
                                         <td>{{ p.result_icon(row) }}</td>
                                         {% if type == 'doubles' %}
                                             <td>{% if row.partnerAbsent %}<span class="hint">{{ 'match.no_player'|trans }}</span>{% else %}{{ m.player_link(row.partner, season) }}{% endif %}</td>
@@ -105,9 +111,14 @@
                                         <td class="nowrap">
                                             <strong>{{ row.sets }}</strong>
                                             {% if row.setScores is not empty %}<span class="player-game__sets">{{ row.setScores|join(' ') }}</span>{% endif %}
+                                            {% if row.annulled %}<span class="visually-hidden">{{ 'player.annulled'|trans }}</span>{% endif %}
                                         </td>
                                         {# Games of the same team match are consecutive: show the match once. #}
-                                        {% if loop.first or rows[loop.index0 - 1].teamMatch().id != match.id %}
+                                        {% set match = row.game.match %}
+                                        {%
+                                            if match
+                                                and (loop.first or rows[loop.index0 - 1].teamMatch().id != match.id)
+                                        %}
                                             <td class="player-game__match" rowspan="{{ rows|filter(other => other.teamMatch().id == match.id)|length }}">
                                                 <a href="{{ path('app_match_show', {id: match.id}) }}">
                                                     {%- if match.scheduledAt %}{{ match.scheduledAt|format_datetime(pattern: 'dd.MM.yy', locale: 'de_CH') }} · {% endif -%}

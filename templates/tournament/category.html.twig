@@ -49,10 +49,11 @@
                 <tbody>
                     {% for s in standings %}
                         {% set entry = entries[s.entry] ?? null %}
-                        <tr{% if s.qualified %} class="qualified"{% endif %}>
+                        {% set finalist = qualificationKnown and s.qualified %}
+                        <tr{% if finalist %} class="qualified"{% endif %}>
                             <td class="numeric">{{ s.rank }}{% if s.tied %}*{% endif %}</td>
                             <td>{% if entry %}<a href="{{ path('app_player_show', {id: entry.player.id, season: tournament.season.slug}) }}">{{ entry.player.person.sortName }}</a>{% endif %}
-                                {% if s.qualified %}<span class="badge">{{ 'tournament.qualified'|trans }}</span>{% endif %}</td>
+                                {% if finalist %}<span class="badge">{{ 'tournament.qualified'|trans }}</span>{% endif %}</td>
                             <td>{{ clubs[s.entry] ?? '' }}</td>
                             {% for r in rounds|filter(r => not r.final) %}<td class="numeric">{{ s.roundPoints[r.round.number] ?? '–' }}</td>{% endfor %}
                             <td class="numeric"><strong>{{ s.points }}</strong></td>

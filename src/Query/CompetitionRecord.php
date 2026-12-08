@@ -7,7 +7,8 @@ namespace App\Query;
 use App\Entity\Competition;
 
 /**
- * A player's record in one competition of a season (walkovers excluded).
+ * A player's record in one competition of a season (walkovers and annulled games excluded); "matches" are
+ * team matches, or tournament groups (rounds) played.
  */
 final class CompetitionRecord
 {
@@ -16,7 +17,7 @@ final class CompetitionRecord
     public private(set) int $doublesWon = 0;
     public private(set) int $doublesLost = 0;
 
-    /** @var array<string, true> match id => true */
+    /** @var array<string, true> team match or tournament group id => true */
     private array $matchIds = [];
 
     public function __construct(
@@ -29,9 +30,9 @@ final class CompetitionRecord
 
     public function add(PlayerGameRow $row): void
     {
-        $this->matchIds[$row->teamMatch()->id->toRfc4122()] = true;
+        $this->matchIds[$row->occasion()->id->toRfc4122()] = true;
 
-        if ($row->isWalkover()) {
+        if (!$row->counts()) {
             return;
         }
 

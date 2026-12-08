@@ -391,7 +391,9 @@ player:
     won: gewonnen
     lost: verloren
     walkover: w.o. – zählt nicht in der Bilanz
-    games_help: 'Klassierung der Gegner am Spieltag. w.o.-Spiele werden aufgeführt, zählen aber nicht in der Bilanz.'
+    games_help: 'Klassierung der Gegner am Spieltag. w.o.-Spiele und annullierte Turnierspiele (durchgestrichen) werden aufgeführt, zählen aber nicht in der Bilanz.'
+    rounds: Runden
+    annulled: annulliert – zählt nicht in der Bilanz
 
 search:
     title: Suche

@@ -115,6 +115,28 @@ final class GroupRankingTest extends TestCase
     }
 
     #[Test]
+    public function aGroupOfSevenWithAnExcusedPlayerAwardsPointsLikeAGroupOfSix(): void
+    {
+        $players = ['a', 'b', 'c', 'd', 'e', 'f'];
+        $games = [];
+
+        // a beats everybody, b everybody but a, … (strictly ordered)
+        foreach ($players as $i => $home) {
+            foreach (array_slice($players, $i + 1) as $away) {
+                $games[] = self::game($home, $away, 3, 0);
+            }
+        }
+
+        $standings = GroupRanking::rank(
+            TournamentRule::SffsRanking,
+            [...array_fill_keys($players, EntryStatus::Played), 'g' => EntryStatus::Excused],
+            $games,
+        );
+
+        self::assertSame([6, 5, 4, 3, 2, 1, 0], array_map(static fn(GroupStanding $s): int => $s->points, $standings));
+    }
+
+    #[Test]
     public function finalHasNoPointsAndComparesTwoLevelPlayersBySets(): void
     {
         // all level on one win; sets among them: a 5:3, c 3:3, b 3:5

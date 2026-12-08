@@ -53,6 +53,7 @@ final readonly class TournamentView
      * @return array{
      *     rounds: list<array{round: TournamentRound, final: bool, groups: list<TournamentGroup>}>,
      *     standings: list<CumulativeStanding>,
+     *     qualificationKnown: bool,
      *     final: ?list<GroupStanding>,
      *     entries: array<string, TournamentEntry>,
      *     clubs: array<string, string>
@@ -66,6 +67,8 @@ final readonly class TournamentView
         ));
         $rounds = [];
         $final = null;
+        // The finalists are marked once every regular round is drawn, published and fully played.
+        $regularRoundsComplete = true;
 
         foreach ($this->scoring->rounds($tournament) as $round) {
             $roundGroups = array_values(array_filter(
@@ -74,6 +77,13 @@ final readonly class TournamentView
             ));
             $isFinal = $this->scoring->isFinal($round);
             $rounds[] = ['round' => $round, 'final' => $isFinal, 'groups' => $roundGroups];
+
+            if (!$isFinal) {
+                $regularRoundsComplete =
+                    $regularRoundsComplete
+                    && [] !== $roundGroups
+                    && array_all($roundGroups, TournamentScoring::isComplete(...));
+            }
 
             if ($isFinal && [] !== $roundGroups) {
                 $final = $this->scoring->groupTable($roundGroups[0]);
@@ -89,6 +99,7 @@ final readonly class TournamentView
         return [
             'rounds' => $rounds,
             'standings' => $this->scoring->standings($tournament, $category, $groups),
+            'qualificationKnown' => $regularRoundsComplete,
             'final' => $final,
             'entries' => $entries,
             'clubs' => $this->clubs(array_values($entries)),

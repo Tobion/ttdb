@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Tournament;
 
+use App\Domain\Match\GameResult;
 use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\TournamentDraw;
 use App\Domain\Tournament\TournamentRegistration;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -174,7 +176,11 @@ final class TournamentPagesTest extends WebTestCase
         $first = $group->atPosition(1)->id->toRfc4122();
         self::assertSelectorExists('[data-controller="tournament-group"]');
         self::assertSelectorExists(sprintf('tr[data-tournament-group-target="player"][data-entry="%s"]', $first));
-        self::assertSelectorCount(4, sprintf('tr[data-tournament-group-target="game"][data-entries*="%s"]', $first), '5 players: 4 games each');
+        self::assertSelectorCount(
+            4,
+            sprintf('tr[data-tournament-group-target="game"][data-entries*="%s"]', $first),
+            '5 players: 4 games each',
+        );
         self::assertSelectorTextNotContains('main', 'Los', 'no lot remark while games are open');
         self::assertSelectorTextContains('main', '11:5, 11:7, 11:9');
 
@@ -201,6 +207,51 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorNotExists('main .hint:contains("Vorläufige")');
         self::assertSelectorTextContains('main', 'entschuldigt');
         self::assertSelectorExists('tr.annulled');
+
+        // Round 1 complete, rounds 2 and 3 not played: the ranking marks no finalists yet
+        $this->client->request('GET', sprintf(
+            '/tournament/%s/category/%s',
+            $this->fixture->tournament->id->toRfc4122(),
+            $this->fixture->categories[1]->id->toRfc4122(),
+        ));
+        self::assertSelectorExists('main table tbody tr');
+        self::assertSelectorNotExists('tr.qualified');
+    }
+
+    #[Test]
+    public function playerPageListsTournamentGamesWithoutAnnulledOnesInTheRecord(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $draw->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $group = $this->roundGroups()[0];
+        $group->recordGame(1, 1, 2, GameResult::fromSetCount(3, 1, 3));
+        $group->recordGame(2, 3, 1, GameResult::fromSetCount(3, 0, 3));
+        $group->changeStatus($group->atPosition(3), EntryStatus::Excused);
+        $this->service(EntityManagerInterface::class)->flush();
+        $player = $group->atPosition(1)->player;
+
+        $this->client->enableProfiler();
+        $crawler = $this->client->request('GET', '/player/' . $player->id->toRfc4122());
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+
+        $card = $crawler
+            ->filter('.record-card')
+            ->reduce(fn(Crawler $node): bool => $node->filter('h2')->text() === $this->fixture->tournament->name);
+        self::assertCount(1, $card);
+        self::assertStringContainsString('1:0', $card->filter('.record-card__score')->text(), 'annulled game left out');
+        self::assertSame('1', $card->filter('dd')->text(), 'rounds played');
+
+        $section = $crawler->filter('.game-section');
+        self::assertCount(1, $section);
+        self::assertStringContainsString($this->fixture->rounds[1]->name, $section->filter('h3')->text());
+        self::assertCount(1, $section->filter(sprintf('h3 a[href="/tournament-group/%s"]', $group->id->toRfc4122())));
+        self::assertCount(2, $section->filter('tr.player-game'));
+        self::assertCount(1, $section->filter('tr.player-game--won:not(.annulled)'));
+        self::assertCount(1, $section->filter('tr.player-game--lost.annulled'));
+        self::assertSame('1:0', $section->filter('.player-games__record')->text());
     }
 
     private function queryCount(): int

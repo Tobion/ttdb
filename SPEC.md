@@ -368,7 +368,9 @@ for **individual tournaments** of players (singles now, doubles possible later);
 - **Points per round** (rounds 1–3): rank 1 = 6, 2 = 5, 3 = 4, 4 = 3, 5 = 2, 6 = 1; in a group of 7
   every player gets 1 extra point. In general (decided 2026-12-07): **points = max(6, group size) + 1 −
   rank** – independent of the size up to 6 players (in a group of 5 the last gets 2), and every player
-  beyond 6 gives everyone one more point (groups of 8 or more should not happen).
+  beyond 6 gives everyone one more point (groups of 8 or more should not happen). The group size counts
+  only the players who played the round (decided 2026-12-08): a group of 7 with one excused player awards
+  points like a group of 6.
 - **Not counted**: a player more than 15 minutes late is disqualified for the round; an excused player
   (Abmeldung); a player forfeiting the remaining games – in all three cases **all games of that player
   in that round are annulled** (no win points for anybody).

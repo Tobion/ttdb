@@ -19,7 +19,7 @@ use App\Repository\SeasonRepository;
 use App\Repository\TeamRepository;
 
 /**
- * Player page (SPEC §2.5): record per competition, teams and all games of a season.
+ * Player page (SPEC §2.5): record per competition, teams and all games of a season (team and tournament games).
  */
 final readonly class PlayerSeasonQuery
 {
@@ -49,15 +49,16 @@ final readonly class PlayerSeasonQuery
         $records = [];
 
         foreach (array_reverse($rows) as $row) {
-            $key = $row->teamMatch()->competition->id->toRfc4122();
-            $records[$key] ??= new CompetitionRecord($row->teamMatch()->competition);
+            $competition = $row->competition();
+            $key = $competition->id->toRfc4122();
+            $records[$key] ??= new CompetitionRecord($competition);
             $records[$key]->add($row);
         }
 
         uasort(
             $records,
             static fn(CompetitionRecord $a, CompetitionRecord $b): int => (
-                $b->competition->type->value <=> $a->competition->type->value
+                $a->competition->type->order() <=> $b->competition->type->order()
             ),
         );
 
@@ -78,7 +79,10 @@ final readonly class PlayerSeasonQuery
      */
     private function gameRows(Player $player, Season $season): array
     {
-        $games = $this->games->findPlayedBy($player, $season);
+        $games = [
+            ...$this->games->findPlayedBy($player, $season),
+            ...$this->games->findTournamentGamesOf($player, $season),
+        ];
         $opponents = [];
 
         foreach ($games as $game) {
@@ -120,14 +124,16 @@ final readonly class PlayerSeasonQuery
         }
 
         $side = $mine->side;
-        // Only team games are loaded here (GameRepository::findPlayedBy()).
-        $match = $game->match ?? throw new \LogicException('A team game has a match.');
+        $match = $game->match;
+        $group = $game->tournamentGroup;
         $partners = array_values(array_filter(
             $game->playersOf($side),
             static fn(?Player $other): bool => !(true === $other?->id->equals($player->id)),
         ));
         $doubles = $game->type->playersPerSide() === 2;
-        $day = $season->clampDate($match->scheduledAt ?? $season->startsOn);
+        $day = $season->clampDate(
+            $match->scheduledAt ?? $group->scheduledAt ?? $group?->round->weekFrom ?? $season->startsOn,
+        );
         $won = $game->winner() === $side;
         $own = static fn(int $home, int $away): string => Side::Home === $side
             ? $home . ':' . $away
@@ -135,8 +141,8 @@ final readonly class PlayerSeasonQuery
 
         return new PlayerGameRow(
             game: $game,
-            ownTeam: Side::Home === $side ? $match->homeTeam : $match->awayTeam,
-            opponentTeam: Side::Home === $side ? $match->awayTeam : $match->homeTeam,
+            ownTeam: Side::Home === $side ? $match?->homeTeam : $match?->awayTeam,
+            opponentTeam: Side::Home === $side ? $match?->awayTeam : $match?->homeTeam,
             doubles: $doubles,
             partner: $partners[0] ?? null,
             partnerAbsent: $doubles && [] === $partners,
@@ -194,7 +200,7 @@ final readonly class PlayerSeasonQuery
 
             $id = $row->ownTeam->id->toRfc4122();
             $teams[$id] = $row->ownTeam;
-            $matches[$id][$row->teamMatch()->id->toRfc4122()] = true;
+            $matches[$id][$row->occasion()->id->toRfc4122()] = true;
         }
 
         $regular = [];

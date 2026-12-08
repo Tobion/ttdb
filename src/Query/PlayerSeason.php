@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Query;
 
-use App\Domain\Competition\CompetitionType;
 use App\Entity\Classification;
 use App\Entity\Player;
 use App\Entity\PlayerRegistration;
@@ -34,7 +33,8 @@ final readonly class PlayerSeason
     ) {}
 
     /**
-     * The games per league group (cup: per category), league first; singles and doubles apart.
+     * The games per league group (cup: per category, tournament: per group of a round), league first, then
+     * cup and tournament; singles and doubles apart.
      *
      * @return list<PlayerGameSection>
      */
@@ -43,11 +43,28 @@ final readonly class PlayerSeason
         $sections = [];
 
         foreach ($this->games as $row) {
-            $match = $row->teamMatch();
+            $match = $row->game->match;
+
+            if (null === $match) {
+                $group = $row->tournamentGroup();
+                $competition = $group->round->competition;
+                $key = implode('/', [
+                    $competition->type->order(),
+                    $competition->id->toRfc4122(),
+                    // Newest round first
+                    sprintf('%03d', 999 - $group->round->number),
+                    $group->category->sort,
+                    $group->name,
+                ]);
+                $sections[$key] ??= new PlayerGameSection($competition, $group->category, null, $group);
+                $sections[$key]->add($row);
+
+                continue;
+            }
+
             $category = $match->group->category ?? $row->ownTeam?->category;
             $key = implode('/', [
-                // League before cup
-                CompetitionType::League === $match->competition->type ? 0 : 1,
+                $match->competition->type->order(),
                 $match->competition->id->toRfc4122(),
                 $category->sort ?? 0,
                 $match->group->name ?? $category->name ?? '',

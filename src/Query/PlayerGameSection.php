@@ -7,9 +7,11 @@ namespace App\Query;
 use App\Entity\Category;
 use App\Entity\Competition;
 use App\Entity\MatchGroup;
+use App\Entity\TournamentGroup;
 
 /**
- * The games of a player in one league group (or cup category), singles and doubles apart.
+ * The games of a player in one league group (cup: category, tournament: group of a round), singles and
+ * doubles apart.
  */
 final class PlayerGameSection
 {
@@ -23,6 +25,7 @@ final class PlayerGameSection
         public readonly Competition $competition,
         public readonly ?Category $category,
         public readonly ?MatchGroup $group,
+        public readonly ?TournamentGroup $tournamentGroup = null,
     ) {}
 
     public function add(PlayerGameRow $row): void
@@ -39,11 +42,11 @@ final class PlayerGameSection
     /**
      * @param list<PlayerGameRow> $rows
      *
-     * @return array{int, int} won, lost (walkovers not counted)
+     * @return array{int, int} won, lost (walkovers and annulled games not counted)
      */
     public static function record(array $rows): array
     {
-        $played = array_filter($rows, static fn(PlayerGameRow $row): bool => !$row->isWalkover());
+        $played = array_filter($rows, static fn(PlayerGameRow $row): bool => $row->counts());
         $won = count(array_filter($played, static fn(PlayerGameRow $row): bool => $row->won));
 
         return [$won, count($played) - $won];
