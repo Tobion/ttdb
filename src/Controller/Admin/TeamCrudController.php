@@ -10,10 +10,15 @@ use App\Entity\Team;
 use App\Form\Admin\CompetitionChoiceType;
 use App\Form\Admin\TeamAssignmentData;
 use App\Form\Admin\TeamAssignmentType;
+use Doctrine\ORM\QueryBuilder;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -70,6 +75,41 @@ final class TeamCrudController extends DtoCrudController
         yield TextField::new('captain.fullName', 'team.captain')->hideOnIndex();
         yield TextField::new('venue.name', 'team.venue')->hideOnIndex();
         yield DateField::new('withdrawnAt', 'team.withdrawn_at')->hideOnIndex();
+    }
+
+    /**
+     * Everything the list shows in one query (competition, club, category, group, players).
+     */
+    #[Override]
+    public function createIndexQueryBuilder(
+        SearchDto $searchDto,
+        EntityDto $entityDto,
+        FieldCollection $fields,
+        FilterCollection $filters,
+    ): QueryBuilder {
+        $queryBuilder = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
+        $aliases = $queryBuilder->getAllAliases();
+
+        // The default sort already joins competition and category under these aliases ("group" is reserved).
+        foreach ([
+            'competition' => 'competition',
+            'category' => 'category',
+            'club' => 'club',
+            'group' => 'matchGroup',
+        ] as $association => $alias) {
+            if (!in_array($alias, $aliases, strict: true)) {
+                $queryBuilder->leftJoin('entity.' . $association, $alias);
+            }
+
+            $queryBuilder->addSelect($alias);
+        }
+
+        return $queryBuilder
+            ->leftJoin('competition.season', 'season')
+            ->leftJoin('entity.teamPlayers', 'teamPlayer')
+            ->leftJoin('teamPlayer.player', 'player')
+            ->leftJoin('player.person', 'person')
+            ->addSelect('season', 'teamPlayer', 'player', 'person');
     }
 
     #[Override]

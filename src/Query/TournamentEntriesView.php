@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Query;
 
+use App\Domain\Player\CurrentClassification;
 use App\Domain\Tournament\CategoryAssigner;
 use App\Domain\Tournament\CategoryAssignment;
 use App\Entity\Category;
 use App\Entity\Competition;
+use App\Entity\Player;
 use App\Entity\TournamentEntry;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\TournamentEntryRepository;
@@ -22,6 +24,7 @@ final readonly class TournamentEntriesView
     public function __construct(
         private TournamentEntryRepository $entries,
         private CategoryAssigner $assigner,
+        private CurrentClassification $classifications,
         private PlayerRegistrationRepository $registrations,
         private TournamentGroupRepository $groups,
     ) {}
@@ -42,12 +45,18 @@ final readonly class TournamentEntriesView
         $byRange = [];
         $published = $this->groups->publishedEntryIds($tournament);
 
-        foreach ($this->entries->findBy(['competition' => $tournament]) as $entry) {
-            $classification = $this->assigner->classification($entry);
-            $suggested = $this->assigner->categoryFor($entry);
+        $entries = $this->entries->findAllWithPlayers($tournament);
+        $players = array_map(static fn(TournamentEntry $entry): Player => $entry->player, $entries);
+        $classifications = $this->classifications->ofPlayers($players, $tournament->season);
+        $registrations = $this->registrations->findForPlayers($players, $tournament->season);
+
+        foreach ($entries as $entry) {
+            $playerId = $entry->player->id->toRfc4122();
+            $classification = ($classifications[$playerId] ?? null)?->value;
+            $suggested = CategoryAssigner::categoryOf($tournament, $classification);
             $rows[] = [
                 'entry' => $entry,
-                'club' => $this->registrations->findFor($entry->player, $tournament->season)->club->shortName ?? '–',
+                'club' => ($registrations[$playerId] ?? null)->club->shortName ?? '–',
                 'classification' => $classification,
                 'suggested' => $suggested,
                 'mismatch' =>

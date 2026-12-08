@@ -257,13 +257,20 @@ final class TournamentPagesTest extends WebTestCase
 
         // The entries page offers "Abmelden" only for players in no published group
         $this->client->loginUser($tk);
-        $this->client->request('GET', '/admin/competition/' . $this->fixture->tournament->id->toRfc4122() . '/entries');
+        $entriesUrl = '/admin/competition/' . $this->fixture->tournament->id->toRfc4122() . '/entries';
+        $this->client->request('GET', $entriesUrl);
+        $this->client->enableProfiler();
+        $this->client->request('GET', $entriesUrl);
         self::assertResponseIsSuccessful();
+        self::assertLessThan(15, $this->queryCount(), 'classifications, clubs and players are loaded in batches');
         $withdraw = 'form[action$="/withdraw"] input[name="entry"][value="%s"]';
         self::assertSelectorNotExists(sprintf($withdraw, $third->id->toRfc4122()));
         $other = array_find(
             $this->service(EntityManagerInterface::class)->getRepository(TournamentEntry::class)->findAll(),
-            fn(TournamentEntry $entry): bool => $entry->category === $this->fixture->categories[2],
+            fn(TournamentEntry $entry): bool => true === $entry
+                ->category
+                ?->id
+                ->equals($this->fixture->categories[2]->id),
         );
         self::assertInstanceOf(TournamentEntry::class, $other, 'category 2 is not drawn yet');
         self::assertSelectorExists(sprintf($withdraw, $other->id->toRfc4122()));

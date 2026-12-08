@@ -10,10 +10,15 @@ use App\Entity\AppUser;
 use App\Entity\Club;
 use App\Form\Admin\AccountData;
 use App\Form\Admin\AccountType;
+use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
@@ -54,6 +59,23 @@ final class AppUserCrudController extends DtoCrudController
             ->setEntityLabelInPlural('account.plural')
             ->setDefaultSort(['email' => 'ASC'])
             ->setSearchFields(['email', 'person.lastName', 'person.firstName']);
+    }
+
+    /**
+     * The list's associations in one query instead of one per row.
+     */
+    #[\Override]
+    public function createIndexQueryBuilder(
+        SearchDto $searchDto,
+        EntityDto $entityDto,
+        FieldCollection $fields,
+        FilterCollection $filters,
+    ): QueryBuilder {
+        return parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters)
+            ->leftJoin('entity.person', 'eagerPerson')
+            ->leftJoin('entity.clubAdmins', 'eagerClubAdmin')
+            ->leftJoin('eagerClubAdmin.club', 'eagerClub')
+            ->addSelect('eagerPerson', 'eagerClubAdmin', 'eagerClub');
     }
 
     #[Override]

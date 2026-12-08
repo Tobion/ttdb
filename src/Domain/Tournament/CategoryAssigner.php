@@ -29,13 +29,19 @@ final readonly class CategoryAssigner
      */
     public function categoryFor(TournamentEntry $entry): ?Category
     {
-        $value = $this->classification($entry);
+        return self::categoryOf($entry->competition, $this->classification($entry));
+    }
 
+    /**
+     * The tournament's category whose range contains the classification (null: none).
+     */
+    public static function categoryOf(Competition $tournament, ?int $value): ?Category
+    {
         if (null === $value) {
             return null;
         }
 
-        foreach ($entry->competition->categories as $category) {
+        foreach ($tournament->categories as $category) {
             if ($category->coversClassification($value)) {
                 return $category;
             }

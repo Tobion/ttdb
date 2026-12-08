@@ -13,11 +13,16 @@ use App\Form\Admin\ClassificationType;
 use App\Repository\ClassificationRepository;
 use App\Repository\SeasonRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Override;
@@ -36,6 +41,9 @@ use function Symfony\Component\Translation\t;
  */
 final class PlayerCrudController extends AbstractCrudController
 {
+    /** @var ?array<string, Classification> player id => classification in the current season */
+    private ?array $currentClassifications = null;
+
     public function __construct(
         private readonly ClockInterface $clock,
         private readonly ClassificationRepository $classifications,
@@ -58,6 +66,21 @@ final class PlayerCrudController extends AbstractCrudController
             ->setEntityLabelInPlural('player.plural')
             ->setDefaultSort(['licenceNumber' => 'ASC'])
             ->setSearchFields(['person.lastName', 'person.firstName', 'licenceNumber']);
+    }
+
+    /**
+     * The list's associations in one query instead of one per row.
+     */
+    #[\Override]
+    public function createIndexQueryBuilder(
+        SearchDto $searchDto,
+        EntityDto $entityDto,
+        FieldCollection $fields,
+        FilterCollection $filters,
+    ): QueryBuilder {
+        return parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters)
+            ->leftJoin('entity.person', 'eagerPerson')
+            ->addSelect('eagerPerson');
     }
 
     #[Override]
@@ -160,8 +183,13 @@ final class PlayerCrudController extends AbstractCrudController
 
     private function formatCurrentClassification(mixed $value, Player $player): string
     {
-        $season = $this->seasons->findCurrent();
-        $classification = null === $season ? null : $this->currentClassification->of($player, $season);
+        // One query for the whole list instead of one per row.
+        if (null === $this->currentClassifications) {
+            $season = $this->seasons->findCurrent();
+            $this->currentClassifications = null === $season ? [] : $this->currentClassification->ofSeason($season);
+        }
+
+        $classification = $this->currentClassifications[$player->id->toRfc4122()] ?? null;
 
         return null === $classification ? '–' : self::describe($classification);
     }

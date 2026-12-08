@@ -8,16 +8,22 @@ use App\Domain\Player\CurrentClassification;
 use App\Domain\Player\RegistrationConfirmer;
 use App\Domain\Player\RegistrationStatus;
 use App\Entity\AppUser;
+use App\Entity\Classification;
 use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\BatchActionDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
@@ -41,6 +47,9 @@ use function Symfony\Component\Translation\t;
  */
 final class PlayerRegistrationCrudController extends AbstractCrudController
 {
+    /** @var array<string, array<string, Classification>> season id => player id => classification */
+    private array $classificationsBySeason = [];
+
     public function __construct(
         private readonly RegistrationConfirmer $confirmer,
         private readonly CurrentClassification $currentClassification,
@@ -78,6 +87,24 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
             ->setDefaultSort(['registeredAt' => 'ASC'])
             ->setSearchFields(['player.person.lastName', 'player.person.firstName', 'player.licenceNumber'])
             ->askConfirmationOnBatchActions(false);
+    }
+
+    /**
+     * The list's associations in one query instead of one per row.
+     */
+    #[\Override]
+    public function createIndexQueryBuilder(
+        SearchDto $searchDto,
+        EntityDto $entityDto,
+        FieldCollection $fields,
+        FilterCollection $filters,
+    ): QueryBuilder {
+        return parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters)
+            ->leftJoin('entity.player', 'eagerPlayer')
+            ->leftJoin('eagerPlayer.person', 'eagerPerson')
+            ->leftJoin('entity.club', 'eagerClub')
+            ->leftJoin('entity.season', 'eagerSeason')
+            ->addSelect('eagerPlayer', 'eagerPerson', 'eagerClub', 'eagerSeason');
     }
 
     #[Override]
@@ -196,7 +223,16 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
 
     private function formatClassification(mixed $value, PlayerRegistration $registration): string
     {
-        $classification = $this->currentClassification->of($registration->player, $registration->season);
+        // One query per season for the whole list instead of one per row.
+        $this->classificationsBySeason[$registration
+            ->season
+            ->id
+            ->toRfc4122()] ??= $this->currentClassification->ofSeason($registration->season);
+        $classification =
+            $this->classificationsBySeason[$registration->season->id->toRfc4122()][$registration
+                ->player
+                ->id
+                ->toRfc4122()] ?? null;
 
         if (null === $classification) {
             return '–';

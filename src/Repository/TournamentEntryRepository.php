@@ -69,4 +69,26 @@ final class TournamentEntryRepository extends ServiceEntityRepository
             TournamentEntry::class,
         );
     }
+
+    /**
+     * All entries of the tournament with player, person and category.
+     *
+     * @return list<TournamentEntry>
+     */
+    public function findAllWithPlayers(Competition $tournament): array
+    {
+        return self::resultsOf(
+            $this
+                ->createQueryBuilder('e')
+                ->join('e.player', 'p')
+                ->join('p.person', 'person')
+                ->leftJoin('e.category', 'cat')
+                ->addSelect('p', 'person', 'cat')
+                ->andWhere('e.competition = :tournament')
+                ->setParameter('tournament', $tournament)
+                ->getQuery()
+                ->getResult(),
+            TournamentEntry::class,
+        );
+    }
 }

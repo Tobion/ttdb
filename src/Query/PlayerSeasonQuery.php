@@ -157,28 +157,16 @@ final readonly class PlayerSeasonQuery
     }
 
     /**
-     * The classification in effect on the day: the latest decision among those already valid (same rule
-     * as {@see ClassificationRepository::findEffective()}).
-     *
      * @param list<Classification> $classifications
      */
     private static function effective(Player $player, \DateTimeImmutable $day, array $classifications): ?int
     {
-        $valid = array_filter(
-            $classifications,
-            static fn(Classification $classification): bool => (
-                $classification->player->id->equals($player->id)
-                && $classification->validFrom <= $day
-            ),
-        );
-        usort(
-            $valid,
-            static fn(Classification $a, Classification $b): int => (
-                [$b->setAt, $b->id->toRfc4122()] <=> [$a->setAt, $a->id->toRfc4122()]
-            ),
-        );
-
-        return ($valid[0] ?? null)?->value;
+        return CurrentClassification::effectiveOn(
+            $day,
+            array_values(array_filter($classifications, static fn(
+                Classification $classification,
+            ): bool => $classification->player->id->equals($player->id))),
+        )?->value;
     }
 
     /**

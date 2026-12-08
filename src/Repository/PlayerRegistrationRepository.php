@@ -77,6 +77,41 @@ final class PlayerRegistrationRepository extends ServiceEntityRepository
         return $names;
     }
 
+    /**
+     * The players' registrations in a season with their clubs, in one query.
+     *
+     * @param list<Player> $players
+     *
+     * @return array<string, PlayerRegistration> by player id
+     */
+    public function findForPlayers(array $players, Season $season): array
+    {
+        if ([] === $players) {
+            return [];
+        }
+
+        $registrations = self::resultsOf(
+            $this
+                ->createQueryBuilder('r')
+                ->join('r.club', 'c')
+                ->addSelect('c')
+                ->andWhere('r.player IN (:players)')
+                ->andWhere('r.season = :season')
+                ->setParameter('players', $players)
+                ->setParameter('season', $season)
+                ->getQuery()
+                ->getResult(),
+            PlayerRegistration::class,
+        );
+        $result = [];
+
+        foreach ($registrations as $registration) {
+            $result[$registration->player->id->toRfc4122()] = $registration;
+        }
+
+        return $result;
+    }
+
     public function findFor(Player $player, Season $season): ?PlayerRegistration
     {
         return $this->findOneBy(['player' => $player, 'season' => $season]);

@@ -6,6 +6,8 @@ namespace App\Domain\Tournament;
 
 use App\Domain\Player\CurrentClassification;
 use App\Entity\Category;
+use App\Entity\Player;
+use App\Entity\TournamentEntry;
 use App\Entity\TournamentRound;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\TournamentEntryRepository;
@@ -42,7 +44,12 @@ final readonly class DrawCandidates
         $opponents = $this->earlierOpponents($round, $category);
         $players = [];
 
-        foreach ($this->entries->findBy(['competition' => $tournament, 'category' => $category]) as $entry) {
+        $entries = $this->entries->findWithPlayers($tournament, $category);
+        $entryPlayers = array_map(static fn(TournamentEntry $entry): Player => $entry->player, $entries);
+        $classifications = $this->classifications->ofPlayers($entryPlayers, $tournament->season);
+        $registrations = $this->registrations->findForPlayers($entryPlayers, $tournament->season);
+
+        foreach ($entries as $entry) {
             $id = $entry->id->toRfc4122();
             $standing = $standings[$id] ?? null;
 
@@ -50,10 +57,11 @@ final readonly class DrawCandidates
                 continue;
             }
 
-            $classification = $this->classifications->of($entry->player, $tournament->season)->value ?? 0;
+            $playerId = $entry->player->id->toRfc4122();
+            $classification = ($classifications[$playerId] ?? null)->value ?? 0;
             $players[] = new DrawPlayer(
                 $id,
-                $this->registrations->findFor($entry->player, $tournament->season)?->club->id->toRfc4122() ?? $id,
+                ($registrations[$playerId] ?? null)?->club->id->toRfc4122() ?? $id,
                 // Points so far first, the classification only between equal points.
                 ($standing->points ?? 0) + ($classification / 100),
                 $opponents[$id] ?? [],

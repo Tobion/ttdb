@@ -11,10 +11,15 @@ use App\Form\Admin\CompetitionChoiceType;
 use App\Form\Admin\PairingData;
 use App\Form\Admin\PairingType;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
@@ -50,6 +55,25 @@ final class TeamMatchCrudController extends DtoCrudController
             ->setEntityLabelInPlural('pairing.plural')
             ->setDefaultSort(['scheduledAt' => 'ASC'])
             ->setHelp(Crud::PAGE_INDEX, 'pairing.index_help');
+    }
+
+    /**
+     * The list's associations in one query instead of one per row.
+     */
+    #[\Override]
+    public function createIndexQueryBuilder(
+        SearchDto $searchDto,
+        EntityDto $entityDto,
+        FieldCollection $fields,
+        FilterCollection $filters,
+    ): QueryBuilder {
+        return parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters)
+            ->leftJoin('entity.group', 'eagerGroup')
+            ->leftJoin('entity.homeTeam', 'eagerHome')
+            ->leftJoin('eagerHome.club', 'eagerHomeClub')
+            ->leftJoin('entity.awayTeam', 'eagerAway')
+            ->leftJoin('eagerAway.club', 'eagerAwayClub')
+            ->addSelect('eagerGroup', 'eagerHome', 'eagerHomeClub', 'eagerAway', 'eagerAwayClub');
     }
 
     #[Override]
