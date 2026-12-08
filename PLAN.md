@@ -607,9 +607,80 @@ once, then about yearly; M13b optional.
 
 ---
 
+## M16 – Import of the legacy data (planned 2026-12-08)
+
+Source: SQL exports (Navicat, MariaDB 10.3) of the old app in the git-ignored `reference/previous_data/`:
+`ttsfs2425.sql`, `ttsfs2526.sql`, `ttsfs2627_0812.sql` (2026/27 until 08.12.2026), plus the old PHP code
+(`zuerich2627/`) for the meaning of the columns. One database per season, same 15 tables in all three.
+Real personal data: stays in `reference/`, never in the repo, tests or fixtures.
+
+**Findings**
+- Identifiers are stable across the seasons: licence number (`Spieler.LizNr`, max. 4444 < 5000), club
+  (`Clubs.ClNr`), venue (`Spiellokale.SlNr`), contact (`Offizielle.Nummer`). `Spieler` is cumulative (524
+  players over three seasons); `DelFlag = 0` = registered in that season (~160).
+- Results are set counts per game only (`Spielresultate`, `E` singles / `D` doubles, e.g. 3:1) – no set
+  scores, no balls. Walkover (`MMwo`) = 10:0 with 30:0 sets.
+- **Only played games are stored** – no lineup, no walkovers: the old app saved the singles in the fixed
+  game order and skipped every game with an absent player. A team with two players: its 3 games against the
+  absent position are walkovers for the opponent (max. 7:3). **Both teams with two players** (WR 14, e.g.
+  Swiss Re 2 – Swiss Re 1 2026/27: 3:6): the game between the two absent positions is not played, only 9
+  points (max. 7:2). Per season: 2/1/1 matches with both teams incomplete, 20/24/6 with one team incomplete
+  (2024/25, 2025/26, 2026/27 until 08.12.).
+- Events (`Events.EvType`): `MM` league match, `MC` cup match, `RL` ranking tournament evening (group),
+  `JT`/`TU` one-off events. RLT rounds follow from the event number (201–211 round 1, 221–231 round 2,
+  241–251 round 3, 261+ final); participants with position in `Teilnehmer`.
+- Not used: `Logs` (empty), `Spieler.Qual` (stored, never evaluated), `TTClass` (STT classification), the
+  one-off events `JT`/`TU` (extra tournaments, decided 2026-12-08: ignored).
+
+**Approach**
+- Load the dumps unchanged into a temporary MariaDB (compose profile `legacy`, `make legacy-load`); one
+  read-only DBAL connection `legacy` (`LEGACY_DATABASE_URL`, `pdo_mysql` in the dev image only).
+- `bin/console app:legacy:import <season> --database=<schema> [--dry-run]`, per season in order
+  2024/25 → 2025/26 → 2026/27, one transaction each; writes through the entities and domain services (score
+  validation, walkovers, constraints), not raw SQL. A mapping table (legacy key → new id per season) makes
+  it repeatable: 2026/27 is imported again from the final export after the season.
+- Mapping: clubs (`ClNr` → legacy id), venues from `Spiellokale` + `Hallentermine` (weekday, start, hall
+  times), persons from `Offizielle` (captains via `MaCapt`), players + person from `Spieler`, registration
+  and classification (`SFSClass`) per season for `DelFlag = 0`; league categories A–D with one group each
+  (`Spielgruppen`), teams with regular players (`Mannschaften`, `Spielerstatus`), league matches with date,
+  venue, lineup and games (`MMMatches`, `Events`, `Spielresultate`; set counts only, walkover (`MMwo`) →
+  forfeit). **Lineup and absences are reconstructed** from the stored games: with at most one absent
+  position per team only a few combinations exist, exactly one fits the stored order and players; games
+  against an absent position → walkover, the game between two absent positions → not played. The total
+  computed this way must equal the stored points (`MMPunkt1/2`) – deviations are listed in the report. A
+  domain test for "both teams with two players" (7:2) is added; cup categories 1/2 → A/B, cup teams with seeding
+  (`MCMann`), cup matches per round (`MCMatches`; bracket positions derived from the seeding – no slots or
+  byes stored; lineup and absences reconstructed as in the league – e.g. 2025/26 only 14 of 23 cup matches
+  have all 5 games stored); RLT groups per evening with players and games (`Events` RL, `Teilnehmer`,
+  `Spielresultate`).
+- **RLT categories** (decided 2026-12-08): not stored in the old data – inferred from the participants'
+  classification of the season: 1–2 → Kat. 3, 3–4 → Kat. 2, from 5 → Kat. 1 (the imported categories get
+  these ranges); a group whose participants fall into different categories gets the majority category and
+  is listed in the report.
+- **Club admin accounts** (decided 2026-12-08): each club's responsible person (`Clubs.ClTkChef` →
+  `Offizielle`, always with email) of the newest imported season gets a login account (email from
+  `EMail1`) as club admin of the club; matched by email, so a repeated import creates no duplicates. No
+  email is sent by the import – the TK sends the login links («Anmeldelink senden») when the app goes live.
+- The legacy pseudo-club "Gäste" (99, SPEC §2.1) is not imported; its players (3–6 per season, e.g. RLT
+  guests) are imported as players without club registration, so their games stay.
+- Broken records (e.g. results 0:0 without type, results without event) are skipped and listed in the
+  report together with the counts per season.
+
+**Limitations**: no ball-based tie-breaks for old seasons (sets and points are complete); cup bracket
+positions are derived.
+
+**Verification**: final standings of 2024/25 and 2025/26 (league tables, RLT ranking) compared with the
+old pages; counts per season in the report; tests with a small fake legacy source (no real data).
+
+**Timing** (decided 2026-12-08): final import into production after the 2026/27 season ends (June 2027,
+final export of 2026/27); if the new app takes over earlier, the then current state is imported and the
+old app is switched off – the import is repeatable, so 2026/27 can be imported again until then.
+
+---
+
 ## Later versions (not in v1, design must not block them)
 
-- Legacy data import (DB dump or HTML scraper – source to be clarified), legacy seasons browsable.
+- Legacy data import: planned as M16 (above).
 - Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
 - Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).
 - Decision matches (WR 15), PDF match sheets.
@@ -621,4 +692,4 @@ once, then about yearly; M13b optional.
 |---|---|---|
 | ~~EasyAdmin vs. custom admin for CRUD screens~~ | decided | EasyAdmin for simple CRUD, custom pages for workflows |
 | ~~Production hosting/deployment~~ | decided 2026-12-08 | Infomaniak VPS Lite (alternative: Nine Deploio), SPEC §6 |
-| Legacy data source | before phase 2 | – |
+| ~~Legacy data source~~ | decided 2026-12-08 | SQL exports of the old app, 2024/25–2026/27 (M16) |

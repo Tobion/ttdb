@@ -644,11 +644,14 @@ scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
    category, date range ("diese Woche"). **iCal feeds** (`.ics`) per team and per club so players can
    subscribe in their calendar (updates on rescheduling).
 6. No PDF generation in v1 (match sheets, reports).
-7. **Go-live**: fresh start with season **2027/28** (no initial import).
-8. **Later (phase 2)**: import legacy seasons (26/27 and archives 25/26, 24/25, 23/24, …) and display
-   them as regular past seasons. Source still unknown (legacy DB dump vs. scraping public HTML) ❓.
-   Design implication: the model must be able to represent legacy data (licence numbers, legacy club
-   numbers kept as `legacy_id`, games with set scores only, possibly incomplete data).
+7. **Go-live** with season **2027/28**, including the **legacy seasons 2024/25–2026/27** imported from SQL
+   exports of the old app (decided 2026-12-08, PLAN M16): a final import after the 2026/27 season ends
+   (June 2027); if the new app takes over earlier, the then current state is imported (repeatable). The
+   legacy seasons are shown as regular past seasons. Legacy data has set counts only (no set scores or
+   balls), licence numbers and legacy club numbers (`legacy_id`) are kept; the old one-off events (`JT`,
+   `TU`) and the pseudo-club "Gäste" (99) are not imported. Login accounts are created for each club's
+   responsible person (club admin) from the old data.
+8. Older seasons (23/24 and before) are not available as exports; not planned.
 9. **Search** for clubs and players by name (§4.2).
 
 ### 4.1 Pages & URLs
