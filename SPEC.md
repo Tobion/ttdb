@@ -2,7 +2,7 @@
 
 Status: **v1.7** – agreed specification for v1. Remaining ❓ concern later versions only.
 
-Rules source: *Wettspielreglement Tischtennis, Ausgabe 2019* (WR, `reference/Wettspielreglement 2019.pdf`)
+Rules source: *Wettspielreglement Tischtennis, Ausgabe 2019* (WR, `docs/wettspielreglement-2019.pdf`)
 plus later amendments (e.g. OV 2025). References like "WR 14.1" = Artikel 14 Absatz 1.
 
 ## 1. Purpose & Context
@@ -355,7 +355,7 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
 
 ### 2.3 Tournaments: ranking tournament (Ranglistenturnier, RLT) – specified 2026-12-07
 
-Rules: `reference/RL Modus.pdf` (season 2026/27, "Spielmodus bleibt gleich"). The model is generic
+Rules: `docs/rl-modus-2026-27.md` (transcription of the TK circular for season 2026/27, "Spielmodus bleibt gleich"; without the personal contact details of the original PDF, which stays local in `reference/`). The model is generic
 for **individual tournaments** of players (singles now, doubles possible later); the RLT is the first one.
 
 **RLT rules (from the Modus)**

@@ -4,8 +4,9 @@
 
 Results service for SFFS Tischtennis Region Zürich (Firmensport). Read before working:
 
-- `SPEC.md` – agreed specification (domain rules, data model, roles, URLs). Rules come from (local, git-ignored)
-  `reference/Wettspielreglement 2019.pdf`; the league match report layout from `reference/Match report example STT.pdf`.
+- `SPEC.md` – agreed specification (domain rules, data model, roles, URLs). Rules come from
+  `docs/wettspielreglement-2019.pdf`; the league match report layout from (local, git-ignored)
+  `reference/Match report example STT.pdf`.
 - `PLAN.md` – implementation milestones (M0–M12) and code layout.
 
 Project conventions (in addition to the Symfony ones below):
