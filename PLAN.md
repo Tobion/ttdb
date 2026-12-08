@@ -371,9 +371,16 @@ status); the club feed covers league and published cup matches of the current se
 - **Tests**: start page text rendered and HTML/`javascript:` links neutralised; ICS validity (RFC 5545
   line folding, timezone Europe/Zurich).
 
-## M13 – Scoresheet photo recognition (Claude) – implemented, evaluation pending
+## M13 – Scoresheet photo recognition (Claude) ✅ (done 2026-12-05, first evaluation 2026-12-08)
 
 Spec: SPEC §2.2.4. Depends only on M7 (match edit page). **Next milestone** (before M6).
+
+Evaluation (2026-12-08, `bin/console app:scoresheet:evaluate reference/scoresheets`): 1 case (the sample
+SFFS match report), Claude Sonnet 5.5 – **20/20 correct** (lineup 6/6, doubles 2/2, games 10/10, totals
+2/2), 7.4 s, 5,067 input / 810 output tokens ≈ USD 0.018 per sheet. Too small a set for an accuracy
+figure: collect 5–10 real sheets from the first rounds (varied handwriting, corrections, a walkover, a
+less sharp photo) as further cases (photo + JSON in `reference/scoresheets/`, git-ignored) and rerun.
+The feature is enabled in production (decided 2026-12-08: `ANTHROPIC_API_KEY` in `prod.env`).
 
 Status (2026-12-05): implemented with tests (fake reader, no API calls in CI): `Domain/Scoresheet`
 (`ClaudeScoresheetReader` – Anthropic PHP SDK, beta Messages API with structured output and
