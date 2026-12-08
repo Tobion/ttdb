@@ -5,6 +5,7 @@ app:
 layout:
     skip_to_content: Zum Inhalt springen
     main_navigation: Hauptnavigation
+    footer_navigation: Fusszeile
     breadcrumb: Navigationspfad
 
 nav:
@@ -194,6 +195,8 @@ club_admin:
         active_help: Nicht mehr benutzte Spiellokale werden nicht mehr angezeigt.
 
 match:
+    position: Position
+    game: Spiel
     team_open: offen
     score_separator: zu
     versus: gegen
@@ -402,6 +405,7 @@ search:
     placeholder: Verein oder Spieler suchen
     placeholder_short: Verein oder Spieler
     submit: Suchen
+    refine: Suche verfeinern
     clubs: Vereine
     players: Spieler
     all_results: Alle Resultate anzeigen
@@ -437,6 +441,8 @@ tournament:
     qualified: Final
     table: Tabelle
     highlight_games: Spiele dieses Spielers hervorheben
+    highlight_games_of: 'Spiele von %player% hervorheben'
+    highlight: Spiele hervorheben
     players: Spieler
     games: Spiele
     no_results_yet: Noch keine Resultate erfasst.

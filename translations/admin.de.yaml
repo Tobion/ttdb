@@ -43,6 +43,7 @@ page:
     edit: '%entity% bearbeiten'
 
 action:
+    actions: Aktionen
     save: Speichern
     cancel: Abbrechen
     back: Zurück

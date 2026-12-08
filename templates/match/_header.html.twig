@@ -28,7 +28,7 @@
         {% else %}
             {{ 'match.no_date'|trans }}
         {% endif %}
-        {% if match.venue %}· <a href="{{ path('app_club_show', {slug: match.venue.club.slug}) }}#venue-{{ match.venue.slug }}">{{ match.venue.name }}</a>{% if match.venue.address.city %}, {{ match.venue.address.city }}{% endif %}{% endif %}
+        {% if match.venue %}· <span><a href="{{ path('app_club_show', {slug: match.venue.club.slug}) }}#venue-{{ match.venue.slug }}">{{ match.venue.name }}</a>{% if match.venue.address.city %}, {{ match.venue.address.city }}{% endif %}</span>{% endif %}
     </p>
     {% if match.venue and not match.hasResult() %}
         <p class="match-venue">

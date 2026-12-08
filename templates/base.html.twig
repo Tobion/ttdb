@@ -44,7 +44,7 @@
                         {% endblock %}
                     </ul>
                 </nav>
-                <form class="site-search" action="{{ path('app_search') }}" method="get" role="search"
+                <form class="site-search" action="{{ path('app_search') }}" method="get" role="search" aria-label="{{ 'search.label'|trans }}"
                       data-controller="search" data-search-url-value="{{ path('app_search_suggest') }}">
                     <label class="visually-hidden" for="site-search-q">{{ 'search.label'|trans }}</label>
                     <input type="search" id="site-search-q" name="q" placeholder="{{ 'search.placeholder_short'|trans }}"
@@ -93,7 +93,13 @@
 
         <footer class="site-footer">
             <div class="container">
-                <p>{{ 'app.organisation'|trans }} · <a href="{{ path('app_contact') }}">{{ 'contact.title'|trans }}</a> · <a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a></p>
+                <p>{{ 'app.organisation'|trans }}</p>
+                <nav aria-label="{{ 'layout.footer_navigation'|trans }}">
+                    <ul class="site-footer__links">
+                        <li><a href="{{ path('app_contact') }}">{{ 'contact.title'|trans }}</a></li>
+                        <li><a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a></li>
+                    </ul>
+                </nav>
             </div>
         </footer>
     </body>

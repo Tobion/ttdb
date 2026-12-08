@@ -1,5 +1,6 @@
 {% extends 'base.html.twig' %}
 {% import 'match/_macros.html.twig' as m %}
+{% import '_ui.html.twig' as ui %}
 
 {% set competition = team.competition %}
 
@@ -44,7 +45,7 @@
             <thead>
                 <tr>
                     <th>{{ 'usage.player'|trans }}</th>
-                    <th class="numeric"><abbr title="{{ 'usage.classification'|trans }}">{{ 'match.classification_short'|trans }}</abbr></th>
+                    <th class="numeric">{{ ui.abbr('match.classification_short'|trans, 'usage.classification'|trans) }}</th>
                     {% for column in ['matches', 'singles'] %}
                         <th class="numeric">
                             <button type="button" class="details-trigger" popovertarget="usage-help-{{ column }}">{{ ('usage.' ~ column)|trans }}</button>

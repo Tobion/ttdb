@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
 
 {% block title %}{{ category.name }} – {{ tournament.name }} {{ tournament.season.name }} – {{ parent() }}{% endblock %}
 
@@ -41,7 +42,7 @@
                         <th class="numeric">{{ 'tournament.rank'|trans }}</th>
                         <th>{{ 'tournament.player'|trans }}</th>
                         <th>{{ 'tournament.club'|trans }}</th>
-                        {% for r in rounds|filter(r => not r.final) %}<th class="numeric"><abbr title="{{ r.round.name }}">{{ r.round.number }}.</abbr></th>{% endfor %}
+                        {% for r in rounds|filter(r => not r.final) %}<th class="numeric">{{ ui.abbr(r.round.number ~ '.', r.round.name) }}</th>{% endfor %}
                         <th class="numeric">{{ 'tournament.points'|trans }}</th>
                         <th class="numeric">{{ 'tournament.sets'|trans }}</th>
                     </tr>

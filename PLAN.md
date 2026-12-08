@@ -551,7 +551,14 @@ with a first and a second deployment) and `docs/operations.md` (server setup, un
 firewall, DNS/mail, backups, restore, monitoring).
 Privacy statement `/privacy` (default text, editable like the contact page, which carries the imprint)
 and audit log kept indefinitely (decided 2026-12-08).
-Open: accessibility pass, TK guide, staging test run.
+Accessibility pass (2026-12-08): axe-core (WCAG 2.2 AA + best practices) in a headless browser over all
+public pages, light/dark and desktop/phone – all findings fixed (text on the accent colour in dark
+mode, links in running text underlined, unique search landmark names, 24px touch targets, the
+tournament group highlight as a real toggle button per row instead of a row acting as button, header
+cells with hidden labels, keyboard-scrollable table); abbreviations read in full by screen readers and
+explained on tap (`templates/_ui.html.twig`); print stylesheet for match reports. Logged-in pages
+checked in the templates only (labels, error association, live regions) – no browser login here.
+Open: TK guide, staging test run.
 
 - Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall
   scenario (match entry on a phone), basic print stylesheet for match reports (nice-to-have).

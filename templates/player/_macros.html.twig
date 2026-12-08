@@ -1,7 +1,8 @@
 {# Won/lost marker of a game: icon plus text for screen readers; walkovers are neutral. #}
 {% macro result_icon(row) -%}
+    {% import '_ui.html.twig' as ui %}
     {% if row.walkover %}
-        <span class="result result--walkover" title="{{ 'player.walkover'|trans }}">w.o.</span>
+        <span class="result result--walkover">{{ ui.abbr('w.o.', 'player.walkover'|trans) }}</span>
     {% elseif row.won %}
         <span class="result result--won">
             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>

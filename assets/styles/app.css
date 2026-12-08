@@ -51,7 +51,8 @@
         --color-text-muted: light-dark(#5b626d, #a2a9b3);
         --color-border: light-dark(#dde1e6, #2e333a);
         --color-accent: light-dark(#c8102e, #ff5a6e);
-        --color-accent-contrast: #ffffff;
+        /* Text on the accent colour: at least 4.5:1 in both schemes. */
+        --color-accent-contrast: light-dark(#ffffff, #121417);
         --color-focus: light-dark(#0b5fff, #7aa7ff);
         --color-error: light-dark(#b3261e, #ff8a80);
         --color-success: light-dark(#1e7a34, #7ddc93);
@@ -269,6 +270,36 @@
         color: var(--color-text-muted);
         font-size: 0.875rem;
         border-block-start: 1px solid var(--color-border);
+
+        /* Organisation and links on one line (wrapping on narrow screens), separated by "·". */
+        & .container {
+            display: flex;
+            flex-wrap: wrap;
+            column-gap: 0.4em;
+        }
+    }
+
+    .site-footer__links {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 0.4em;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        & li::before {
+            content: '·';
+            margin-inline-end: 0.4em;
+        }
+
+        /* Narrow screens: the links on their own line, without a leading separator. */
+        @media (width < 30rem) {
+            inline-size: 100%;
+
+            & li:first-child::before {
+                content: none;
+            }
+        }
     }
 }
 
@@ -1238,6 +1269,11 @@
         max-inline-size: 65ch;
     }
 
+    /* Links within running text are underlined: colour alone is not enough to recognise them. */
+    :is(main p, .prose, .content-text, .hint, .player-teams, .club-teams, .game-section h3) a:not(.button) {
+        text-decoration: underline;
+    }
+
     /* Club admin overview: key figures side by side. */
     .stat-cards {
         display: grid;
@@ -1334,8 +1370,59 @@
         background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
     }
 
-    tr[aria-pressed='true'] td:first-child {
+    tr:has(.highlight-toggle[aria-pressed='true']) td:first-child {
         box-shadow: inset 3px 0 0 var(--color-accent);
+    }
+
+    .highlight-toggle {
+        display: inline-grid;
+        place-items: center;
+        min-inline-size: 1.75rem;
+        min-block-size: 1.75rem;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius);
+        background: none;
+        color: var(--color-text-muted);
+        cursor: pointer;
+
+        &:hover,
+        &[aria-pressed='true'] {
+            color: var(--color-accent);
+        }
+    }
+
+    /* Abbreviations with explanation (templates/_ui.html.twig): shown on hover (title) and on tap (app.js). */
+    .tip {
+        position: relative;
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: help;
+
+        &.is-open::after {
+            content: attr(title);
+            position: absolute;
+            inset-block-start: calc(100% + var(--space-1));
+            inset-inline-start: 0;
+            z-index: 10;
+            inline-size: max-content;
+            max-inline-size: 16rem;
+            padding: var(--space-1) var(--space-2);
+            border-radius: var(--radius);
+            background: var(--color-text);
+            color: var(--color-bg);
+            font-size: 0.8125rem;
+            font-weight: normal;
+            text-align: start;
+            white-space: normal;
+        }
+    }
+
+    /* Touch targets of at least 24px (WCAG 2.5.8) for links in dense tables and lists. */
+    [data-tournament-group-target='player'] a,
+    .search-results__teams a {
+        display: inline-block;
+        padding-block: var(--space-1);
     }
 
     tr.annulled td {
@@ -1483,4 +1570,39 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+}
+
+/* Print (e.g. a match report): content only, black on white, no navigation, forms or buttons. */
+@media print {
+    :root {
+        color-scheme: light;
+    }
+
+    .skip-link,
+    .site-header,
+    .site-footer,
+    .actions,
+    form,
+    .sf-toolbar {
+        display: none !important;
+    }
+
+    body {
+        background: #ffffff;
+        color: #000000;
+    }
+
+    a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .table-scroll {
+        overflow: visible;
+    }
+
+    table,
+    tr {
+        break-inside: avoid;
+    }
 }

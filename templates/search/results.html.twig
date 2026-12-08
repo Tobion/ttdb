@@ -6,7 +6,7 @@
 {% block body %}
     <h1>{{ 'search.title'|trans }}</h1>
 
-    <form class="search-page-form" action="{{ path('app_search') }}" method="get" role="search">
+    <form class="search-page-form" action="{{ path('app_search') }}" method="get" role="search" aria-label="{{ 'search.refine'|trans }}">
         <label class="visually-hidden" for="search-page-q">{{ 'search.label'|trans }}</label>
         <input type="search" id="search-page-q" name="q" value="{{ query }}" placeholder="{{ 'search.placeholder'|trans }}" minlength="{{ min_length }}" maxlength="100" autocomplete="off">
         <button type="submit" class="button">{{ 'search.submit'|trans }}</button>

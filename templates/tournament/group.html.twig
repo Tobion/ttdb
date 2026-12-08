@@ -58,8 +58,9 @@
         <p class="hint">{{ entries[id].player.person.fullName }}: {{ ('tournament.status.' ~ status.value)|trans }} – {{ 'tournament.annulled'|trans }}</p>
     {% endfor %}
 
-    <h2>{{ 'tournament.games'|trans }}</h2>
-    <div class="table-scroll">
+    <h2 id="games-title">{{ 'tournament.games'|trans }}</h2>
+    {# Focusable, so the table can be scrolled with the keyboard on narrow screens. #}
+    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="games-title">
         <table class="games">
             <tbody>
                 {% for item in games %}

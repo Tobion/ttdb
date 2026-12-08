@@ -1,5 +1,6 @@
 {# Standings table of a group: "standings" (list of StandingsEntry), "group". #}
 {% import 'match/_macros.html.twig' as m %}
+{% import '_ui.html.twig' as ui %}
 {% if standings is empty %}
     <p class="hint">{{ 'standings.no_teams'|trans }}</p>
 {% else %}
@@ -7,12 +8,12 @@
         <table class="standings">
             <thead>
                 <tr>
-                    <th class="numeric"><abbr title="{{ 'standings.rank'|trans }}">{{ 'standings.rank_short'|trans }}</abbr></th>
+                    <th class="numeric">{{ ui.abbr('standings.rank_short'|trans, 'standings.rank'|trans) }}</th>
                     <th>{{ 'standings.team'|trans }}</th>
-                    <th class="numeric"><abbr title="{{ 'standings.played'|trans }}">{{ 'standings.played_short'|trans }}</abbr></th>
-                    <th class="numeric"><abbr title="{{ 'standings.won'|trans }}">{{ 'standings.won_short'|trans }}</abbr></th>
-                    <th class="numeric"><abbr title="{{ 'standings.drawn'|trans }}">{{ 'standings.drawn_short'|trans }}</abbr></th>
-                    <th class="numeric"><abbr title="{{ 'standings.lost'|trans }}">{{ 'standings.lost_short'|trans }}</abbr></th>
+                    <th class="numeric">{{ ui.abbr('standings.played_short'|trans, 'standings.played'|trans) }}</th>
+                    <th class="numeric">{{ ui.abbr('standings.won_short'|trans, 'standings.won'|trans) }}</th>
+                    <th class="numeric">{{ ui.abbr('standings.drawn_short'|trans, 'standings.drawn'|trans) }}</th>
+                    <th class="numeric">{{ ui.abbr('standings.lost_short'|trans, 'standings.lost'|trans) }}</th>
                     <th class="numeric">{{ 'standings.games'|trans }}</th>
                     <th class="numeric">
                         <button type="button" class="details-trigger" popovertarget="points-help-{{ group.id }}">{{ 'standings.points'|trans }}</button>

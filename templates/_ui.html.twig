@@ -1,0 +1,12 @@
+{#
+    Abbreviations and short labels with an explanation: screen readers read the full text (visually hidden),
+    the short form is shown; the explanation appears on hover (title) and on tap/click (app.js, .tip).
+#}
+{% macro abbr(short, full) -%}
+    <abbr class="tip" title="{{ full }}"><span aria-hidden="true">{{ short }}</span><span class="visually-hidden">{{ full }}</span></abbr>
+{%- endmacro %}
+
+{# A visible label with an additional explanation (e.g. how a value is computed). #}
+{% macro explained(label, explanation) -%}
+    <span class="tip" title="{{ explanation }}">{{ label }}<span class="visually-hidden"> ({{ explanation }})</span></span>
+{%- endmacro %}

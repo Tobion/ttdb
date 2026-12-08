@@ -28,7 +28,7 @@
             <table class="games games--edit">
                 <thead>
                     <tr>
-                        <th></th>
+                        <th><span class="visually-hidden">{{ 'match.game'|trans }}</span></th>
                         {% for set in 1..5 %}<th>{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
                         <th>{{ 'match.set_score_only'|trans }}</th>
                         <th>{{ 'match.outcome'|trans }}</th>

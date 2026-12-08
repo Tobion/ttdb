@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 {% import 'match/_macros.html.twig' as m %}
 {% import 'venue/_macros.html.twig' as venue_macros %}
+{% import '_ui.html.twig' as ui %}
 
 {% block title %}{{ club.name }} – {{ parent() }}{% endblock %}
 
@@ -113,7 +114,7 @@
                     <table>
                         <thead>
                             <tr>
-                                <th class="numeric"><abbr title="{{ 'usage.classification'|trans }}">{{ 'match.classification_short'|trans }}</abbr></th>
+                                <th class="numeric">{{ ui.abbr('match.classification_short'|trans, 'usage.classification'|trans) }}</th>
                                 <th><span class="visually-hidden">{{ 'usage.player'|trans }}</span></th>
                                 <th class="numeric">{{ 'player.licence'|trans }}</th>
                                 <th>{{ 'club.regular_in'|trans }}</th>

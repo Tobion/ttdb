@@ -10,7 +10,7 @@
                     <caption>{{ m.team_name(team) }}</caption>
                     <thead>
                         <tr>
-                            <th></th>
+                            <th><span class="visually-hidden">{{ 'match.position'|trans }}</span></th>
                             <th>{{ 'match.name'|trans }}</th>
                             <th class="numeric">{{ 'match.classification_short'|trans }}</th>
                         </tr>
@@ -40,7 +40,7 @@
         <table class="games">
             <thead>
                 <tr>
-                    <th></th>
+                    <th><span class="visually-hidden">{{ 'match.game'|trans }}</span></th>
                     <th>{{ m.team_name(match.homeTeam) }}</th>
                     <th>{{ m.team_name(match.awayTeam) }}</th>
                     {% for set in 1..5 %}<th class="numeric">{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}

@@ -15,15 +15,15 @@
                 <th class="numeric">{{ 'tournament.sets'|trans }}</th>
                 <th class="numeric">{{ 'tournament.balls'|trans }}</th>
                 {% if not final %}<th class="numeric">{{ 'tournament.points'|trans }}</th>{% endif %}
+                {% if highlight|default(false) %}<th><span class="visually-hidden">{{ 'tournament.highlight'|trans }}</span></th>{% endif %}
             </tr>
         </thead>
         <tbody>
             {% for s in table %}
                 {% set entry = entries[s.entry] ?? null %}
                 <tr{% if s.rank is null %} class="annulled"{% endif %}
-                    {%- if highlight|default(false) %} data-tournament-group-target="player" data-entry="{{ s.entry }}" tabindex="0" role="button" aria-pressed="false"
-                    data-action="mouseenter->tournament-group#preview mouseleave->tournament-group#endPreview focus->tournament-group#preview blur->tournament-group#endPreview click->tournament-group#toggle keydown.enter->tournament-group#toggle keydown.space->tournament-group#toggle"
-                    title="{{ 'tournament.highlight_games'|trans }}"{% endif %}>
+                    {%- if highlight|default(false) %} data-tournament-group-target="player" data-entry="{{ s.entry }}"
+                    data-action="click->tournament-group#toggle"{% endif %}>
                     <td class="numeric">{{ s.rank ?? '–' }}{% if s.tied and not provisional %}*{% endif %}</td>
                     <td>{% if entry %}<a href="{{ path('app_player_show', {id: entry.player.id, season: entry.competition.season.slug}) }}">{{ entry.player.person.sortName }}</a>{% endif %}</td>
                     <td>{{ clubs[s.entry] ?? '' }}</td>
@@ -31,6 +31,19 @@
                     <td class="numeric nowrap">{{ s.record.setsWon }}:{{ s.record.setsLost }}</td>
                     <td class="numeric nowrap">{{ s.record.ballsWon }}:{{ s.record.ballsLost }}</td>
                     {% if not final %}<td class="numeric"><strong>{{ s.points }}</strong></td>{% endif %}
+                    {% if highlight|default(false) %}
+                        {# Hovering the eye column previews the games; a click anywhere on the row pins them. #}
+                        <td class="highlight-cell" data-entry="{{ s.entry }}"
+                            data-action="mouseenter->tournament-group#preview mouseleave->tournament-group#endPreview">
+                            {# Keyboard and screen readers: the button; the click reaches the row's toggle action. #}
+                            <button type="button" class="highlight-toggle" aria-pressed="false" data-entry="{{ s.entry }}"
+                                    data-action="focus->tournament-group#preview blur->tournament-group#endPreview"
+                                    title="{{ 'tournament.highlight_games'|trans }}">
+                                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></svg>
+                                <span class="visually-hidden">{{ 'tournament.highlight_games_of'|trans({'%player%': entry ? entry.player.person.fullName : ''}) }}</span>
+                            </button>
+                        </td>
+                    {% endif %}
                 </tr>
             {% endfor %}
         </tbody>
