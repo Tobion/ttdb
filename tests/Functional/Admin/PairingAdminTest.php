@@ -147,6 +147,34 @@ final class PairingAdminTest extends WebTestCase
         self::assertSame([$match->id->toRfc4122()], $this->listed('scoresheet', '0'));
     }
 
+    #[Test]
+    public function filtersMatchesByTeamAtHomeOrAway(): void
+    {
+        $match = $this->fixture->match;
+        $return = $this->otherMatch('2027-09-14 20:00');
+        // A match without the away team, one without any team yet (e.g. a later cup round)
+        $withoutAway = save(new TeamMatch($match->competition, $match->homeTeam, null));
+        $empty = save(new TeamMatch($match->competition, null, null));
+        $team = $match->awayTeam?->id->toRfc4122();
+        self::assertIsString($team);
+
+        $plays = $this->listedBy(['team' => ['comparison' => '=', 'value' => $team]]);
+        sort($plays);
+        $expected = [$match->id->toRfc4122(), $return->id->toRfc4122()];
+        sort($expected);
+        self::assertSame($expected, $plays, 'home and away matches of the team');
+
+        $others = $this->listedBy(['team' => ['comparison' => '!=', 'value' => $team]]);
+        sort($others);
+        $expected = [$withoutAway->id->toRfc4122(), $empty->id->toRfc4122()];
+        sort($expected);
+        self::assertSame($expected, $others, 'matches without teams are kept');
+
+        $this->client->request('GET', '/admin/team-match/render-filters');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists(sprintf('select[name="filters[team][value]"] option[value="%s"]', $team));
+    }
+
     private function otherMatch(string $date): TeamMatch
     {
         $match = $this->fixture->match;
@@ -168,6 +196,19 @@ final class PairingAdminTest extends WebTestCase
     private function listed(string $filter, string $value): array
     {
         $crawler = $this->client->request('GET', sprintf('/admin/team-match?filters[%s]=%s', $filter, $value));
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('tbody tr[data-id]')->each(static fn($row): string => (string) $row->attr('data-id'));
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     *
+     * @return list<string> ids of the matches listed with the filters
+     */
+    private function listedBy(array $filters): array
+    {
+        $crawler = $this->client->request('GET', '/admin/team-match?' . http_build_query(['filters' => $filters]));
         self::assertResponseIsSuccessful();
 
         return $crawler->filter('tbody tr[data-id]')->each(static fn($row): string => (string) $row->attr('data-id'));

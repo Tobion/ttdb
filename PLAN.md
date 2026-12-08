@@ -169,8 +169,8 @@ reserved in PHP) with `MatchLineup`, `Game`, `GamePlayer`, `GameSet`, `MatchSche
 competitions, categories, groups and team assignment (category/group/seed/withdrawal); club admin
 "Mannschaften" (register/edit league teams with 3 regular players, venue, captain; cup teams with 2
 players; number chosen by the club, all fields required), `TeamCreator` (free number + slug `{club}-{number}`) and `TeamRoster` (a player belongs to one team
-per competition). Not done here: showing last season's final standings when assigning teams (needs the
-standings query, M8); translations of score errors (with the match report form, M7).
+per competition). Last season's final standings are not shown when assigning teams – the TK uses the
+public league pages (decided 2026-12-08); translations of score errors came with the match report form (M7).
 
 - Entities: `Competition` (type, match format, half-season periods),
   `Category`, `MatchGroup`, `Team`, `TeamPlayer`, `Match`, `MatchScheduleChange`, `MatchLineup`,
@@ -185,7 +185,7 @@ standings query, M8); translations of score errors (with the match report form, 
   equal points (game, set, ball difference), computed once; `Stt` = points, then overall game, set and
   ball difference; equal after all criteria → shared rank.
 - Admin: create competitions for a season, categories/groups, assign teams to groups (TK, manual;
-  last season's final standings shown for reference), cup category assignment.
+  last season's final standings on the public league pages), cup category assignment.
 - **Tests** (extensive unit tests): parser/validator edge cases (deuce, 3:0 early end, invalid
   4th set), scoring tables, rule sets incl. 3-way ties in the Firmensport mini-table, walkover
   counting (3:0 sets, no balls).
@@ -203,7 +203,7 @@ input, `MatchAdminType` for status/forfeit, date/venue and public note); `MatchR
 (create league match, reschedule with history); Stimulus `set-score` controller for the shorthand;
 pairing admin `TeamMatchCrudController` ("Spiele", "Unbekannte Spieler"). Dev fixtures
 (`LeagueScheduleFixture`): 36 matches, 18 with results, one with a player who did not appear
-("Nicht angetreten", three walkovers), one with an unknown player, one postponed. Not done: a team filter in the pairing admin (competition, group and date filters exist).
+("Nicht angetreten", three walkovers), one with an unknown player, one postponed. Team filter (home or away) added 2026-12-08.
 
 - **Pairing admin** (EasyAdmin, TK): league matches without results – list with filters
   (competition, group, team, date), create (group, home, away, date/time, venue defaulting to the home

@@ -404,6 +404,7 @@ pairing:
     filter_scoresheet: Foto des Spielberichts
     competition: Wettbewerb
     group: Gruppe
+    team: Mannschaft (Heim oder Gast)
     home_team: Heim
     away_team: Gast
     scheduled_at: Datum und Zeit

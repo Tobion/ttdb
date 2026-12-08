@@ -109,6 +109,7 @@ final class TeamMatchCrudController extends DtoCrudController
                 'value_type_options.choice_label',
                 'name',
             ))
+            ->add(MatchTeamFilter::new('team', 'pairing.team'))
             ->add(DateTimeFilter::new('scheduledAt', 'pairing.scheduled_at'))
             ->add(MatchConditionFilter::new(
                 'awaitingResult',
