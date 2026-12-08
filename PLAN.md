@@ -680,7 +680,11 @@ command `app:legacy:import`, mapping table `legacy_import_key`; tests: `LineupRe
 every league and cup match and the games won/lost per league team equal the old data (2024/25: 156 league
 matches incl. 3 forfeits, 21 cup matches, 27 RLT groups; 2025/26 analogous); one league match (2024/25) had
 its doubles not stored and got it inferred from the totals; cup matches decided after 3 or 4 games keep the
-rest as not played; the 2025/26 category A final ended 1:2 because the gym was closing – the team with 2
+rest as not played; the cup bracket is built like the TK's draw and every played match or walkover is put
+where its teams' paths meet (the old round numbers are unreliable; 0:0 is a walkover if a team played on,
+otherwise a pairing the old app filled in ahead); a match for 3rd place (between the semi-final losers) is
+slot 1 of the final round and shown under the final – both 2025/26 brackets equal the old cup pages; the
+2025/26 category A final ended 1:2 because the gym was closing – the team with 2
 wins won (confirmed 2026-12-08), as imported (the report lists such undecided cup matches); a repeated import replaces the seasonal data and
 creates no duplicates; the audit log is not written. 2026/27 can't be imported on dev, the dev fixtures
 already contain that season (the import refuses a season it didn't create) – it is imported for real on

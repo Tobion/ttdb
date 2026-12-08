@@ -25,8 +25,12 @@ final readonly class CupBracket
     ) {}
 
     /**
-     * @return list<array{number: int, name: TranslatableMessage, slots: list<array{match: ?TeamMatch, bye: ?Team}>}>
-     *     empty without a bracket
+     * @return list<array{
+     *     number: int,
+     *     name: TranslatableMessage,
+     *     slots: list<array{match: ?TeamMatch, bye: ?Team}>,
+     *     third_place: ?TeamMatch,
+     * }> empty without a bracket; "third_place": the match for 3rd place (final round only, if played)
      */
     public function rounds(Category $category): array
     {
@@ -64,7 +68,13 @@ final readonly class CupBracket
                 $slots[] = ['match' => $match, 'bye' => $bye];
             }
 
-            $rounds[] = ['number' => $round, 'name' => self::roundName($round, $total), 'slots' => $slots];
+            $rounds[] = [
+                'number' => $round,
+                'name' => self::roundName($round, $total),
+                'slots' => $slots,
+                // The final is slot 0 of the last round; a match for 3rd place, if any, is slot 1.
+                'third_place' => $total === $round ? $bySlot[$round][1] ?? null : null,
+            ];
         }
 
         return $rounds;

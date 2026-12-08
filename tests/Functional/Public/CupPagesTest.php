@@ -120,6 +120,27 @@ final class CupPagesTest extends WebTestCase
         self::assertSame('Team1 1', refresh($next)->homeTeam?->name);
     }
 
+    #[Test]
+    public function aMatchForThirdPlaceIsShownWithTheFinal(): void
+    {
+        self::service(CupDraw::class)->publish($this->fixture->category);
+        $semiFinals = [$this->match(2, 0), $this->match(2, 1)];
+        // Slot 1 of the final round (imported from the old app; the draw builds only the final).
+        $thirdPlace = new TeamMatch($this->fixture->cup, $semiFinals[0]->homeTeam, $semiFinals[1]->homeTeam);
+        $thirdPlace->placeInBracket($this->fixture->category, 3, 1);
+        $this->entityManager()->persist($thirdPlace);
+        $this->entityManager()->flush();
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', $this->cupUrl());
+
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorCount(1, '.bracket-round:nth-child(3) .bracket-slot', 'the final only');
+        self::assertSelectorTextSame('.bracket-round:nth-child(3) .bracket-third-place h4', 'Spiel um Platz 3');
+        self::assertSelectorExists(sprintf('.bracket-third-place a[href="/match/%s"]', $thirdPlace->id->toRfc4122()));
+    }
+
     private function match(int $round, int $slot): TeamMatch
     {
         $match = self::service(TeamMatchRepository::class)

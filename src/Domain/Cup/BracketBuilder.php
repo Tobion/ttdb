@@ -73,6 +73,25 @@ final class BracketBuilder
     }
 
     /**
+     * First-round slot of each seed (a seed with a bye included).
+     *
+     * @return array<int, int> seed => slot
+     */
+    public static function firstRoundSlots(int $teams): array
+    {
+        $slots = [];
+
+        foreach (self::firstRound($teams) as $slot => [$upper, $lower]) {
+            $slots[$upper] = $slot;
+            $slots[$lower ?? 0] = $slot;
+        }
+
+        unset($slots[0]);
+
+        return $slots;
+    }
+
+    /**
      * Slot of the match a winner advances to, and whether it comes from the upper half of that pairing.
      *
      * @return array{int, bool}

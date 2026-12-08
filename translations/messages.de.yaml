@@ -302,6 +302,7 @@ cup:
     round_quarter_final: Viertelfinal
     round_eighth_final: Achtelfinal
     round_numbered: '%round%. Runde'
+    third_place: Spiel um Platz 3
     bracket_unchanged: 'Der Sieger hat sich geändert, aber das Spiel der nächsten Runde hat bereits ein Resultat: Das Tableau wurde nicht angepasst. Bitte die nächste Runde von Hand korrigieren.'
 
 standings:

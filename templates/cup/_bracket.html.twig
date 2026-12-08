@@ -13,48 +13,14 @@
                 {% for slot in round.slots %}
                     <li class="bracket-slot">
                         {% if slot.match %}
-                            {% set match = slot.match %}
-                            {%
-                                set winner = match.hasResult() and match.homeGames != match.awayGames
-                                    ? (match.homeGames > match.awayGames ? 'home' : 'away')
-                                    : null
-                            %}
-                            <div class="bracket-match">
-                                {% for side in ['home', 'away'] %}
-                                    {% set team = side == 'home' ? match.homeTeam : match.awayTeam %}
-                                    <div class="bracket-team{{ winner == side ? ' bracket-winner' }}">
-                                        <span>
-                                            {%- if team -%}
-                                                {{ admin ? team.name : m.team_link(team) }}{% if team.seed %} <small>({{ team.seed }})</small>{% endif %}
-                                            {%- else -%}
-                                                <span class="hint">{{ 'cup.open'|trans }}</span>
-                                            {%- endif -%}
-                                        </span>
-                                        {% if match.hasResult() %}<span class="numeric">{{ side == 'home' ? match.homeGames : match.awayGames }}</span>{% endif %}
-                                    </div>
-                                {% endfor %}
-                                {% if admin %}
-                                    {%
-                                        if match.homeTeam and match.awayTeam and not match.hasResult()
-                                            and swap_category|default(null)
-                                    %}
-                                        <form method="post" action="{{ path('admin_category_cup_draw_swap', {id: swap_category.id, match: match.id}) }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                            <button type="submit" class="btn btn-link btn-sm p-0">{{ 'cup.swap_home_away'|trans({}, 'admin') }}</button>
-                                        </form>
-                                    {% endif %}
-                                {% else %}
-                                    <a class="bracket-details" href="{{ path('app_match_show', {id: match.id}) }}">
-                                        {%- if match.hasResult() -%}
-                                            {{ 'cup.report'|trans }}
-                                        {%- elseif match.scheduledAt -%}
-                                            <time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time>
-                                        {%- else -%}
-                                            {{ ('match.state.' ~ match.status.value)|trans }}
-                                        {%- endif -%}
-                                    </a>
-                                {% endif %}
-                            </div>
+                            {{
+                                _self.bracket_match(
+                                    slot.match,
+                                    admin,
+                                    swap_category|default(null),
+                                    csrf_token_id|default(null)
+                                )
+                            }}
                         {% elseif slot.bye %}
                             <div class="bracket-match bracket-bye">
                                 <div class="bracket-team">
@@ -66,6 +32,61 @@
                     </li>
                 {% endfor %}
             </ol>
+            {% if round.third_place %}
+                <div class="bracket-third-place">
+                    <h4>{{ 'cup.third_place'|trans }}</h4>
+                    {{
+                        _self.bracket_match(
+                            round.third_place,
+                            admin,
+                            swap_category|default(null),
+                            csrf_token_id|default(null)
+                        )
+                    }}
+                </div>
+            {% endif %}
         </section>
     {% endfor %}
 </div>
+
+{% macro bracket_match(match, admin, swap_category, csrf_token_id) %}
+    {% import 'match/_macros.html.twig' as m %}
+    {%
+        set winner = match.hasResult() and match.homeGames != match.awayGames
+            ? (match.homeGames > match.awayGames ? 'home' : 'away')
+            : null
+    %}
+    <div class="bracket-match">
+        {% for side in ['home', 'away'] %}
+            {% set team = side == 'home' ? match.homeTeam : match.awayTeam %}
+            <div class="bracket-team{{ winner == side ? ' bracket-winner' }}">
+                <span>
+                    {%- if team -%}
+                        {{ admin ? team.name : m.team_link(team) }}{% if team.seed %} <small>({{ team.seed }})</small>{% endif %}
+                    {%- else -%}
+                        <span class="hint">{{ 'cup.open'|trans }}</span>
+                    {%- endif -%}
+                </span>
+                {% if match.hasResult() %}<span class="numeric">{{ side == 'home' ? match.homeGames : match.awayGames }}</span>{% endif %}
+            </div>
+        {% endfor %}
+        {% if admin %}
+            {% if match.homeTeam and match.awayTeam and not match.hasResult() and swap_category|default(null) %}
+                <form method="post" action="{{ path('admin_category_cup_draw_swap', {id: swap_category.id, match: match.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    <button type="submit" class="btn btn-link btn-sm p-0">{{ 'cup.swap_home_away'|trans({}, 'admin') }}</button>
+                </form>
+            {% endif %}
+        {% else %}
+            <a class="bracket-details" href="{{ path('app_match_show', {id: match.id}) }}">
+                {%- if match.hasResult() -%}
+                    {{ 'cup.report'|trans }}
+                {%- elseif match.scheduledAt -%}
+                    <time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time>
+                {%- else -%}
+                    {{ ('match.state.' ~ match.status.value)|trans }}
+                {%- endif -%}
+            </a>
+        {% endif %}
+    </div>
+{% endmacro %}
