@@ -1,0 +1,20 @@
+# Build context of the production image (docker/frankenphp/Dockerfile): only what the app needs.
+**/*.log
+**/.DS_Store
+/.git
+/.github
+/.claude
+/.env.local
+/.env.*.local
+/.phpunit.cache
+/phpunit.xml
+/assets/vendor/
+/compose*.yaml
+/docker/backup/
+/public/assets/
+/public/bundles/
+/public/uploads/
+/reference/
+/tests/
+/var/
+/vendor/

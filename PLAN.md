@@ -533,6 +533,13 @@ Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
 
 ## M12 – Hardening & go-live
 
+Status (2026-12-08): FrankenPHP switch done – `docker/frankenphp/` (Dockerfile with base/dev/prod
+stages, Caddyfile: only `index.php` executed, `nosniff` on uploads, compiled assets cached for a
+year; PHP upload limit raised to 10 MB for scoresheet photos), `compose.yaml` with one `php`
+service, `compose.prod.yaml` + `docker/prod.env.dist` for the VPS (volumes for database, uploads,
+scoresheets and certificates; log rotation), CI builds the production image. Next: backups,
+security headers, server setup and deploy procedure, then the remaining items below.
+
 - Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall
   scenario (match entry on a phone), basic print stylesheet for match reports (nice-to-have).
 - Performance: indexes for read queries, HTTP caching for public pages, N+1 checks.

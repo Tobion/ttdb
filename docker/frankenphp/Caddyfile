@@ -1,0 +1,31 @@
+# FrankenPHP/Caddy configuration (SPEC §6). SERVER_NAME decides the address: ":80" serves plain HTTP
+# (development), a domain name ("example.ch") gets a Let's Encrypt certificate automatically (production).
+{
+	skip_install_trust
+
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+{$SERVER_NAME:localhost} {
+	root /app/public
+	encode zstd br gzip
+
+	# Uploaded files (club logos): static only, never sniffed as another content type.
+	header /uploads/* X-Content-Type-Options nosniff
+	# Compiled assets (production) have a content hash in their names: cache them for a year.
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+
+	# Static files are served directly; every other request goes to the front controller.
+	# No other PHP file is executed.
+	@front not file {path}
+	rewrite @front /index.php
+	@php path /index.php
+	php @php
+	file_server {
+		hide *.php
+	}
+}

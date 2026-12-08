@@ -1,0 +1,49 @@
+# Production on the VPS (SPEC §6): `docker compose -f compose.prod.yaml up -d --build`.
+# Settings and secrets come from prod.env (not committed; template: docker/prod.env.dist).
+services:
+  php:
+    build:
+      context: .
+      dockerfile: docker/frankenphp/Dockerfile
+      target: frankenphp_prod
+    restart: unless-stopped
+    env_file: prod.env
+    volumes:
+      # Uploads persist across deployments and are backed up (docker/backup).
+      - uploads:/app/public/uploads
+      - storage:/app/var/storage
+      # Caddy's certificates and configuration
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on:
+      database:
+        condition: service_healthy
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+
+  database:
+    image: postgres:19
+    restart: unless-stopped
+    env_file: prod.env
+    volumes:
+      - database_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+volumes:
+  database_data:
+  uploads:
+  storage:
+  caddy_data:
+  caddy_config:

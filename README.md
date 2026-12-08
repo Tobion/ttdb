@@ -11,7 +11,7 @@ fixtures, match reports, standings, team cup, players and classifications.
 Requirements: Docker with Compose (PHP runs only inside the container).
 
 ```sh
-make up        # build and start php-fpm, nginx, PostgreSQL 19, Mailpit, Adminer
+make up        # build and start FrankenPHP (web server + PHP), PostgreSQL 19, Mailpit, Adminer
 make install   # composer install (first run)
 make db        # create/migrate the dev database
 make fixtures  # reset the dev database and load fake development data
