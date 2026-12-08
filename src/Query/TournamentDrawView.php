@@ -8,6 +8,7 @@ use App\Domain\Player\CurrentClassification;
 use App\Domain\Tournament\CumulativeStanding;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\Category;
+use App\Entity\Player;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentRound;
@@ -55,16 +56,19 @@ final readonly class TournamentDrawView
             $standings[$standing->entry] = $standing;
         }
 
-        $entries = $this->entries->findBy(['competition' => $round->competition, 'category' => $category]);
+        $entries = $this->entries->findWithPlayers($round->competition, $category);
+        $season = $round->competition->season;
+        $players = array_map(static fn(TournamentEntry $entry): Player => $entry->player, $entries);
+        $classifications = $this->classifications->ofPlayers($players, $season);
+        $registrations = $this->registrations->findForPlayers($players, $season);
         $info = [];
 
         foreach ($entries as $entry) {
             $id = $entry->id->toRfc4122();
             $standing = $standings[$id] ?? null;
             $info[$id] = [
-                'club' =>
-                    $this->registrations->findFor($entry->player, $round->competition->season)->club->shortName ?? '–',
-                'classification' => $this->classifications->of($entry->player, $round->competition->season)?->value,
+                'club' => ($registrations[$entry->player->id->toRfc4122()] ?? null)->club->shortName ?? '–',
+                'classification' => ($classifications[$entry->player->id->toRfc4122()] ?? null)?->value,
                 'points' => $standing instanceof CumulativeStanding ? $standing->points : null,
                 'qualified' => $standing instanceof CumulativeStanding && $standing->qualified,
                 'tied' => $standing instanceof CumulativeStanding && $standing->tied,

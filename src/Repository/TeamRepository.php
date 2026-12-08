@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Domain\Competition\CompetitionType;
+use App\Entity\Category;
 use App\Entity\Club;
 use App\Entity\Competition;
+use App\Entity\MatchGroup;
 use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\Team;
@@ -58,7 +60,10 @@ final class TeamRepository extends ServiceEntityRepository
         $query = $this
             ->createQueryBuilder('t')
             ->join('t.competition', 'c')
-            ->addSelect('c')
+            ->leftJoin('t.category', 'cat')
+            ->leftJoin('t.group', 'grp')
+            ->leftJoin('t.teamPlayers', 'tp')
+            ->addSelect('c', 'cat', 'grp', 'tp')
             ->andWhere('t.club = :club')
             ->andWhere('c.season = :season')
             ->setParameter('club', $club)
@@ -110,5 +115,54 @@ final class TeamRepository extends ServiceEntityRepository
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class);
+    }
+
+    /**
+     * Teams of a category with club and players (cup page) in one query.
+     *
+     * @return list<Team>
+     */
+    public function findByCategoryWithPlayers(Category $category): array
+    {
+        return self::resultsOf(
+            $this
+                ->createQueryBuilder('t')
+                ->join('t.club', 'c')
+                ->leftJoin('t.teamPlayers', 'tp')
+                ->leftJoin('tp.player', 'p')
+                ->leftJoin('p.person', 'person')
+                ->addSelect('c', 'tp', 'p', 'person')
+                ->andWhere('t.category = :category')
+                ->setParameter('category', $category)
+                ->getQuery()
+                ->getResult(),
+            Team::class,
+        );
+    }
+
+    /**
+     * Teams of league groups with their clubs (team names) in one query.
+     *
+     * @param list<MatchGroup> $groups
+     *
+     * @return list<Team>
+     */
+    public function findByGroupsWithClub(array $groups): array
+    {
+        if ([] === $groups) {
+            return [];
+        }
+
+        return self::resultsOf(
+            $this
+                ->createQueryBuilder('t')
+                ->join('t.club', 'c')
+                ->addSelect('c')
+                ->andWhere('t.group IN (:groups)')
+                ->setParameter('groups', $groups)
+                ->getQuery()
+                ->getResult(),
+            Team::class,
+        );
     }
 }

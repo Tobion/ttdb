@@ -36,7 +36,10 @@ final readonly class CurrentClassification
      */
     public function ofPlayers(array $players, Season $season): array
     {
-        return $this->effectiveByPlayer($this->classifications->findForPlayers($players, $season), $season);
+        return self::effectiveByPlayer(
+            $this->classifications->findForPlayers($players, $season),
+            $season->clampDate($this->clock->now()),
+        );
     }
 
     /**
@@ -46,17 +49,20 @@ final readonly class CurrentClassification
      */
     public function ofSeason(Season $season): array
     {
-        return $this->effectiveByPlayer($this->classifications->findBy(['season' => $season]), $season);
+        return self::effectiveByPlayer($this->classifications->findBy([
+            'season' => $season,
+        ]), $season->clampDate($this->clock->now()));
     }
 
     /**
-     * @param array<Classification> $classifications of one season
+     * The classification in effect on the day for each player of the given classifications (of one season).
      *
-     * @return array<string, Classification> by player id
+     * @param array<Classification> $classifications
+     *
+     * @return array<string, Classification> by player id (players without one in effect left out)
      */
-    private function effectiveByPlayer(array $classifications, Season $season): array
+    public static function effectiveByPlayer(array $classifications, \DateTimeImmutable $day): array
     {
-        $day = $season->clampDate($this->clock->now());
         $byPlayer = [];
 
         foreach ($classifications as $classification) {

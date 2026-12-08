@@ -52,16 +52,20 @@ final readonly class PlayerUsageQuery
 
         $rows = [...self::regularRows($team, $players), ...self::substituteRows($team, $players, $entities, $collator)];
         $season = $team->competition->season;
+        $classifications = $this->classifications->ofPlayers(
+            array_map(static fn(PlayerUsageRow $row): Player => $row->player, $rows),
+            $season,
+        );
 
         return new PlayerUsage(
             array_map(
-                fn(PlayerUsageRow $row): PlayerUsageRow => new PlayerUsageRow(
+                static fn(PlayerUsageRow $row): PlayerUsageRow => new PlayerUsageRow(
                     $row->player,
                     $row->regular,
                     $row->matches,
                     $row->singlesWon,
                     $row->singlesLost,
-                    $this->classifications->of($row->player, $season)?->value,
+                    ($classifications[$row->player->id->toRfc4122()] ?? null)?->value,
                 ),
                 $rows,
             ),

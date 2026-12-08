@@ -7,11 +7,14 @@ namespace App\Query;
 use App\Domain\Match\GameStatus;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\Side;
+use App\Domain\Player\CurrentClassification;
+use App\Entity\Classification;
 use App\Entity\Game;
 use App\Entity\MatchScheduleChange;
 use App\Entity\Player;
 use App\Entity\TeamMatch;
 use App\Repository\ClassificationRepository;
+use App\Repository\TeamMatchRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -21,18 +24,22 @@ final readonly class MatchReportQuery
 {
     public function __construct(
         private ClassificationRepository $classifications,
+        private TeamMatchRepository $matches,
         private EntityManagerInterface $entityManager,
     ) {}
 
     public function forMatch(TeamMatch $match): MatchReportView
     {
+        $this->matches->loadDetails($match);
+        $classifications = $this->classificationsOf($match);
+
         return new MatchReportView(
             match: $match,
             lineups: [
-                Side::Home->value => $this->lineup($match, Side::Home),
-                Side::Away->value => $this->lineup($match, Side::Away),
+                Side::Home->value => $this->lineup($match, Side::Home, $classifications),
+                Side::Away->value => $this->lineup($match, Side::Away, $classifications),
             ],
-            doubles: $this->doubles($match),
+            doubles: $this->doubles($match, $classifications),
             games: array_values(array_map(self::gameRow(...), $match->games->toArray())),
             totals: self::totals($match),
             scheduleChanges: $this->entityManager->getRepository(MatchScheduleChange::class)->findBy([
@@ -42,20 +49,52 @@ final readonly class MatchReportQuery
     }
 
     /**
+     * The classification of each player of the match on the match day (one query for all).
+     *
+     * @return array<string, int> by player id
+     */
+    private function classificationsOf(TeamMatch $match): array
+    {
+        $players = [];
+
+        foreach ($match->games as $game) {
+            foreach ($game->players as $gamePlayer) {
+                if (null === $gamePlayer->player) {
+                    continue;
+                }
+
+                $players[$gamePlayer->player->id->toRfc4122()] = $gamePlayer->player;
+            }
+        }
+
+        $season = $match->competition->season;
+
+        return array_map(
+            static fn(Classification $classification): int => $classification->value,
+            CurrentClassification::effectiveByPlayer(
+                $this->classifications->findForPlayers(array_values($players), $season),
+                $season->clampDate($match->scheduledAt ?? new \DateTimeImmutable()),
+            ),
+        );
+    }
+
+    /**
+     * @param array<string, int> $classifications by player id
+     *
      * @return list<array{position: string, player: ?Player, classification: ?int, absent: bool}>
      */
-    private function lineup(TeamMatch $match, Side $side): array
+    private function lineup(TeamMatch $match, Side $side, array $classifications): array
     {
         if ($match->games->isEmpty()) {
             return [];
         }
 
         return array_map(
-            fn(string $position): array => (
+            static fn(string $position): array => (
                 (
                     $match->isPositionEmpty($side, $position)
                         ? self::absent()
-                        : $this->playerInfo($match, $match->lineupPlayer($side, $position))
+                        : self::playerInfo($match->lineupPlayer($side, $position), $classifications)
                 ) + ['position' => $position]
             ),
             $match->competition->format->positions($side),
@@ -65,9 +104,11 @@ final readonly class MatchReportQuery
     /**
      * Doubles pairs for the lineup box; only for the league, where they are chosen freely.
      *
+     * @param array<string, int> $classifications by player id
+     *
      * @return array<string, list<array{player: ?Player, classification: ?int, absent: bool}>>
      */
-    private function doubles(TeamMatch $match): array
+    private function doubles(TeamMatch $match, array $classifications): array
     {
         if (MatchFormat::League3v3 !== $match->competition->format) {
             return [];
@@ -78,8 +119,11 @@ final readonly class MatchReportQuery
                 continue;
             }
 
-            $pair = fn(Side $side): array => array_pad(
-                array_map(fn(?Player $player): array => $this->playerInfo($match, $player), $game->playersOf($side)),
+            $pair = static fn(Side $side): array => array_pad(
+                array_map(static fn(?Player $player): array => self::playerInfo(
+                    $player,
+                    $classifications,
+                ), $game->playersOf($side)),
                 length: 2,
                 value: self::absent(),
             );
@@ -91,24 +135,19 @@ final readonly class MatchReportQuery
     }
 
     /**
+     * @param array<string, int> $classifications by player id
+     *
      * @return array{player: ?Player, classification: ?int, absent: bool}
      */
-    private function playerInfo(TeamMatch $match, ?Player $player): array
+    private static function playerInfo(?Player $player, array $classifications): array
     {
         if (null === $player) {
             return ['player' => null, 'classification' => null, 'absent' => false];
         }
 
-        $season = $match->competition->season;
-        $classification = $this->classifications->findEffective(
-            $player,
-            $season,
-            $season->clampDate($match->scheduledAt ?? new \DateTimeImmutable()),
-        );
-
         return [
             'player' => $player,
-            'classification' => $classification?->value,
+            'classification' => $classifications[$player->id->toRfc4122()] ?? null,
             'absent' => false,
         ];
     }

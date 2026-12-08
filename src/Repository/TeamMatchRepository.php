@@ -203,4 +203,28 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->addOrderBy('m.scheduledAt', 'ASC')
             ->addOrderBy('m.id', 'ASC');
     }
+
+    /**
+     * Loads the match's teams, games with players and sets into the identity map (match page and report
+     * form): one query instead of one per game.
+     */
+    public function loadDetails(TeamMatch $match): void
+    {
+        $this
+            ->createQueryBuilder('m')
+            ->leftJoin('m.homeTeam', 'home')
+            ->leftJoin('home.club', 'homeClub')
+            ->leftJoin('m.awayTeam', 'away')
+            ->leftJoin('away.club', 'awayClub')
+            ->leftJoin('m.games', 'g')
+            ->leftJoin('g.players', 'gp')
+            ->leftJoin('gp.player', 'p')
+            ->leftJoin('p.person', 'person')
+            ->leftJoin('g.sets', 's')
+            ->addSelect('home', 'homeClub', 'away', 'awayClub', 'g', 'gp', 'p', 'person', 's')
+            ->andWhere('m = :match')
+            ->setParameter('match', $match)
+            ->getQuery()
+            ->getResult();
+    }
 }

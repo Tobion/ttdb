@@ -21,6 +21,7 @@ use App\Form\Match\ScoresheetImport;
 use App\Form\Match\ScoresheetPrefillResult;
 use App\Form\Match\ScoresheetUploadForm;
 use App\Query\MatchReportQuery;
+use App\Repository\TeamMatchRepository;
 use App\Security\Voter\MatchVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -51,6 +52,7 @@ final class MatchController extends AbstractController
         private readonly ScoresheetUploadForm $scoresheetUploadForm,
         private readonly ScoresheetImport $scoresheetImport,
         private readonly MatchAdminChanges $adminChanges,
+        private readonly TeamMatchRepository $matches,
     ) {}
 
     #[Route('', name: 'app_match_show', methods: ['GET'])]
@@ -78,6 +80,8 @@ final class MatchController extends AbstractController
         $pending = ScoresheetPrefillResult::fromSession($request->getSession(), $match, $this->user());
         $prefill = $request->query->has('photo') ? $pending : null;
         $isTk = $this->isGranted(MatchVoter::EDIT, $match);
+        // Games, players and sets in one query (form data, lineups)
+        $this->matches->loadDetails($match);
 
         if (!$isTk && !$this->isGranted(MatchVoter::REPORT, $match)) {
             throw $this->createAccessDeniedException('Only the TK can change an entered result.');

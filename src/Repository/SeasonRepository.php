@@ -14,22 +14,47 @@ use App\Entity\TournamentEntry;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * @extends ServiceEntityRepository<Season>
  */
-final class SeasonRepository extends ServiceEntityRepository
+final class SeasonRepository extends ServiceEntityRepository implements ResetInterface
 {
     use TypedResultsTrait;
+
+    private ?Uuid $currentId = null;
 
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Season::class);
     }
 
+    /**
+     * The current season. Asked for several times per request (navigation, pages): the id is remembered
+     * and the entity comes from the identity map afterwards.
+     */
     public function findCurrent(): ?Season
     {
-        return $this->findOneBy(['current' => true]);
+        if (null !== $this->currentId) {
+            $season = $this->find($this->currentId);
+
+            // Still current (unless switched in this request)
+            if (true === $season?->current) {
+                return $season;
+            }
+        }
+
+        $season = $this->findOneBy(['current' => true]);
+        $this->currentId = $season?->id;
+
+        return $season;
+    }
+
+    public function reset(): void
+    {
+        $this->currentId = null;
     }
 
     /**

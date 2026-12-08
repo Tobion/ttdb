@@ -8,11 +8,15 @@ use App\Domain\Match\MatchStatus;
 use App\Domain\Standings\MatchSummary;
 use App\Domain\Standings\StandingsCalculator;
 use App\Domain\Standings\StandingsRow;
+use App\Entity\Category;
+use App\Entity\Competition;
 use App\Entity\MatchGroup;
 use App\Entity\Team;
 use App\Repository\TeamRepository;
+use App\Repository\TypedResultsTrait;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Standings of a league group (SPEC §2.2): totals per match from SQL, ranking by the group's rule set.
@@ -20,9 +24,12 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class StandingsQuery
 {
+    use TypedResultsTrait;
+
     public function __construct(
         private Connection $connection,
         private TeamRepository $teams,
+        private EntityManagerInterface $entityManager,
     ) {}
 
     /**
@@ -30,7 +37,76 @@ final readonly class StandingsQuery
      */
     public function forGroup(MatchGroup $group): array
     {
-        $teams = $this->teams->findBy(['group' => $group]);
+        return $this->forGroups([$group])[$group->id->toRfc4122()];
+    }
+
+    /**
+     * Standings of all groups of a league (categories and groups loaded in one query).
+     *
+     * @return array<string, list<StandingsEntry>> by group id
+     */
+    public function forLeague(Competition $league): array
+    {
+        $categories = self::resultsOf(
+            $this->entityManager
+                ->createQueryBuilder()
+                ->select('c', 'g')
+                ->from(Category::class, 'c')
+                ->leftJoin('c.groups', 'g')
+                ->andWhere('c.competition = :league')
+                ->setParameter('league', $league)
+                ->getQuery()
+                ->getResult(),
+            Category::class,
+        );
+        $groups = [];
+
+        foreach ($categories as $category) {
+            array_push($groups, ...$category->groups->toArray());
+        }
+
+        return $this->forGroups($groups);
+    }
+
+    /**
+     * Standings of several groups: teams and match totals of all of them in one query each.
+     *
+     * @param list<MatchGroup> $groups
+     *
+     * @return array<string, list<StandingsEntry>> by group id
+     */
+    public function forGroups(array $groups): array
+    {
+        $teamsByGroup = [];
+
+        foreach ($this->teams->findByGroupsWithClub($groups) as $team) {
+            $teamsByGroup[$team->group?->id->toRfc4122() ?? ''][] = $team;
+        }
+
+        $totalsByGroup = [];
+
+        foreach ($this->matchTotals($groups) as $row) {
+            $totalsByGroup[$row['group_id']][] = $row;
+        }
+
+        $standings = [];
+
+        foreach ($groups as $group) {
+            $id = $group->id->toRfc4122();
+            $standings[$id] = self::standings($group, $teamsByGroup[$id] ?? [], $totalsByGroup[$id] ?? []);
+        }
+
+        return $standings;
+    }
+
+    /**
+     * @param list<Team> $teams
+     * @param list<array{group_id: string, home_team_id: string, away_team_id: string, status: string, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int}> $totals
+     *
+     * @return list<StandingsEntry>
+     */
+    private static function standings(MatchGroup $group, array $teams, array $totals): array
+    {
         usort($teams, static fn(Team $a, Team $b): int => strnatcasecmp($a->name, $b->name));
         $byId = [];
 
@@ -42,7 +118,7 @@ final readonly class StandingsQuery
         $maxGames = count($group->category->competition->format->games());
         $matches = [];
 
-        foreach ($this->matchTotals($group) as $row) {
+        foreach ($totals as $row) {
             $summary = self::summary($row, $withdrawn, $maxGames);
 
             if (null !== $summary) {
@@ -62,7 +138,7 @@ final readonly class StandingsQuery
     }
 
     /**
-     * @param array{home_team_id: string, away_team_id: string, status: string, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int} $row
+     * @param array{group_id: string, home_team_id: string, away_team_id: string, status: string, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int} $row
      * @param list<string> $withdrawn
      */
     private static function summary(array $row, array $withdrawn, int $maxGames): ?MatchSummary
@@ -94,12 +170,19 @@ final readonly class StandingsQuery
     /**
      * Finished matches with their set and ball totals, plus every match of a withdrawn team.
      *
-     * @return list<array{home_team_id: string, away_team_id: string, status: string, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int}>
+     * @param list<MatchGroup> $groups
+     *
+     * @return list<array{group_id: string, home_team_id: string, away_team_id: string, status: string, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int}>
      */
-    private function matchTotals(MatchGroup $group): array
+    private function matchTotals(array $groups): array
     {
+        if ([] === $groups) {
+            return [];
+        }
+
         $rows = $this->connection->fetchAllAssociative(<<<'SQL'
             SELECT
+                m.group_id,
                 m.home_team_id,
                 m.away_team_id,
                 m.status,
@@ -121,17 +204,18 @@ final readonly class StandingsQuery
                 JOIN game g ON g.id = s.game_id
                 GROUP BY g.match_id
             ) b ON b.match_id = m.id
-            WHERE m.group_id = :group
+            WHERE m.group_id IN (:groups)
                 AND m.home_team_id IS NOT NULL
                 AND m.away_team_id IS NOT NULL
                 AND m.status <> :cancelled
             SQL, [
-            'group' => $group->id->toRfc4122(),
+            'groups' => array_map(static fn(MatchGroup $group): string => $group->id->toRfc4122(), $groups),
             'finished' => [MatchStatus::Played->value, MatchStatus::Forfeit->value],
             'cancelled' => MatchStatus::Cancelled->value,
-        ], ['finished' => ArrayParameterType::STRING]);
+        ], ['finished' => ArrayParameterType::STRING, 'groups' => ArrayParameterType::STRING]);
 
         return array_map(static fn(array $row): array => [
+            'group_id' => (string) $row['group_id'],
             'home_team_id' => (string) $row['home_team_id'],
             'away_team_id' => (string) $row['away_team_id'],
             'status' => (string) $row['status'],

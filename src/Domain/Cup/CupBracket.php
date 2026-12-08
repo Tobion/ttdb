@@ -77,7 +77,7 @@ final readonly class CupBracket
      */
     public function seeded(Category $category): array
     {
-        $teams = $this->teams->findBy(['category' => $category]);
+        $teams = $this->teams->findByCategoryWithPlayers($category);
         usort(
             $teams,
             static fn(Team $a, Team $b): int => (

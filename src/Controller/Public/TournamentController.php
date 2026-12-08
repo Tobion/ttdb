@@ -18,6 +18,7 @@ use App\Form\Match\GameInputData;
 use App\Form\Tournament\GroupResultData;
 use App\Form\Tournament\GroupResultType;
 use App\Query\TournamentView;
+use App\Repository\TournamentGroupRepository;
 use App\Security\Voter\TournamentGroupVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -43,6 +44,7 @@ final class TournamentController extends AbstractController
         private readonly TournamentScoring $scoring,
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
+        private readonly TournamentGroupRepository $groups,
     ) {}
 
     #[Route(
@@ -114,6 +116,7 @@ final class TournamentController extends AbstractController
         $this->denyUnlessVisible($group);
         $this->denyAccessUnlessGranted(TournamentGroupVoter::REPORT, $group);
         $correct = $this->isGranted(TournamentGroupVoter::EDIT, $group);
+        $this->groups->loadDetails($group);
         $data = GroupResultData::forGroup($group);
         $form = $this->createForm(GroupResultType::class, $data, ['group' => $group, 'correct' => $correct]);
         $form->handleRequest($request);

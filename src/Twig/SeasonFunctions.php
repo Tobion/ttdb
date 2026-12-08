@@ -10,18 +10,27 @@ use App\Entity\Season;
 use App\Repository\CompetitionRepository;
 use App\Repository\SeasonRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Service\ResetInterface;
 use Twig\Attribute\AsTwigFunction;
 
 /**
  * The current season with its league and cup for the navigation.
  */
-final readonly class SeasonFunctions
+final class SeasonFunctions implements ResetInterface
 {
+    /** @var ?array<string, Competition> type => competition of the current season, loaded once per request */
+    private ?array $current = null;
+
     public function __construct(
-        private SeasonRepository $seasons,
-        private CompetitionRepository $competitions,
-        private UrlGeneratorInterface $urls,
+        private readonly SeasonRepository $seasons,
+        private readonly CompetitionRepository $competitions,
+        private readonly UrlGeneratorInterface $urls,
     ) {}
+
+    public function reset(): void
+    {
+        $this->current = null;
+    }
 
     #[AsTwigFunction('current_season')]
     public function currentSeason(): ?Season
@@ -71,8 +80,15 @@ final readonly class SeasonFunctions
 
     private function currentCompetition(CompetitionType $type): ?Competition
     {
-        $season = $this->seasons->findCurrent();
+        if (null === $this->current) {
+            $season = $this->seasons->findCurrent();
+            $this->current = [];
 
-        return null === $season ? null : $this->competitions->findOneBy(['season' => $season, 'type' => $type]);
+            foreach (null === $season ? [] : $this->competitions->findBy(['season' => $season]) as $competition) {
+                $this->current[$competition->type->value] ??= $competition;
+            }
+        }
+
+        return $this->current[$type->value] ?? null;
     }
 }

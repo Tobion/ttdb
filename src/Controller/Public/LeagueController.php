@@ -32,15 +32,10 @@ final class LeagueController extends AbstractController
             throw $this->createNotFoundException('Not a league.');
         }
 
-        $standings = [];
-
-        foreach ($league->categories as $category) {
-            foreach ($category->groups as $group) {
-                $standings[$group->id->toRfc4122()] = $this->standings->forGroup($group);
-            }
-        }
-
-        return $this->render('league/show.html.twig', ['league' => $league, 'standings' => $standings]);
+        return $this->render('league/show.html.twig', [
+            'league' => $league,
+            'standings' => $this->standings->forLeague($league),
+        ]);
     }
 
     #[Route('/group/{id}', name: 'app_group_show', requirements: ['id' => Requirement::UUID], methods: ['GET'])]

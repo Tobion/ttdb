@@ -8,6 +8,7 @@ use App\Domain\Player\CurrentClassification;
 use App\Entity\Club;
 use App\Entity\ClubAdmin;
 use App\Entity\Person;
+use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\Venue;
@@ -69,12 +70,17 @@ final readonly class ClubSeasonQuery
     public function players(Club $club, Season $season, array $teams): array
     {
         $rows = [];
+        $registrations = $this->registrations->findByClubAndSeason($club, $season);
+        $classifications = $this->classifications->ofPlayers(
+            array_map(static fn($registration): Player => $registration->player, $registrations),
+            $season,
+        );
 
-        foreach ($this->registrations->findByClubAndSeason($club, $season) as $registration) {
+        foreach ($registrations as $registration) {
             $player = $registration->player;
             $rows[] = [
                 'player' => $player,
-                'classification' => $this->classifications->of($player, $season),
+                'classification' => $classifications[$player->id->toRfc4122()] ?? null,
                 'teams' => array_values(array_filter($teams, static fn(Team $team): bool => in_array(
                     $player,
                     $team->players(),
