@@ -8,8 +8,10 @@ use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
+use App\Domain\Tournament\CategoryAssignment;
 use App\Entity\Club;
 use App\Entity\Team;
+use App\Entity\TournamentEntry;
 use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
 use App\Factory\ClassificationFactory;
@@ -195,10 +197,15 @@ final class PlayerAndClubPagesTest extends WebTestCase
 
         $this->client->request('GET', '/club/' . $league->club->slug);
 
-        $groups = $this->client->getCrawler()->filter('.club-season-part .club-columns > div');
+        // One heading per competition, followed by the competition's team cards
+        $crawler = $this->client->getCrawler();
+        self::assertSame(
+            ['Mannschaftsmeisterschaft', 'Mannschaftscup'],
+            $crawler->filter('.club-season-part h4')->each(static fn($heading): string => $heading->text()),
+        );
+        $groups = $crawler->filter('.club-season-part h4 + .season-cards');
         self::assertCount(2, $groups);
-        self::assertSame('Mannschaftsmeisterschaft', $groups->eq(0)->filter('h4')->text());
-        self::assertSame('Mannschaftscup', $groups->eq(1)->filter('h4')->text());
+        self::assertCount(1, $groups->eq(0)->filter('.season-card'));
         self::assertCount(1, $groups->eq(0)->filter('a[href="/season/2027-28/team/heim-1"]'));
         self::assertCount(1, $groups->eq(0)->filter(sprintf('a[href="/group/%s"]', $league->group?->id->toRfc4122())));
         self::assertCount(
@@ -206,6 +213,54 @@ final class PlayerAndClubPagesTest extends WebTestCase
             $groups->eq(1)->filter(sprintf('a[href="/cup/%s#%s"]', $cup->id->toRfc4122(), $category->id->toRfc4122())),
         );
         self::assertStringContainsString('Heim1 Spieler, Heim2 Spieler', $groups->eq(1)->text());
+    }
+
+    #[Test]
+    public function clubPlayersShowLeagueCupAndTournamentInSeparateColumns(): void
+    {
+        $fixture = new MatchFixture();
+        $league = $fixture->match->homeTeam;
+        \assert($league instanceof Team, description: 'home team');
+        $season = $fixture->match->competition->season;
+        [$first, $second] = $fixture->home;
+
+        $cup = TeamFactory::createOne([
+            'competition' => CompetitionFactory::new()->cup()->create(['season' => $season]),
+            'club' => $league->club,
+            'number' => 1,
+            'slug' => 'heim-1',
+        ]);
+        $cup->replacePlayers([$first, $second]);
+        save($cup);
+
+        $tournament = CompetitionFactory::new()->tournament()->create(['season' => $season]);
+        $category = CategoryFactory::createOne(['competition' => $tournament, 'name' => 'Kategorie 2']);
+        $entry = new TournamentEntry($tournament, $first, new \DateTimeImmutable(), null);
+        $entry->assignCategory($category, CategoryAssignment::Automatic);
+        save($entry);
+        save(new TournamentEntry($tournament, $second, new \DateTimeImmutable(), null));
+
+        $crawler = $this->client->request('GET', '/club/' . $league->club->slug);
+
+        $table = $crawler->filter('.club-season-part table');
+        self::assertSame(['Meisterschaft', 'Cup', 'RLT'], array_slice($table
+            ->filter('thead th')
+            ->each(static fn($th): string => trim($th->text())), offset: 3));
+        $row = $table->filter('tbody tr')->reduce(static fn($tr): bool => str_contains($tr->text(), 'Spieler, Heim1'));
+        $cells = $row->filter('td')->each(static fn($td): string => trim($td->text()));
+        self::assertSame(['Heim 1', 'Heim 1', 'Kategorie 2'], array_slice($cells, offset: 3));
+        self::assertCount(
+            1,
+            $row->filter(sprintf(
+                'td a[href="/tournament/%s/category/%s"]',
+                $tournament->id->toRfc4122(),
+                $category->id->toRfc4122(),
+            )),
+        );
+        $unassigned = $table
+            ->filter('tbody tr')
+            ->reduce(static fn($tr): bool => str_contains($tr->text(), 'Spieler, Heim2'));
+        self::assertSame('angemeldet', trim($unassigned->filter('td')->eq(5)->text()), 'entry without category');
     }
 
     #[Test]

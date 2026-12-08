@@ -1097,20 +1097,31 @@
         }
     }
 
-    /* Club page: contacts and venues side by side (stacked on small screens). */
+    /* Club page: club admins, venues and teams as cards (like the tournament categories). */
     .club-columns {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-        gap: 0 var(--space-8);
+        gap: var(--space-4) var(--space-8);
         align-items: start;
+        margin-block-start: var(--space-4);
+
+        & > .club-part {
+            margin-block-start: 0;
+        }
     }
 
+    .club-part,
     .club-season-part {
         margin-block-start: var(--space-6);
     }
 
     .club-season-part h4 {
-        margin-block: var(--space-2) var(--space-1);
+        margin-block: var(--space-4) var(--space-2);
+        font-size: 1rem;
+    }
+
+    .season-card h5 {
+        margin-block: 0 var(--space-1);
         font-size: 1rem;
     }
 
@@ -1128,14 +1139,11 @@
        (.is-target: set by app.js for Turbo navigations). */
     .venue {
         scroll-margin-block-start: var(--space-4);
-        border-radius: var(--radius);
     }
 
     .venue:is(:target, .is-target) {
-        margin-inline: calc(-1 * var(--space-3));
-        padding: var(--space-1) var(--space-3);
-        border-inline-start: 3px solid var(--color-accent);
-        background: var(--color-surface);
+        border-color: var(--color-accent);
+        box-shadow: inset 3px 0 0 var(--color-accent);
         animation: venue-highlight 1.5s ease-out;
     }
 
@@ -1149,10 +1157,6 @@
         .venue:is(:target, .is-target) {
             animation: none;
         }
-    }
-
-    .venue h3 {
-        margin-block: var(--space-4) var(--space-1);
     }
 
     .lead {
@@ -1348,6 +1352,11 @@
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
         gap: var(--space-4);
+    }
+
+    /* Club page: cards keep their width when there are only one or two (no stretching over the row). */
+    .season-cards--fill {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     }
 
     .season-card {

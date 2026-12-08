@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\Category;
 use App\Entity\Club;
 use App\Entity\Competition;
+use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\TournamentEntry;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -123,5 +124,42 @@ final class TournamentEntryRepository extends ServiceEntityRepository
         }
 
         return $counts;
+    }
+
+    /**
+     * The players' entries in the season's tournaments with tournament and category, in one query.
+     *
+     * @param list<Player> $players
+     *
+     * @return array<string, list<TournamentEntry>> by player id
+     */
+    public function findBySeasonForPlayers(Season $season, array $players): array
+    {
+        if ([] === $players) {
+            return [];
+        }
+
+        $entries = self::resultsOf(
+            $this
+                ->createQueryBuilder('e')
+                ->join('e.competition', 'c')
+                ->leftJoin('e.category', 'cat')
+                ->addSelect('c', 'cat')
+                ->andWhere('c.season = :season')
+                ->andWhere('e.player IN (:players)')
+                ->setParameter('season', $season)
+                ->setParameter('players', $players)
+                ->orderBy('c.name', 'ASC')
+                ->getQuery()
+                ->getResult(),
+            TournamentEntry::class,
+        );
+        $byPlayer = [];
+
+        foreach ($entries as $entry) {
+            $byPlayer[$entry->player->id->toRfc4122()][] = $entry;
+        }
+
+        return $byPlayer;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Query;
 
+use App\Domain\Competition\CompetitionType;
 use App\Domain\Player\CurrentClassification;
 use App\Entity\Club;
 use App\Entity\ClubAdmin;
@@ -11,9 +12,11 @@ use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\Team;
+use App\Entity\TournamentEntry;
 use App\Entity\Venue;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\TeamRepository;
+use App\Repository\TournamentEntryRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -26,6 +29,7 @@ final readonly class ClubSeasonQuery
         private PlayerRegistrationRepository $registrations,
         private CurrentClassification $classifications,
         private EntityManagerInterface $entityManager,
+        private TournamentEntryRepository $entries,
     ) {}
 
     /**
@@ -60,12 +64,13 @@ final readonly class ClubSeasonQuery
     }
 
     /**
-     * Registered players of the season with classification and the teams they are regular players of;
-     * strongest first (highest classification), players without classification last, then by name.
+     * Registered players of the season with classification, the league and cup teams they are regular players
+     * of and their tournament entries (RLT category); strongest first (highest classification), players without
+     * classification last, then by name.
      *
      * @param list<Team> $teams the club's teams of the season
      *
-     * @return list<array{player: \App\Entity\Player, classification: ?\App\Entity\Classification, teams: list<Team>}>
+     * @return list<array{player: Player, classification: ?\App\Entity\Classification, league: list<Team>, cup: list<Team>, entries: list<TournamentEntry>}>
      */
     public function players(Club $club, Season $season, array $teams): array
     {
@@ -76,16 +81,30 @@ final readonly class ClubSeasonQuery
             $season,
         );
 
+        $entries = $this->entries->findBySeasonForPlayers($season, array_map(
+            static fn($registration): Player => $registration->player,
+            $registrations,
+        ));
+
         foreach ($registrations as $registration) {
             $player = $registration->player;
+            $regular = array_values(array_filter($teams, static fn(Team $team): bool => in_array(
+                $player,
+                $team->players(),
+                strict: true,
+            )));
             $rows[] = [
                 'player' => $player,
                 'classification' => $classifications[$player->id->toRfc4122()] ?? null,
-                'teams' => array_values(array_filter($teams, static fn(Team $team): bool => in_array(
-                    $player,
-                    $team->players(),
-                    strict: true,
-                ))),
+                'league' => array_values(array_filter(
+                    $regular,
+                    static fn(Team $team): bool => CompetitionType::League === $team->competition->type,
+                )),
+                'cup' => array_values(array_filter(
+                    $regular,
+                    static fn(Team $team): bool => CompetitionType::Cup === $team->competition->type,
+                )),
+                'entries' => $entries[$player->id->toRfc4122()] ?? [],
             ];
         }
 

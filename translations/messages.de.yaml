@@ -489,7 +489,7 @@ club:
     no_teams: Keine Mannschaften gemeldet.
     players: Spieler
     no_players: Keine Spieler gemeldet.
-    regular_in: Stammspieler in
+    tournament_entered: angemeldet
 
 club_profile:
     tab: Vereinsangaben
