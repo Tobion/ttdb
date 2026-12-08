@@ -40,4 +40,17 @@ final class CompetitionRepository extends ServiceEntityRepository
 
         return self::resultsOf($query->getResult(), Competition::class);
     }
+
+    /**
+     * The season's competitions clubs register teams for (league, cup), league first.
+     *
+     * @return list<Competition>
+     */
+    public function findWithTeamsBySeason(Season $season): array
+    {
+        return array_values(array_filter(
+            $this->findBySeason($season),
+            static fn(Competition $competition): bool => $competition->type->hasTeams(),
+        ));
+    }
 }

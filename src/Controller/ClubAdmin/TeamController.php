@@ -69,7 +69,7 @@ final class TeamController extends AbstractController
         return $this->render('club_admin/teams.html.twig', [
             'club' => $club,
             'season' => $season,
-            'competitions' => $this->competitions->findBySeason($season),
+            'competitions' => $this->competitions->findWithTeamsBySeason($season),
             'teams' => $this->teams->findByClubAndSeason($club, $season),
             'can_register' => $this->isGranted(SeasonVoter::REGISTER_TEAMS, $season),
         ]);
@@ -84,6 +84,11 @@ final class TeamController extends AbstractController
         Request $request,
     ): Response {
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
+
+        if (!$competition->type->hasTeams()) {
+            throw $this->createNotFoundException('Tournaments have player entries, not teams.');
+        }
+
         $this->denyAccessUnlessGranted(SeasonVoter::REGISTER_TEAMS, $competition->season);
         $data = new TeamData();
         $data->number = $this->teamCreator->nextNumber($competition, $club);

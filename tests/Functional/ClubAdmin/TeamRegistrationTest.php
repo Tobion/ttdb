@@ -68,6 +68,27 @@ final class TeamRegistrationTest extends WebTestCase
     }
 
     #[Test]
+    public function tournamentsHaveNoTeamRegistration(): void
+    {
+        $tournament = CompetitionFactory::new()->tournament()->create([
+            'season' => $this->league->season,
+            'name' => 'Ranglistenturnier',
+        ]);
+
+        $this->client->request('GET', '/club-admin/muster/teams');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', $this->league->name);
+        self::assertSelectorTextNotContains('main', 'Ranglistenturnier');
+        self::assertSelectorNotExists(sprintf('a[href$="/teams/new/%s"]', $tournament->id->toRfc4122()));
+
+        $this->client->request('GET', '/club-admin/muster/teams/new/' . $tournament->id->toRfc4122());
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/club-admin/muster');
+        self::assertSelectorTextNotContains('.stat-cards', 'Ranglistenturnier');
+    }
+
+    #[Test]
     public function registersTeamsWithChosenNumbers(): void
     {
         // The second team is entered first: numbering does not depend on the order of entry.

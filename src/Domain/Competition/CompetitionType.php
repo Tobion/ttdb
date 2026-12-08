@@ -18,6 +18,14 @@ enum CompetitionType: string
     case Tournament = 'tournament';
 
     /**
+     * Clubs register teams (league, cup); tournament entries are players.
+     */
+    public function hasTeams(): bool
+    {
+        return self::Tournament !== $this;
+    }
+
+    /**
      * Display order: league, cup, tournament.
      */
     public function order(): int

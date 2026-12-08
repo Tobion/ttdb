@@ -25,6 +25,11 @@ final class CompetitionFactory extends PersistentObjectFactory
         return $this->with(['type' => CompetitionType::Cup, 'name' => 'Mannschaftscup']);
     }
 
+    public function tournament(): self
+    {
+        return $this->with(['type' => CompetitionType::Tournament, 'name' => 'Ranglistenturnier']);
+    }
+
     #[Override]
     protected function defaults(): array
     {

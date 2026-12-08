@@ -23,10 +23,10 @@ final readonly class GuideReader
     public function read(Guide $guide): array
     {
         $markdown = (string) file_get_contents($this->directory . '/' . $guide->value);
-        preg_match('/\A# (.+)\R/u', $markdown, $title);
+        $heading = [];
 
         return [
-            'title' => $title[1] ?? null,
+            'title' => 1 === preg_match('/\A# (.+)\R/u', $markdown, $heading) ? $heading[1] : null,
             'markdown' => (string) preg_replace('/\A# .+\R/u', replacement: '', subject: $markdown),
         ];
     }

@@ -80,6 +80,10 @@ final class Team
      */
     public function __construct(Competition $competition, Club $club, int $number, string $slug)
     {
+        if (!$competition->type->hasTeams()) {
+            throw new \InvalidArgumentException('A tournament has player entries, not teams.');
+        }
+
         $this->id = Uuid::v7();
         $this->competition = $competition;
         $this->club = $club;

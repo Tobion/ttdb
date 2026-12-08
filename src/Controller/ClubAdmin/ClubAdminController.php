@@ -61,7 +61,8 @@ final class ClubAdminController extends AbstractController
             'season' => $season,
             'registrations' => null === $season ? [] : $this->registrations->findByClubAndSeason($club, $season),
             'teams' => null === $season ? [] : $this->teams->findByClubAndSeason($club, $season),
-            'competitions' => null === $season ? [] : $this->competitions->findBySeason($season),
+            // For the team counts: only competitions with teams (not the tournament)
+            'competitions' => null === $season ? [] : $this->competitions->findWithTeamsBySeason($season),
         ]);
     }
 
