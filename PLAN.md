@@ -558,7 +558,9 @@ tournament group highlight as a real toggle button per row instead of a row acti
 cells with hidden labels, keyboard-scrollable table); abbreviations read in full by screen readers and
 explained on tap (`templates/_ui.html.twig`); print stylesheet for match reports. Logged-in pages
 checked in the templates only (labels, error association, live regions) – no browser login here.
-Open: TK guide, staging test run.
+TK guide: `docs/tk-anleitung.md`, shown in the admin under «Anleitung» (`/admin/guide`, German, one season from setup to corrections; deadline help texts in
+the season form corrected on the way: teams until the Meldeschluss, players until the Nachmeldeschluss).
+Open: staging test run with the TK (needs server and domain).
 
 - Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall
   scenario (match entry on a phone), basic print stylesheet for match reports (nice-to-have).

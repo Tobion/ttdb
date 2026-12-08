@@ -1,0 +1,193 @@
+# Anleitung für die Technische Kommission (TK)
+
+Diese Anleitung führt durch eine Saison im Resultatdienst: von der Vorbereitung über Meisterschaft, Cup
+und Ranglistenturnier bis zu Korrekturen. Die Begriffe in «Anführungszeichen» sind die Beschriftungen in
+der Administration.
+
+## Anmelden und Administration
+
+- Anmelden unter **«Anmelden»** (oben rechts) mit deiner E-Mail-Adresse: Du erhältst einen Link, der 15
+  Minuten gültig ist und einmal verwendet werden kann. Danach bleibst du 60 Tage angemeldet.
+- Als TK-Mitglied findest du in der Navigation **«Administration»**. Die **«Übersicht»** zeigt die aktuelle
+  Saison, offene Spieleranmeldungen und die Kosten der Fotoerkennung.
+- Jede Änderung wird mit Name und Zeitpunkt protokolliert. Was die Vereine selbst erfassen (Spieler,
+  Mannschaften, Spiellokale), erledigen sie in der **Vereinsverwaltung** – als TK hast du dort Zugriff auf
+  alle Vereine.
+
+## Ablauf einer Saison im Überblick
+
+| Wann (ungefähr) | Was | Abschnitt |
+|---|---|---|
+| Frühling | Neue Saison mit Fristen und Sperrdaten erfassen, Konten für neue Club-Admins | 1, 2 |
+| bis Meldeschluss | Vereine melden Spieler und Mannschaften; TK bestätigt Anmeldungen und Klassierungen | 3 |
+| Sommer | Meisterschaft: Kategorien, Gruppen, Mannschaften zuteilen, Spielplan generieren und veröffentlichen | 4 |
+| Saisonbeginn | Neue Saison als aktuelle Saison setzen | 1 |
+| während der Saison | Resultate kontrollieren, Verschiebungen, Forfaits, Korrekturen | 5 |
+| Herbst | Cup auslosen und veröffentlichen; Ranglistenturnier: Anmeldungen, Runden auslosen | 6, 7 |
+| bis 31. Januar | Nachmeldungen von Spielern | 3 |
+
+## 1. Saison vorbereiten
+
+**«Saisons» → «Saison erfassen»**
+
+- **Startjahr**: z. B. 2027 für die Saison 2027/28; Beginn und Ende der Saison.
+- **Meldeschluss**: Bis und mit diesem Tag melden die Vereine Spieler und Mannschaften an. Danach
+  erfasst und ändert nur noch die TK Mannschaften.
+- **Nachmeldeschluss**: Bis dahin können die Vereine noch Spieler nachmelden (WR Art. 27 Abs. 3: bis 31.
+  Januar), Mannschaften nicht.
+- **Ersatzeinsätze**: wie oft ein Spieler als Ersatz in einer Mannschaft spielen darf (WR Art. 12
+  Abs. 5). Der Wert wird gespeichert, aber von der App nicht geprüft.
+
+Die neue Saison wird **nicht automatisch aktuell**. Zu Saisonbeginn in der Saisonliste **«Als aktuelle
+Saison setzen»** wählen – die öffentliche Website zeigt dann diese Saison an. Vorher können die Vereine
+die neue Saison bereits in der Vereinsverwaltung auswählen und Spieler anmelden.
+
+**«Sperrdaten»**: Tage ohne Meisterschaftsspiele (Feiertage, Ferien) mit Von, Bis und Grund. Der
+Spielplangenerator berücksichtigt sie.
+
+## 2. Vereine, Spiellokale und Konten
+
+- **«Vereine»**: Name und **Kurzname** – der Kurzname bildet die Mannschaftsnamen («Swiss Life» →
+  «Swiss Life 1»).
+- **«Spiellokale»** pflegen die Vereine selbst (Adresse, Spieltag, Spielbeginn, Hallenzeiten,
+  **Gleichzeitige Spiele**). Die Anzahl gleichzeitiger Spiele pro Abend nutzt der Spielplangenerator, damit
+  ein Lokal nicht überbucht wird.
+- **«Konten»** – nur wer ein Konto hat, kann sich anmelden:
+  - Person wählen (z. B. ein Spieler) oder neue Person mit Vor- und Nachname erfassen.
+  - **E-Mail (Login)**: An diese Adresse gehen die Anmeldelinks.
+  - **Club-Admin von**: Die Person verwaltet Spieler, Mannschaften und Spiellokale dieser Vereine.
+  - **TK-Mitglied**: volle Administration.
+  - Mit **«Anmeldelink senden»** erhält die Person sofort einen Link (praktisch für neue Club-Admins).
+
+Spielberichte erfassen kann **jede angemeldete Person** – ein Konto für Captains genügt also, eine Rolle
+braucht es dafür nicht.
+
+## 3. Spieler, Anmeldungen und Klassierungen
+
+Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früheren Saisons übernommen).
+
+- **«Anmeldungen»**: Neue Anmeldungen sind **offen**, bis die TK sie bestätigt. Einzeln mit
+  **«Bestätigen»** oder mehrere auswählen und **«Ausgewählte bestätigen»**. Ein neuer Spieler ohne
+  Lizenznummer erhält beim Bestätigen automatisch die nächste freie Nummer.
+- **«Spieler»** → **«Klassierung ändern»**: Klassierung (höher = stärker), Saison und **Gültig ab**.
+  Klassierungen, die ein Verein beim Anmelden eines neuen Spielers vorschlägt, sind **provisorisch**.
+  Zum Bestätigen die Klassierung mit «Klassierung ändern» ohne Häkchen **«Provisorisch»** erfassen.
+  Der **Klassierungsverlauf** ist beim Spieler sichtbar. Öffentlich wird bei jedem Spiel die
+  Klassierung am Spieltag angezeigt.
+
+## 4. Meisterschaft
+
+1. **«Wettbewerbe» → «Wettbewerb erfassen»**: Art **Meisterschaft**, Saison, Name sowie die Daten von
+   **Vorrunde** und **Rückrunde** (der Spielplangenerator verteilt die Spiele in diese Zeiträume).
+2. **«Kategorien»**: z. B. «Kategorie A», «Kategorie B» mit **Reihenfolge** (stärkste zuerst).
+3. **«Gruppen»**: pro Kategorie eine oder mehrere Gruppen (z. B. «Gruppe A1») mit dem **Regelwerk**
+   (Firmensport oder STT) für die Tabelle.
+4. **«Mannschaften»**: Die Vereine erfassen ihre Mannschaften mit Stammspielern, Spiellokal und Captain
+   bis zum Meldeschluss. Die TK teilt jede Mannschaft mit **«Bearbeiten»** einer **Kategorie** und **Gruppe**
+   zu (Auf- und Abstieg nach der Schlusstabelle der Vorsaison, die öffentlich bei der Meisterschaft der
+   Vorsaison steht). Ab der Zuteilung kann der Verein die Mannschaft nicht mehr ändern. Der Filter
+   **«Verein»** hilft beim Kontrollieren (höchstens 2 Mannschaften eines Vereins pro Kategorie ausser in der
+   untersten, WR Art. 11 Abs. 4).
+5. **Spielplan** – bei der Gruppe die Aktion **«Spielplan»**:
+   - **Setzliste**: **«Nach Klassierung setzen»** (Summe der Klassierungen der Stammspieler) oder von Hand
+     ändern und **«Setzliste speichern»**.
+   - **«Spielplan generieren»**: Mannschaften desselben Vereins spielen zuerst gegeneinander, die
+     Gesetzten (1–2, 3–4, …) am Schluss der Vorrunde; die Rückrunde folgt in derselben Reihenfolge mit
+     getauschtem Heimrecht. Termine werden gleichmässig verteilt, unter Berücksichtigung von Spieltag
+     und Kapazität der Spiellokale sowie der Sperrdaten.
+   - Der **Entwurf** ist nur für die TK sichtbar. Probleme sind markiert (kein Datum, ausserhalb der
+     Vor-/Rückrunde, Sperrdatum, Spiellokal voll, zweimal in 7 Tagen). Pro Spiel lassen sich Datum,
+     Zeit und Spiellokal ändern oder **«Heim/Gast tauschen»**; erneutes Generieren ersetzt den Entwurf.
+   - **«Veröffentlichen»**: Der Spielplan wird öffentlich (Website, Kalender der Vereine). Danach sind
+     Änderungen nur noch pro Spiel möglich und werden als Verschiebung angezeigt.
+
+## 5. Während der Saison: Resultate und Korrekturen
+
+- **Spielberichte** erfasst eine angemeldete Person der Mannschaften auf der Spielseite
+  (**«Resultat erfassen»**), auf Wunsch mit einem **Foto des Matchblatts**, aus dem die Angaben
+  vorgeschlagen werden. Ist ein Resultat erfasst, kann **nur noch die TK** es ändern.
+- **Korrigieren**: Auf der Spielseite **«Bearbeiten»** – den Spielbericht ändern und **«Spielbericht
+  speichern»**. Im Bereich **«TK-Verwaltung»** derselben Seite:
+  - **Datum und Zeit** bzw. **Spiellokal** ändern – eine Datumsänderung erscheint öffentlich als
+    Verschiebung («Verschoben vom …»).
+  - **Status**: offen, verschoben, abgesagt (entfernen ein erfasstes Resultat) oder **Forfait** Heim,
+    Gast oder beide (0:10, im Cup 0:5 gegen die fehlbare Mannschaft).
+  - **Öffentliche Notiz**: wird beim Spiel angezeigt.
+- **«Spiele»** in der Administration listet alle Begegnungen von Meisterschaft und Cup. Nützliche Filter:
+  **«Resultat ausstehend»** (Spiele in der Vergangenheit ohne Resultat), **«Unbekannte Spieler»**
+  (im Spielbericht als «Unbekannter Spieler» erfasst – den richtigen Spieler nachtragen),
+  **«Foto des Spielberichts»** und **«Mannschaft (Heim oder Gast)»**.
+- **Rückzug einer Mannschaft**: bei der Mannschaft **«Zurückgezogen am»** setzen. Alle ihre Spiele werden
+  0:10 gegen sie gewertet und die Mannschaft am Schluss der Tabelle aufgeführt (WR Art. 13 Abs. 3).
+- **Nachmeldungen** nach dem Nachmeldeschluss erfasst die TK in der Vereinsverwaltung des Vereins.
+
+## 6. Cup
+
+1. **«Wettbewerbe»**: Art **Cup** für die Saison; unter **Hinweise** z. B. bis wann die Runden gespielt sein
+   müssen (öffentlich auf der Cup-Seite).
+2. **«Kategorien»**: z. B. Cup A und Cup B. Die Vereine melden ihre Cup-Mannschaften (2 Spieler, ohne
+   Captain); die TK teilt sie unter **«Mannschaften»** einer Kategorie zu.
+3. Bei der Kategorie die Aktion **«Auslosung»**:
+   - **Setzliste**: **«Nach Klassierung setzen»** oder von Hand, dann **«Setzliste speichern»**.
+   - **«Tableau erstellen»**: Der Entwurf ist nur für die TK sichtbar und kann neu erstellt werden;
+     **«Heim/Gast tauschen»** pro Spiel.
+   - **«Veröffentlichen»**: Der Cup wird öffentlich. Setzliste und Tableau sind dann fest; die Sieger
+     rücken mit dem Spielbericht automatisch in die nächste Runde vor.
+
+## 7. Ranglistenturnier (RLT)
+
+1. **«Wettbewerbe»**: Art **Turnier**, Wertung **SFFS Ranglistenturnier** und **Anmeldeschluss**.
+2. **«Kategorien»** des Turniers mit **Klassierungsbereich** (z. B. Kategorie 1 ab 9, Kategorie 2
+   von 5 bis 8, Kategorie 3 von 1 bis 4). Die Bereiche dürfen sich nicht überschneiden.
+3. **«Turnierrunden»**: z. B. «1. Runde» bis «3. Runde» und «Finalrunde» mit Nummer und Woche. Die
+   **letzte Runde ist der Final**.
+4. **Anmeldungen**: Die Club-Admins melden ihre Spieler in der Vereinsverwaltung unter «Turniere» an.
+   In **«Wettbewerbe»** beim Turnier die Aktion **«Anmeldungen»**:
+   - Die Spieler werden nach ihrer Klassierung einer Kategorie zugeteilt. Die Seite zeigt die Verteilung
+     der Klassierungen; Bereiche lassen sich anpassen und mit **«Kategorien nach Klassierung zuteilen»**
+     neu verteilen.
+   - Einzelne Spieler **«Zuteilen»** (von Hand, bleibt so) oder wieder **«nach Klassierung»**.
+   - **Abmelden**: Solange ein Spieler in keiner veröffentlichten Runde spielt. Danach bleiben seine
+     Resultate und Punkte; fehlt er in einer Runde, in der Gruppe **«entschuldigt»** setzen und ihn aus dem
+     Entwurf der nächsten Runde entfernen.
+   - Mit der ersten Auslosung werden die Kategorien fest.
+5. **Auslosung** pro Runde und Kategorie: bei der Turnierrunde die Aktion **«Auslosung»**:
+   - **«Gruppen vorschlagen»**: ausgewogene Gruppen von höchstens 6 Spielern nach Klassierung (1. Runde)
+     bzw. Punkten bisher; Spieler desselben Vereins und frühere Gegner werden wenn möglich getrennt.
+     Im **Final** sind es die 6 Besten der Rangliste – bei Gleichstand an der Grenze entscheidet das Los
+     (die Spieler sind markiert und können der Finalgruppe zugeteilt werden).
+   - Spieler **verschieben** oder **entfernen**, pro Gruppe **Datum und Zeit**, **Spiellokal** und
+     **Gruppenchef** setzen.
+   - **«Veröffentlichen»**: Die Gruppen dieser Kategorie werden öffentlich und die Resultate können
+     erfasst werden.
+6. **Resultate**: Jede angemeldete Person (in der Regel der Gruppenchef) erfasst die Spiele auf der
+   Gruppenseite unter **«Resultate erfassen»**. Die TK korrigiert erfasste Spiele und setzt den **Status**
+   der Spieler: entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait – alle Spiele
+   dieses Spielers in der Runde werden dann annulliert.
+7. **Punkte und Rangliste**: Die Punkte einer Gruppe zählen, sobald alle Spiele erfasst sind. Die
+   Rangliste pro Kategorie summiert die Punkte der Runden; die 6 Besten sind für den Final markiert,
+   sobald alle regulären Runden gespielt sind.
+
+## 8. Texte der Website
+
+**«Texte»** – drei Texte in Markdown (Titel mit `##`, **fett** mit `**…**`, Aufzählungen mit `- `, Links
+mit `[Text](https://…)`):
+
+- **Startseite**: Mitteilungen über den Resultaten, z. B. Links zum Wettspielreglement und zu Formularen.
+  Leer = nichts anzeigen.
+- **Kontakt & Impressum**: wer wofür zuständig ist, sowie das Impressum (Name und Adresse des
+  Veranstalters).
+- **Datenschutz**: Die Seite zeigt eine Standard-Datenschutzerklärung, bis ein eigener Text gespeichert
+  ist. Beim Bearbeiten ist sie vorausgefüllt – prüfen, ergänzen und speichern.
+
+## Häufige Fragen
+
+- **Der Anmeldelink kommt nicht an.** Spam-Ordner prüfen; die Adresse muss genau der Adresse des Kontos
+  entsprechen. In **«Konten»** lässt sich der Link mit **«Anmeldelink senden»** erneut verschicken.
+- **Ein Verein kann keine Mannschaft mehr ändern.** Nach dem Meldeschluss oder sobald die TK sie einer
+  Kategorie oder Gruppe zugeteilt hat, ändert nur noch die TK (Vereinsverwaltung des Vereins).
+- **Ein Spieler fehlt in der Auswahl des Spielberichts.** Er ist für diese Saison nicht beim Verein
+  angemeldet: in der Vereinsverwaltung nachmelden (nach dem Nachmeldeschluss durch die TK). Im
+  Spielbericht kann vorläufig «Unbekannter Spieler» gewählt werden.
+- **Wer hat etwas geändert?** Unter dem Spielbericht stehen Erfasser und letzte Änderung durch die TK;
+  alle Änderungen sind im Änderungsprotokoll gespeichert.

@@ -9,11 +9,13 @@ use League\CommonMark\Extension\Autolink\AutolinkExtension;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\ExternalLink\ExternalLinkExtension;
 use League\CommonMark\Extension\Strikethrough\StrikethroughExtension;
+use League\CommonMark\Extension\Table\TableExtension;
 use League\CommonMark\MarkdownConverter;
 
 /**
  * Markdown of the TK's texts to HTML (SPEC §2.7): raw HTML is escaped, unsafe links (`javascript:`,
- * `data:` …) are dropped, external links get `rel="noopener noreferrer"`; bare URLs become links.
+ * `data:` …) are dropped, external links get `rel="noopener noreferrer"`; bare URLs become links; GitHub-style
+ * tables.
  */
 final readonly class MarkdownRenderer
 {
@@ -35,6 +37,7 @@ final readonly class MarkdownRenderer
         $environment->addExtension(new CommonMarkCoreExtension());
         $environment->addExtension(new AutolinkExtension());
         $environment->addExtension(new StrikethroughExtension());
+        $environment->addExtension(new TableExtension());
         $environment->addExtension(new ExternalLinkExtension());
         $this->converter = new MarkdownConverter($environment);
     }

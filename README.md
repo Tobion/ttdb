@@ -42,3 +42,8 @@ CI (GitHub Actions) runs the same checks on every pull request.
 Infomaniak VPS with Docker Compose (`compose.prod.yaml`): FrankenPHP with automatic HTTPS, PostgreSQL,
 nightly encrypted backups. Server setup, deployment (`docker/deploy.sh`), backups and restore:
 [docs/operations.md](docs/operations.md).
+
+## Guide for the TK
+
+German guide through a season in the administration (setup, championship, cup, ranking tournament,
+corrections): [docs/tk-anleitung.md](docs/tk-anleitung.md).

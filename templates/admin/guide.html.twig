@@ -1,0 +1,7 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}{{ title ?? 'menu.guide'|trans({}, 'admin') }}{% endblock %}
+
+{% block main %}
+    {{ text|markdown }}
+{% endblock %}

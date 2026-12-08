@@ -78,25 +78,25 @@ final class PageQueryCountTest extends WebTestCase
         $competition = static fn(string $type): string => $one(
             "SELECT c.id FROM competition c JOIN season s ON s.id = c.season_id WHERE s.is_current AND c.type = '"
             . $type
-            . "'",
+            . "' ORDER BY c.id",
         );
         $mostGames = static fn(string $type): string => $one(
             'SELECT m.id FROM team_match m JOIN game g ON g.match_id = m.id'
             . " JOIN competition c ON c.id = m.competition_id WHERE c.type = '"
             . $type
-            . "' GROUP BY m.id ORDER BY count(*) DESC LIMIT 1",
+            . "' GROUP BY m.id ORDER BY count(*) DESC, m.id LIMIT 1",
         );
         $club = $one(
-            'SELECT c.slug FROM club c JOIN team t ON t.club_id = c.id GROUP BY c.slug ORDER BY count(*) DESC LIMIT 1',
+            'SELECT c.slug FROM club c JOIN team t ON t.club_id = c.id GROUP BY c.slug ORDER BY count(*) DESC, c.slug LIMIT 1',
         );
         $tournamentGroup = $one(
             'SELECT tg.id FROM tournament_group tg JOIN game g ON g.tournament_group_id = tg.id'
-            . ' GROUP BY tg.id ORDER BY count(*) DESC LIMIT 1',
+            . ' GROUP BY tg.id ORDER BY count(*) DESC, tg.id LIMIT 1',
         );
-        $category = $one('SELECT category_id FROM tournament_group GROUP BY 1 ORDER BY count(*) DESC LIMIT 1');
+        $category = $one('SELECT category_id FROM tournament_group GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1');
         $round = $one(
             'SELECT r.id FROM tournament_round r JOIN tournament_group g ON g.round_id = r.id'
-            . ' GROUP BY r.id ORDER BY count(*) DESC LIMIT 1',
+            . ' GROUP BY r.id ORDER BY count(*) DESC, r.id LIMIT 1',
         );
 
         return [
@@ -110,7 +110,7 @@ final class PageQueryCountTest extends WebTestCase
                 'group' =>
                     '/group/'
                         . $one(
-                            'SELECT group_id FROM team_match WHERE group_id IS NOT NULL GROUP BY 1 ORDER BY count(*) DESC LIMIT 1',
+                            'SELECT group_id FROM team_match WHERE group_id IS NOT NULL GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1',
                         ),
                 'cup' => '/cup/' . $competition('cup'),
                 'tournament' => '/tournament/' . $competition('tournament'),
@@ -123,12 +123,12 @@ final class PageQueryCountTest extends WebTestCase
                         . '/team/'
                         . $one(
                             'SELECT t.slug FROM team t JOIN competition c ON c.id = t.competition_id'
-                            . " JOIN season s ON s.id = c.season_id WHERE s.is_current AND c.type = 'league' LIMIT 1",
+                            . " JOIN season s ON s.id = c.season_id WHERE s.is_current AND c.type = 'league' ORDER BY t.slug LIMIT 1",
                         ),
                 'league match' => '/match/' . $mostGames('league'),
                 'cup match' => '/match/' . $mostGames('cup'),
                 'player' =>
-                    '/player/' . $one('SELECT player_id FROM game_player GROUP BY 1 ORDER BY count(*) DESC LIMIT 1'),
+                    '/player/' . $one('SELECT player_id FROM game_player GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 1'),
                 'club calendar' => '/calendar/club/' . $club . '.ics',
             ],
             'tk' => [

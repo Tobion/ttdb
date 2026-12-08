@@ -36,7 +36,7 @@ final class SeasonAdminTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/season/new');
         self::assertInputValueSame('season[startYear]', '2028');
-        self::assertSelectorTextContains('body', 'Danach kann nur noch die TK anmelden.');
+        self::assertSelectorTextContains('body', 'Danach meldet nur noch die TK an.');
         self::assertSelectorTextContains('body', 'Eine neue Saison wird nicht automatisch aktuell.');
         self::assertInputValueSame('season[startsOn]', '2028-08-01');
         $this->client->submit($crawler

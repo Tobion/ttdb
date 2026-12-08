@@ -81,14 +81,18 @@ final class TeamRepository extends ServiceEntityRepository
             ->createQueryBuilder('t')
             ->join('t.competition', 'c')
             ->join('t.club', 'club')
-            ->addSelect('c', 'club')
+            // Regular players with their names (team page, player usage); no row limit with a fetch-joined
+            // collection – the slug is unique per competition, there is one league per season.
+            ->leftJoin('t.teamPlayers', 'tp')
+            ->leftJoin('tp.player', 'p')
+            ->leftJoin('p.person', 'person')
+            ->addSelect('c', 'club', 'tp', 'p', 'person')
             ->andWhere('c.season = :season')
             ->andWhere('c.type = :league')
             ->andWhere('t.slug = :slug')
             ->setParameter('season', $season)
             ->setParameter('league', CompetitionType::League)
             ->setParameter('slug', $slug)
-            ->setMaxResults(1)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class)[0] ?? null;

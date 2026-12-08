@@ -28,6 +28,7 @@ final class AdminPagesTest extends WebTestCase
     public static function pages(): iterable
     {
         yield 'dashboard' => ['/admin'];
+        yield 'guide' => ['/admin/guide'];
         yield 'seasons' => ['/admin/season'];
         yield 'new season' => ['/admin/season/new'];
         yield 'blocked dates' => ['/admin/blocked-date'];
