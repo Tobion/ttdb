@@ -15,7 +15,8 @@ Go-live with season **2027/28** (spec §4 item 7). Backwards from the season cal
 | any time before go-live | Start page text, calendars, hardening, deployment | M11, M12 |
 
 Dates are a sketch – the TK's actual season calendar decides. Order since 2026-12-05:
-M7 → M8 → M9 → M13 → M10 → M11 → M14 → M6 → M15 (next) → M12; M13b after go-live (optional). Milestones are ordered by dependency; each ends with green CI and a demoable state.
+M7 → M8 → M9 → M13 → M10 → M11 → M14 → M6 → M15 → M12; M13b after go-live (optional). All v1
+milestones are implemented; what remains is the deployment and go-live checklist below (M12). Milestones are ordered by dependency; each ends with green CI and a demoable state.
 
 ## Working conventions
 
@@ -373,7 +374,7 @@ status); the club feed covers league and published cup matches of the current se
 
 ## M13 – Scoresheet photo recognition (Claude) ✅ (done 2026-12-05, first evaluation 2026-12-08)
 
-Spec: SPEC §2.2.4. Depends only on M7 (match edit page). **Next milestone** (before M6).
+Spec: SPEC §2.2.4. Depends only on M7 (match edit page).
 
 Evaluation (2026-12-08, `bin/console app:scoresheet:evaluate reference/scoresheets`): 1 case (the sample
 SFFS match report), Claude Sonnet 5.5 – **20/20 correct** (lineup 6/6, doubles 2/2, games 10/10, totals
@@ -392,8 +393,8 @@ photos on the match page for logged-in users, rate limit (10/hour/user), dashboa
 photo kept only when the report is saved (temporary until then, uploader only; TK can delete saved
 photos), recognition log `ScoresheetRecognition` (cost overview: last 30 days and total),
 `app:scoresheet:evaluate` (first case in `reference/scoresheets/`, git-ignored).
-Open: run the evaluation (more sample photos, 10–20), tune prompt/effort from the results; the
-privacy statement section (there is no privacy page yet – with M11 content pages).
+Privacy statement section: done with the privacy page `/privacy` (M12). Evaluation: see above; tune
+prompt/effort only if the larger set shows weaknesses.
 
 - **Samples & evaluation set first** (prerequisite): 10–20 photos of filled-in paper forms with the
   correct results as JSON; the first one is `reference/Match report example SFFS.jpeg` (Swiss Life 2 –
@@ -466,7 +467,7 @@ the field takes its own line instead of an icon toggle. Club results show logo a
   and ranked after current ones, persons without player not found, LIKE wildcards in the query);
   functional tests for the results page, the fragment and the minimum length.
 
-## M15 – Tournaments: ranking tournament (RLT) (next, before go-live: the RLT starts in late September)
+## M15 – Tournaments: ranking tournament (RLT) ✅ (done 2026-12-08)
 
 Status (2026-12-07): implemented – `Domain/Tournament` (pure: `GroupRanking`, `TournamentStandings`,
 `GroupDraw`, `GameOrder`, `TiedRanks`; services: `TournamentRegistration`, `CategoryAssigner`,
@@ -476,8 +477,9 @@ Status (2026-12-07): implemented – `Domain/Tournament` (pure: `GroupRanking`, 
 (rule, deadline), category classification ranges (no overlaps), "Turnierrunden" with the draw page,
 "Anmeldungen" page per tournament. Club admin tab "Turniere". Public `/tournament/{uuid}`,
 `/tournament-group/{uuid}` (+ `/edit`). Dev data: RLT 2027/28 with round 1 published and partly played.
-Open: tournament games on the player pages; the "Final" mark is shown from the first round on (it marks
-the current top 6).
+Follow-ups done 2026-12-08: tournament games on the player pages (annulled ones struck through, not
+counted); the "Final" mark only once all regular rounds are complete; groups of 7 score for the 6 who
+played; TK withdrawal only while a player is in no published group (results stay).
 
 Spec: SPEC §2.3 (decisions of 2026-12-07). Builds on M5 (registrations), M7 (game/set input), M6 (drafts).
 
@@ -538,7 +540,7 @@ Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
   to +14 days; a user without club – also the TK – gets the hint; permissions). Evaluation cases with
   candidate lists (correct match + reading) in the evaluation command.
 
-## M12 – Hardening & go-live
+## M12 – Hardening & go-live ✅ code done (2026-12-08); open: deployment and staging test run
 
 Status (2026-12-08): FrankenPHP switch done – `docker/frankenphp/` (Dockerfile with base/dev/prod
 stages, Caddyfile: only `index.php` executed, `nosniff` on uploads, compiled assets cached for a
@@ -570,7 +572,17 @@ the season form corrected on the way: teams until the Meldeschluss, players unti
 Club admin guide: `docs/club-admin-anleitung.md` (login, players, teams, tournaments, venues, club
 details, match reports, calendars), shown as tab «Anleitung» in the club administration; both guides
 read by `GuideReader` from `docs/`.
-Open: staging test run with the TK (needs server and domain).
+**Open – go-live checklist:**
+1. Server and domain: order the VPS Lite, domain/DNS (A/AAAA), mailbox `noreply@` with SPF/DKIM/DMARC,
+   S3 backup storage and monitoring; set up per `docs/operations.md`, fill in `prod.env` (incl.
+   `ANTHROPIC_API_KEY`), first `docker/deploy.sh`, backup timer.
+2. Texts: organiser's name and address on «Kontakt & Impressum»; check and complete the default privacy
+   statement.
+3. Staging test run with the TK: the planned 2027/28 setup on the server, worked through with the guides.
+
+**After go-live:** enforce the Content Security Policy once the `csp` log is clean (move the directives
+from `report` to `enforce`); add 5–10 real scoresheets to the evaluation set and rerun; test a restore
+once, then about yearly; M13b optional.
 
 - Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall
   scenario (match entry on a phone), basic print stylesheet for match reports (nice-to-have).
