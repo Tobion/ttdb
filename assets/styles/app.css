@@ -468,6 +468,73 @@
         margin-block-end: var(--space-2);
     }
 
+    /* Season switcher in the breadcrumb: the same kind of page in another season (SeasonSwitch). */
+    .season-switch {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.125rem;
+    }
+
+    .season-switch__menu {
+        & summary {
+            display: inline-grid;
+            place-items: center;
+            min-inline-size: 1.5rem;
+            min-block-size: 1.5rem;
+            border-radius: var(--radius);
+            color: var(--color-text-muted);
+            cursor: pointer;
+            list-style: none;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+
+            &:hover {
+                color: var(--color-accent);
+            }
+        }
+
+        &[open] summary svg {
+            transform: rotate(180deg);
+        }
+
+        & ul {
+            position: absolute;
+            inset-block-start: calc(100% + var(--space-1));
+            inset-inline-start: 0;
+            z-index: 20;
+            min-inline-size: 10rem;
+            max-block-size: 18rem;
+            overflow-y: auto;
+            margin: 0;
+            padding: var(--space-1) 0;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: var(--color-bg);
+            box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+            list-style: none;
+            font-size: 0.9375rem;
+        }
+
+        & li {
+            padding: var(--space-1) var(--space-3);
+        }
+
+        & a[aria-current] {
+            font-weight: 600;
+        }
+    }
+
+    .season-notice {
+        margin-block-end: var(--space-3);
+        padding: var(--space-2) var(--space-3);
+        border-inline-start: 3px solid var(--color-accent);
+        background: var(--color-surface);
+        font-size: 0.9375rem;
+    }
+
     .tabs {
         display: flex;
         flex-wrap: wrap;

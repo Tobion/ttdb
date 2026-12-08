@@ -4,7 +4,12 @@
 {% block title %}{{ category.name }} – {{ tournament.name }} {{ tournament.season.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    {% include 'competition/_breadcrumb.html.twig' with {competition: tournament} only %}
+    {%
+        include 'competition/_breadcrumb.html.twig' with {
+            competition: tournament,
+            switch_query: {category: category.name}
+        } only
+    %}
     <h1>{{ tournament.name }}: {{ category.name }}</h1>
 
     <div class="season-cards">

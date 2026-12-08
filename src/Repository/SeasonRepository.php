@@ -14,7 +14,6 @@ use App\Entity\TournamentEntry;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
-use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -24,7 +23,8 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
 {
     use TypedResultsTrait;
 
-    private ?Uuid $currentId = null;
+    /** @var ?list<Season> all seasons, newest first, see {@see findAllNewestFirst()} */
+    private ?array $all = null;
 
     public function __construct(ManagerRegistry $registry)
     {
@@ -32,29 +32,50 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
     }
 
     /**
-     * The current season. Asked for several times per request (navigation, pages): the id is remembered
-     * and the entity comes from the identity map afterwards.
+     * All seasons, newest first. Asked for on most pages (navigation, season switcher, current season): loaded
+     * once per request – a handful of rows, one per year.
+     *
+     * @return list<Season>
+     */
+    public function findAllNewestFirst(): array
+    {
+        $entityManager = $this->getEntityManager();
+
+        // Reloaded after the entity manager was cleared (the cached entities are detached then).
+        if (null === $this->all || [] !== $this->all && !$entityManager->contains($this->all[0])) {
+            $this->all = $this->findBy([], ['startsOn' => 'DESC']);
+        }
+
+        return $this->all;
+    }
+
+    /**
+     * The current season, taken from {@see findAllNewestFirst()} – the list is needed on most pages anyway, so
+     * this costs no query of its own.
      */
     public function findCurrent(): ?Season
     {
-        if (null !== $this->currentId) {
-            $season = $this->find($this->currentId);
-
-            // Still current (unless switched in this request)
-            if (true === $season?->current) {
+        foreach ($this->findAllNewestFirst() as $season) {
+            if ($season->current) {
                 return $season;
             }
         }
 
-        $season = $this->findOneBy(['current' => true]);
-        $this->currentId = $season?->id;
+        // Created or switched after the list was loaded (e.g. in tests or the admin): look again.
+        $this->all = null;
 
-        return $season;
+        foreach ($this->findAllNewestFirst() as $season) {
+            if ($season->current) {
+                return $season;
+            }
+        }
+
+        return null;
     }
 
     public function reset(): void
     {
-        $this->currentId = null;
+        $this->all = null;
     }
 
     /**

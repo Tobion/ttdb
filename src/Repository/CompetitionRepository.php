@@ -9,6 +9,7 @@ use App\Entity\Competition;
 use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 
 /**
  * @extends ServiceEntityRepository<Competition>
@@ -36,6 +37,26 @@ final class CompetitionRepository extends ServiceEntityRepository
             ->setParameter('cup', CompetitionType::Cup->value)
             ->orderBy('typeOrder', 'ASC')
             ->addOrderBy('c.name', 'ASC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Competition::class);
+    }
+
+    /**
+     * The competitions of the season the given competition belongs to – by its id, so a not yet loaded
+     * competition is loaded by this query too instead of one of its own.
+     *
+     * @return list<Competition>
+     */
+    public function findBySeasonOf(Competition $competition): array
+    {
+        $query = $this
+            ->createQueryBuilder('c')
+            ->andWhere(sprintf(
+                'c.season = (SELECT IDENTITY(other.season) FROM %s other WHERE other.id = :competition)',
+                Competition::class,
+            ))
+            ->setParameter('competition', $competition->id, UuidType::NAME)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Competition::class);

@@ -3,7 +3,7 @@
 {% block title %}{{ league.name }} {{ league.season.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    {% include 'competition/_breadcrumb.html.twig' with {season: league.season} only %}
+    {% include 'competition/_breadcrumb.html.twig' with {season: league.season, switch_to: 'league'} only %}
     <h1>{{ league.name }} {{ league.season.name }}</h1>
 
     {% for category in league.categories %}

@@ -4,7 +4,7 @@
 {% block title %}{{ cup.name }} {{ cup.season.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    {% include 'competition/_breadcrumb.html.twig' with {season: cup.season} only %}
+    {% include 'competition/_breadcrumb.html.twig' with {season: cup.season, switch_to: 'cup'} only %}
     <h1>{{ cup.name }} {{ cup.season.name }}</h1>
 
     {% if cup.notes %}

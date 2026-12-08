@@ -7,7 +7,13 @@
 {% block title %}{{ team.name }} – {{ competition.name }} {{ competition.season.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    {% include 'competition/_breadcrumb.html.twig' with {competition: competition, group: team.group} only %}
+    {%
+        include 'competition/_breadcrumb.html.twig' with {
+            competition: competition,
+            group: team.group,
+            switch_query: {team: team.slug}
+        } only
+    %}
     <h1>{{ team.name }}{% if team.withdrawnAt %} <span class="badge">{{ 'standings.withdrawn'|trans }}</span>{% endif %}</h1>
 
     <dl class="match-info">

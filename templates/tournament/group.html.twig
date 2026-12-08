@@ -8,6 +8,7 @@
     {%
         include 'competition/_breadcrumb.html.twig' with {
             competition: tournament,
+            switch_query: {category: group.category.name},
             trail: [
                 {
                     label: group.category.name,

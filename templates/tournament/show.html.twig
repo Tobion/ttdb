@@ -3,7 +3,7 @@
 {% block title %}{{ tournament.name }} {{ tournament.season.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    {% include 'competition/_breadcrumb.html.twig' with {season: tournament.season} only %}
+    {% include 'competition/_breadcrumb.html.twig' with {season: tournament.season, switch_to: 'tournament'} only %}
     <h1>{{ tournament.name }} {{ tournament.season.name }}</h1>
     {% if tournament.notes %}<aside class="notes" aria-label="{{ 'cup.notes'|trans }}">{{ tournament.notes|nl2br }}</aside>{% endif %}
 

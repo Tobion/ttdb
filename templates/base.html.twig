@@ -21,7 +21,8 @@
                 <nav class="site-nav" aria-label="{{ 'layout.main_navigation'|trans }}">
                     <ul>
                         {% block navigation %}
-                            {% set nav_season = current_season() %}
+                            {# The competitions of the season the page belongs to, else of the current one. #}
+                            {% set nav_season = nav_season() %}
                             {% if nav_season %}
                                 {% set nav_league = current_league() %}
                                 <li><a href="{{ nav_league ? path('app_league_show', {id: nav_league.id}) : path('app_season_show', {season: nav_season.slug}) }}" {{ app.current_route in ['app_league_show', 'app_group_show', 'app_team_show'] ? 'aria-current="page"' }}>{{ 'nav.standings'|trans }}</a></li>
@@ -88,6 +89,19 @@
                     <p class="alert alert--{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message|trans }}</p>
                 {% endfor %}
             {% endfor %}
+            {% set page_season = viewed_season() %}
+            {% set current = page_season and not page_season.current ? current_season() : null %}
+            {% if current %}
+                {# A page of another season (the navigation shows that season's competitions). #}
+                <p class="season-notice" role="note">
+                    {{
+                        (
+                            page_season.startsOn < current.startsOn ? 'season.notice_past' : 'season.notice_upcoming'
+                        )|trans({'%season%': page_season.name})
+                    }}
+                    <a href="{{ path('app_home') }}">{{ 'season.to_current'|trans({'%season%': current.name}) }}</a>
+                </p>
+            {% endif %}
             {% block body %}{% endblock %}
         </main>
 

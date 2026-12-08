@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Public;
 
+use App\Domain\Season\SeasonSwitch;
 use App\Entity\Season;
 use App\Form\Schedule\ScheduleFilter;
 use App\Form\Schedule\ScheduleFilterType;
@@ -15,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -28,6 +30,7 @@ final class SeasonController extends AbstractController
         private readonly CompetitionRepository $competitions,
         private readonly TeamMatchRepository $matches,
         private readonly FormFactoryInterface $formFactory,
+        private readonly SeasonSwitch $switch,
     ) {}
 
     #[Route('', name: 'app_season_show', methods: ['GET'])]
@@ -36,8 +39,31 @@ final class SeasonController extends AbstractController
         return $this->render('season/show.html.twig', [
             'season' => $season,
             'competitions' => $this->competitions->findBySeason($season),
-            'seasons' => $this->seasons->findBy([], ['startsOn' => 'DESC']),
+            'seasons' => $this->seasons->findAllNewestFirst(),
         ]);
+    }
+
+    /**
+     * The season switcher (breadcrumb): the same kind of page in this season, see {@see SeasonSwitch}.
+     */
+    #[Route(
+        '/go/{target}',
+        name: 'app_season_go',
+        requirements: ['target' => 'season|schedule|league|cup|tournament'],
+        methods: ['GET'],
+    )]
+    public function go(
+        #[MapEntity(mapping: ['season' => 'slug'])]
+        Season $season,
+        string $target,
+        #[MapQueryParameter]
+        ?string $team = null,
+        #[MapQueryParameter]
+        ?string $category = null,
+    ): Response {
+        [$route, $parameters] = $this->switch->target($season, $target, $team, $category);
+
+        return $this->redirectToRoute($route, $parameters);
     }
 
     #[Route('/schedule', name: 'app_season_schedule', methods: ['GET'])]

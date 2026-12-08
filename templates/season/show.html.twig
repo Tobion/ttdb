@@ -4,7 +4,6 @@
 
 {% block body %}
     <h1>{{ 'season.title'|trans({'%season%': season.name}) }}</h1>
-    {% if not season.current %}<p class="alert">{{ 'season.past'|trans }}</p>{% endif %}
 
     <p class="actions"><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a></p>
 

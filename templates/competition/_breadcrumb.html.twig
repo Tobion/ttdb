@@ -2,10 +2,34 @@
     Breadcrumb of competition pages: "Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1".
     "competition" (optional: season only via "season"), "group" (optional), "trail" (optional list of {label, url?}
     after the competition, e.g. a tournament's category and round), "suffix" (optional plain text, e.g. a cup round).
+    The season has a switcher to the same kind of page in another season (SeasonSwitch): "switch_to" (one of
+    SeasonSwitch::TARGETS, default: the competition's type, else the season overview) and "switch_query" (optional:
+    {team: slug} or {category: name}).
 #}
 {% set season = competition is defined and competition ? competition.season : season %}
+{% set switch_to = switch_to|default(competition is defined and competition ? competition.type.value : 'season') %}
+{% set all_seasons = seasons() %}
 <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}">
-    <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a>
+    <span class="season-switch">
+        {%- if all_seasons|length > 1 %}
+            <details class="season-switch__menu">
+                <summary title="{{ 'season.switch'|trans }}">
+                    <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span class="visually-hidden">{{ 'season.switch'|trans }}</span>
+                </summary>
+                <ul>
+                    {% for other in all_seasons %}
+                        <li>
+                            <a href="{{ path('app_season_go', {season: other.slug, target: switch_to}|merge(switch_query|default({}))) }}"
+                                {{- other.id == season.id ? ' aria-current="true"' }}>{{ other.name }}</a>
+                            {%- if other.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif -%}
+        <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a>
+    </span>
     {%- if competition is defined and competition %}
         › <a href="{{ competition_path(competition) }}">{{ competition.name }}</a>
     {%- endif %}

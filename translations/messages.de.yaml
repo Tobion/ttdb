@@ -276,7 +276,10 @@ match:
 
 season:
     title: 'Saison %season%'
-    past: Diese Saison ist abgeschlossen.
+    notice_past: 'Saison %season% (abgeschlossen).'
+    notice_upcoming: 'Saison %season% (kommende Saison).'
+    to_current: 'Zur aktuellen Saison %season%'
+    switch: Saison wechseln
     current: aktuell
     other_seasons: Saisons
     no_competitions: Für diese Saison sind noch keine Wettbewerbe erfasst.
