@@ -262,6 +262,7 @@ tournament:
         registration_closed: Der Anmeldeschluss ist vorbei.
         not_a_candidate: Der Spieler ist nicht für den Verein gemeldet oder bereits angemeldet.
         drawn: Nach der ersten Auslosung können keine Spieler mehr abgemeldet werden.
+        played: 'Der Spieler ist bereits in einer veröffentlichten Runde – seine Resultate und Punkte bleiben. Fehlt er in einer Runde, in der Gruppe den Status «entschuldigt» setzen und ihn aus dem Entwurf der nächsten Runde entfernen.'
         categories_fixed: Nach der ersten Auslosung sind die Kategorien fest.
         too_few_players: Eine Gruppe braucht mindestens zwei Spieler.
         published: Die Runde ist bereits veröffentlicht.
@@ -271,7 +272,7 @@ tournament_entry:
     title: Anmeldungen
     title_of: 'Anmeldungen %tournament%'
     help: 'Die Club-Admins melden ihre Spieler an; die Kategorie wird nach den Klassierungsbereichen der Kategorien zugeteilt. Bereiche und Kategorien lassen sich anpassen («Kategorien» im Menü), dann «Kategorien nach Klassierung zuteilen». Von Hand verschobene Spieler («von Hand») bleiben dabei, wo sie sind.'
-    help_drawn: Die erste Runde ist ausgelost – die Kategorien sind fest.
+    help_drawn: 'Die erste Runde ist ausgelost – die Kategorien sind fest. Spieler einer veröffentlichten Runde können nicht mehr abgemeldet werden (ihre Resultate und Punkte bleiben): fehlt einer, in der Gruppe «entschuldigt» setzen und ihn aus dem Entwurf der nächsten Runde entfernen.'
     distribution: Klassierungen der Angemeldeten
     categories: Kategorien
     category: Kategorie

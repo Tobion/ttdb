@@ -10,8 +10,10 @@ use App\Entity\Club;
 use App\Entity\Competition;
 use App\Entity\Player;
 use App\Entity\TournamentEntry;
+use App\Entity\TournamentGroup;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\TournamentEntryRepository;
+use App\Repository\TournamentGroupRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -25,6 +27,7 @@ final readonly class TournamentRegistration
         private PlayerRegistrationRepository $registrations,
         private TournamentEntryRepository $entries,
         private CategoryAssigner $categories,
+        private TournamentGroupRepository $groups,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
     ) {}
@@ -102,6 +105,18 @@ final readonly class TournamentRegistration
 
         if ($this->categories->isDrawn($entry->competition) && !(true === $by?->tk)) {
             throw new TournamentImpossible('drawn', 'Players cannot be withdrawn once a round is drawn.');
+        }
+
+        $groups = $this->groups->findByEntry($entry);
+
+        // Results and points of a published round stay: such a player is excused in the round instead.
+        if (array_any($groups, static fn(TournamentGroup $group): bool => $group->isPublished())) {
+            throw new TournamentImpossible('played', 'The player is in a published round.');
+        }
+
+        // Out of the draft groups first, so the remaining players move up (positions = game order).
+        foreach ($groups as $group) {
+            $group->remove($entry);
         }
 
         $this->entityManager->remove($entry);

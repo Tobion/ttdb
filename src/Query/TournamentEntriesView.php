@@ -11,6 +11,7 @@ use App\Entity\Competition;
 use App\Entity\TournamentEntry;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\TournamentEntryRepository;
+use App\Repository\TournamentGroupRepository;
 
 /**
  * The TK's entries page of a tournament (SPEC §2.3): entries with club, classification and category,
@@ -22,21 +23,24 @@ final readonly class TournamentEntriesView
         private TournamentEntryRepository $entries,
         private CategoryAssigner $assigner,
         private PlayerRegistrationRepository $registrations,
+        private TournamentGroupRepository $groups,
     ) {}
 
     /**
      * @return array{
-     *     rows: list<array{entry: TournamentEntry, club: string, classification: ?int, suggested: ?Category, mismatch: bool}>,
+     *     rows: list<array{entry: TournamentEntry, club: string, classification: ?int, suggested: ?Category, mismatch: bool, published: bool}>,
      *     distribution: array<int, int>,
      *     byRange: array<string, int>,
      *     drawn: bool
-     * } distribution: classification => entries (descending); byRange: category id => entries its range covers
+     * } distribution: classification => entries (descending); byRange: category id => entries its range covers;
+     *   published: the entry is in a published group (cannot be withdrawn)
      */
     public function forTournament(Competition $tournament): array
     {
         $rows = [];
         $distribution = [];
         $byRange = [];
+        $published = $this->groups->publishedEntryIds($tournament);
 
         foreach ($this->entries->findBy(['competition' => $tournament]) as $entry) {
             $classification = $this->assigner->classification($entry);
@@ -48,6 +52,7 @@ final readonly class TournamentEntriesView
                 'suggested' => $suggested,
                 'mismatch' =>
                     CategoryAssignment::Automatic === $entry->categoryAssignment && $suggested !== $entry->category,
+                'published' => array_key_exists($entry->id->toRfc4122(), $published),
             ];
 
             if (null !== $classification) {

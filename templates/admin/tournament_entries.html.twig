@@ -86,11 +86,14 @@
                                     </form>
                                 {% endif %}
                             {% endif %}
-                            <form method="post" action="{{ path('admin_competition_entries_step', {id: tournament.id, step: 'withdraw'}) }}" class="d-inline">
-                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                <input type="hidden" name="entry" value="{{ entry.id }}">
-                                <button type="submit" class="btn btn-link btn-sm text-danger">{{ 'tournament_entry.withdraw'|trans({}, 'admin') }}</button>
-                            </form>
+                            {# A player of a published round keeps their results: excused in the group instead. #}
+                            {% if not row.published %}
+                                <form method="post" action="{{ path('admin_competition_entries_step', {id: tournament.id, step: 'withdraw'}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                    <input type="hidden" name="entry" value="{{ entry.id }}">
+                                    <button type="submit" class="btn btn-link btn-sm text-danger">{{ 'tournament_entry.withdraw'|trans({}, 'admin') }}</button>
+                                </form>
+                            {% endif %}
                         </td>
                     </tr>
                 {% else %}

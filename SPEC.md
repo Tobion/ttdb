@@ -391,6 +391,10 @@ for **individual tournaments** of players (singles now, doubles possible later);
 - **Entries** (instead of teams): an entry belongs to the competition and (once assigned) a category and
   has one player (two for doubles later). **Club admins register** their club's registered players for
   the tournament until the deadline – independent of whether categories exist yet.
+  After the first draw only the TK withdraws (abmelden) an entry, and only while it is in no published
+  group: it leaves the draft groups and the remaining players move up (decided 2026-12-08). A player who
+  has played keeps their results and points; for a missed round the TK sets "excused" in the group and
+  leaves them out of later drafts.
 - **Categories by classification** (decided 2026-12-07): a tournament category may have a
   **classification range** (min, max – max open-ended), e.g. Kategorie 1 from 5, Kategorie 2 3–4,
   Kategorie 3 1–2; ranges of a tournament must not overlap (gaps allowed, shown as a hint).

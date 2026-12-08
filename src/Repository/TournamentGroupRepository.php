@@ -6,7 +6,9 @@ namespace App\Repository;
 
 use App\Entity\Category;
 use App\Entity\Competition;
+use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
+use App\Entity\TournamentGroupEntry;
 use App\Entity\TournamentRound;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -135,5 +137,53 @@ final class TournamentGroupRepository extends ServiceEntityRepository
                 ->getResult(),
             TournamentGroup::class,
         );
+    }
+
+    /**
+     * Groups the entry is a player of (all rounds, drafts included), with their memberships.
+     *
+     * @return list<TournamentGroup>
+     */
+    public function findByEntry(TournamentEntry $entry): array
+    {
+        return self::resultsOf(
+            $this
+                ->createQueryBuilder('g')
+                ->leftJoin('g.entries', 'ge')
+                ->addSelect('ge')
+                ->andWhere(
+                    'g IN (SELECT IDENTITY(mine.group) FROM '
+                    . TournamentGroupEntry::class
+                    . ' mine WHERE mine.entry = :entry)',
+                )
+                ->setParameter('entry', $entry)
+                ->getQuery()
+                ->getResult(),
+            TournamentGroup::class,
+        );
+    }
+
+    /**
+     * Entries of the tournament that are players of a published group (they cannot be withdrawn).
+     *
+     * @return array<string, true> entry id => true
+     */
+    public function publishedEntryIds(Competition $tournament): array
+    {
+        $ids = $this
+            ->getEntityManager()
+            ->createQueryBuilder()
+            ->select('IDENTITY(ge.entry) AS entry')
+            ->distinct()
+            ->from(TournamentGroupEntry::class, 'ge')
+            ->join('ge.group', 'g')
+            ->join('g.round', 'r')
+            ->andWhere('r.competition = :tournament')
+            ->andWhere('g.publishedAt IS NOT NULL')
+            ->setParameter('tournament', $tournament)
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_fill_keys(array_map(strval(...), $ids), value: true);
     }
 }

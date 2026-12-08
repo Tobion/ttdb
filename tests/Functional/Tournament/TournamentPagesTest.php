@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Tournament;
 use App\Domain\Match\GameResult;
 use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\TournamentDraw;
+use App\Domain\Tournament\TournamentImpossible;
 use App\Domain\Tournament\TournamentRegistration;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
@@ -216,6 +217,56 @@ final class TournamentPagesTest extends WebTestCase
         ));
         self::assertSelectorExists('main table tbody tr');
         self::assertSelectorNotExists('tr.qualified');
+    }
+
+    #[Test]
+    public function tkWithdrawsOnlyPlayersWhoAreInNoPublishedGroup(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $registration = $this->service(TournamentRegistration::class);
+        $tk = AppUserFactory::new()->tk()->create();
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+        $group = $this->roundGroups()[0];
+        $count = $group->entries->count();
+        $second = $group->atPosition(2);
+        $third = $group->atPosition(3);
+
+        // Draft: the player leaves the group, the others move up
+        $registration->withdraw($second, $tk);
+        $this->service(EntityManagerInterface::class)->flush();
+        $group = refresh($group);
+        self::assertCount($count - 1, $group->entries);
+        self::assertSame($third, $group->atPosition(2));
+        self::assertSame(
+            range(1, $count - 1),
+            array_values(array_map(static fn($membership): int => $membership->position, $group->entries->toArray())),
+        );
+
+        // Published: the results stay, the player cannot be withdrawn
+        $draw->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+
+        try {
+            $registration->withdraw($third, $tk);
+            self::fail('A player of a published group cannot be withdrawn.');
+        } catch (TournamentImpossible $exception) {
+            self::assertSame('played', $exception->reason);
+        }
+
+        // The entries page offers "Abmelden" only for players in no published group
+        $this->client->loginUser($tk);
+        $this->client->request('GET', '/admin/competition/' . $this->fixture->tournament->id->toRfc4122() . '/entries');
+        self::assertResponseIsSuccessful();
+        $withdraw = 'form[action$="/withdraw"] input[name="entry"][value="%s"]';
+        self::assertSelectorNotExists(sprintf($withdraw, $third->id->toRfc4122()));
+        $other = array_find(
+            $this->service(EntityManagerInterface::class)->getRepository(TournamentEntry::class)->findAll(),
+            fn(TournamentEntry $entry): bool => $entry->category === $this->fixture->categories[2],
+        );
+        self::assertInstanceOf(TournamentEntry::class, $other, 'category 2 is not drawn yet');
+        self::assertSelectorExists(sprintf($withdraw, $other->id->toRfc4122()));
     }
 
     #[Test]
