@@ -54,6 +54,22 @@ when@prod:
                 channels: [deprecation]
                 path: php://stderr
                 formatter: monolog.formatter.json
+            # Errors by email to ERROR_MAIL_TO (comma-separated; empty = none): with the request's preceding
+            # messages, the same error at most once per hour (App\Domain\Monitoring\ErrorMailHandler).
+            error_mail:
+                type: fingers_crossed
+                action_level: error
+                handler: error_mail_deduplicated
+                excluded_http_codes: [404, 405]
+                channels: ["!deprecation", "!csp"]
+                buffer_size: 50
+            error_mail_deduplicated:
+                type: deduplication
+                time: 3600
+                handler: error_mail_sender
+            error_mail_sender:
+                type: service
+                id: App\Domain\Monitoring\ErrorMailHandler
             # Every CSP violation report (notice level, so not via "main", which only logs on errors)
             csp:
                 type: stream

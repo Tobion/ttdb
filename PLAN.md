@@ -576,7 +576,8 @@ regenerated on demand with `make screenshots` (`tools/screenshots/`, Playwright 
 **Open – go-live checklist:**
 1. Server and domain: order the VPS Lite, domain/DNS (A/AAAA), mailbox `noreply@` with SPF/DKIM/DMARC,
    S3 backup storage and monitoring; set up per `docs/operations.md`, fill in `prod.env` (incl.
-   `ANTHROPIC_API_KEY`), first `docker/deploy.sh`, backup timer.
+   `ANTHROPIC_API_KEY` and `ERROR_MAIL_TO` – error emails with the request's log messages, deduplicated
+   per hour, `Domain/Monitoring/ErrorMailHandler`), first `docker/deploy.sh`, backup timer.
 2. Texts: organiser's name and address on «Kontakt & Impressum»; check and complete the default privacy
    statement.
 3. Staging test run with the TK: the planned 2027/28 setup on the server, worked through with the guides.

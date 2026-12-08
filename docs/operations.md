@@ -102,6 +102,13 @@ the database (`docker compose -f compose.prod.yaml up -d database`), run the res
 `./docker/deploy.sh`. **Test a restore** on a second VPS or locally once after go-live and then about
 once a year.
 
+## Error emails
+
+Application errors are emailed to the addresses in `ERROR_MAIL_TO` in `prod.env` (comma-separated, e.g.
+`developer@example.ch,tk@example.ch`; empty = no emails). Each email contains the error and the log
+messages of the request leading up to it; the same error is sent at most once per hour. Changing the
+list: edit `prod.env`, then `docker compose -f compose.prod.yaml up -d php`.
+
 ## Everyday commands
 
 ```sh
