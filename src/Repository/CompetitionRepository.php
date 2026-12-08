@@ -42,6 +42,19 @@ final class CompetitionRepository extends ServiceEntityRepository
     }
 
     /**
+     * The season's tournaments (player entries instead of teams).
+     *
+     * @return list<Competition>
+     */
+    public function findTournamentsBySeason(Season $season): array
+    {
+        return array_values(array_filter(
+            $this->findBySeason($season),
+            static fn(Competition $competition): bool => !$competition->type->hasTeams(),
+        ));
+    }
+
+    /**
      * The season's competitions clubs register teams for (league, cup), league first.
      *
      * @return list<Competition>

@@ -12,6 +12,7 @@ use App\Repository\CompetitionRepository;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\SeasonRepository;
 use App\Repository\TeamRepository;
+use App\Repository\TournamentEntryRepository;
 use App\Security\Voter\ClubVoter;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -32,6 +33,7 @@ final class ClubAdminController extends AbstractController
         private readonly PlayerRegistrationRepository $registrations,
         private readonly TeamRepository $teams,
         private readonly CompetitionRepository $competitions,
+        private readonly TournamentEntryRepository $tournamentEntries,
         private readonly ClockInterface $clock,
     ) {}
 
@@ -63,6 +65,8 @@ final class ClubAdminController extends AbstractController
             'teams' => null === $season ? [] : $this->teams->findByClubAndSeason($club, $season),
             // For the team counts: only competitions with teams (not the tournament)
             'competitions' => null === $season ? [] : $this->competitions->findWithTeamsBySeason($season),
+            'tournaments' => null === $season ? [] : $this->competitions->findTournamentsBySeason($season),
+            'tournament_entries' => null === $season ? [] : $this->tournamentEntries->countByClub($club, $season),
         ]);
     }
 

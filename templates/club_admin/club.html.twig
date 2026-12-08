@@ -34,6 +34,14 @@
                 {% set unassigned = teams|filter(t => not t.category and not t.group)|length %}
                 {% if unassigned > 0 %}<dd class="hint">{{ 'club_admin.overview_unassigned'|trans({'%count%': unassigned}) }}</dd>{% endif %}
             </div>
+            {% if tournaments is not empty %}
+                <div>
+                    <dt>{{ 'club_admin.tournaments'|trans }}</dt>
+                    {% for tournament in tournaments %}
+                        <dd>{{ tournament.name }}: {{ 'club_admin.overview_players'|trans({'%count%': tournament_entries[tournament.id.toRfc4122()] ?? 0}) }}</dd>
+                    {% endfor %}
+                </div>
+            {% endif %}
         {% endif %}
         <div>
             <dt>{{ 'club_admin.venues'|trans }}</dt>

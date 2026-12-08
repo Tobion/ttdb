@@ -52,6 +52,15 @@ final class TournamentPagesTest extends WebTestCase
     #[Test]
     public function clubAdminRegistersAndWithdrawsPlayers(): void
     {
+        // Another club's entry (must not count for Alpha in the overview)
+        $this->service(TournamentRegistration::class)->register(
+            $this->fixture->tournament,
+            $this->fixture->clubs['Beta'],
+            [$this->fixture->players['Beta 1']],
+            $this->fixture->admins['Beta'],
+        );
+        $this->service(EntityManagerInterface::class)->flush();
+
         $this->client->loginUser($this->fixture->admins['Alpha']);
         $this->client->enableProfiler();
         $this->client->request('GET', '/club-admin/alpha/tournaments');
@@ -80,11 +89,18 @@ final class TournamentPagesTest extends WebTestCase
 
         self::assertSelectorTextContains('main', '2 Spieler angemeldet.');
         self::assertSelectorTextContains('main table', 'Kategorie 1');
-        self::assertSame(2, repository(TournamentEntry::class)->count());
+        self::assertSame(3, repository(TournamentEntry::class)->count());
 
         $this->client->submit($this->client->getCrawler()->filter('main form[action$="/withdraw"]')->form());
         $this->client->followRedirect();
-        self::assertSame(1, repository(TournamentEntry::class)->count());
+        self::assertSame(2, repository(TournamentEntry::class)->count());
+
+        // The overview counts the club's tournament entries
+        $this->client->request('GET', '/club-admin/alpha');
+        self::assertSelectorTextContains('.stat-cards', sprintf(
+            'Turniere %s: 1 angemeldet',
+            $this->fixture->tournament->name,
+        ));
     }
 
     #[Test]

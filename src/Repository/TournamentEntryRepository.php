@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Category;
+use App\Entity\Club;
 use App\Entity\Competition;
+use App\Entity\Season;
 use App\Entity\TournamentEntry;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -90,5 +92,36 @@ final class TournamentEntryRepository extends ServiceEntityRepository
                 ->getResult(),
             TournamentEntry::class,
         );
+    }
+
+    /**
+     * Entries of the club's players (registered for the club in the tournament's season) per tournament
+     * of the season, in one query.
+     *
+     * @return array<string, int> tournament id => entries (tournaments without entries left out)
+     */
+    public function countByClub(Club $club, Season $season): array
+    {
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(
+                <<<'SQL'
+                    SELECT e.competition_id, COUNT(*) AS entries
+                    FROM tournament_entry e
+                    JOIN competition c ON c.id = e.competition_id
+                    JOIN player_registration r ON r.player_id = e.player_id AND r.season_id = c.season_id
+                    WHERE c.season_id = :season AND r.club_id = :club
+                    GROUP BY e.competition_id
+                    SQL,
+                ['season' => $season->id->toRfc4122(), 'club' => $club->id->toRfc4122()],
+            );
+        $counts = [];
+
+        foreach ($rows as $row) {
+            $counts[(string) $row['competition_id']] = (int) $row['entries'];
+        }
+
+        return $counts;
     }
 }

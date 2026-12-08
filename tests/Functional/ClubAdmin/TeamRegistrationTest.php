@@ -84,8 +84,13 @@ final class TeamRegistrationTest extends WebTestCase
         $this->client->request('GET', '/club-admin/muster/teams/new/' . $tournament->id->toRfc4122());
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/club-admin/muster');
-        self::assertSelectorTextNotContains('.stat-cards', 'Ranglistenturnier');
+        // The overview counts the tournament's entries in its own card, not among the teams
+        $crawler = $this->client->request('GET', '/club-admin/muster');
+        $cards = $crawler->filter('.stat-cards > div');
+        $teams = $cards->reduce(static fn($card): bool => 'Mannschaften' === $card->filter('dt')->text());
+        self::assertStringNotContainsString('Ranglistenturnier', $teams->text());
+        $tournaments = $cards->reduce(static fn($card): bool => 'Turniere' === $card->filter('dt')->text());
+        self::assertSame('Turniere Ranglistenturnier: keine angemeldet', $tournaments->text());
     }
 
     #[Test]

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller\ClubAdmin;
 
-use App\Domain\Competition\CompetitionType;
 use App\Domain\Tournament\TournamentImpossible;
 use App\Domain\Tournament\TournamentRegistration;
 use App\Entity\AppUser;
@@ -52,10 +51,7 @@ final class TournamentController extends AbstractController
             $this->seasons,
             $this->clock,
         ) ?? throw $this->createNotFoundException('No season.');
-        $tournaments = array_values(array_filter(
-            $this->competitions->findBySeason($season),
-            static fn(Competition $competition): bool => CompetitionType::Tournament === $competition->type,
-        ));
+        $tournaments = $this->competitions->findTournamentsBySeason($season);
         $sections = [];
 
         foreach ($tournaments as $tournament) {
