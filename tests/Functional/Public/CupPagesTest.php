@@ -95,6 +95,13 @@ final class CupPagesTest extends WebTestCase
         self::assertSelectorTextContains('.bracket-round:nth-child(2) .bracket-slot:nth-child(1)', 'Team2 1');
         self::assertSelectorNotExists('.bracket-round:nth-child(2) .bracket-seed', 'seeds in the first round only');
         self::assertSelectorExists('.bracket-round:nth-child(1) .bracket-match:not(.bracket-bye) .bracket-seed');
+        // An eye per first-round team (6 teams) highlights the team in every round.
+        self::assertSelectorCount(6, '.bracket[data-controller="cup-bracket"] .highlight-toggle');
+        self::assertSelectorNotExists('.bracket-round:nth-child(2) .highlight-toggle');
+        self::assertSelectorExists(
+            '.bracket-round:nth-child(2) [data-cup-bracket-target="team"][data-action="click->cup-bracket#toggle"]',
+            'a click on a team in a later round pins the highlight too',
+        );
         self::assertSelectorExists(sprintf('.bracket a[href="/match/%s"]', $this->match(1, 1)->id->toRfc4122()));
         self::assertSelectorTextContains('.seeding tbody tr:first-child', 'Team2 1');
         self::assertSelectorTextContains('.seeding tbody tr:first-child', '20');

@@ -3,6 +3,7 @@
     (no points column), "provisional" (optional: not all games entered – no tie marks, no lot remark), "highlight"
     (optional: rows highlight the player's games, tournament_group_controller.js).
 #}
+{% import '_ui.html.twig' as ui %}
 {% set provisional = provisional|default(false) %}
 <div class="table-scroll">
     <table>
@@ -39,7 +40,7 @@
                             <button type="button" class="highlight-toggle" aria-pressed="false" data-entry="{{ s.entry }}"
                                     data-action="focus->tournament-group#preview blur->tournament-group#endPreview"
                                     title="{{ 'tournament.highlight_games'|trans }}">
-                                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></svg>
+                                {{ ui.eye_icon() }}
                                 <span class="visually-hidden">{{ 'tournament.highlight_games_of'|trans({'%player%': entry ? entry.player.person.fullName : ''}) }}</span>
                             </button>
                         </td>

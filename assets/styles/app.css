@@ -1527,6 +1527,28 @@
         text-align: center;
     }
 
+    /* A team and its way through the bracket highlighted (cup_bracket_controller.js). */
+    .bracket-team--toggle {
+        cursor: pointer;
+
+        & .highlight-toggle {
+            min-inline-size: 1.25rem;
+            min-block-size: 1.25rem;
+            margin-inline-end: var(--space-1);
+            vertical-align: middle;
+        }
+    }
+
+    .bracket-team.is-highlighted {
+        margin-inline: calc(-1 * var(--space-2));
+        padding-inline: var(--space-2);
+        background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+    }
+
+    .bracket-team:has(.highlight-toggle[aria-pressed='true']) {
+        box-shadow: inset 3px 0 0 var(--color-accent);
+    }
+
     .bracket-winner {
         font-weight: 600;
     }
