@@ -1,5 +1,5 @@
 {#
-    Cup bracket: "rounds" (CupBracket::rounds()), one column per round.
+    Cup bracket: "rounds" (CupBracket::rounds()), one column per round; seeds are shown in the first round.
     "admin" (optional): plain team names, no match links; with "swap_category" and "csrf_token_id" (draft) a button per
     open match swaps home/away.
 #}
@@ -18,13 +18,14 @@
                                     slot.match,
                                     admin,
                                     swap_category|default(null),
-                                    csrf_token_id|default(null)
+                                    csrf_token_id|default(null),
+                                    loop.parent.loop.first
                                 )
                             }}
                         {% elseif slot.bye %}
                             <div class="bracket-match bracket-bye">
                                 <div class="bracket-team">
-                                    <span>{{ admin ? slot.bye.name : m.team_link(slot.bye) }}{% if slot.bye.seed %} <small>({{ slot.bye.seed }})</small>{% endif %}</span>
+                                    <span>{{ _self.seed_badge(slot.bye.seed) }}{{ admin ? slot.bye.name : m.team_link(slot.bye) }}</span>
                                 </div>
                                 <div class="bracket-team hint">{{ 'cup.bye'|trans }}</div>
                             </div>
@@ -49,7 +50,14 @@
     {% endfor %}
 </div>
 
-{% macro bracket_match(match, admin, swap_category, csrf_token_id) %}
+{# The seed in front of the team name, first round only (where it explains pairings and byes). #}
+{% macro seed_badge(seed) %}
+    {%- if seed -%}
+        <span class="bracket-seed" title="{{ 'cup.seed'|trans }} {{ seed }}"><span class="visually-hidden">{{ 'cup.seed'|trans }} </span>{{ seed }}</span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro bracket_match(match, admin, swap_category, csrf_token_id, show_seed = false) %}
     {% import 'match/_macros.html.twig' as m %}
     {%
         set winner = match.hasResult() and match.homeGames != match.awayGames
@@ -62,7 +70,7 @@
             <div class="bracket-team{{ winner == side ? ' bracket-winner' }}">
                 <span>
                     {%- if team -%}
-                        {{ admin ? team.name : m.team_link(team) }}{% if team.seed %} <small>({{ team.seed }})</small>{% endif %}
+                        {{ show_seed ? _self.seed_badge(team.seed) }}{{ admin ? team.name : m.team_link(team) }}
                     {%- else -%}
                         <span class="hint">{{ 'cup.open'|trans }}</span>
                     {%- endif -%}
@@ -79,7 +87,9 @@
             {% endif %}
         {% else %}
             <a class="bracket-details" href="{{ path('app_match_show', {id: match.id}) }}">
-                {%- if match.hasResult() -%}
+                {%- if match.status.value == 'forfeit' -%}
+                    <abbr title="{{ 'cup.walkover_title'|trans }}">{{ 'cup.walkover'|trans }}</abbr>
+                {%- elseif match.hasResult() -%}
                     {{ 'cup.report'|trans }}
                 {%- elseif match.scheduledAt -%}
                     <time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time>

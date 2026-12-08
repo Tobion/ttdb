@@ -86,9 +86,15 @@ final class CupPagesTest extends WebTestCase
         self::assertSelectorTextSame('.bracket-round:nth-child(2) h3', 'Halbfinal');
         self::assertSelectorTextSame('.bracket-round:nth-child(3) h3', 'Final');
         self::assertSelectorCount(2, '.bracket-bye');
-        self::assertSelectorTextContains('.bracket-round:nth-child(1) .bracket-slot:nth-child(1)', 'Team2 1 (1)');
+        self::assertSelectorTextContains('.bracket-round:nth-child(1) .bracket-slot:nth-child(1)', 'Team2 1');
+        self::assertSelectorTextSame(
+            '.bracket-round:nth-child(1) .bracket-slot:nth-child(1) .bracket-seed',
+            'Setzung 1',
+        );
         self::assertSelectorTextContains('.bracket-round:nth-child(1) .bracket-slot:nth-child(1)', 'Freilos');
-        self::assertSelectorTextContains('.bracket-round:nth-child(2) .bracket-slot:nth-child(1)', 'Team2 1 (1)');
+        self::assertSelectorTextContains('.bracket-round:nth-child(2) .bracket-slot:nth-child(1)', 'Team2 1');
+        self::assertSelectorNotExists('.bracket-round:nth-child(2) .bracket-seed', 'seeds in the first round only');
+        self::assertSelectorExists('.bracket-round:nth-child(1) .bracket-match:not(.bracket-bye) .bracket-seed');
         self::assertSelectorExists(sprintf('.bracket a[href="/match/%s"]', $this->match(1, 1)->id->toRfc4122()));
         self::assertSelectorTextContains('.seeding tbody tr:first-child', 'Team2 1');
         self::assertSelectorTextContains('.seeding tbody tr:first-child', '20');
@@ -104,7 +110,7 @@ final class CupPagesTest extends WebTestCase
     public function tkIsWarnedWhenACorrectionCannotMoveTheWinnerOn(): void
     {
         self::service(CupDraw::class)->publish($this->fixture->category);
-        $match = $this->match(1, 3);
+        $match = $this->match(1, 2);
         $match->forfeit(Forfeit::Home);
         self::service(CupAdvancement::class)->afterResultChange($match);
         $this->match(2, 1)->forfeit(Forfeit::Away);
@@ -118,6 +124,24 @@ final class CupPagesTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Das Tableau wurde nicht angepasst.');
         $next = $this->match(2, 1);
         self::assertSame('Team1 1', refresh($next)->homeTeam?->name);
+    }
+
+    #[Test]
+    public function aForfeitLinksAsWalkover(): void
+    {
+        self::service(CupDraw::class)->publish($this->fixture->category);
+        $forfeited = $this->match(1, 2);
+        $forfeited->forfeit(Forfeit::Home);
+        $this->entityManager()->flush();
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', $this->cupUrl());
+
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        $link = sprintf('.bracket a[href="/match/%s"]', $forfeited->id->toRfc4122());
+        self::assertSelectorTextSame($link, 'w.o.');
+        self::assertSelectorExists($link . ' abbr[title="Forfait (walkover)"]');
     }
 
     #[Test]

@@ -72,10 +72,10 @@ final class CupDrawTest extends KernelTestCase
         // 6 teams: bracket of 8, seeds 1 and 2 have a bye; 3 rounds
         self::assertNull($this->matchOrNull(1, 0));
         self::assertSame(['Team6 1', 'Team5 1'], $this->teams($this->match(1, 1)), 'seed 5 at home against 4');
-        self::assertNull($this->matchOrNull(1, 2));
-        self::assertSame(['Team3 1', 'Team1 1'], $this->teams($this->match(1, 3)), 'seed 6 at home against 3');
+        self::assertNull($this->matchOrNull(1, 3));
+        self::assertSame(['Team3 1', 'Team1 1'], $this->teams($this->match(1, 2)), 'seed 6 at home against 3');
         self::assertSame(['Team2 1', null], $this->teams($this->match(2, 0)), 'seed 1 advanced by bye');
-        self::assertSame(['Team4 1', null], $this->teams($this->match(2, 1)), 'seed 2 advanced by bye');
+        self::assertSame(['Team4 1', null], $this->teams($this->match(2, 1)), 'seed 2 (bottom) advanced by bye');
         self::assertSame([null, null], $this->teams($this->match(3, 0)));
         self::assertFalse($this->fixture->category->isBracketPublished());
         self::assertFalse($this->match(1, 1)->isPublic(), 'draft is not public');
@@ -109,7 +109,7 @@ final class CupDrawTest extends KernelTestCase
 
         self::assertSame(5, $this->bracketMatches(), 'old draft removed');
         self::assertSame(['Team3 1', 'Team5 1'], $this->teams($this->match(1, 1)));
-        self::assertSame(['Team6 1', 'Team1 1'], $this->teams($this->match(1, 3)));
+        self::assertSame(['Team6 1', 'Team1 1'], $this->teams($this->match(1, 2)));
     }
 
     #[Test]
@@ -153,7 +153,7 @@ final class CupDrawTest extends KernelTestCase
     public function forfeitAdvancesTheOpponentAndACorrectionReplacesIt(): void
     {
         $this->drawBracket();
-        $match = $this->match(1, 3);
+        $match = $this->match(1, 2);
 
         $match->forfeit(Forfeit::Home);
         self::assertTrue($this->advancement->afterResultChange($match));
@@ -172,7 +172,7 @@ final class CupDrawTest extends KernelTestCase
     public function correctionLeavesAPlayedNextMatchUnchanged(): void
     {
         $this->drawBracket();
-        $match = $this->match(1, 3);
+        $match = $this->match(1, 2);
         $match->forfeit(Forfeit::Home);
         $this->advancement->afterResultChange($match);
         $next = $this->match(2, 1);

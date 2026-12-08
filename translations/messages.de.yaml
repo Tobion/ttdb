@@ -297,6 +297,8 @@ cup:
     open: offen
     bye: Freilos
     report: Spielbericht
+    walkover: w.o.
+    walkover_title: Forfait (walkover)
     round_final: Final
     round_semi_final: Halbfinal
     round_quarter_final: Viertelfinal

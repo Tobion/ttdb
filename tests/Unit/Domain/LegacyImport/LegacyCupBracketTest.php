@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Cup matches of the old app placed by the seeds of their teams (bracket of 8: first round slots
- * 1–8, 4–5, 2–7, 3–6).
+ * 1–8, 4–5, 3–6, 2–7 from the top).
  */
 final class LegacyCupBracketTest extends TestCase
 {

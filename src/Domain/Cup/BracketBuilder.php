@@ -6,7 +6,7 @@ namespace App\Domain\Cup;
 
 /**
  * Shape of a seeded knockout bracket (SPEC §2.4): size = next power of two, standard seeding positions
- * (1 vs 16, 8 vs 9, …), so the top seeds meet as late as possible and get the byes (Freilos).
+ * (1 vs 16, 8 vs 9, … from the top, 2 vs 15 at the bottom), so the top seeds meet as late as possible and get the byes (Freilos).
  */
 final class BracketBuilder
 {
@@ -30,8 +30,9 @@ final class BracketBuilder
     }
 
     /**
-     * Seed numbers in bracket order: [1, 8, 4, 5, 2, 7, 3, 6] for 8 positions – neighbours play each
-     * other in the first round.
+     * Seed numbers in bracket order from top to bottom: [1, 8, 5, 4, 3, 6, 7, 2] for 8 positions – neighbours
+     * play each other in the first round, seed 1 is at the top and seed 2 at the bottom, so the top seeds
+     * meet as late as possible (1 and 2 in the final, 1 and 4 / 2 and 3 in the semi-finals).
      *
      * @return list<int>
      */
@@ -43,9 +44,9 @@ final class BracketBuilder
             $next = [];
             $mirror = (2 * count($order)) + 1;
 
-            foreach ($order as $seed) {
-                $next[] = $seed;
-                $next[] = $mirror - $seed;
+            // Each seed gets its opponent; every other pairing is flipped so the halves mirror each other.
+            foreach ($order as $index => $seed) {
+                array_push($next, ...0 === ($index % 2) ? [$seed, $mirror - $seed] : [$mirror - $seed, $seed]);
             }
 
             $order = $next;

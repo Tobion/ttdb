@@ -1513,6 +1513,20 @@
         gap: var(--space-2);
     }
 
+    .bracket-seed {
+        display: inline-block;
+        min-width: 1.5em;
+        margin-inline-end: var(--space-1);
+        padding-inline: 0.25em;
+        border-radius: var(--radius);
+        background: var(--color-border);
+        color: var(--color-text-muted);
+        font-size: 0.75rem;
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+
     .bracket-winner {
         font-weight: 600;
     }
