@@ -538,8 +538,16 @@ Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
 - Performance: indexes for read queries, HTTP caching for public pages, N+1 checks.
 - Security: CSRF on all forms, rate limits, security headers (CSP), `symfony security:check` /
   `composer audit` in CI, privacy review (nDSG: contact data, audit log retention).
+- **Switch to FrankenPHP** (decided 2026-12-08, SPEC §6): replace `docker/php` (PHP-FPM) and
+  `docker/nginx` by a FrankenPHP Dockerfile (dev and prod stages) and a Caddyfile, one `php` service
+  in `compose.yaml` (port 8080 locally), Makefile/README updated; classic mode first, worker mode only
+  after a staging test. Check tests, Mailpit, uploads and file permissions.
 - Production Docker image (multi-stage, opcache preload), env-based config, DB backups and restore
-  test, error monitoring/logging. **Deployment target still undecided (§6)** → decide by ~M8.
+  test, error monitoring/logging. **Target: Infomaniak VPS Lite** (decided 2026-12-08, SPEC §6;
+  alternative Nine Deploio): Docker Compose on the VPS, unattended security updates, nightly
+  `pg_dump` + uploads to Swiss backup storage, SMTP relay on port 587 (port 25 blocked), TLS
+  certificates by Caddy/FrankenPHP (DNS A/AAAA to the VPS, ports 80/443 open, certificate data on a
+  volume), a simple deploy procedure (pull image, migrate, restart).
   Uploaded files (`public/uploads/`, club logos) on a persistent volume and included in backups.
 - TK onboarding: short German admin guide (season setup, schedule, corrections, cup), test run with
   the TK on a staging instance using a copy of the planned 2027/28 setup.
@@ -559,5 +567,5 @@ Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
 | Decision | When | Default if not decided |
 |---|---|---|
 | ~~EasyAdmin vs. custom admin for CRUD screens~~ | decided | EasyAdmin for simple CRUD, custom pages for workflows |
-| Production hosting/deployment | by M8 | portable Docker image |
+| ~~Production hosting/deployment~~ | decided 2026-12-08 | Infomaniak VPS Lite (alternative: Nine Deploio), SPEC §6 |
 | Legacy data source | before phase 2 | – |

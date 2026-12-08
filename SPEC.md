@@ -733,10 +733,24 @@ team `swiss-life-1`.
   as plain SQL via Doctrine DBAL hydrated into `readonly` DTOs, possibly backed by PostgreSQL views.
 - **CSS**: **plain modern CSS** (nesting, custom properties, cascade layers, container queries),
   served via AssetMapper – no CSS framework, no Node build step.
-- **Local development**: **Docker Compose** with a simple **PHP-FPM** container and **PostgreSQL**
-  (plus a minimal web server container, e.g. nginx, in front of PHP-FPM).
-- **Deployment/hosting**: **undecided** – keep the app portable (12-factor config via env vars,
-  Docker images usable in production, no provider-specific services).
+- **Local development**: **Docker Compose** with **PostgreSQL** and the same PHP runtime as production.
+  Today a PHP-FPM container with nginx in front; switching to **FrankenPHP** with M12 (see below).
+- **PHP runtime** (decided 2026-12-08): **FrankenPHP** (PHP app server on Caddy) in development and
+  production – one container for web server and PHP, automatic HTTPS (Let's Encrypt certificates,
+  stored on a volume), HTTP/2 and HTTP/3; based on the Symfony Docker setup (`dunglas/symfony-docker`).
+  Start in classic mode (one fresh app per request like PHP-FPM); worker mode only after testing on
+  staging (services with state implement `ResetInterface`). Not RoadRunner/Swoole (extra integration,
+  no benefit at this traffic).
+- **Deployment/hosting** (decided 2026-12-08): **Infomaniak VPS Lite** (Swiss data centres, 2 vCPU,
+  4 GB RAM, 60 GB NVMe, ~CHF 7.20/month with annual commitment) running the production Docker image
+  with Docker Compose (FrankenPHP, PostgreSQL; ports 80/443 open, 443/UDP for HTTP/3). Unmanaged: automatic security updates, nightly
+  backups of the database and uploads to Swiss storage (restore tested) and monitoring are set up as
+  part of the deployment (M12). Mail via an SMTP relay on port 587/465 (outbound port 25 is blocked on
+  the VPS), e.g. an Infomaniak mailbox of the domain with SPF/DKIM/DMARC. **Alternative**: Nine
+  **Deploio** (Swiss managed PaaS, ~CHF 23–35/month with database; OS, updates and database backups
+  managed) – would need uploads in object storage and a PostgreSQL version with the extensions below.
+  Keep the app portable (12-factor config via env vars, Docker images usable in production, no
+  provider-specific services), so a move stays possible.
   Requirement for the database: the standard PostgreSQL extensions `unaccent` and `pg_trgm`
   (search, §4.2; trusted extensions, enabled by the migration – available with common managed
   PostgreSQL offerings, on Azure after allow-listing them).
