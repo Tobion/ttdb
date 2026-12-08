@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Entity\AppUser;
+use App\Entity\Person;
 use App\Factory\AppUserFactory;
 use App\Factory\ClubFactory;
+use App\Factory\PersonFactory;
+use App\Factory\PlayerFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -68,6 +71,35 @@ final class CreateUserCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('already exists', $tester->getDisplay());
+    }
+
+    #[Test]
+    public function anExistingPlayerWithTheEmailGetsTheAccount(): void
+    {
+        // An imported player, and the same person once more as a contact (not a player).
+        $player = PlayerFactory::createOne(['person' => self::personWithEmail('Anna@Example.com')]);
+        self::personWithEmail('anna@example.com')->create();
+        $tester = self::tester();
+
+        $tester->execute([
+            'email' => 'anna@example.com',
+            'first-name' => 'Anna',
+            'last-name' => 'Muster',
+            '--tk' => true,
+        ]);
+
+        $tester->assertCommandIsSuccessful();
+        $user = AppUserFactory::repository()->findOneBy(['email' => 'anna@example.com']);
+        self::assertInstanceOf(AppUser::class, $user);
+        self::assertTrue($user->person->id->equals($player->person->id), 'linked to the player profile');
+        self::assertStringContainsString('existing person', $tester->getDisplay());
+    }
+
+    private static function personWithEmail(string $email): PersonFactory
+    {
+        return PersonFactory::new()->afterInstantiate(static fn(Person $person) => $person->changeContact(
+            email: $email,
+        ));
     }
 
     private static function tester(): CommandTester
