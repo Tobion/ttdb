@@ -29,7 +29,7 @@
                         {% set team = entry.team %}
                         {% set child = form[team.id.toRfc4122()] %}
                         <tr>
-                            <td style="max-width: 6rem">{{ form_widget(child) }}{{ form_errors(child) }}</td>
+                            <td class="admin-col-input">{{ form_widget(child) }}{{ form_errors(child) }}</td>
                             <td>{{ team.name }}</td>
                             <td>{{ team.players()|map(p => p.person.fullName)|join(', ') }}</td>
                             <td class="text-end">{{ entry.points }}</td>
@@ -90,7 +90,7 @@
                         {% for match in matches %}
                             {% set conflicts = review.conflicts[match.id.toRfc4122()] ?? [] %}
                             <tr id="match-{{ match.id }}">
-                                <td class="text-nowrap" style="width: 14rem{% if conflicts is not empty %}; border-left: 3px solid var(--bs-warning, #f0ad4e){% endif %}">
+                                <td class="text-nowrap admin-col-date{{ conflicts is not empty ? ' admin-conflict' }}">
                                     {{
                                         match.scheduledAt
                                             ? match.scheduledAt|format_datetime(
@@ -100,9 +100,9 @@
                                             : '–'
                                     }}
                                 </td>
-                                <td style="width: 18%">{{ match.homeTeam ? match.homeTeam.name : '–' }}</td>
-                                <td style="width: 18%">{{ match.awayTeam ? match.awayTeam.name : '–' }}</td>
-                                <td style="width: 18%">{{ match.venue ? match.venue.name : '–' }}</td>
+                                <td class="admin-col-wide">{{ match.homeTeam ? match.homeTeam.name : '–' }}</td>
+                                <td class="admin-col-wide">{{ match.awayTeam ? match.awayTeam.name : '–' }}</td>
+                                <td class="admin-col-wide">{{ match.venue ? match.venue.name : '–' }}</td>
                                 <td>
                                     {% for conflict in conflicts %}
                                         <span class="badge badge-warning">{{ ('schedule.conflict.' ~ conflict.value)|trans({}, 'admin') }}</span>

@@ -45,11 +45,11 @@ final class ContactPageTest extends WebTestCase
 
         $this->client->request('GET', '/');
         $this->client->enableProfiler();
-        $this->client->clickLink('Kontakt');
+        $this->client->clickLink('Kontakt & Impressum');
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextSame('h1', 'Kontakt');
+        self::assertSelectorTextSame('h1', 'Kontakt & Impressum');
         self::assertSelectorTextSame('main h2', 'TK');
         self::assertSelectorExists('main a[href="mailto:tk@example.com"]');
     }

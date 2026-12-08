@@ -41,6 +41,19 @@ services:
       retries: 10
     logging: *logging
 
+  # Nightly by a systemd timer on the server (docs/operations.md); not started by `up`.
+  backup:
+    build: docker/backup
+    profiles: [tools]
+    env_file: prod.env
+    volumes:
+      - uploads:/data/uploads
+      - storage:/data/storage
+    depends_on:
+      database:
+        condition: service_healthy
+    logging: *logging
+
 volumes:
   database_data:
   uploads:

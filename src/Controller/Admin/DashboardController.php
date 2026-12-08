@@ -11,6 +11,7 @@ use App\Repository\PlayerRegistrationRepository;
 use App\Repository\SeasonRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
@@ -34,6 +35,12 @@ final class DashboardController extends AbstractDashboardController
         private readonly ScoresheetUsageQuery $scoresheetUsage,
         private readonly ClockInterface $clock,
     ) {}
+
+    #[Override]
+    public function configureAssets(): Assets
+    {
+        return parent::configureAssets()->addCssFile('styles/admin.css');
+    }
 
     #[Override]
     public function index(): Response

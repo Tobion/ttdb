@@ -537,8 +537,21 @@ Status (2026-12-08): FrankenPHP switch done – `docker/frankenphp/` (Dockerfile
 stages, Caddyfile: only `index.php` executed, `nosniff` on uploads, compiled assets cached for a
 year; PHP upload limit raised to 10 MB for scoresheet photos), `compose.yaml` with one `php`
 service, `compose.prod.yaml` + `docker/prod.env.dist` for the VPS (volumes for database, uploads,
-scoresheets and certificates; log rotation), CI builds the production image. Next: backups,
-security headers, server setup and deploy procedure, then the remaining items below.
+scoresheets and certificates; log rotation), CI builds the production image.
+Backups: `docker/backup` (restic, encrypted snapshots of a `pg_dump` and the uploads in Swiss S3
+storage, 14 daily/8 weekly/24 monthly, weekly data check, optional dead man's switch ping), nightly via
+systemd timer; `restore.sh` – backup and restore (also onto empty volumes) tested locally.
+Security headers via NelmioSecurityBundle: X-Frame-Options, nosniff, referrer policy, HSTS (prod);
+Content Security Policy **report-only** (nonces for the import map/EasyAdmin, reports logged in the
+`csp` channel via `/csp-report`) – enforce once the reports are clean; inline handler and admin style
+attributes removed. Rate limits (login links, scoresheet recognition) and CSRF on all POST forms
+checked; indexes: foreign keys indexed, data volume small – nothing added; page HTTP caching not
+needed at this traffic (assets cached). `docker/deploy.sh` (backup, build, migrate, restart – tested
+with a first and a second deployment) and `docs/operations.md` (server setup, unattended upgrades,
+firewall, DNS/mail, backups, restore, monitoring).
+Privacy statement `/privacy` (default text, editable like the contact page, which carries the imprint)
+and audit log kept indefinitely (decided 2026-12-08).
+Open: accessibility pass, TK guide, staging test run.
 
 - Accessibility pass (keyboard, focus, contrast, tooltip on tap), mobile testing in the hall
   scenario (match entry on a phone), basic print stylesheet for match reports (nice-to-have).

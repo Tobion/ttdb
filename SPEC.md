@@ -525,8 +525,16 @@ doubles entries to be added then).
 - **Start page text** instead of dated news (decided 2026-12-06): one text in Markdown that the TK
   edits in the admin and that is shown on the start page above the results (announcements, links to
   documents or forms). No titles, dates or archive; changes are kept in the audit log.
-- **Contact page** `/contact`, linked in the footer: a second Markdown text ("Kontakt") edited the
-  same way (who to contact for what); a hint is shown while it is empty.
+- **Contact page** `/contact`, linked in the footer: a second Markdown text ("Kontakt & Impressum")
+  edited the same way (who to contact for what, plus the imprint – decided 2026-12-08); a hint is shown
+  while it is empty.
+- **Privacy statement** `/privacy` (decided 2026-12-08): a separate page with a third Markdown text
+  ("Datenschutz"), linked in the footer, on the login page and at the scoresheet photo upload. Until the
+  TK saves a text, a **default text** fitting the app is shown (public and login-only data, cookies,
+  recipients: hosting at Infomaniak in Switzerland, photo recognition by Anthropic in the USA; retention,
+  rights); the admin form starts from it. The association checks and completes it.
+- **Audit log retention** (decided 2026-12-08): kept indefinitely (traceability of results and
+  corrections); stated in the privacy statement.
 - **No document upload** (decided 2026-12-06): PDFs such as the Wettspielreglement are hosted
   elsewhere and linked from the start page text.
 
@@ -669,7 +677,8 @@ team `swiss-life-1`.
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
 | `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |
-| `/contact` | Contact page: the TK's Markdown text "Kontakt" (§2.7), linked in the footer |
+| `/contact` | Contact page with imprint: the TK's Markdown text "Kontakt & Impressum" (§2.7), linked in the footer |
+| `/privacy` | Privacy statement: the TK's Markdown text "Datenschutz", default text until saved (§2.7) |
 | `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
 | `/tournament/{uuid}` | Tournament (e.g. RLT): rounds and groups per category, cumulative ranking, final |
 | `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in; TK corrects) |

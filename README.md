@@ -36,3 +36,9 @@ make fix       # auto-format and apply safe lint fixes
 ```
 
 CI (GitHub Actions) runs the same checks on every pull request.
+
+## Production
+
+Infomaniak VPS with Docker Compose (`compose.prod.yaml`): FrankenPHP with automatic HTTPS, PostgreSQL,
+nightly encrypted backups. Server setup, deployment (`docker/deploy.sh`), backups and restore:
+[docs/operations.md](docs/operations.md).

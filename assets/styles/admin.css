@@ -1,0 +1,16 @@
+/* Additions to EasyAdmin for the custom admin pages (no inline style attributes: Content Security Policy). */
+.admin-col-input {
+    max-width: 6rem;
+}
+
+.admin-col-date {
+    width: 14rem;
+}
+
+.admin-col-wide {
+    width: 18%;
+}
+
+.admin-conflict {
+    border-left: 3px solid var(--bs-warning, #f0ad4e);
+}

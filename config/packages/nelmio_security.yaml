@@ -1,0 +1,43 @@
+# Security headers (M12). Enforced: clickjacking, nosniff, referrer policy (HSTS in prod).
+# The Content Security Policy is report-only until the reports (log channel "csp") show no violations
+# from the app itself; then move the directives from `report` to `enforce`.
+nelmio_security:
+    clickjacking:
+        paths:
+            '^/.*': DENY
+
+    content_type:
+        nosniff: true
+
+    referrer_policy:
+        enabled: true
+        policies:
+            - 'strict-origin-when-cross-origin'
+
+    csp:
+        enabled: true
+        # No obsolete X-Content-Security-Policy headers
+        compat_headers: false
+        report_endpoint:
+            log_channel: csp
+        report:
+            level1_fallback: false
+            default-src: ['self']
+            # Scripts only from the site, inline ones (import map) with the per-request nonce.
+            script-src: ['self']
+            style-src: ['self', 'unsafe-inline']
+            img-src: ['self', 'data:']
+            font-src: ['self', 'data:']
+            connect-src: ['self']
+            object-src: ['none']
+            base-uri: ['self']
+            form-action: ['self']
+            frame-ancestors: ['none']
+            report-uri: ['/csp-report']
+
+when@prod:
+    nelmio_security:
+        # The site is only served over HTTPS (Caddy redirects HTTP): browsers remember it for a year.
+        forced_ssl:
+            enabled: true
+            hsts_max_age: 31536000

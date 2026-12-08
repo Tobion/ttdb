@@ -1,0 +1,10 @@
+# Nightly backup (docker/backup/backup.sh). Installed by docs/operations.md, checkout in /opt/ttdb.
+[Unit]
+Description=TTDB backup (database and uploads)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ttdb
+ExecStart=/usr/bin/docker compose -f compose.prod.yaml run --rm backup

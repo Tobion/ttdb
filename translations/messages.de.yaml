@@ -26,6 +26,7 @@ login:
     submit: Anmeldelink senden
     no_account: Ein Konto erhältst du von der Technischen Kommission (TK). Für das Anschauen von Resultaten brauchst du kein Konto.
     rate_limited: Zu viele Anfragen. Bitte versuche es in einigen Minuten noch einmal.
+    privacy: Wie wir deine Daten bearbeiten (Datenschutz)
     sent:
         title: Schau in dein Postfach
         text: Falls zu dieser Adresse ein Konto existiert, haben wir dir einen Anmeldelink geschickt. Er ist 15 Minuten gültig und kann einmal verwendet werden.
@@ -410,8 +411,11 @@ search:
     results_count: '{0} Keine Treffer|{1} 1 Treffer|]1,Inf[ %count% Treffer'
 
 contact:
-    title: Kontakt
+    title: Kontakt & Impressum
     empty: Die Kontaktangaben folgen.
+
+privacy:
+    title: Datenschutz
 
 tournament:
     not_drawn: noch nicht ausgelost

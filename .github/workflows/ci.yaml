@@ -95,3 +95,5 @@ jobs:
       # Builds the image deployed with compose.prod.yaml (dependencies, assets, cache warmup).
       - name: Build
         run: docker build --file docker/frankenphp/Dockerfile --target frankenphp_prod .
+      - name: Build backup image
+        run: docker build docker/backup

@@ -37,7 +37,7 @@
                 {{ form_end(scoresheet_form) }}
             {% endif %}
         </div>
-        {% if scoresheet_form %}<p class="hint">{{ 'scoresheet.intro'|trans }} {{ 'scoresheet.privacy'|trans }}</p>{% endif %}
+        {% if scoresheet_form %}<p class="hint">{{ 'scoresheet.intro'|trans }} {{ 'scoresheet.privacy'|trans }} <a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a></p>{% endif %}
     {% endif %}
 
     {% include 'match/_report.html.twig' %}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly TTDB backup
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=15m
+# Runs after boot if the server was off at 03:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

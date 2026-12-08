@@ -1,0 +1,116 @@
+# Operations: production server
+
+Production runs on an **Infomaniak VPS Lite** (SPEC §6) with Docker Compose: `compose.prod.yaml`
+starts FrankenPHP (web server + PHP, HTTPS via Let's Encrypt) and PostgreSQL; a `backup` service runs
+nightly. Everything below is done once when setting up the server, except "Deploying an update".
+
+## 1. Server
+
+1. Order a VPS Lite (2 vCPU, 4 GB RAM, 60 GB) with **Debian** (current stable), add your SSH public key.
+2. In the Infomaniak manager, firewall of the VPS: allow **22/tcp** (SSH; if possible only from your
+   IP), **80/tcp**, **443/tcp** and **443/udp** (HTTP/3). Everything else closed.
+3. Log in as root and create an admin user, then disable password logins:
+
+   ```sh
+   adduser admin && usermod -aG sudo admin
+   mkdir -p /home/admin/.ssh && cp ~/.ssh/authorized_keys /home/admin/.ssh/ && chown -R admin: /home/admin/.ssh
+   # /etc/ssh/sshd_config: PermitRootLogin no, PasswordAuthentication no – then: systemctl restart ssh
+   ```
+
+4. **Automatic security updates** (incl. a reboot at night when the kernel requires it):
+
+   ```sh
+   apt install unattended-upgrades
+   dpkg-reconfigure -plow unattended-upgrades
+   ```
+
+   In `/etc/apt/apt.conf.d/50unattended-upgrades` set `Unattended-Upgrade::Automatic-Reboot "true";`
+   and `Unattended-Upgrade::Automatic-Reboot-Time "04:30";`, and add `"origin=Docker";` to
+   `Unattended-Upgrade::Origins-Pattern` so Docker gets its updates too. The containers restart by
+   themselves after a reboot (`restart: unless-stopped`).
+
+5. **Docker**: install Docker Engine with the Compose plugin from Docker's apt repository
+   (https://docs.docker.com/engine/install/debian/) and add the admin user to the `docker` group.
+
+## 2. Domain and mail
+
+- DNS of the domain: **A** (and **AAAA**) record to the VPS's IP. Caddy requests the certificate on the
+  first start – the record must already point to the server.
+- Create a mailbox for the sender, e.g. `noreply@<domain>` (Infomaniak Mail); the app sends through it
+  on **port 587** (outbound port 25 is blocked on the VPS). Set up SPF, DKIM and DMARC for the domain as
+  described by the mail provider, otherwise login links end up as spam.
+
+## 3. Backups storage and monitoring
+
+- Order S3-compatible Swiss storage for the backups (e.g. Infomaniak Swiss Backup, S3 access), create a
+  bucket and access keys.
+- Optional but recommended: a check at a dead man's switch service (e.g. healthchecks.io, period 1 day,
+  grace 2 hours): it emails when a nightly backup fails or does not run. Plus an uptime monitor for the
+  site (e.g. the same service or UptimeRobot) that emails when the site is down.
+
+## 4. Application
+
+```sh
+sudo mkdir -p /opt/ttdb && sudo chown admin: /opt/ttdb
+git clone <repository-url> /opt/ttdb && cd /opt/ttdb
+cp docker/prod.env.dist prod.env && chmod 600 prod.env
+# Fill in prod.env: domain, APP_SECRET (openssl rand -hex 32), database password (twice), mail,
+# Claude key (optional), restic repository/password/keys, ping URL.
+./docker/deploy.sh
+docker compose -f compose.prod.yaml exec php bin/console app:user:create <email> <first-name> <last-name> --tk
+```
+
+**Keep a copy of `prod.env` (above all `RESTIC_PASSWORD`) in a password manager** – without the restic
+password the backups cannot be read.
+
+Then open `https://<domain>`, log in with the TK account and set up the season.
+
+## 5. Nightly backup
+
+```sh
+sudo cp docker/systemd/ttdb-backup.service docker/systemd/ttdb-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now ttdb-backup.timer
+sudo systemctl start ttdb-backup.service    # first run now: creates the repository
+journalctl -u ttdb-backup.service           # output of the runs
+```
+
+Each run stores the database dump and the uploads (club logos, scoresheet photos) as an encrypted
+restic snapshot and keeps 14 daily, 8 weekly and 24 monthly snapshots; on Sundays a sample of the
+stored data is read back and verified.
+
+## Deploying an update
+
+```sh
+cd /opt/ttdb && ./docker/deploy.sh
+```
+
+Takes a backup, pulls `main`, builds the image, runs the database migrations and restarts the app
+(a few seconds of downtime).
+
+## Restoring a backup
+
+```sh
+cd /opt/ttdb
+docker compose -f compose.prod.yaml run --rm backup restic snapshots     # list
+docker compose -f compose.prod.yaml stop php
+docker compose -f compose.prod.yaml run --rm backup restore.sh latest --yes   # or a snapshot id
+docker compose -f compose.prod.yaml start php
+```
+
+On a new server: steps 1–4 with the same `prod.env`, but instead of the first `deploy.sh` start only
+the database (`docker compose -f compose.prod.yaml up -d database`), run the restore, then
+`./docker/deploy.sh`. **Test a restore** on a second VPS or locally once after go-live and then about
+once a year.
+
+## Everyday commands
+
+```sh
+docker compose -f compose.prod.yaml ps                  # state
+docker compose -f compose.prod.yaml logs -f php         # app and web server log (JSON)
+docker compose -f compose.prod.yaml logs php | grep '"channel":"csp"'   # CSP violation reports
+docker compose -f compose.prod.yaml exec php bin/console <command>
+```
+
+The Content Security Policy is report-only for now (`config/packages/nelmio_security.yaml`): once the
+`csp` log shows no reports caused by the app itself for a few weeks, move the directives from `report`
+to `enforce`.
