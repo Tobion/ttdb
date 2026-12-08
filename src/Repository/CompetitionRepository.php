@@ -43,6 +43,34 @@ final class CompetitionRepository extends ServiceEntityRepository
     }
 
     /**
+     * Like {@see findBySeason()}, with the categories and their groups loaded in the same query (overview pages).
+     *
+     * @return list<Competition>
+     */
+    public function findBySeasonWithCategories(Season $season): array
+    {
+        $query = $this
+            ->createQueryBuilder('c')
+            ->leftJoin('c.categories', 'cat')
+            ->leftJoin('cat.groups', 'g')
+            ->addSelect('cat', 'g')
+            ->addSelect('CASE c.type WHEN :league THEN 0 WHEN :cup THEN 1 ELSE 2 END AS HIDDEN typeOrder')
+            ->andWhere('c.season = :season')
+            ->setParameter('season', $season)
+            ->setParameter('league', CompetitionType::League->value)
+            ->setParameter('cup', CompetitionType::Cup->value)
+            // The collections' own order (sort, name) applies only when they are loaded on their own.
+            ->orderBy('typeOrder', 'ASC')
+            ->addOrderBy('c.name', 'ASC')
+            ->addOrderBy('cat.sort', 'ASC')
+            ->addOrderBy('cat.name', 'ASC')
+            ->addOrderBy('g.name', 'ASC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Competition::class);
+    }
+
+    /**
      * The competitions of the season the given competition belongs to – by its id, so a not yet loaded
      * competition is loaded by this query too instead of one of its own.
      *

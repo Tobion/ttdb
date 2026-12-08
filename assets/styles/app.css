@@ -1361,7 +1361,7 @@
         text-decoration: underline;
     }
 
-    /* Club admin overview: key figures side by side. */
+    /* Club admin and season overview: key figures side by side. */
     .stat-cards {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
@@ -1382,6 +1382,14 @@
 
         & dd {
             margin: 0;
+        }
+
+        /* Season overview: the figure itself, large. */
+        & .stat-value {
+            font-size: 1.75rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
         }
     }
 

@@ -1,42 +1,99 @@
 {% extends 'base.html.twig' %}
 
+{#
+    Season overview: key figures, one card per competition (like the start page) with its figures, the schedule
+    and the other seasons. Figures: SeasonOverviewQuery ("overview").
+#}
 {% block title %}{{ 'season.title'|trans({'%season%': season.name}) }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'season.title'|trans({'%season%': season.name}) }}</h1>
+    <h1>{{ 'season.title'|trans({'%season%': season.name}) }}{% if season.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</h1>
+    <p class="hint">{{ season.startsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }} – {{ season.endsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}</p>
 
-    <p class="actions"><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a></p>
+    {% set matches = overview.matches() %}
+    <dl class="stat-cards">
+        <div>
+            <dt>{{ 'season.figure_players'|trans }}</dt>
+            <dd class="stat-value">{{ overview.players }}</dd>
+            <dd class="hint">{{ 'season.figure_clubs'|trans({'%count%': overview.clubs}) }}</dd>
+        </div>
+        {% for competition in competitions|filter(c => c.type.value != 'tournament') %}
+            <div>
+                <dt>{{ competition.name }}</dt>
+                <dd class="stat-value">{{ overview.of(competition.id.toRfc4122()).teams }}</dd>
+                <dd class="hint">{{ 'season.teams_label'|trans }}</dd>
+            </div>
+        {% endfor %}
+        {% if matches[1] > 0 %}
+            <div>
+                <dt>{{ 'season.figure_matches'|trans }}</dt>
+                <dd class="stat-value">{{ matches[0] }}</dd>
+                <dd class="hint">{{ 'season.matches_of'|trans({'%count%': matches[1]}) }}</dd>
+            </div>
+        {% endif %}
+    </dl>
 
-    {% for competition in competitions %}
-        <section class="competition">
-            <h2><a href="{{ competition_path(competition) }}">{{ competition.name }}</a></h2>
-            {% if competition.type.value == 'league' %}
-                {% for category in competition.categories %}
-                    <p>
-                        <strong>{{ category.name }}</strong>:
-                        {% for group in category.groups %}
-                            <a href="{{ path('app_group_show', {id: group.id}) }}">{{ group.name }}</a>{% if not loop.last %}, {% endif %}
+    <h2>{{ 'season.competitions'|trans }}</h2>
+    <div class="season-cards">
+        {% for competition in competitions %}
+            {% set figures = overview.of(competition.id.toRfc4122()) %}
+            <article class="season-card">
+                <h3><a href="{{ competition_path(competition) }}">{{ competition.name }}</a></h3>
+                {% if competition.type.value == 'league' %}
+                    <p class="hint">{{ 'season.teams_count'|trans({'%count%': figures.teams}) }} · {{ 'season.matches_played'|trans({'%finished%': figures.finished, '%count%': figures.matches}) }}</p>
+                    <ul>
+                        {% for category in competition.categories %}
+                            {% for group in category.groups %}
+                                <li><a href="{{ path('app_group_show', {id: group.id}) }}">{{ category.name }} – {{ group.name }}</a> <span class="hint">({{ overview.teamsPerGroup[group.id.toRfc4122()] ?? 0 }})</span></li>
+                            {% else %}
+                                <li>{{ category.name }}: <span class="hint">{{ 'season.no_groups'|trans }}</span></li>
+                            {% endfor %}
                         {% else %}
-                            <span class="hint">{{ 'season.no_groups'|trans }}</span>
+                            <li class="hint">{{ 'season.no_categories'|trans }}</li>
                         {% endfor %}
-                    </p>
+                    </ul>
+                {% elseif competition.type.value == 'tournament' %}
+                    <p class="hint">{{ 'tournament.players_count'|trans({'%count%': figures.entries}) }} · {{ 'season.rounds_count'|trans({'%count%': figures.rounds}) }}</p>
+                    <ul>
+                        {% for category in competition.categories %}
+                            <li><a href="{{ path('app_tournament_category', {id: competition.id, category: category.id}) }}">{{ category.name }}</a> <span class="hint">({{ overview.perCategory[category.id.toRfc4122()] ?? 0 }})</span></li>
+                        {% else %}
+                            <li class="hint">{{ 'season.no_categories'|trans }}</li>
+                        {% endfor %}
+                    </ul>
                 {% else %}
-                    <p class="hint">{{ 'season.no_categories'|trans }}</p>
-                {% endfor %}
-            {% elseif competition.type.value == 'tournament' %}
-                <p>{{ competition.categories|map(category => category.name)|join(', ') ?: 'season.no_categories'|trans }}</p>
-            {% else %}
-                {% set drawn = competition.categories|filter(category => category.bracketPublished) %}
-                {% if drawn is empty %}
-                    <p class="hint">{{ 'season.cup_later'|trans }}</p>
-                {% else %}
-                    <p><a href="{{ path('app_cup_show', {id: competition.id}) }}">{{ drawn|map(category => category.name)|join(', ') }}</a></p>
+                    <p class="hint">{{ 'season.teams_count'|trans({'%count%': figures.teams}) }} · {{ 'season.matches_played'|trans({'%finished%': figures.finished, '%count%': figures.matches}) }}</p>
+                    {% set drawn = competition.categories|filter(category => category.bracketPublished) %}
+                    {% if drawn is empty %}
+                        <p class="hint">{{ 'season.cup_later'|trans }}</p>
+                    {% else %}
+                        <ul>
+                            {% for category in drawn %}
+                                {% set winner = overview.cupWinners[category.id.toRfc4122()] ?? null %}
+                                <li>
+                                    <a href="{{ path('app_cup_show', {id: competition.id}) }}#{{ category.id }}">{{ category.name }}</a>
+                                    {% if winner %}
+                                        · {{ 'season.cup_winner'|trans({'%team%': winner}) }}
+                                    {% else %}
+                                        <span class="hint">({{ overview.perCategory[category.id.toRfc4122()] ?? 0 }})</span>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
                 {% endif %}
-            {% endif %}
-        </section>
-    {% else %}
+            </article>
+        {% endfor %}
+        <article class="season-card">
+            <h3><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a></h3>
+            <ul>
+                <li><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'home.schedule_all'|trans }}</a></li>
+            </ul>
+        </article>
+    </div>
+    {% if competitions is empty %}
         <p class="hint">{{ 'season.no_competitions'|trans }}</p>
-    {% endfor %}
+    {% endif %}
 
     {% if seasons|length > 1 %}
         <nav class="season-switcher" aria-label="{{ 'season.other_seasons'|trans }}">
