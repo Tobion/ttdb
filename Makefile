@@ -4,7 +4,7 @@ COMPOSE := docker compose
 PHP     := $(COMPOSE) exec php
 CONSOLE := $(PHP) bin/console
 
-.PHONY: help up down sh install db fixtures test qa fix screenshots
+.PHONY: help up down sh install db fixtures test qa fix screenshots legacy-load
 
 help: ## Show available targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -51,3 +51,12 @@ screenshots: ## Regenerate the guide screenshots in assets/guide (dev stack with
 	tools/screenshots/urls.sh > tools/screenshots/urls.json
 	docker run --rm --network host --user $$(id -u):$$(id -g) -e HOME=/tmp -e LANG=de_CH.UTF-8 -e LANGUAGE=de_CH:de -v $(CURDIR):/work -w /work/tools/screenshots \
 		mcr.microsoft.com/playwright:v1.58.0-noble sh -c 'npm install --no-audit --no-fund --silent && node screenshots.mjs'
+
+legacy-load: ## Load the old app's SQL exports (reference/previous_data/*.sql) into MariaDB: one database per season
+	$(COMPOSE) --profile legacy up -d --wait legacy-database
+	@for file in reference/previous_data/*.sql; do \
+		season=$$(basename $$file .sql | sed -E 's/^ttsfs([0-9]{4}).*/\1/'); \
+		echo "legacy_$$season <- $$file"; \
+		$(COMPOSE) exec -T legacy-database mariadb -uroot -plegacy -e "DROP DATABASE IF EXISTS legacy_$$season; CREATE DATABASE legacy_$$season CHARACTER SET utf8mb4"; \
+		$(COMPOSE) exec -T legacy-database mariadb -uroot -plegacy legacy_$$season < $$file; \
+	done

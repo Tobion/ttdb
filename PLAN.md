@@ -607,7 +607,7 @@ once, then about yearly; M13b optional.
 
 ---
 
-## M16 – Import of the legacy data (planned 2026-12-08)
+## M16 – Import of the legacy data (planned 2026-12-08, implemented 2026-12-08)
 
 Source: SQL exports (Navicat, MariaDB 10.3) of the old app in the git-ignored `reference/previous_data/`:
 `ttsfs2425.sql`, `ttsfs2526.sql`, `ttsfs2627_0812.sql` (2026/27 until 08.12.2026), plus the old PHP code
@@ -627,15 +627,17 @@ Real personal data: stays in `reference/`, never in the repo, tests or fixtures.
   points (max. 7:2). Per season: 2/1/1 matches with both teams incomplete, 20/24/6 with one team incomplete
   (2024/25, 2025/26, 2026/27 until 08.12.).
 - Events (`Events.EvType`): `MM` league match, `MC` cup match, `RL` ranking tournament evening (group),
-  `JT`/`TU` one-off events. RLT rounds follow from the event number (201–211 round 1, 221–231 round 2,
-  241–251 round 3, 261+ final); participants with position in `Teilnehmer`.
+  `JT`/`TU` one-off events. RLT evenings were numbered by hand (2024/25 in blocks of 10: 201/211/221/231,
+  2025/26 in blocks of 20: 201/221/241/261), so the round follows from the dates: rounds are about two
+  months apart, a gap of more than three weeks starts the next one; participants with position in
+  `Teilnehmer`.
 - Not used: `Logs` (empty), `Spieler.Qual` (stored, never evaluated), `TTClass` (STT classification), the
   one-off events `JT`/`TU` (extra tournaments, decided 2026-12-08: ignored).
 
 **Approach**
 - Load the dumps unchanged into a temporary MariaDB (compose profile `legacy`, `make legacy-load`); one
   read-only DBAL connection `legacy` (`LEGACY_DATABASE_URL`, `pdo_mysql` in the dev image only).
-- `bin/console app:legacy:import <season> --database=<schema> [--dry-run]`, per season in order
+- `bin/console app:legacy:import <start year> [--database=legacy_2526] [--dry-run]`, per season in order
   2024/25 → 2025/26 → 2026/27, one transaction each; writes through the entities and domain services (score
   validation, walkovers, constraints), not raw SQL. A mapping table (legacy key → new id per season) makes
   it repeatable: 2026/27 is imported again from the final export after the season.
@@ -671,6 +673,18 @@ positions are derived.
 
 **Verification**: final standings of 2024/25 and 2025/26 (league tables, RLT ranking) compared with the
 old pages; counts per season in the report; tests with a small fake legacy source (no real data).
+
+**Status (2026-12-08)**: implemented in `src/Domain/LegacyImport` (`LegacyImporter`, one class per step),
+command `app:legacy:import`, mapping table `legacy_import_key`; tests: `LineupReconstructorTest`,
+`EveningRoundsTest`, `LegacyImporterTest` (fake source). Imported on dev: 2024/25 and 2025/26 – score of
+every league and cup match and the games won/lost per league team equal the old data (2024/25: 156 league
+matches incl. 3 forfeits, 21 cup matches, 27 RLT groups; 2025/26 analogous); one league match (2024/25) had
+its doubles not stored and got it inferred from the totals; cup matches decided after 3 or 4 games keep the
+rest as not played; the 2025/26 category A final ended 1:2 because the gym was closing – the team with 2
+wins won (confirmed 2026-12-08), as imported (the report lists such undecided cup matches); a repeated import replaces the seasonal data and
+creates no duplicates; the audit log is not written. 2026/27 can't be imported on dev, the dev fixtures
+already contain that season (the import refuses a season it didn't create) – it is imported for real on
+staging/production. Open: compare the RLT ranking with the old pages, staging run.
 
 **Timing** (decided 2026-12-08): final import into production after the 2026/27 season ends (June 2027,
 final export of 2026/27); if the new app takes over earlier, the then current state is imported and the

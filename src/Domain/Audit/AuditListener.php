@@ -20,13 +20,40 @@ final class AuditListener
     /** @var array<class-string, Auditable|null> */
     private array $auditable = [];
 
+    private bool $suspended = false;
+
     public function __construct(
         private readonly AuditActorProvider $actorProvider,
         private readonly ClockInterface $clock,
     ) {}
 
+    /**
+     * Runs the callback without recording changes – for bulk operations that are no individual changes, like
+     * the import of legacy seasons (PLAN M16).
+     *
+     * @template T
+     *
+     * @param callable(): T $callback
+     *
+     * @return T
+     */
+    public function withoutAudit(callable $callback): mixed
+    {
+        $this->suspended = true;
+
+        try {
+            return $callback();
+        } finally {
+            $this->suspended = false;
+        }
+    }
+
     public function onFlush(OnFlushEventArgs $args): void
     {
+        if ($this->suspended) {
+            return;
+        }
+
         $entityManager = $args->getObjectManager();
         $unitOfWork = $entityManager->getUnitOfWork();
         $normalizer = new ChangeNormalizer($entityManager);

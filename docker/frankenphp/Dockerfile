@@ -40,6 +40,9 @@ FROM frankenphp_base AS frankenphp_dev
 ENV APP_ENV=dev
 COPY --link docker/frankenphp/conf.d/20-app.dev.ini $PHP_INI_DIR/app.conf.d/
 
+# Import of the legacy data (PLAN M16) reads the old MariaDB exports – development only.
+RUN install-php-extensions pdo_mysql
+
 USER app
 
 # Production: application and dependencies in the image; uploads on volumes (compose.prod.yaml).

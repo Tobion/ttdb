@@ -54,7 +54,23 @@ services:
     depends_on:
       - database
 
+  # Legacy data import (PLAN M16): the old app's SQL exports, loaded unchanged with `make legacy-load`.
+  # Not started by `up` (profile); contains real personal data from the git-ignored reference/ folder.
+  legacy-database:
+    image: mariadb:10.11
+    profiles: [legacy]
+    environment:
+      MARIADB_ROOT_PASSWORD: legacy
+    volumes:
+      - legacy_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 volumes:
   database_data:
   caddy_data:
   caddy_config:
+  legacy_data:

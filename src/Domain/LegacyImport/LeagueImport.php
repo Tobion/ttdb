@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\LegacyImport;
+
+use App\Domain\Competition\CompetitionType;
+use App\Domain\Match\Forfeit;
+use App\Domain\Match\MatchFormat;
+use App\Domain\Team\TeamCreator;
+use App\Entity\Category;
+use App\Entity\Competition;
+use App\Entity\MatchGroup;
+use App\Entity\Player;
+use App\Entity\Team;
+use App\Entity\TeamMatch;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * The championship of a legacy season (PLAN M16): categories with their group (Spielgruppen), teams with
+ * captain, venue and regular players (Mannschaften, Spielerstatus) and the matches (MMMatches) with lineup
+ * and games rebuilt from the stored games ({@see LineupReconstructor}).
+ */
+final readonly class LeagueImport
+{
+    public function __construct(
+        private TeamCreator $teamCreator,
+        private EntityManagerInterface $entityManager,
+    ) {}
+
+    public function import(SeasonImport $import): void
+    {
+        $competition = new Competition($import->season, CompetitionType::League, 'Mannschaftsmeisterschaft');
+        $this->entityManager->persist($competition);
+        $groups = $this->groups($import, $competition);
+        $this->teams($import, $competition, $groups);
+        $this->entityManager->flush();
+
+        foreach ($import->source->rows(LegacyTable::LeagueMatches) as $row) {
+            $this->match($import, $competition, $row);
+        }
+
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @return array<int, MatchGroup> by legacy group number (SgNr)
+     */
+    private function groups(SeasonImport $import, Competition $competition): array
+    {
+        $categories = [];
+        $groups = [];
+
+        foreach ($import->source->rows(LegacyTable::Groups) as $row) {
+            $name = $row->string('SgKat');
+
+            if (!array_key_exists($name, $categories)) {
+                $categories[$name] = new Category($competition, 'Kategorie ' . $name, count($categories) + 1);
+                $this->entityManager->persist($categories[$name]);
+            }
+
+            $group = new MatchGroup($categories[$name], sprintf('Gruppe %s%d', $name, max(1, $row->int('SgGruppe'))));
+            $group->publishSchedule($import->season->startsOn);
+            $this->entityManager->persist($group);
+            $groups[$row->int('SgNr')] = $group;
+            $import->report->count('league groups');
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param array<int, MatchGroup> $groups
+     */
+    private function teams(SeasonImport $import, Competition $competition, array $groups): void
+    {
+        $regulars = [];
+
+        foreach ($import->source->rows(LegacyTable::RegularPlayers) as $row) {
+            if (1 !== $row->int('Status')) {
+                continue;
+            }
+
+            $regulars[$row->int('MaNr')][] = $row->int('LizNr');
+        }
+
+        foreach ($import->source->rows(LegacyTable::Teams) as $row) {
+            $club = $import->clubs[$row->int('MaClNr')] ?? null;
+
+            if (null === $club) {
+                $import->report->note(sprintf('League team %d skipped (club unknown).', $row->int('MaInd')));
+
+                continue;
+            }
+
+            $team = $this->teamCreator->create($competition, $club, $row->int('MaNr'));
+            $group = $groups[$row->int('MaSgNr')] ?? null;
+            $team->assignTo($group?->category, $group);
+            $team->changeContact(
+                $import->officials[$row->int('MaCapt')] ?? null,
+                $import->venues[$row->int('MaHtNr1')] ?? null,
+            );
+            $team->replacePlayers(array_values(array_filter(array_map(
+                static fn(int $licence): ?Player => $import->players[$licence] ?? null,
+                $regulars[$row->int('MaInd')] ?? [],
+            ))));
+            $import->leagueTeams[$row->int('MaClNr') . '-' . $row->int('MaNr')] = $team;
+            $import->report->count('league teams');
+            // Team numbers and slugs are checked against the database.
+            $this->entityManager->flush();
+        }
+    }
+
+    private function match(SeasonImport $import, Competition $competition, LegacyRow $row): void
+    {
+        $event = $row->int('MMEvNr');
+        $home = $import->leagueTeams[$row->int('MMMaClNr1') . '-' . $row->int('MMMaNr1')] ?? null;
+        $away = $import->leagueTeams[$row->int('MMMaClNr2') . '-' . $row->int('MMMaNr2')] ?? null;
+
+        if (!$home instanceof Team || !$away instanceof Team) {
+            $import->report->note(sprintf('League match %d skipped (team unknown).', $event));
+
+            return;
+        }
+
+        $match = new TeamMatch(
+            $competition,
+            $home,
+            $away,
+            $import->eventStart($event),
+            $import->venues[$row->int('MMHtNr')] ?? $home->venue,
+        );
+
+        if (null !== $home->group) {
+            $match->placeInGroup($home->group);
+        }
+
+        $this->entityManager->persist($match);
+        $import->report->count('league matches');
+
+        if (2 !== $row->int('MMStatus')) {
+            return;
+        }
+
+        if (1 === $row->int('MMwo')) {
+            // Walkover of the whole match: 10:0 for the team that appeared.
+            $match->forfeit($row->int('MMPunkt1') > $row->int('MMPunkt2') ? Forfeit::Away : Forfeit::Home);
+            $import->report->count('league forfeits');
+
+            return;
+        }
+
+        ResultImport::record(
+            $import,
+            $match,
+            MatchFormat::League3v3,
+            $event,
+            new LegacyTotals($row->int('MMPunkt1'), $row->int('MMPunkt2'), $row->int('MMsatz1'), $row->int('MMSatz2')),
+        );
+    }
+}

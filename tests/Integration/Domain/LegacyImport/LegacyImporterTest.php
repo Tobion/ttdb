@@ -1,0 +1,355 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Domain\LegacyImport;
+
+use App\Domain\LegacyImport\LegacyDataProblem;
+use App\Domain\LegacyImport\LegacyImporter;
+use App\Domain\LegacyImport\LegacyRow;
+use App\Domain\LegacyImport\LegacySource;
+use App\Domain\LegacyImport\LegacyTable;
+use App\Domain\Match\Forfeit;
+use App\Domain\Match\GameStatus;
+use App\Domain\Match\MatchStatus;
+use App\Entity\AppUser;
+use App\Entity\Club;
+use App\Entity\Game;
+use App\Entity\Person;
+use App\Entity\Player;
+use App\Entity\PlayerRegistration;
+use App\Entity\Season;
+use App\Entity\TeamMatch;
+use App\Entity\TournamentGroup;
+use App\Entity\Venue;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+/**
+ * A small fake legacy season (two clubs, the guest club, one league group, one ranking tournament evening)
+ * imported through the domain (PLAN M16).
+ */
+final class LegacyImporterTest extends KernelTestCase
+{
+    use Factories;
+    use ResetDatabase;
+
+    #[Test]
+    public function importsASeason(): void
+    {
+        $report = self::importer()->import(2024, self::source());
+
+        self::assertSame(
+            [
+                'RLT round 2 not played yet: week estimated.',
+                'RLT round 3 not played yet: week estimated.',
+                'RLT round 4 not played yet: week estimated.',
+            ],
+            $report->notes,
+        );
+        self::assertSame(2, $report->counts['clubs'] ?? 0, 'the guest club is not imported');
+        self::assertSame(6, $report->counts['registrations'] ?? 0, 'the guest player is not registered');
+        self::assertSame(2, $report->counts['league matches'] ?? 0);
+        self::assertSame(1, $report->counts['league forfeits'] ?? 0);
+        self::assertSame(3, $report->counts['RLT games'] ?? 0);
+        self::assertSame(1, $report->counts['club admins'] ?? 0);
+
+        $season = self::repositoryCount(Season::class, ['slug' => '2024-25']);
+        self::assertSame(1, $season);
+        self::assertSame(7, self::repositoryCount(Player::class), 'guest player imported too');
+        self::assertSame(7, self::repositoryCount(Person::class), 'the official Anna is the player Anna');
+
+        $matches = self::entityManager()->getRepository(TeamMatch::class)->findBy([], ['scheduledAt' => 'ASC']);
+        self::assertCount(3, $matches);
+        self::assertSame(MatchStatus::Played, $matches[0]->status);
+        self::assertSame([3, 6], [$matches[0]->homeGames, $matches[0]->awayGames], 'two players each: 9 points');
+        self::assertSame(MatchStatus::Played, $matches[1]->status, 'cup match decided after three games');
+        self::assertSame([3, 0], [$matches[1]->homeGames, $matches[1]->awayGames]);
+        self::assertSame(
+            [GameStatus::Played, GameStatus::Played, GameStatus::Played, GameStatus::NotPlayed, GameStatus::NotPlayed],
+            array_map(static fn(Game $game): GameStatus => $game->status, $matches[1]->games->toArray()),
+        );
+        self::assertSame(MatchStatus::Forfeit, $matches[2]->status);
+        self::assertSame(Forfeit::Away, $matches[2]->forfeit);
+
+        $user = self::entityManager()->getRepository(AppUser::class)->findOneBy(['email' => 'anna@example.com']);
+        $club = self::entityManager()->getRepository(Club::class)->findOneBy(['legacyId' => 1]);
+        self::assertInstanceOf(AppUser::class, $user);
+        self::assertInstanceOf(Club::class, $club);
+        self::assertTrue($user->isAdminOf($club));
+
+        $group = self::entityManager()->getRepository(TournamentGroup::class)->findOneBy([]);
+        self::assertInstanceOf(TournamentGroup::class, $group);
+        self::assertSame('Kategorie 1', $group->category->name);
+    }
+
+    #[Test]
+    public function aRepeatedImportReplacesTheSeasonalData(): void
+    {
+        self::importer()->import(2024, self::source());
+        $report = self::importer()->import(2024, self::source());
+
+        self::assertContains('Season 2024/25 imported before: its seasonal data was replaced.', $report->notes);
+        self::assertSame(2, self::repositoryCount(Club::class));
+        self::assertSame(2, self::repositoryCount(Venue::class));
+        self::assertSame(7, self::repositoryCount(Person::class));
+        self::assertSame(6, self::repositoryCount(PlayerRegistration::class));
+        self::assertSame(3, self::repositoryCount(TeamMatch::class));
+        self::assertSame(1, self::repositoryCount(AppUser::class));
+    }
+
+    #[Test]
+    public function aDryRunSavesNothing(): void
+    {
+        $report = self::importer()->dryRun(2024, self::source());
+
+        self::assertSame(2, $report->counts['league matches'] ?? 0);
+        self::assertSame(0, self::repositoryCount(Season::class));
+        self::assertSame(0, self::repositoryCount(Club::class));
+    }
+
+    #[Test]
+    public function aSeasonNotCreatedByTheImportIsNotTouched(): void
+    {
+        $season = new Season(2024, new \DateTimeImmutable('2024-08-01'), new \DateTimeImmutable('2025-05-31'));
+        self::entityManager()->persist($season);
+        self::entityManager()->flush();
+
+        $this->expectException(LegacyDataProblem::class);
+        self::importer()->import(2024, self::source());
+    }
+
+    private static function importer(): LegacyImporter
+    {
+        $importer = self::getContainer()->get(LegacyImporter::class);
+        self::assertInstanceOf(LegacyImporter::class, $importer);
+
+        return $importer;
+    }
+
+    private static function entityManager(): EntityManagerInterface
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+
+        return $entityManager;
+    }
+
+    /**
+     * @param class-string $class
+     * @param array<string, mixed> $criteria
+     */
+    private static function repositoryCount(string $class, array $criteria = []): int
+    {
+        return self::entityManager()->getRepository($class)->count($criteria);
+    }
+
+    private static function source(): LegacySource
+    {
+        return new class implements LegacySource {
+            public function rows(LegacyTable $table): array
+            {
+                return array_map(static fn(array $values): LegacyRow => new LegacyRow($values), match ($table) {
+                    LegacyTable::Clubs => [
+                        ['ClNr' => 1, 'ClBez' => 'Alpha Versicherungen', 'ClKBez' => 'Alpha', 'ClTkChef' => 1],
+                        ['ClNr' => 2, 'ClBez' => 'Beta Bank', 'ClKBez' => 'Beta', 'ClTkChef' => 0],
+                        ['ClNr' => 99, 'ClBez' => 'Gäste', 'ClKBez' => 'Gäste', 'ClTkChef' => 0],
+                    ],
+                    LegacyTable::Venues => [
+                        [
+                            'SlNr' => 1,
+                            'SlBez' => 'Turnhalle Nord',
+                            'SlStr' => 'Nordstrasse 1',
+                            'SlPLZ' => 8000,
+                            'SlOrt' => 'Zürich',
+                        ],
+                    ],
+                    LegacyTable::HallSlots => [
+                        [
+                            'HtNr' => 1,
+                            'HtClNr' => 1,
+                            'HtSlNr' => 1,
+                            'HtTag' => 'Di',
+                            'HtBegin' => '19:00:00',
+                            'HtEnd' => '22:00:00',
+                            'HtSBegin' => '19:30:00',
+                        ],
+                        [
+                            'HtNr' => 2,
+                            'HtClNr' => 2,
+                            'HtSlNr' => 1,
+                            'HtTag' => 'Mi',
+                            'HtBegin' => '19:00:00',
+                            'HtEnd' => '22:00:00',
+                            'HtSBegin' => '19:30:00',
+                        ],
+                    ],
+                    LegacyTable::Officials => [
+                        [
+                            'Nummer' => 1,
+                            'Name' => 'Muster',
+                            'Vorname' => 'Anna',
+                            'ClubNr' => 1,
+                            'EMail1' => 'anna@example.com',
+                        ],
+                    ],
+                    LegacyTable::Players => [
+                        self::player(101, 1, 'Muster', 'Anna', 6),
+                        self::player(102, 1, 'Beispiel', 'Bruno', 5),
+                        self::player(103, 1, 'Test', 'Carla', 2),
+                        self::player(201, 2, 'Probe', 'Dora', 5),
+                        self::player(202, 2, 'Fiktiv', 'Emil', 3),
+                        self::player(203, 2, 'Erfunden', 'Fritz', 1),
+                        self::player(990, 99, 'Gast', 'Gina', 4),
+                    ],
+                    LegacyTable::RegularPlayers => [['LizNr' => 101, 'MaNr' => 1, 'Status' => 1]],
+                    LegacyTable::Groups => [['SgNr' => 1, 'SgKat' => 'A', 'SgGruppe' => 1]],
+                    LegacyTable::Teams => [
+                        ['MaInd' => 1, 'MaClNr' => 1, 'MaNr' => 1, 'MaSgNr' => 1, 'MaCapt' => 1, 'MaHtNr1' => 1],
+                        ['MaInd' => 2, 'MaClNr' => 2, 'MaNr' => 1, 'MaSgNr' => 1, 'MaCapt' => 0, 'MaHtNr1' => 2],
+                    ],
+                    LegacyTable::Events => [
+                        ['EvNr' => 1, 'EvType' => 'MM', 'EvDate' => '2024-10-01', 'EvTime' => '19:30:00'],
+                        ['EvNr' => 2, 'EvType' => 'MM', 'EvDate' => '2025-02-05', 'EvTime' => '19:30:00'],
+                        ['EvNr' => 3, 'EvType' => 'MC', 'EvDate' => '2024-11-12', 'EvTime' => '19:30:00'],
+                        ['EvNr' => 201, 'EvType' => 'RL', 'EvDate' => '2024-09-24', 'EvTime' => '19:30:00'],
+                    ],
+                    LegacyTable::LeagueMatches => [
+                        // Both teams with two players (A, B – X, Y): one game not played, 3:6.
+                        self::leagueMatch(1, 1, 2, [3, 6, 7, 17], 0),
+                        // The return match: Alpha did not appear.
+                        self::leagueMatch(2, 2, 1, [10, 0, 30, 0], 1),
+                    ],
+                    LegacyTable::Games => [
+                        self::game(1, 1, 'E', [101], [201], 0, 3),
+                        self::game(2, 1, 'E', [102], [202], 1, 3),
+                        self::game(3, 1, 'E', [102], [201], 0, 3),
+                        self::game(4, 1, 'E', [101], [202], 3, 2),
+                        self::game(5, 1, 'D', [101, 102], [201, 202], 0, 3),
+                        self::game(9, 3, 'E', [101], [202], 3, 1),
+                        self::game(10, 3, 'E', [102], [201], 3, 0),
+                        self::game(11, 3, 'D', [101, 102], [201, 202], 3, 1),
+                        self::game(6, 201, 'E', [101], [201], 3, 1),
+                        self::game(7, 201, 'E', [102], [101], 3, 2),
+                        self::game(8, 201, 'E', [201], [102], 3, 0),
+                    ],
+                    LegacyTable::Participants => [
+                        ['TlnEvNr' => 201, 'TlnPos' => 1, 'TlnLizNr' => 101],
+                        ['TlnEvNr' => 201, 'TlnPos' => 2, 'TlnLizNr' => 201],
+                        ['TlnEvNr' => 201, 'TlnPos' => 3, 'TlnLizNr' => 102],
+                    ],
+                    LegacyTable::CupTeams => [
+                        [
+                            'CMInd' => 1,
+                            'CMClNr' => 1,
+                            'CMMaNr' => 1,
+                            'CMLiz1' => 101,
+                            'CMLiz2' => 102,
+                            'CMKat' => 1,
+                            'CMSetz' => 1,
+                        ],
+                        [
+                            'CMInd' => 2,
+                            'CMClNr' => 2,
+                            'CMMaNr' => 1,
+                            'CMLiz1' => 201,
+                            'CMLiz2' => 202,
+                            'CMKat' => 1,
+                            'CMSetz' => 2,
+                        ],
+                    ],
+                    LegacyTable::CupMatches => [
+                        // Decided after three games: games 4 and 5 were not played.
+                        [
+                            'MCEvNr' => 3,
+                            'MCKat' => 1,
+                            'MCRunde' => 1,
+                            'MCMaClNr1' => 1,
+                            'MCMaNr1' => 1,
+                            'MCMaClNr2' => 2,
+                            'MCMaNr2' => 1,
+                            'MCSatz1' => 9,
+                            'MCSatz2' => 2,
+                            'MCPunkt1' => 3,
+                            'MCPunkt2' => 0,
+                        ],
+                    ],
+                });
+            }
+
+            /**
+             * @return array<string, scalar>
+             */
+            private static function player(int $licence, int $club, string $name, string $firstName, int $class): array
+            {
+                return [
+                    'LizNr' => $licence,
+                    'ClubNr' => $club,
+                    'Name' => $name,
+                    'Vorname' => $firstName,
+                    'SFSClass' => $class,
+                    'DelFlag' => 0,
+                ];
+            }
+
+            /**
+             * @param array{int, int, int, int} $totals games home, away, sets home, away
+             *
+             * @return array<string, scalar>
+             */
+            private static function leagueMatch(
+                int $event,
+                int $homeClub,
+                int $awayClub,
+                array $totals,
+                int $walkover,
+            ): array {
+                return [
+                    'MMEvNr' => $event,
+                    'MMMaClNr1' => $homeClub,
+                    'MMMaNr1' => 1,
+                    'MMMaClNr2' => $awayClub,
+                    'MMMaNr2' => 1,
+                    'MMStatus' => 2,
+                    'MMwo' => $walkover,
+                    'MMPunkt1' => $totals[0],
+                    'MMPunkt2' => $totals[1],
+                    'MMsatz1' => $totals[2],
+                    'MMSatz2' => $totals[3],
+                    'MMHtNr' => 0,
+                ];
+            }
+
+            /**
+             * @param list<int> $home
+             * @param list<int> $away
+             *
+             * @return array<string, scalar>
+             */
+            private static function game(
+                int $number,
+                int $event,
+                string $type,
+                array $home,
+                array $away,
+                int $homeSets,
+                int $awaySets,
+            ): array {
+                return [
+                    'SrNr' => $number,
+                    'SrEvNr' => $event,
+                    'SrType' => $type,
+                    'SrLiz11' => $home[0],
+                    'SrLiz12' => $home[1] ?? 0,
+                    'SrLiz21' => $away[0],
+                    'SrLiz22' => $away[1] ?? 0,
+                    'SrSatz1' => $homeSets,
+                    'SrSatz2' => $awaySets,
+                ];
+            }
+        };
+    }
+}
