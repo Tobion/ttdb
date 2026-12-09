@@ -2,6 +2,7 @@
 
 {% block content %}
     <h1>{{ 'club_admin.team.title'|trans({'%season%': season.name}) }}</h1>
+    {% include 'club_admin/_season_select.html.twig' %}
 
     {%
         set deadline = season.registrationDeadline

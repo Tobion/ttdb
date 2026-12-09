@@ -133,6 +133,11 @@ Then log in and check the pages. The import makes the newest imported season cur
 in the app stays current) and created club admin accounts for the clubs' responsible persons (no email
 sent).
 
+**Before the club admins get their login links**, set the deadlines of the running season (Admin →
+Saisons): the import sets none, and without them clubs could still register and change teams until the
+season ends. Meldeschluss = the season's real deadline (or any past day: no new teams), Nachmeldeschluss =
+until when clubs may still register players (WR Art. 27 Abs. 3: 31 January).
+
 ## Deploying an update
 
 ```sh

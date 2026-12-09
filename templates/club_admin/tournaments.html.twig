@@ -2,6 +2,7 @@
 
 {% block content %}
     <h1>{{ 'club_admin.tournament.title'|trans({'%season%': season.name}) }}</h1>
+    {% include 'club_admin/_season_select.html.twig' %}
 
     {% for section in sections %}
         {% set tournament = section.tournament %}
@@ -10,6 +11,8 @@
             <div class="deadline-info">
                 {% if section.open %}
                     <p>{{ (tournament.registrationDeadline ? 'club_admin.tournament.info_open' : 'club_admin.tournament.info_open_no_deadline')|trans({'%deadline%': tournament.registrationDeadline ? tournament.registrationDeadline|date('d.m.Y') : ''}) }}</p>
+                {% elseif section.can_register %}
+                    <p>{{ 'club_admin.tournament.info_closed_tk'|trans }}</p>
                 {% else %}
                     <p>{{ 'club_admin.tournament.info_closed'|trans }}</p>
                 {% endif %}
@@ -28,7 +31,7 @@
                                     <td>{{ entry.player.person.fullName }}</td>
                                     <td>{{ entry.category ? entry.category.name : 'club_admin.tournament.unassigned'|trans }}</td>
                                     <td>
-                                        {% if section.open %}
+                                        {% if section.can_register %}
                                             <form method="post" action="{{ path('club_admin_tournaments_withdraw', {clubSlug: club.slug, id: entry.id}) }}">
                                                 <input type="hidden" name="_token" value="{{ csrf_token('club-admin-tournament') }}">
                                                 <button type="submit" class="button button--link">{{ 'club_admin.tournament.withdraw'|trans }}</button>
@@ -42,7 +45,7 @@
                 </div>
             {% endif %}
 
-            {% if section.open and section.candidates is not empty %}
+            {% if section.can_register and section.candidates is not empty %}
                 <form method="post" action="{{ path('club_admin_tournaments_register', {clubSlug: club.slug, id: tournament.id}) }}" class="form">
                     <input type="hidden" name="_token" value="{{ csrf_token('club-admin-tournament') }}">
                     <fieldset>

@@ -138,6 +138,7 @@ club_admin:
         info_open: 'Anmeldeschluss: %deadline%.'
         info_open_no_deadline: Anmeldung offen.
         info_closed: Die Anmeldung ist geschlossen. Änderungen nimmt die TK vor.
+        info_closed_tk: Die Anmeldung ist für die Vereine geschlossen. Als TK kannst du weiterhin Spieler an- und abmelden.
         info_categories: Die Kategorie ergibt sich aus der Klassierung; die TK kann sie anpassen.
         none: Noch keine Spieler angemeldet.
         player: Spieler

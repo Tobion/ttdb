@@ -61,6 +61,28 @@ final class ClubAdminPagesTest extends WebTestCase
     }
 
     #[Test]
+    public function seasonPagesShareTheSeasonSelectionAndTheTabsKeepIt(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(PagesStory::clubAdmin());
+
+        foreach (['', '/players', '/teams', '/tournaments'] as $path) {
+            $client->request('GET', '/club-admin/muster' . $path);
+            self::assertSelectorExists('select#season option[value="2027-28"][selected]', $path . ': default');
+        }
+
+        $client->request('GET', '/club-admin/muster/teams?season=2026-27');
+
+        self::assertSelectorTextContains('h1', '2026/27');
+        self::assertSelectorExists('select#season option[value="2026-27"][selected]');
+        // The season pages keep the chosen season, the others don't need one.
+        self::assertSelectorExists('.tabs a[href="/club-admin/muster/players?season=2026-27"]');
+        self::assertSelectorExists('.tabs a[href="/club-admin/muster/tournaments?season=2026-27"]');
+        self::assertSelectorExists('.tabs a[href="/club-admin/muster?season=2026-27"]');
+        self::assertSelectorExists('.tabs a[href="/club-admin/muster/venues"]');
+    }
+
+    #[Test]
     public function helpTabShowsTheClubAdminGuide(): void
     {
         $client = static::createClient();

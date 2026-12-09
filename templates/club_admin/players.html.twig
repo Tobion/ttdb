@@ -3,15 +3,7 @@
 {% block content %}
     <h1>{{ 'club_admin.player.title'|trans({'%season%': season.name}) }}</h1>
 
-    <form method="get" class="inline-form" data-controller="auto-submit">
-        <label for="season">{{ 'club_admin.season'|trans }}</label>
-        <select id="season" name="season" data-action="auto-submit#submit">
-            {% for s in seasons %}
-                <option value="{{ s.slug }}" {{ s.id == season.id ? 'selected' }}>{{ s.name }}</option>
-            {% endfor %}
-        </select>
-        <noscript><button type="submit" class="button">{{ 'club_admin.show'|trans }}</button></noscript>
-    </form>
+    {% include 'club_admin/_season_select.html.twig' %}
 
     {% set deadline = season.registrationDeadline ? season.registrationDeadline|date('d.m.Y') : null %}
     {%

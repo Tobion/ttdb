@@ -3,12 +3,15 @@
 {% block title %}{{ club.name }} – {{ 'club_admin.title'|trans }} – {{ parent() }}{% endblock %}
 
 {% block body %}
+    {# The season chosen on a season page (?season=…) stays when switching between them. #}
+    {% set chosen_season = app.request.query.get('season') %}
+    {% set season_param = chosen_season ? {season: chosen_season} : {} %}
     <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}"><a href="{{ path('club_admin_index') }}">{{ 'club_admin.title'|trans }}</a> › {{ club.name }}</nav>
     <nav class="tabs" aria-label="{{ 'club_admin.navigation'|trans }}">
-        <a href="{{ path('club_admin_club', {clubSlug: club.slug}) }}" {{ app.current_route == 'club_admin_club' ? 'aria-current="page"' }}>{{ 'club_admin.overview'|trans }}</a>
-        <a href="{{ path('club_admin_players', {clubSlug: club.slug}) }}" {{ app.current_route starts with 'club_admin_players' ? 'aria-current="page"' }}>{{ 'club_admin.players'|trans }}</a>
-        <a href="{{ path('club_admin_teams', {clubSlug: club.slug}) }}" {{ app.current_route starts with 'club_admin_teams' ? 'aria-current="page"' }}>{{ 'club_admin.teams'|trans }}</a>
-        <a href="{{ path('club_admin_tournaments', {clubSlug: club.slug}) }}" {{ app.current_route starts with 'club_admin_tournaments' ? 'aria-current="page"' }}>{{ 'club_admin.tournaments'|trans }}</a>
+        <a href="{{ path('club_admin_club', {clubSlug: club.slug}|merge(season_param)) }}" {{ app.current_route == 'club_admin_club' ? 'aria-current="page"' }}>{{ 'club_admin.overview'|trans }}</a>
+        <a href="{{ path('club_admin_players', {clubSlug: club.slug}|merge(season_param)) }}" {{ app.current_route starts with 'club_admin_players' ? 'aria-current="page"' }}>{{ 'club_admin.players'|trans }}</a>
+        <a href="{{ path('club_admin_teams', {clubSlug: club.slug}|merge(season_param)) }}" {{ app.current_route starts with 'club_admin_teams' ? 'aria-current="page"' }}>{{ 'club_admin.teams'|trans }}</a>
+        <a href="{{ path('club_admin_tournaments', {clubSlug: club.slug}|merge(season_param)) }}" {{ app.current_route starts with 'club_admin_tournaments' ? 'aria-current="page"' }}>{{ 'club_admin.tournaments'|trans }}</a>
         <a href="{{ path('club_admin_venues', {clubSlug: club.slug}) }}" {{ app.current_route starts with 'club_admin_venues' ? 'aria-current="page"' }}>{{ 'club_admin.venues'|trans }}</a>
         <a href="{{ path('club_admin_profile', {clubSlug: club.slug}) }}" {{ app.current_route == 'club_admin_profile' ? 'aria-current="page"' }}>{{ 'club_profile.tab'|trans }}</a>
         <a href="{{ path('club_admin_help', {clubSlug: club.slug}) }}" {{ app.current_route == 'club_admin_help' ? 'aria-current="page"' }}>{{ 'club_admin.help'|trans }}</a>

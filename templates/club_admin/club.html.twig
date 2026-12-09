@@ -6,6 +6,7 @@
 
     {% if season %}
         <h2>{{ 'season.title'|trans({'%season%': season.name}) }}</h2>
+        {% include 'club_admin/_season_select.html.twig' %}
         {% if season.registrationDeadline or season.lateRegistrationDeadline %}
             <div class="deadline-info">
                 {% if season.registrationDeadline %}<p>{{ 'club_admin.overview_deadline'|trans({'%deadline%': season.registrationDeadline|date('d.m.Y')}) }}</p>{% endif %}

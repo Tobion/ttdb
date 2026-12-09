@@ -58,6 +58,9 @@ final class TournamentController extends AbstractController
             $sections[] = [
                 'tournament' => $tournament,
                 'open' => $tournament->isTournamentRegistrationOpen($this->clock->now()),
+                // The TK registers and withdraws players also after the deadline and in past seasons.
+                'can_register' =>
+                    $tournament->isTournamentRegistrationOpen($this->clock->now()) || $this->isGranted('ROLE_TK'),
                 'entries' => array_values(array_filter(
                     $this->entries->findBy(['competition' => $tournament]),
                     fn(TournamentEntry $entry): bool => $this->isOfClub($entry, $club),
@@ -102,7 +105,10 @@ final class TournamentController extends AbstractController
             $this->addFlash('error', t('tournament.impossible_reason.' . $exception->reason, domain: 'admin'));
         }
 
-        return $this->redirectToRoute('club_admin_tournaments', ['clubSlug' => $club->slug]);
+        return $this->redirectToRoute('club_admin_tournaments', [
+            'clubSlug' => $club->slug,
+            'season' => $tournament->season->slug,
+        ]);
     }
 
     #[Route(
@@ -135,7 +141,10 @@ final class TournamentController extends AbstractController
             $this->addFlash('error', t('tournament.impossible_reason.' . $exception->reason, domain: 'admin'));
         }
 
-        return $this->redirectToRoute('club_admin_tournaments', ['clubSlug' => $club->slug]);
+        return $this->redirectToRoute('club_admin_tournaments', [
+            'clubSlug' => $club->slug,
+            'season' => $entry->competition->season->slug,
+        ]);
     }
 
     private function isOfClub(TournamentEntry $entry, Club $club): bool

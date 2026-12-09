@@ -1,0 +1,13 @@
+{#
+    Season of a club admin page (overview, players, teams, tournaments): "season" is the one shown; the page
+    reloads with "?season=…" (auto-submit, without JavaScript the button). The tabs keep it (layout).
+#}
+<form method="get" class="inline-form" data-controller="auto-submit">
+    <label for="season">{{ 'club_admin.season'|trans }}</label>
+    <select id="season" name="season" data-action="auto-submit#submit">
+        {% for s in seasons() %}
+            <option value="{{ s.slug }}" {{ s.id == season.id ? 'selected' }}>{{ s.name }}</option>
+        {% endfor %}
+    </select>
+    <noscript><button type="submit" class="button">{{ 'club_admin.show'|trans }}</button></noscript>
+</form>

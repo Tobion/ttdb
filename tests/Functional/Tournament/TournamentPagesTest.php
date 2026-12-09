@@ -9,6 +9,7 @@ use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\TournamentDraw;
 use App\Domain\Tournament\TournamentImpossible;
 use App\Domain\Tournament\TournamentRegistration;
+use App\Domain\Tournament\TournamentRule;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Factory\AppUserFactory;
@@ -101,6 +102,40 @@ final class TournamentPagesTest extends WebTestCase
             'Turniere %s: 1 angemeldet',
             $this->fixture->tournament->name,
         ));
+    }
+
+    #[Test]
+    public function afterTheDeadlineOnlyTheTkRegistersPlayers(): void
+    {
+        $tournament = $this->fixture->tournament;
+        $tournament->changeTournamentSettings(
+            $tournament->tournamentRule ?? TournamentRule::SffsRanking,
+            new \DateTimeImmutable('2027-08-31'),
+        );
+        $this->service(EntityManagerInterface::class)->flush();
+
+        $this->client->loginUser($this->fixture->admins['Alpha']);
+        $this->client->request('GET', '/club-admin/alpha/tournaments');
+        self::assertSelectorTextContains('main', 'Die Anmeldung ist geschlossen.');
+        self::assertSelectorNotExists('main form[action$="/register"]');
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->enableProfiler();
+        $this->client->request('GET', '/club-admin/alpha/tournaments');
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('main', 'Als TK kannst du weiterhin Spieler an- und abmelden.');
+
+        $form = $this->client->getCrawler()->selectButton('Anmelden')->form();
+        $checkboxes = $form->get('players');
+        \assert(is_array($checkboxes), description: 'several checkboxes');
+        $first = $checkboxes[0];
+        \assert($first instanceof ChoiceFormField, description: 'checkbox');
+        $first->tick();
+        $this->client->submit($form);
+
+        // Back on the page of the tournament's season.
+        self::assertResponseRedirects(sprintf('/club-admin/alpha/tournaments?season=%s', $tournament->season->slug));
+        self::assertSame(1, repository(TournamentEntry::class)->count());
     }
 
     #[Test]
