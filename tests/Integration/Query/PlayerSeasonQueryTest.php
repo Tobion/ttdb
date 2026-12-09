@@ -96,20 +96,16 @@ final class PlayerSeasonQueryTest extends KernelTestCase
             ), $stats->games),
         );
 
-        self::assertCount(1, $stats->records);
-        $record = $stats->records[0];
+        $total = $stats->total();
         self::assertSame(
-            [1, 1, 1, 0, 1],
-            [
-                $record->singlesWon,
-                $record->singlesLost,
-                $record->doublesWon,
-                $record->doublesLost,
-                $record->matches,
-            ],
+            [1, 1, 1, 0],
+            [$total->singlesWon, $total->singlesLost, $total->doublesWon, $total->doublesLost],
             'The walkover is listed but not counted.',
         );
-        self::assertSame(50, $record->singlesWinRate());
+        self::assertSame(50, $total->singlesWinRate());
+        // The opponents' classification at the match date (the walkover's opponent left out).
+        self::assertSame(5.0, $total->singlesOpponentAverage());
+        self::assertSame(5.0, $total->doublesOpponentAverage());
         self::assertSame(5, $stats->classification?->value);
         self::assertSame(
             [['Gast 1', true, 1]],

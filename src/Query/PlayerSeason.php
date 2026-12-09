@@ -17,7 +17,6 @@ final readonly class PlayerSeason
 {
     /**
      * @param list<Season> $seasons seasons with data for the player (season selector), newest first
-     * @param list<CompetitionRecord> $records
      * @param list<array{team: Team, regular: bool, matches: int}> $teams
      * @param list<PlayerGameRow> $games newest first
      */
@@ -27,10 +26,17 @@ final readonly class PlayerSeason
         public array $seasons,
         public ?PlayerRegistration $registration,
         public ?Classification $classification,
-        public array $records,
         public array $teams,
         public array $games,
     ) {}
+
+    /**
+     * The record over the whole season (all competitions).
+     */
+    public function total(): SeasonRecord
+    {
+        return new SeasonRecord($this->games);
+    }
 
     /**
      * The games per league group (cup: per category, tournament: per group of a round), league first, then

@@ -79,6 +79,9 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextSame('h1', 'Heim1 Spieler');
         self::assertSelectorTextContains('.record-card', '2:1');
         self::assertSelectorTextContains('.record-card', '67 % der Einzel gewonnen');
+        self::assertSelectorTextContains('.record-card:nth-child(2)', 'Doppel');
+        // The opponents have no classification here: no average.
+        self::assertSelectorTextNotContains('.record-cards', 'Ø Klassierung der Gegner');
         self::assertSelectorCount(3, 'table.player-games .result--won', 'A-X, C-Z and the doubles');
         self::assertSelectorCount(1, 'table.player-games .result--lost');
         self::assertSelectorTextSame('.game-section h3', 'Mannschaftsmeisterschaft · Kategorie A – Gruppe A1');

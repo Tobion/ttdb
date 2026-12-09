@@ -382,12 +382,12 @@ final class TournamentPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
 
+        // The season's singles over all competitions: the annulled game is left out.
         $card = $crawler
             ->filter('.record-card')
-            ->reduce(fn(Crawler $node): bool => $node->filter('h2')->text() === $this->fixture->tournament->name);
+            ->reduce(static fn(Crawler $node): bool => 'Einzel' === $node->filter('h2')->text());
         self::assertCount(1, $card);
         self::assertStringContainsString('1:0', $card->filter('.record-card__score')->text(), 'annulled game left out');
-        self::assertSame('1', $card->filter('dd')->text(), 'rounds played');
 
         $section = $crawler->filter('.game-section');
         self::assertCount(1, $section);

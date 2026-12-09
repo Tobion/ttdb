@@ -403,6 +403,8 @@ player:
     doubles: Doppel
     matches: Begegnungen
     win_rate: '%rate% % der Einzel gewonnen'
+    win_rate_doubles: '%rate% % der Doppel gewonnen'
+    opponent_average: 'Ø Klassierung der Gegner: %average%'
     teams: Mannschaften
     regular: Stammspieler
     substitute: Ersatzspieler

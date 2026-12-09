@@ -46,21 +46,6 @@ final readonly class PlayerSeasonQuery
     public function forSeason(Player $player, Season $season, array $seasons): PlayerSeason
     {
         $rows = $this->gameRows($player, $season);
-        $records = [];
-
-        foreach (array_reverse($rows) as $row) {
-            $competition = $row->competition();
-            $key = $competition->id->toRfc4122();
-            $records[$key] ??= new CompetitionRecord($competition);
-            $records[$key]->add($row);
-        }
-
-        uasort(
-            $records,
-            static fn(CompetitionRecord $a, CompetitionRecord $b): int => (
-                $a->competition->type->order() <=> $b->competition->type->order()
-            ),
-        );
 
         return new PlayerSeason(
             $player,
@@ -68,7 +53,6 @@ final readonly class PlayerSeasonQuery
             $seasons,
             $this->registrations->findFor($player, $season),
             $this->currentClassification->of($player, $season),
-            array_values($records),
             $this->teamsOf($player, $season, $rows),
             $rows,
         );

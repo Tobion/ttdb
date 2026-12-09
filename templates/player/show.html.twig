@@ -28,29 +28,34 @@
         {% endif %}
     </header>
 
-    {% if stats.records is not empty %}
+    {# The season's record over all competitions, with the opponents' average classification. #}
+    {% set total = stats.total() %}
+    {% if total.singlesWon + total.singlesLost + total.doublesWon + total.doublesLost > 0 %}
         <section class="record-cards" aria-label="{{ 'player.record'|trans }}">
-            {% for record in stats.records %}
-                {% set rate = record.singlesWinRate() %}
-                <article class="record-card">
-                    <h2>{{ record.competition.name }}</h2>
-                    <p class="record-card__main">
-                        <span class="record-card__score">{{ record.singlesWon }}:{{ record.singlesLost }}</span>
-                        <span class="record-card__label">{{ 'player.singles'|trans }}</span>
-                    </p>
-                    {% if rate is not null %}
-                        <div class="win-bar" role="img" aria-label="{{ 'player.win_rate'|trans({'%rate%': rate}) }}"><span style="inline-size: {{ rate }}%"></span></div>
-                        <p class="hint">{{ 'player.win_rate'|trans({'%rate%': rate}) }}</p>
-                    {% endif %}
-                    <dl class="record-card__details">
-                        {% if record.competition.type.value == 'tournament' %}
-                            <div><dt>{{ 'player.rounds'|trans }}</dt><dd>{{ record.matches }}</dd></div>
-                        {% else %}
-                            <div><dt>{{ 'player.doubles'|trans }}</dt><dd>{{ record.doublesWon }}:{{ record.doublesLost }}</dd></div>
-                            <div><dt>{{ 'player.matches'|trans }}</dt><dd>{{ record.matches }}</dd></div>
+            {% for type in ['singles', 'doubles'] %}
+                {% set doubles = type == 'doubles' %}
+                {% set won = doubles ? total.doublesWon : total.singlesWon %}
+                {% set lost = doubles ? total.doublesLost : total.singlesLost %}
+                {% set rate = doubles ? total.doublesWinRate() : total.singlesWinRate() %}
+                {% if won + lost > 0 %}
+                    <article class="record-card">
+                        <h2>{{ ('player.' ~ type)|trans }}</h2>
+                        <p class="record-card__main"><span class="record-card__score">{{ won }}:{{ lost }}</span></p>
+                        {% if rate is not null %}
+                            {%
+                                set rate_text = ('player.win_rate' ~ (doubles ? '_doubles' : ''))|trans(
+                                    {'%rate%': rate}
+                                )
+                            %}
+                            <div class="win-bar" role="img" aria-label="{{ rate_text }}"><span style="inline-size: {{ rate }}%"></span></div>
+                            <p class="hint">{{ rate_text }}</p>
                         {% endif %}
-                    </dl>
-                </article>
+                        {% set average = doubles ? total.doublesOpponentAverage() : total.singlesOpponentAverage() %}
+                        {% if average is not null %}
+                            <p class="hint">{{ 'player.opponent_average'|trans({'%average%': average|number_format(1, '.', "'")}) }}</p>
+                        {% endif %}
+                    </article>
+                {% endif %}
             {% endfor %}
         </section>
     {% endif %}
