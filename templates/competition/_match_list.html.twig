@@ -1,4 +1,4 @@
-{# Match list: "matches" (list of TeamMatch); "show_group" adds the category/group column. #}
+{# Match list: "matches" (list of TeamMatch); "show_group" adds the category/group column; the winner in bold. #}
 {% import 'match/_macros.html.twig' as m %}
 {% if matches is empty %}
     <p class="hint">{{ 'schedule.no_matches'|trans }}</p>
@@ -29,8 +29,14 @@
                                 {% if match.group %}<a href="{{ path('app_group_show', {id: match.group.id}) }}">{{ match.group.name }}</a>{% elseif match.cupRound %}{% if match.category %}<a href="{{ path('app_cup_show', {id: match.competition.id}) }}#{{ match.category.id }}">{{ match.competition.name }} {{ match.category.name }}</a>{% else %}{{ match.competition.name }}{% endif %}, {{ 'match.cup_round'|trans({'%round%': match.cupRound}) }}{% endif %}
                             </td>
                         {% endif %}
-                        <td>{{ m.team_link(match.homeTeam) }}{{ m.withdrawn(match.homeTeam) }}</td>
-                        <td>{{ m.team_link(match.awayTeam) }}{{ m.withdrawn(match.awayTeam) }}</td>
+                        {# The winner in bold (a result, no draw). #}
+                        {%
+                            set winner = match.hasResult() and match.homeGames != match.awayGames
+                                ? (match.homeGames > match.awayGames ? 'home' : 'away')
+                                : null
+                        %}
+                        <td{% if winner == 'home' %} class="match-winner"{% endif %}>{{ m.team_link(match.homeTeam) }}{{ m.withdrawn(match.homeTeam) }}</td>
+                        <td{% if winner == 'away' %} class="match-winner"{% endif %}>{{ m.team_link(match.awayTeam) }}{{ m.withdrawn(match.awayTeam) }}</td>
                         <td class="numeric nowrap">
                             <a href="{{ path('app_match_show', {id: match.id}) }}">
                                 {%- if match.hasResult() -%}

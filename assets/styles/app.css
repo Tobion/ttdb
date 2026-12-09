@@ -673,7 +673,8 @@
         padding-block-end: var(--space-2);
     }
 
-    table.games td.game-winner {
+    table.games td.game-winner,
+    table.match-list td.match-winner {
         font-weight: 600;
     }
 

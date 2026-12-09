@@ -88,6 +88,9 @@ final class CompetitionPagesTest extends WebTestCase
         // Set counts only (no set scores): no balls.
         self::assertSelectorTextSame('table.standings tbody [popover]', 'Sätze 21:9');
         self::assertSelectorTextContains('table.match-list', '7:3');
+        // The winner (Heim 1, 7:3) in bold.
+        self::assertSelectorTextSame('table.match-list td.match-winner', 'Heim 1');
+        self::assertSelectorCount(1, 'table.match-list td.match-winner');
 
         $this->client->request('GET', '/league/' . $group->category->competition->id->toRfc4122());
         self::assertResponseIsSuccessful();
