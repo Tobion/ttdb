@@ -142,20 +142,39 @@ final readonly class LeagueImport
             return;
         }
 
-        if (1 === $row->int('MMwo')) {
-            // Walkover of the whole match: 10:0 for the team that appeared.
-            $match->forfeit($row->int('MMPunkt1') > $row->int('MMPunkt2') ? Forfeit::Away : Forfeit::Home);
-            $import->report->count('league forfeits');
+        $totals = new LegacyTotals(
+            $row->int('MMPunkt1'),
+            $row->int('MMPunkt2'),
+            $row->int('MMsatz1'),
+            $row->int('MMSatz2'),
+        );
 
-            return;
+        if (1 === $row->int('MMwo')) {
+            // Walkover of the whole match: the old app set 10:0 games and 30:0 sets for the team that appeared.
+            // The flag stayed when a result was entered later (e.g. 2025/26 match 150: 7:3 with all games).
+            if (self::isWalkover($totals)) {
+                $match->forfeit($totals->homeGames > $totals->awayGames ? Forfeit::Away : Forfeit::Home);
+                $import->report->count('league forfeits');
+
+                return;
+            }
+
+            $import->report->note(sprintf(
+                'League match %d: walkover flag ignored, the stored result %d:%d is imported.',
+                $event,
+                $totals->homeGames,
+                $totals->awayGames,
+            ));
         }
 
-        ResultImport::record(
-            $import,
-            $match,
-            MatchFormat::League3v3,
-            $event,
-            new LegacyTotals($row->int('MMPunkt1'), $row->int('MMPunkt2'), $row->int('MMsatz1'), $row->int('MMSatz2')),
-        );
+        ResultImport::record($import, $match, MatchFormat::League3v3, $event, $totals);
+    }
+
+    private static function isWalkover(LegacyTotals $totals): bool
+    {
+        $games = [$totals->homeGames, $totals->awayGames];
+        $sets = [$totals->homeSets, $totals->awaySets];
+
+        return [10, 0] === $games && [30, 0] === $sets || [0, 10] === $games && [0, 30] === $sets;
     }
 }

@@ -12,6 +12,8 @@ use App\Domain\LegacyImport\LegacyTable;
 use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameStatus;
 use App\Domain\Match\MatchStatus;
+use App\Domain\Tournament\EntryStatus;
+use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
 use App\Entity\Club;
 use App\Entity\Game;
@@ -21,6 +23,7 @@ use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use App\Entity\TeamMatch;
 use App\Entity\TournamentGroup;
+use App\Entity\TournamentGroupEntry;
 use App\Entity\Venue;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
@@ -44,6 +47,7 @@ final class LegacyImporterTest extends KernelTestCase
 
         self::assertSame(
             [
+                'League match 1: walkover flag ignored, the stored result 3:6 is imported.',
                 'RLT round 2 not played yet: week estimated.',
                 'RLT round 3 not played yet: week estimated.',
                 'RLT round 4 not played yet: week estimated.',
@@ -84,6 +88,15 @@ final class LegacyImporterTest extends KernelTestCase
         $group = self::entityManager()->getRepository(TournamentGroup::class)->findOneBy([]);
         self::assertInstanceOf(TournamentGroup::class, $group);
         self::assertSame('Kategorie 1', $group->category->name);
+        self::assertSame(1, $report->counts['RLT absent players'] ?? 0);
+        self::assertSame(
+            [EntryStatus::Played, EntryStatus::Played, EntryStatus::Played, EntryStatus::Excused],
+            array_map(
+                static fn(TournamentGroupEntry $entry): EntryStatus => $entry->status,
+                $group->entries->toArray(),
+            ),
+        );
+        self::assertTrue(TournamentScoring::isComplete($group), 'the games of the absent player do not count');
     }
 
     #[Test]
@@ -202,7 +215,7 @@ final class LegacyImporterTest extends KernelTestCase
                         self::player(103, 1, 'Test', 'Carla', 2),
                         self::player(201, 2, 'Probe', 'Dora', 5),
                         self::player(202, 2, 'Fiktiv', 'Emil', 3),
-                        self::player(203, 2, 'Erfunden', 'Fritz', 1),
+                        self::player(203, 2, 'Erfunden', 'Fritz', 5),
                         self::player(990, 99, 'Gast', 'Gina', 4),
                     ],
                     LegacyTable::RegularPlayers => [['LizNr' => 101, 'MaNr' => 1, 'Status' => 1]],
@@ -218,8 +231,9 @@ final class LegacyImporterTest extends KernelTestCase
                         ['EvNr' => 201, 'EvType' => 'RL', 'EvDate' => '2024-09-24', 'EvTime' => '19:30:00'],
                     ],
                     LegacyTable::LeagueMatches => [
-                        // Both teams with two players (A, B – X, Y): one game not played, 3:6.
-                        self::leagueMatch(1, 1, 2, [3, 6, 7, 17], 0),
+                        // Both teams with two players (A, B – X, Y): one game not played, 3:6. With a walkover
+                        // flag left over from an earlier entry (like 2025/26 match 150): the result counts.
+                        self::leagueMatch(1, 1, 2, [3, 6, 7, 17], 1),
                         // The return match: Alpha did not appear.
                         self::leagueMatch(2, 2, 1, [10, 0, 30, 0], 1),
                     ],
@@ -240,6 +254,8 @@ final class LegacyImporterTest extends KernelTestCase
                         ['TlnEvNr' => 201, 'TlnPos' => 1, 'TlnLizNr' => 101],
                         ['TlnEvNr' => 201, 'TlnPos' => 2, 'TlnLizNr' => 201],
                         ['TlnEvNr' => 201, 'TlnPos' => 3, 'TlnLizNr' => 102],
+                        // Did not come: no games stored.
+                        ['TlnEvNr' => 201, 'TlnPos' => 4, 'TlnLizNr' => 203],
                     ],
                     LegacyTable::CupTeams => [
                         [

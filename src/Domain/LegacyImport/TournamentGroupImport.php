@@ -7,7 +7,9 @@ namespace App\Domain\LegacyImport;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\InvalidScore;
 use App\Domain\Tournament\CategoryAssignment;
+use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\GameOrder;
+use App\Domain\Tournament\TournamentScoring;
 use App\Entity\Category;
 use App\Entity\Competition;
 use App\Entity\TournamentEntry;
@@ -59,6 +61,7 @@ final readonly class TournamentGroupImport
         $group->schedule($import->eventStart($evening->event), null, null);
         $group->publish($import->season->startsOn);
         $this->games($import, $group, $evening->event, $positions);
+        $this->absentees($import, $group, $evening->event);
         $import->report->count('RLT groups');
     }
 
@@ -84,6 +87,38 @@ final readonly class TournamentGroupImport
         $import->report->count('RLT entries');
 
         return $entry;
+    }
+
+    /**
+     * The old app stored only played games and no attendance: a participant without a single game on an evening
+     * that was played did not come – excused, so the group is complete and its points are awarded. Evenings
+     * without any result yet (not played) stay as they are.
+     */
+    private function absentees(SeasonImport $import, TournamentGroup $group, int $event): void
+    {
+        $stored = $import->games($event);
+
+        if ([] === $stored) {
+            return;
+        }
+
+        $played = array_merge(...array_map(static fn(LegacyGame $game): array => [
+            ...$game->home,
+            ...$game->away,
+        ], $stored));
+
+        foreach ($group->entries as $membership) {
+            if (in_array($membership->entry->player->licenceNumber, $played, strict: true)) {
+                continue;
+            }
+
+            $group->changeStatus($membership->entry, EntryStatus::Excused);
+            $import->report->count('RLT absent players');
+        }
+
+        if (!TournamentScoring::isComplete($group)) {
+            $import->report->note(sprintf('RLT evening %d: games between players who came are missing.', $event));
+        }
     }
 
     /**
