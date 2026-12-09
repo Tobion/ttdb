@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Admin;
 
 use App\Factory\AppUserFactory;
+use App\Factory\CategoryFactory;
 use App\Factory\ClubFactory;
 use App\Factory\CompetitionFactory;
+use App\Factory\MatchGroupFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
@@ -15,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\save;
 
 /**
  * The admin lists of players, clubs and teams link to the public pages (in a new tab).
@@ -64,6 +68,12 @@ final class PublicPageActionTest extends WebTestCase
             'competition' => CompetitionFactory::new(['season' => $season])->cup(),
             'slug' => 'muster-cup-1',
         ]);
+        // Assigned, so both are in the regular list (with its actions).
+        $category = CategoryFactory::createOne(['competition' => $league->competition]);
+        $league->assignTo($category, MatchGroupFactory::createOne(['category' => $category]));
+        $cup->assignTo(CategoryFactory::createOne(['competition' => $cup->competition]), null);
+        save($league);
+        save($cup);
 
         $this->client->request('GET', '/admin/team');
 

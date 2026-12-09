@@ -391,6 +391,10 @@ team:
     category: Kategorie
     group: Gruppe
     not_assigned: '– nicht zugeteilt –'
+    unassigned_title: '{1} Nicht zugeteilt: 1 Mannschaft|]1,Inf[ Nicht zugeteilt: %count% Mannschaften'
+    unassigned_help: 'Neu angemeldete Mannschaften: Meisterschaftsmannschaften brauchen eine Gruppe, Cupmannschaften eine Kategorie.'
+    assigned_title: Zugeteilte Mannschaften
+    assign: Zuteilen
     seed: Setzung
     players: Spieler
     captain: Captain

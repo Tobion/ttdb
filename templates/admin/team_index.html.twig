@@ -1,0 +1,38 @@
+{#
+    Team list (TeamCrudController): the teams the TK still has to assign ("unassigned": new registrations of the
+    clubs – league teams without group, cup teams without category) in a list of their own, then the others.
+#}
+{% extends '@EasyAdmin/crud/index.html.twig' %}
+
+{% block main %}
+    {% if unassigned|default([]) is not empty %}
+        <section class="ea-not-prose mb-4">
+            <h2 class="h5">{{ 'team.unassigned_title'|trans({'%count%': unassigned|length}, 'admin') }}</h2>
+            <p class="text-muted">{{ 'team.unassigned_help'|trans({}, 'admin') }}</p>
+            <table class="table datagrid">
+                <thead>
+                    <tr>
+                        <th>{{ 'team.competition'|trans({}, 'admin') }}</th>
+                        <th>{{ 'team.name'|trans({}, 'admin') }}</th>
+                        <th>{{ 'team.category'|trans({}, 'admin') }}</th>
+                        <th>{{ 'team.players'|trans({}, 'admin') }}</th>
+                        <th><span class="visually-hidden">{{ 'team.assign'|trans({}, 'admin') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for team in unassigned %}
+                        <tr data-unassigned-team="{{ team.id }}">
+                            <td>{{ team.competition.name }} {{ team.competition.season.name }}</td>
+                            <td>{{ team.name }}</td>
+                            <td>{{ team.category ? team.category.name : '–' }}</td>
+                            <td>{{ team.players()|map(player => player.person.fullName)|join(', ') }}</td>
+                            <td class="text-end"><a href="{{ path('admin_team_edit', {entityId: team.id}) }}">{{ 'team.assign'|trans({}, 'admin') }}</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        <h2 class="h5">{{ 'team.assigned_title'|trans({}, 'admin') }}</h2>
+    {% endif %}
+    {{ parent() }}
+{% endblock %}

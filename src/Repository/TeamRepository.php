@@ -37,6 +37,43 @@ final class TeamRepository extends ServiceEntityRepository
         return [] === $numbers ? 0 : max($numbers);
     }
 
+    /**
+     * DQL condition for a team the TK still has to assign: a league team without group, a cup team without
+     * category (withdrawn teams need nothing). Root alias "entity", competition joined as "competition".
+     */
+    public const string UNASSIGNED =
+        '(entity.withdrawnAt IS NULL AND ((competition.type = :leagueType AND entity.group IS NULL)'
+            . ' OR (competition.type = :cupType AND entity.category IS NULL)))';
+
+    /**
+     * Teams the TK still has to assign (see {@see UNASSIGNED}), newest season first, with their players.
+     *
+     * @return list<Team>
+     */
+    public function findUnassigned(): array
+    {
+        $query = $this
+            ->createQueryBuilder('entity')
+            ->join('entity.competition', 'competition')
+            ->join('competition.season', 'season')
+            ->join('entity.club', 'club')
+            ->leftJoin('entity.category', 'category')
+            ->leftJoin('entity.teamPlayers', 'teamPlayer')
+            ->leftJoin('teamPlayer.player', 'player')
+            ->leftJoin('player.person', 'person')
+            ->addSelect('competition', 'season', 'club', 'category', 'teamPlayer', 'player', 'person')
+            ->andWhere(self::UNASSIGNED)
+            ->setParameter('leagueType', CompetitionType::League)
+            ->setParameter('cupType', CompetitionType::Cup)
+            ->orderBy('season.startsOn', 'DESC')
+            ->addOrderBy('competition.type', 'ASC')
+            ->addOrderBy('club.name', 'ASC')
+            ->addOrderBy('entity.number', 'ASC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Team::class);
+    }
+
     public function findTeamOfPlayer(Competition $competition, Player $player): ?Team
     {
         $query = $this

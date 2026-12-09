@@ -10,6 +10,7 @@ use App\Entity\Team;
 use App\Form\Admin\CompetitionChoiceType;
 use App\Form\Admin\TeamAssignmentData;
 use App\Form\Admin\TeamAssignmentType;
+use App\Repository\TeamRepository;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
@@ -17,6 +18,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
@@ -33,6 +35,10 @@ use Override;
  */
 final class TeamCrudController extends DtoCrudController
 {
+    public function __construct(
+        private readonly TeamRepository $teams,
+    ) {}
+
     #[Override]
     public static function getEntityFqcn(): string
     {
@@ -46,6 +52,8 @@ final class TeamCrudController extends DtoCrudController
             ->setEntityLabelInSingular('team.singular')
             ->setEntityLabelInPlural('team.plural')
             ->setDefaultSort(['competition' => 'DESC', 'category' => 'ASC', 'slug' => 'ASC'])
+            // Teams still to be assigned first, in a list of their own (see configureResponseParameters()).
+            ->overrideTemplate('crud/index', 'admin/team_index.html.twig')
             ->setSearchFields(['slug', 'club.name', 'club.shortName']);
     }
 
@@ -69,7 +77,7 @@ final class TeamCrudController extends DtoCrudController
             ->setValue('')
             ->setSortable(false)
             ->formatValue(static fn(mixed $value, Team $team): string => implode(', ', array_map(
-                static fn(Player $player): string => $player->person->sortName,
+                static fn(Player $player): string => $player->person->fullName,
                 $team->players(),
             )));
         yield TextField::new('captain.fullName', 'team.captain')->hideOnIndex();
@@ -104,12 +112,31 @@ final class TeamCrudController extends DtoCrudController
             $queryBuilder->addSelect($alias);
         }
 
+        // Teams still to be assigned are listed above, on their own.
+        $queryBuilder
+            ->andWhere('NOT ' . TeamRepository::UNASSIGNED)
+            ->setParameter('leagueType', CompetitionType::League)
+            ->setParameter('cupType', CompetitionType::Cup);
+
         return $queryBuilder
             ->leftJoin('competition.season', 'season')
             ->leftJoin('entity.teamPlayers', 'teamPlayer')
             ->leftJoin('teamPlayer.player', 'player')
             ->leftJoin('player.person', 'person')
             ->addSelect('season', 'teamPlayer', 'player', 'person');
+    }
+
+    /**
+     * The index page lists the teams still to be assigned first (new registrations of the clubs).
+     */
+    #[Override]
+    public function configureResponseParameters(KeyValueStore $responseParameters): KeyValueStore
+    {
+        if (Crud::PAGE_INDEX === $responseParameters->get('pageName')) {
+            $responseParameters->set('unassigned', $this->teams->findUnassigned());
+        }
+
+        return parent::configureResponseParameters($responseParameters);
     }
 
     #[Override]
