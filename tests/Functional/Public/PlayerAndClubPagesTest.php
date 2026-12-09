@@ -207,7 +207,18 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertCount(2, $groups);
         self::assertCount(1, $groups->eq(0)->filter('.season-card'));
         self::assertCount(1, $groups->eq(0)->filter('a[href="/season/2027-28/team/heim-1"]'));
-        self::assertCount(1, $groups->eq(0)->filter(sprintf('a[href="/group/%s"]', $league->group?->id->toRfc4122())));
+        // The team's number as a badge; the club's name only for screen readers.
+        self::assertSame('Heim 1', trim($groups->eq(0)->filter('.team-card__number a')->text()));
+        self::assertSame('Heim', trim($groups->eq(0)->filter('.team-card__number .visually-hidden')->text()));
+        // The group link leads to the team's row in the standings (highlighted as :target).
+        self::assertCount(
+            1,
+            $groups->eq(0)->filter(sprintf(
+                'a[href="/group/%s#team-%s"]',
+                $league->group?->id->toRfc4122(),
+                $league->id->toRfc4122(),
+            )),
+        );
         // The team on the cup page: its row in the team list before the draw, its bracket line afterwards.
         self::assertCount(
             1,

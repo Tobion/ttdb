@@ -80,6 +80,10 @@ final class CompetitionPagesTest extends WebTestCase
         $rows = $crawler->filter('table.standings tbody tr');
         self::assertCount(2, $rows);
         self::assertSame(['1', 'Heim 1', '1', '1', '0', '0', '7:3', '7'], self::cells($rows->eq(0)));
+        // Each row is an anchor (#team-…, linked from the club page).
+        $home = $this->fixture->match->homeTeam;
+        self::assertNotNull($home);
+        self::assertSame('team-' . $home->id->toRfc4122(), $rows->eq(0)->attr('id'));
         self::assertSame(['2', 'Gast 1', '1', '0', '0', '1', '3:7', '3'], self::cells($rows->eq(1)));
         // Set counts only (no set scores): no balls.
         self::assertSelectorTextSame('table.standings tbody [popover]', 'Sätze 21:9');

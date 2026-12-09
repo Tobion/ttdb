@@ -91,13 +91,17 @@
                     <h4><a href="{{ is_league ? path('app_league_show', {id: competition.id}) : path('app_cup_show', {id: competition.id}) }}">{{ competition.name }}</a></h4>
                     <div class="season-cards season-cards--fill">
                         {% for team in teams|filter(team => team.competition.id.equals(competition.id)) %}
-                            <article class="season-card">
-                                {% if is_league %}
-                                    <h5>{{ m.team_link(team) }}</h5>
-                                    {% if team.group %}<p class="hint"><a href="{{ path('app_group_show', {id: team.group.id}) }}">{{ team.category.name }} – {{ team.group.name }}</a></p>{% endif %}
-                                {% else %}
-                                    <h5><a href="{{ m.cup_team_path(team) }}">{{ team.name }}</a></h5>
-                                    {% if team.category %}<p class="hint">{{ team.category.name }}</p>{% endif %}
+                            {# The club is the page's: the card shows the team's number as a badge (the full name for screen readers). #}
+                            <article class="season-card team-card">
+                                <h5 class="team-card__number">
+                                    <a href="{{ is_league ? path('app_team_show', {season: competition.season.slug, slug: team.slug}) : m.cup_team_path(team) }}" title="{{ team.name }}">
+                                        <span class="visually-hidden">{{ club.shortName }} </span>{{ team.number }}
+                                    </a>
+                                </h5>
+                                {% if is_league and team.group %}
+                                    <p><a href="{{ path('app_group_show', {id: team.group.id}) }}#team-{{ team.id }}">{{ team.category.name }} – {{ team.group.name }}</a></p>
+                                {% elseif not is_league and team.category %}
+                                    <p>{{ team.category.name }}</p>
                                 {% endif %}
                                 <p class="hint">{{ team.players()|map(player => player.person.fullName)|join(', ') }}</p>
                             </article>

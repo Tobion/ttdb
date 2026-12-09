@@ -1187,6 +1187,43 @@
         font-size: 1rem;
     }
 
+    /* Club page: the team's number as a badge in the top right corner (the club is the page's). */
+    .team-card {
+        position: relative;
+        padding-inline-end: calc(var(--space-4) + 2.25rem);
+
+        & p {
+            margin-block: 0 var(--space-1);
+        }
+    }
+
+    .team-card__number {
+        position: absolute;
+        inset-block-start: var(--space-2);
+        inset-inline-end: var(--space-2);
+        margin: 0;
+        font-size: 1rem;
+
+        & a {
+            display: grid;
+            place-items: center;
+            min-inline-size: 2rem;
+            block-size: 2rem;
+            padding-inline: var(--space-1);
+            border-radius: 999px;
+            background: var(--color-accent);
+            color: var(--color-bg);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-decoration: none;
+        }
+
+        & a:hover,
+        & a:focus-visible {
+            background: color-mix(in srgb, var(--color-accent) 85%, var(--color-text));
+        }
+    }
+
     .season-card h5 {
         margin-block: 0 var(--space-1);
         font-size: 1rem;
@@ -1616,12 +1653,15 @@
 
     /* Linked from the club page (#team-…): the category and round headings stay in view above the team. */
     .bracket-team[id],
-    .seeding-table tr[id] {
+    .seeding-table tr[id],
+    table.standings tr[id] {
         scroll-margin-block-start: 7rem;
     }
 
-    /* Before the draw the club page links to the team's row in the list. */
-    .seeding-table tr:target td {
+    /* Before the draw the club page links to the team's row in the list; the club page also to the standings.
+       (.is-target: set by app.js for Turbo navigations, which do not update :target). */
+    table.standings tr:is(:target, .is-target) td,
+    .seeding-table tr:is(:target, .is-target) td {
         background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
     }
 

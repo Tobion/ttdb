@@ -25,7 +25,8 @@
                 {% for entry in standings %}
                     {% set totals = entry.totals %}
                     {% set details = 'standings-' ~ group.id ~ '-' ~ entry.team.id %}
-                    <tr{% if entry.withdrawn %} class="withdrawn"{% endif %}>
+                    {# Linked from the club page (#team-…): the team's row is highlighted (:target). #}
+                    <tr id="team-{{ entry.team.id }}"{% if entry.withdrawn %} class="withdrawn"{% endif %}>
                         <td class="numeric">{{ entry.rank }}</td>
                         <td>
                             {{ m.team_link(entry.team) }}
