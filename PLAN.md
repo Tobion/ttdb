@@ -540,7 +540,15 @@ Spec: SPEC §2.2.4 ("Upload without choosing the match first"). Builds on M13.
   to +14 days; a user without club – also the TK – gets the hint; permissions). Evaluation cases with
   candidate lists (correct match + reading) in the evaluation command.
 
-## M12 – Hardening & go-live ✅ code done (2026-12-08); open: deployment and staging test run
+## M12 – Hardening & go-live ✅ code done (2026-12-08); deployed 2026-12-09
+
+Deployment (2026-12-09): Infomaniak VPS Lite (Debian), domain `matchblatt.online`, app via
+`docker/deploy.sh`, login links through the Infomaniak mailbox (SPF/DKIM/DMARC), nightly restic backups to
+Swiss Backup (S3) – `docs/operations.md` updated along the way (sudo user of the image, update settings,
+HTTPS clone, `restic init` as setup step, importing the old seasons). Open: load the import again with
+the corrected match dates (`EvDate1`), set the running season's deadlines before the club admins get their
+login links, then the go-live of the clubs.
+
 
 Status (2026-12-08): FrankenPHP switch done – `docker/frankenphp/` (Dockerfile with base/dev/prod
 stages, Caddyfile: only `index.php` executed, `nosniff` on uploads, compiled assets cached for a
@@ -695,6 +703,36 @@ final export of 2026/27); if the new app takes over earlier, the then current st
 old app is switched off – the import is repeatable, so 2026/27 can be imported again until then.
 
 ---
+
+## Polish after the import (2026-12-09/10) ✅
+
+Found while checking the imported seasons and on the deployed app; each with tests.
+
+- **Import fixes:** cup matches placed in the seeded bracket by their teams (the old round numbers were
+  unreliable), walkovers stored as 0:0 recognised, the match for 3rd place (slot 1 of the final round);
+  leftover walkover flags ignored when the totals are a real result; absent RLT players excused; the date a
+  match was actually played (`EvDate1`); the import sets the current season (only seasons it created).
+- **Seasons:** switcher in the breadcrumb to the same kind of page in another season
+  (`/season/{season}/go/{target}`, fallbacks, no extra queries), the navigation follows the page's season
+  with a notice on other seasons; season overview with key figures and a card per competition; the start
+  page lists the seasons when none is current.
+- **Cup:** bracket in seeded order (seed 1 top, 2 bottom), seed badges in the first round, "w.o." for
+  forfeits, highlighting a team's way through the bracket (eye, click on any team line), cup teams linked
+  to their place on the cup page (`#team-…`; before the draw the list of registered teams).
+- **Club page:** team cards with "1. Mannschaft", a placement badge (league rank, cup placement or round
+  reached: 1/8, 1/4, …) and the group link to the team's highlighted standings row.
+- **Player page:** season record (singles, doubles, win rate, opponents' average classification); one game
+  list per group by team match, doubles partner below the result; fixed column widths across sections.
+- **Results display:** columns, balls and set scores only when entered (imported results have set counts
+  only); winners in bold (match page games, match lists); "Bearbeiten" once tournament results exist.
+- **Administration:** teams still to be assigned listed first; match groups link to their public page,
+  account and player names to the person; season selection on all club admin season pages; the TK
+  registers tournament players after the deadline; help texts for empty deadlines.
+- **Look and feel:** light/dark switch in the footer, own icon (stylised scoresheet, PNGs, web manifest,
+  `favicon.ico`), link previews (description and Open Graph; match pages describe the result),
+  `robots.txt`, designed login e-mail with the embedded icon.
+- **Accounts:** `app:user:create` links the account to an existing person with that e-mail (imported
+  players).
 
 ## Later versions (not in v1, design must not block them)
 

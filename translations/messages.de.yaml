@@ -1,6 +1,13 @@
 app:
     name: Firmensport Tischtennis Zürich
     organisation: SFFS Tischtennis Region Zürich
+    description: Resultate, Tabellen, Cup und Ranglistenturnier des Firmensport-Tischtennis Region Zürich.
+
+meta:
+    group: 'Tabelle und Spiele: %group%, %competition%.'
+    team: 'Spielplan, Resultate und Spieler von %team%, %competition%.'
+    cup: 'Tableau und Resultate: %cup%.'
+    player: 'Spiele und Bilanz von %player% in der Saison %season%.'
 
 layout:
     theme: Darstellung

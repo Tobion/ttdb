@@ -6,6 +6,7 @@
 {% set season = stats.season %}
 
 {% block title %}{{ player.person.fullName }} – {{ 'season.title'|trans({'%season%': season.name}) }} – {{ parent() }}{% endblock %}
+{% block description %}{{ 'meta.player'|trans({'%player%': player.person.fullName, '%season%': season.name}) }}{% endblock %}
 
 {% block body %}
     <header class="player-header">

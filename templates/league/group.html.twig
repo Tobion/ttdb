@@ -3,6 +3,7 @@
 {% set league = group.category.competition %}
 
 {% block title %}{{ group.name }} – {{ league.name }} {{ league.season.name }} – {{ parent() }}{% endblock %}
+{% block description %}{{ 'meta.group'|trans({'%group%': group.category.name ~ ' – ' ~ group.name, '%competition%': league.name ~ ' ' ~ league.season.name}) }}{% endblock %}
 
 {% block body %}
     {% include 'competition/_breadcrumb.html.twig' with {competition: league} only %}

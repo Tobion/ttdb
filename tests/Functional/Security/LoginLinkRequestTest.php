@@ -52,6 +52,10 @@ final class LoginLinkRequestTest extends WebTestCase
         self::assertEmailAddressContains($email, 'to', 'anna@example.com');
         self::assertEmailHtmlBodyContains($email, '/login/check?user=');
         self::assertEmailTextBodyContains($email, 'nur einmal verwendet');
+        // Designed HTML version with the button and the embedded icon (no external image).
+        self::assertEmailHtmlBodyContains($email, 'Jetzt anmelden');
+        self::assertEmailHtmlBodyContains($email, 'src="cid:');
+        self::assertEmailAttachmentCount($email, 1);
     }
 
     #[Test]

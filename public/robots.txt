@@ -1,0 +1,13 @@
+# Public pages (seasons, standings, results, clubs, players) may be indexed; administration, login, forms
+# and search results not.
+User-agent: *
+Disallow: /admin
+Disallow: /club-admin
+Disallow: /login
+Disallow: /logout
+Disallow: /search
+Disallow: /match/*/edit
+Disallow: /match/*/scoresheet
+Disallow: /tournament-group/*/edit
+Disallow: /csp-report
+Disallow: /_

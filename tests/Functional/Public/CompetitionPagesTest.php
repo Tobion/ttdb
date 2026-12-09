@@ -88,6 +88,12 @@ final class CompetitionPagesTest extends WebTestCase
         // Set counts only (no set scores): no balls.
         self::assertSelectorTextSame('table.standings tbody [popover]', 'Sätze 21:9');
         self::assertSelectorTextContains('table.match-list', '7:3');
+        // The match page describes the result for link previews.
+        $this->client->request('GET', '/match/' . $this->fixture->match->id->toRfc4122());
+        self::assertSelectorExists(
+            'head meta[property="og:description"][content^="Heim 1 – Gast 1 7:3 · Mannschaftsmeisterschaft"]',
+        );
+        $this->client->back();
         // The winner (Heim 1, 7:3) in bold.
         self::assertSelectorTextSame('table.match-list td.match-winner', 'Heim 1');
         self::assertSelectorCount(1, 'table.match-list td.match-winner');

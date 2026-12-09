@@ -2,6 +2,7 @@
 {% import '_ui.html.twig' as ui %}
 
 {% block title %}{{ cup.name }} {{ cup.season.name }} – {{ parent() }}{% endblock %}
+{% block description %}{{ 'meta.cup'|trans({'%cup%': cup.name ~ ' ' ~ cup.season.name}) }}{% endblock %}
 
 {% block body %}
     {% include 'competition/_breadcrumb.html.twig' with {season: cup.season, switch_to: 'cup'} only %}

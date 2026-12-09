@@ -2,6 +2,13 @@
 {% import 'match/_macros.html.twig' as m %}
 
 {% block title %}{{ m.team_name(report.match.homeTeam) }} – {{ m.team_name(report.match.awayTeam) }} – {{ parent() }}{% endblock %}
+{% block description %}
+    {%- set match = report.match -%}
+    {{ m.team_name(match.homeTeam) }} – {{ m.team_name(match.awayTeam) }}
+    {%- if match.hasResult() %} {{ match.homeGames }}:{{ match.awayGames }}{% endif %} · {{ match.competition.name }} {{ match.competition.season.name }}
+    {%- if match.group %} · {{ match.group.category.name }} – {{ match.group.name }}{% endif %}
+    {%- if match.scheduledAt %} · {{ match.scheduledAt|format_datetime(pattern: 'dd.MM.yy', locale: 'de_CH') }}{% endif %}
+{%- endblock %}
 
 {% block body %}
     {% include 'match/_header.html.twig' %}

@@ -15,6 +15,21 @@
             } catch (e) {}
         </script>
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
+        {#
+            Description and link previews (WhatsApp, Teams, e-mail): pages describe themselves in the "description"
+            block (plain text), the default describes the site.
+        #}
+        {% set page_title %}{{ block('title') }}{% endset %}
+        {% set page_description %}{% block description %}{{ 'app.description'|trans }}{% endblock %}{% endset %}
+        <meta name="description" content="{{ page_description }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="{{ 'app.name'|trans }}">
+        <meta property="og:locale" content="de_CH">
+        <meta property="og:title" content="{{ page_title }}">
+        <meta property="og:description" content="{{ page_description }}">
+        <meta property="og:url" content="{{ app.request.uri }}">
+        <meta property="og:image" content="{{ absolute_url(asset('icon-512.png')) }}">
+        <meta name="twitter:card" content="summary">
         {# Icon: a stylised scoresheet on the app's red (public/favicon.svg; the PNGs: tools/icons/render.mjs). #}
         <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
         <link rel="icon" href="{{ asset('favicon-32.png') }}" sizes="32x32" type="image/png">

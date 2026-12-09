@@ -5,6 +5,7 @@
 {% set competition = team.competition %}
 
 {% block title %}{{ team.name }} – {{ competition.name }} {{ competition.season.name }} – {{ parent() }}{% endblock %}
+{% block description %}{{ 'meta.team'|trans({'%team%': team.name, '%competition%': competition.name ~ ' ' ~ competition.season.name}) }}{% endblock %}
 
 {% block body %}
     {%

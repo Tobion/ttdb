@@ -1,6 +1,9 @@
 # yaml-language-server: $schema=../schema.json
 twig:
     file_name_pattern: '*.twig'
+    paths:
+        # Images embedded in e-mails, e.g. email.image('@public/icon-192.png') (login link).
+        '%kernel.project_dir%/public': public
     date:
         format: 'd.m.Y'
         interval_format: '%%d Tage'
