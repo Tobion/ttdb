@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Public;
 
+use App\Factory\AppUserFactory;
+use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
 
 final class HomeControllerTest extends WebTestCase
 {
+    use Factories;
+    use ResetDatabase;
+
     #[Test]
     public function homePageRendersInGerman(): void
     {
@@ -18,6 +25,25 @@ final class HomeControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Firmensport Tischtennis Zürich');
         self::assertSelectorExists('html[lang="de-CH"]');
+    }
+
+    #[Test]
+    public function withoutCurrentSeasonTheSeasonsAreListed(): void
+    {
+        $client = static::createClient();
+        SeasonFactory::new()->forYear(2025)->create();
+        SeasonFactory::new()->forYear(2026)->create();
+
+        $client->request('GET', '/');
+
+        self::assertSelectorTextContains('main', 'Es ist noch keine aktuelle Saison festgelegt.');
+        self::assertSelectorTextSame('main ul li:first-child a', 'Saison 2026/27');
+        self::assertSelectorExists('main a[href="/season/2025-26"]');
+        self::assertSelectorNotExists('main a[href="/admin/season"]', 'the admin link only for the TK');
+
+        $client->loginUser(AppUserFactory::new()->tk()->create());
+        $client->request('GET', '/');
+        self::assertSelectorExists('main a[href="/admin/season"]');
     }
 
     #[Test]

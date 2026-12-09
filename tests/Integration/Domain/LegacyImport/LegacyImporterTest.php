@@ -51,6 +51,7 @@ final class LegacyImporterTest extends KernelTestCase
                 'RLT round 2 not played yet: week estimated.',
                 'RLT round 3 not played yet: week estimated.',
                 'RLT round 4 not played yet: week estimated.',
+                '2024/25 marked as the current season.',
             ],
             $report->notes,
         );
@@ -63,6 +64,8 @@ final class LegacyImporterTest extends KernelTestCase
 
         $season = self::repositoryCount(Season::class, ['slug' => '2024-25']);
         self::assertSame(1, $season);
+        // A fresh database has no current season: the imported one becomes current.
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => '2024-25', 'current' => true]));
         self::assertSame(7, self::repositoryCount(Player::class), 'guest player imported too');
         self::assertSame(7, self::repositoryCount(Person::class), 'the official Anna is the player Anna');
 
@@ -122,6 +125,33 @@ final class LegacyImporterTest extends KernelTestCase
         self::assertSame(2, $report->counts['league matches'] ?? 0);
         self::assertSame(0, self::repositoryCount(Season::class));
         self::assertSame(0, self::repositoryCount(Club::class));
+    }
+
+    #[Test]
+    public function importingANewerSeasonMakesItCurrent(): void
+    {
+        self::importer()->import(2024, self::source());
+        $report = self::importer()->import(2025, self::source());
+
+        self::assertContains('2025/26 marked as the current season.', $report->notes);
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => '2025-26', 'current' => true]));
+
+        $report = self::importer()->import(2024, self::source());
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => '2025-26', 'current' => true]), 'not back');
+    }
+
+    #[Test]
+    public function aCurrentSeasonCreatedInTheAppStaysCurrent(): void
+    {
+        $season = new Season(2030, new \DateTimeImmutable('2030-08-01'), new \DateTimeImmutable('2031-05-31'));
+        $season->markCurrent(true);
+        self::entityManager()->persist($season);
+        self::entityManager()->flush();
+
+        $report = self::importer()->import(2024, self::source());
+
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => '2030-31', 'current' => true]));
+        self::assertNotContains('2024/25 marked as the current season.', $report->notes);
     }
 
     #[Test]

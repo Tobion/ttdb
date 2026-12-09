@@ -67,6 +67,7 @@ final readonly class LegacyImporter
                 $this->cup->import($import);
                 $this->tournament->import($import);
                 $this->accounts->import($import);
+                $this->season->updateCurrent($import->season, $report);
             });
         } catch (\Throwable $exception) {
             $connection->rollBack();

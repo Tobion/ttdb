@@ -67,5 +67,16 @@
 
         <h2>{{ 'home.upcoming'|trans }}</h2>
         {% include 'competition/_match_list.html.twig' with {matches: upcoming, show_group: true} %}
+    {% elseif seasons is not empty %}
+        {# No current season set (e.g. right after an import): the seasons there are, and where the TK sets it. #}
+        <p class="hint">
+            {{ 'home.no_current_season'|trans }}
+            {% if is_granted('ROLE_TK') %}<a href="{{ path('admin_season_index') }}">{{ 'home.set_current_season'|trans }}</a>{% endif %}
+        </p>
+        <ul class="club-teams">
+            {% for other in seasons %}
+                <li><a href="{{ path('app_season_show', {season: other.slug}) }}">{{ 'season.title'|trans({'%season%': other.name}) }}</a></li>
+            {% endfor %}
+        </ul>
     {% endif %}
 {% endblock %}

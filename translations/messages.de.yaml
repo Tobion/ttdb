@@ -40,6 +40,8 @@ home:
     standings: Tabelle aller Gruppen
     bracket: Tableau
     draw_pending: Auslosung folgt
+    no_current_season: Es ist noch keine aktuelle Saison festgelegt.
+    set_current_season: Aktuelle Saison im Admin festlegen
     schedule_all: Alle Spiele und Resultate, filterbar nach Verein und Mannschaft
     latest_results: Letzte Resultate
     upcoming: Nächste Spiele

@@ -37,6 +37,8 @@ final class HomeController extends AbstractController
         return $this->render('home/index.html.twig', [
             'text' => $this->contentBlocks->findOneBy(['key' => ContentKey::Home])?->body,
             'season' => $season,
+            // Without a current season: the seasons there are (newest first).
+            'seasons' => null === $season ? $this->seasons->findAllNewestFirst() : [],
             'competitions' => null === $season ? [] : $this->competitions->findBySeason($season),
             'latest_results' => null === $season ? [] : $this->matches->findLatestResults($season, self::LIST_LENGTH),
             'upcoming' => null === $season

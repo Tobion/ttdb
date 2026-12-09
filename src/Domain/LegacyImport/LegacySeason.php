@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\LegacyImport;
 
+use App\Domain\Season\CurrentSeason;
 use App\Entity\Season;
 use App\Repository\LegacyImportKeyRepository;
 use App\Repository\SeasonRepository;
@@ -20,6 +21,7 @@ final readonly class LegacySeason
         private LegacyImportKeyRepository $keys,
         private SeasonDataRemover $remover,
         private EntityManagerInterface $entityManager,
+        private CurrentSeason $currentSeason,
     ) {}
 
     /**
@@ -57,5 +59,30 @@ final readonly class LegacySeason
         $report->note(sprintf('Season %s imported before: its seasonal data was replaced.', $existing->name));
 
         return $this->seasons->findOneBy(['slug' => $slug]) ?? throw new \LogicException('The season disappeared.');
+    }
+
+    /**
+     * The current season after importing a season: without a current season (a fresh database) the newest one;
+     * a current season the import created moves on to a newer imported one (importing 2024, 2025, 2026 in a row
+     * ends with 2026 current). A current season created in the app is never changed by the import.
+     */
+    public function updateCurrent(Season $imported, ImportReport $report): void
+    {
+        $current = $this->seasons->findCurrent();
+        $target = match (true) {
+            null === $current => $this->seasons->findAllNewestFirst()[0] ?? null,
+            $imported->startsOn > $current->startsOn && $this->createdByImport($current) => $imported,
+            default => null,
+        };
+
+        if (null !== $target && $target !== $current) {
+            $this->currentSeason->switchTo($target);
+            $report->note(sprintf('%s marked as the current season.', $target->name));
+        }
+    }
+
+    private function createdByImport(Season $season): bool
+    {
+        return $season->id->equals($this->keys->entityId(sprintf('season:%s', $season->startsOn->format('Y'))));
     }
 }

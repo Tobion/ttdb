@@ -96,6 +96,43 @@ Each run stores the database dump and the uploads (club logos, scoresheet photos
 restic snapshot and keeps 14 daily, 8 weekly and 24 monthly snapshots; on Sundays a sample of the
 stored data is read back and verified.
 
+## Importing the old seasons (PLAN M16)
+
+The import needs the MariaDB driver of the development image: it runs locally into a separate, empty
+database (`prod_import`; the dev database stays untouched), the result goes to the server as a database
+dump. This replaces the server's whole database – only while the server has no data of its own yet
+(the final import of 2026/27 after the season then goes through a copy of the server's database).
+
+Locally:
+
+```sh
+make legacy-load        # the old dumps in MariaDB (once; later only start it:
+                        #   docker compose --profile legacy up -d --wait legacy-database)
+I='docker compose exec -T -e DATABASE_URL=postgresql://app:app@database:5432/prod_import?serverVersion=19&charset=utf8 php bin/console'
+$I doctrine:database:create
+$I doctrine:migrations:migrate --no-interaction
+$I app:legacy:import 2024 && $I app:legacy:import 2025 && $I app:legacy:import 2026
+docker compose exec -T database pg_dump -U app -Fc prod_import > var/prod-import.dump
+scp var/prod-import.dump <user>@<domain>:/tmp/
+```
+
+On the server (`/opt/ttdb`):
+
+```sh
+sudo systemctl start ttdb-backup.service      # safety backup first
+docker compose -f compose.prod.yaml stop php
+docker compose -f compose.prod.yaml exec -T database \
+    pg_restore -U app -d app --clean --if-exists --no-owner --exit-on-error < /tmp/prod-import.dump
+docker compose -f compose.prod.yaml start php
+docker compose -f compose.prod.yaml exec php bin/console doctrine:migrations:migrate --no-interaction
+docker compose -f compose.prod.yaml exec php bin/console app:user:create <email> <first-name> <last-name> --tk
+rm /tmp/prod-import.dump                      # and locally: rm var/prod-import.dump
+```
+
+Then log in and check the pages. The import makes the newest imported season current (a season created
+in the app stays current) and created club admin accounts for the clubs' responsible persons (no email
+sent).
+
 ## Deploying an update
 
 ```sh
