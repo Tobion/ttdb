@@ -9,28 +9,43 @@ nightly. Everything below is done once when setting up the server, except "Deplo
 1. Order a VPS Lite (2 vCPU, 4 GB RAM, 60 GB) with **Debian** (current stable), add your SSH public key.
 2. In the Infomaniak manager, firewall of the VPS: allow **22/tcp** (SSH; if possible only from your
    IP), **80/tcp**, **443/tcp** and **443/udp** (HTTP/3). Everything else closed.
-3. Log in as root and create an admin user, then disable password logins:
+3. Log in with SSH. Infomaniak's Debian image logs you in as a regular user with sudo rights (e.g.
+   `debian`), not as root: use this user as the admin user and prefix the commands below with `sudo`
+   (the image grants it sudo without password – `sudo -v` may still ask for one, `sudo -i` opens a root
+   shell; then leave out `sudo` and name the user explicitly, e.g. `usermod -aG docker debian`).
+   Check that root and password logins are off (cloud images usually have both already):
 
    ```sh
-   adduser admin && usermod -aG sudo admin
-   mkdir -p /home/admin/.ssh && cp ~/.ssh/authorized_keys /home/admin/.ssh/ && chown -R admin: /home/admin/.ssh
-   # /etc/ssh/sshd_config: PermitRootLogin no, PasswordAuthentication no – then: systemctl restart ssh
+   whoami && sudo true && echo "sudo works"
+   sudo grep -iE '^(PermitRootLogin|PasswordAuthentication)' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf
+   # wanted: PermitRootLogin no, PasswordAuthentication no – if not, set them, then: sudo systemctl restart ssh
+   # (keep the current session open and test the login in a second terminal)
    ```
 
 4. **Automatic security updates** (incl. a reboot at night when the kernel requires it):
 
    ```sh
-   apt install unattended-upgrades
-   dpkg-reconfigure -plow unattended-upgrades
+   sudo apt install unattended-upgrades
+   sudo dpkg-reconfigure -plow unattended-upgrades
    ```
 
-   In `/etc/apt/apt.conf.d/50unattended-upgrades` set `Unattended-Upgrade::Automatic-Reboot "true";`
-   and `Unattended-Upgrade::Automatic-Reboot-Time "04:30";`, and add `"origin=Docker";` to
-   `Unattended-Upgrade::Origins-Pattern` so Docker gets its updates too. The containers restart by
-   themselves after a reboot (`restart: unless-stopped`).
+   Own settings in a separate file (package updates leave it alone): reboot at night when needed, and
+   updates for Docker from its own repository too. The containers restart by themselves after a reboot
+   (`restart: unless-stopped`).
+
+   ```sh
+   sudo tee /etc/apt/apt.conf.d/52unattended-upgrades-local > /dev/null <<'EOF'
+   Unattended-Upgrade::Automatic-Reboot "true";
+   Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+   Unattended-Upgrade::Origins-Pattern { "origin=Docker"; };
+   EOF
+   ```
 
 5. **Docker**: install Docker Engine with the Compose plugin from Docker's apt repository
-   (https://docs.docker.com/engine/install/debian/) and add the admin user to the `docker` group.
+   (https://docs.docker.com/engine/install/debian/) and add the admin user to the `docker` group
+   (`sudo usermod -aG docker $USER`, then log out and in again).
+   Check: `docker run --rm hello-world`, and
+   `sudo unattended-upgrade --dry-run --debug 2>&1 | grep -iE "allowed origins|docker"` lists `origin=Docker`.
 
 ## 2. Domain and mail
 
@@ -50,9 +65,11 @@ nightly. Everything below is done once when setting up the server, except "Deplo
 
 ## 4. Application
 
+The repository is public: the server clones and pulls over HTTPS without credentials.
+
 ```sh
-sudo mkdir -p /opt/ttdb && sudo chown admin: /opt/ttdb
-git clone <repository-url> /opt/ttdb && cd /opt/ttdb
+sudo mkdir -p /opt/ttdb && sudo chown "$USER": /opt/ttdb
+git clone https://github.com/tobion/ttdb.git /opt/ttdb && cd /opt/ttdb
 cp docker/prod.env.dist prod.env && chmod 600 prod.env
 # Fill in prod.env: domain, APP_SECRET (openssl rand -hex 32), database password (twice), mail,
 # Claude key (optional), restic repository/password/keys, ping URL.
