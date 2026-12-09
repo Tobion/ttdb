@@ -416,7 +416,6 @@ player:
     game: Spiel
     opponent: Gegner
     with: mit
-    partner: Partner
     versus: 'gegen %team%'
     won: gewonnen
     lost: verloren

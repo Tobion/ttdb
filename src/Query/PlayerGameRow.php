@@ -31,6 +31,8 @@ final readonly class PlayerGameRow
         /** doubles partner; null = unknown player (or nobody, see $partnerAbsent) */
         public ?Player $partner,
         public bool $partnerAbsent,
+        /** the partner's classification at the match date */
+        public ?int $partnerClassification,
         public array $opponents,
         public bool $won,
         /** "3:1" from the player's point of view */

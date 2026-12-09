@@ -15,6 +15,9 @@ use App\Entity\TournamentGroup;
  */
 final class PlayerGameSection
 {
+    /** @var list<PlayerGameRow> all games in order: by team match (newest first), then by game number */
+    public private(set) array $games = [];
+
     /** @var list<PlayerGameRow> newest first */
     public private(set) array $singles = [];
 
@@ -30,6 +33,8 @@ final class PlayerGameSection
 
     public function add(PlayerGameRow $row): void
     {
+        $this->games[] = $row;
+
         if ($row->doubles) {
             $this->doubles[] = $row;
 

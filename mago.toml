@@ -24,7 +24,8 @@ too-many-properties = { threshold = 25 }
 # intention-revealing method per state change.
 # Entities: one intention-revealing method per change (TeamMatch: report, status, cup bracket).
 too-many-methods = { threshold = 25, exclude = ["tests"] }
-excessive-parameter-list = { threshold = 5, constructor-threshold = 10, exclude = ["tests"] }
+# Read models (e.g. PlayerGameRow) take one constructor argument per value they show.
+excessive-parameter-list = { threshold = 5, constructor-threshold = 11, exclude = ["tests"] }
 # Controllers group several small actions of one resource; entities have one intention-revealing
 # method per change (TeamMatch: report, status, cup bracket, league schedule).
 cyclomatic-complexity = { threshold = 35, exclude = ["tests"] }

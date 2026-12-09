@@ -130,6 +130,9 @@ final readonly class PlayerSeasonQuery
             doubles: $doubles,
             partner: $partners[0] ?? null,
             partnerAbsent: $doubles && [] === $partners,
+            partnerClassification: null === ($partners[0] ?? null)
+                ? null
+                : self::effective($partners[0], $day, $classifications),
             opponents: array_map(static fn(?Player $opponent): array => [
                 'player' => $opponent,
                 'classification' => null === $opponent ? null : self::effective($opponent, $day, $classifications),

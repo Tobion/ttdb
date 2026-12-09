@@ -85,13 +85,19 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorCount(3, 'table.player-games .result--won', 'A-X, C-Z and the doubles');
         self::assertSelectorCount(1, 'table.player-games .result--lost');
         self::assertSelectorTextSame('.game-section h3', 'Mannschaftsmeisterschaft · Kategorie A – Gruppe A1');
+        // One table per section, the games in game order (A plays games 1, 5, 7 and 10); singles and doubles
+        // record as caption.
+        self::assertSelectorCount(1, '.game-section table.player-games');
+        self::assertSelectorTextSame('table.player-games caption', 'Einzel 2:1 | Doppel 1:0');
         self::assertSame(
-            ['Einzel 2:1', 'Doppel 1:0'],
+            ['A-X', 'A-Z', 'Doppel', 'A-Y'],
             $this->client
                 ->getCrawler()
-                ->filter('table.player-games caption')
-                ->each(static fn(Crawler $caption): string => $caption->text()),
+                ->filter('table.player-games tr.player-game')
+                ->each(static fn(Crawler $row): string => (string) $row->attr('data-game')),
         );
+        // The doubles partner below the result: "won with …".
+        self::assertSelectorTextContains('tr[data-game="Doppel"] .player-game__result', 'mit');
         self::assertSelectorTextSame('.player-game__match', '07.09.27 · gegen Gast 1 (7:3)');
         $this->client->request('GET', sprintf('/player/%s?season=2026-27', $fixture->away[0]->id->toRfc4122()));
         self::assertSelectorTextSame(
@@ -100,11 +106,11 @@ final class PlayerAndClubPagesTest extends WebTestCase
             'Score from the own team\'s side',
         );
         $this->client->back();
-        self::assertSelectorCount(2, '.player-game__match', 'Once per table (singles, doubles), spanning its games');
+        self::assertSelectorCount(1, '.player-game__match', 'Once per team match, spanning its games');
         self::assertSame(
-            '3',
+            '4',
             $this->client->getCrawler()->filter('.player-game__match')->first()->attr('rowspan'),
-            'A-X, A-Z, A-Y',
+            'A-X, A-Z, the doubles, A-Y',
         );
         self::assertSelectorExists(sprintf(
             '.player-game__match a[href="/match/%s"]',

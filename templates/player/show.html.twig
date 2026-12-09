@@ -83,70 +83,85 @@
                 {%- elseif section.group %} · <a href="{{ path('app_group_show', {id: section.group.id}) }}">{{ section.group.category.name }} – {{ section.group.name }}</a>
                 {%- elseif section.category %} · {{ section.category.name }}{% endif %}
             </h3>
-            {% for type in ['singles', 'doubles'] %}
-                {% set rows = attribute(section, type) %}
-                {% if rows is not empty %}
-                    {% set record = section.record(rows) %}
-                    <div class="table-scroll">
-                        <table class="player-games">
-                            <caption>{{ ('player.' ~ type)|trans }} <span class="player-games__record">{{ record[0] }}:{{ record[1] }}</span></caption>
-                            <thead>
-                                <tr>
-                                    <th><span class="visually-hidden">{{ 'player.result'|trans }}</span></th>
-                                    {% if type == 'doubles' %}<th>{{ 'player.partner'|trans }}</th>{% endif %}
-                                    <th>{{ 'player.opponent'|trans }}</th>
-                                    <th>{{ 'match.sets'|trans }}</th>
-                                    {% if not section.tournamentGroup %}<th>{{ 'player.match'|trans }}</th>{% endif %}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for row in rows %}
-                                    <tr class="player-game player-game--{{ row.walkover ? 'walkover' : (row.won ? 'won' : 'lost') }}{{ row.annulled ? ' annulled' }}"{% if row.annulled %} title="{{ 'player.annulled'|trans }}"{% endif %}>
-                                        <td>{{ p.result_icon(row) }}</td>
-                                        {% if type == 'doubles' %}
-                                            <td>{% if row.partnerAbsent %}<span class="hint">{{ 'match.no_player'|trans }}</span>{% else %}{{ m.player_link(row.partner, season) }}{% endif %}</td>
-                                        {% endif %}
-                                        <td class="player-game__opponent">
-                                            {% for opponent in row.opponents %}
-                                                <span class="nowrap">{{ m.player_link(opponent.player, season) }}{% if opponent.classification %} <span class="classification" title="{{ 'player.classification'|trans }}">{{ opponent.classification }}</span>{% endif %}</span>{% if not loop.last %}<br>{% endif %}
-                                            {% else %}
+            {#
+                One table per section: the games by team match (singles and doubles together, in game order); the
+                record of singles and doubles as caption; a doubles partner below the result ("won with …").
+            #}
+            {% set rows = section.games %}
+            <div class="table-scroll">
+                <table class="player-games">
+                    {# "Einzel 8:6 | Doppel 3:0" #}
+                    {% set records = [] %}
+                    {% for type in ['singles', 'doubles'] %}
+                        {% set type_rows = attribute(section, type) %}
+                        {% if type_rows is not empty %}
+                            {% set records = records|merge([{type: type, record: section.record(type_rows)}]) %}
+                        {% endif %}
+                    {% endfor %}
+                    <caption>
+                        {%- for item in records -%}
+                            <span class="player-games__type">{{ ('player.' ~ item.type)|trans }} <span class="player-games__record">{{ item.record[0] }}:{{ item.record[1] }}</span></span>
+                            {%- if not loop.last %} <span class="player-games__separator" aria-hidden="true">|</span> {% endif -%}
+                        {%- endfor -%}
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th><span class="visually-hidden">{{ 'player.result'|trans }}</span></th>
+                            <th>{{ 'player.opponent'|trans }}</th>
+                            <th>{{ 'match.sets'|trans }}</th>
+                            {% if not section.tournamentGroup %}<th>{{ 'player.match'|trans }}</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr class="player-game player-game--{{ row.walkover ? 'walkover' : (row.won ? 'won' : 'lost') }}{{ row.annulled ? ' annulled' }}" data-game="{{ row.game.label }}"{% if row.annulled %} title="{{ 'player.annulled'|trans }}"{% endif %}>
+                                <td class="player-game__result">
+                                    {{ p.result_icon(row) }}
+                                    {% if row.doubles %}
+                                        <span class="player-game__partner">
+                                            {{ 'player.with'|trans }}<br>
+                                            {%- if row.partnerAbsent -%}
                                                 <span class="hint">{{ 'match.no_player'|trans }}</span>
-                                            {% endfor %}
-                                        </td>
-                                        <td class="nowrap">
-                                            <strong>{{ row.sets }}</strong>
-                                            {% if row.setScores is not empty %}<span class="player-game__sets">{{ row.setScores|join(' ') }}</span>{% endif %}
-                                            {% if row.annulled %}<span class="visually-hidden">{{ 'player.annulled'|trans }}</span>{% endif %}
-                                        </td>
-                                        {# Games of the same team match are consecutive: show the match once. #}
-                                        {% set match = row.game.match %}
-                                        {%
-                                            if match
-                                                and (loop.first or rows[loop.index0 - 1].teamMatch().id != match.id)
-                                        %}
-                                            <td class="player-game__match" rowspan="{{ rows|filter(other => other.teamMatch().id == match.id)|length }}">
-                                                <a href="{{ path('app_match_show', {id: match.id}) }}">
-                                                    {%- if match.scheduledAt %}{{ match.scheduledAt|format_datetime(pattern: 'dd.MM.yy', locale: 'de_CH') }} · {% endif -%}
-                                                    {{
-                                                        'player.versus'|trans({'%team%': m.team_name(row.opponentTeam)})
-                                                    }}
-                                                    {%- if match.hasResult() %}
-                                                        {%-
-                                                            set at_home = row.ownTeam and match.homeTeam
-                                                                and row.ownTeam.id == match.homeTeam.id
-                                                        %}
-                                                        <span class="nowrap">({{ at_home ? match.homeGames ~ ':' ~ match.awayGames : match.awayGames ~ ':' ~ match.homeGames }})</span>
-                                                    {%- endif -%}
-                                                </a>
-                                            </td>
-                                        {% endif %}
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
-            {% endfor %}
+                                            {%- else -%}
+                                                <span class="nowrap">{{ m.player_link(row.partner, season) }}{% if row.partnerClassification %} <span class="classification" title="{{ 'player.classification'|trans }}">{{ row.partnerClassification }}</span>{% endif %}</span>
+                                            {%- endif -%}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="player-game__opponent">
+                                    {% for opponent in row.opponents %}
+                                        <span class="nowrap">{{ m.player_link(opponent.player, season) }}{% if opponent.classification %} <span class="classification" title="{{ 'player.classification'|trans }}">{{ opponent.classification }}</span>{% endif %}</span>{% if not loop.last %}<br>{% endif %}
+                                    {% else %}
+                                        <span class="hint">{{ 'match.no_player'|trans }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td class="nowrap">
+                                    <strong>{{ row.sets }}</strong>
+                                    {% if row.setScores is not empty %}<span class="player-game__sets">{{ row.setScores|join(' ') }}</span>{% endif %}
+                                    {% if row.annulled %}<span class="visually-hidden">{{ 'player.annulled'|trans }}</span>{% endif %}
+                                </td>
+                                {# Games of the same team match are consecutive: show the match once. #}
+                                {% set match = row.game.match %}
+                                {% if match and (loop.first or rows[loop.index0 - 1].teamMatch().id != match.id) %}
+                                    <td class="player-game__match" rowspan="{{ rows|filter(other => other.teamMatch().id == match.id)|length }}">
+                                        <a href="{{ path('app_match_show', {id: match.id}) }}">
+                                            {%- if match.scheduledAt %}{{ match.scheduledAt|format_datetime(pattern: 'dd.MM.yy', locale: 'de_CH') }} · {% endif -%}
+                                            {{ 'player.versus'|trans({'%team%': m.team_name(row.opponentTeam)}) }}
+                                            {%- if match.hasResult() %}
+                                                {%-
+                                                    set at_home = row.ownTeam and match.homeTeam
+                                                        and row.ownTeam.id == match.homeTeam.id
+                                                %}
+                                                <span class="nowrap">({{ at_home ? match.homeGames ~ ':' ~ match.awayGames : match.awayGames ~ ':' ~ match.homeGames }})</span>
+                                            {%- endif -%}
+                                        </a>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </section>
     {% else %}
         <p class="hint">{{ 'player.no_games'|trans }}</p>
