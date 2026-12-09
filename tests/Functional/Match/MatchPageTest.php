@@ -116,6 +116,10 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorTextContains('table.lineup', 'Spieler, Heim1');
         self::assertSelectorTextContains('body', 'Bälle: 274:96');
         self::assertSelectorTextContains('table.games thead', '1. Satz');
+        // The winner of each game in bold: game 1 (3:1) the home player, game 5 (1:3) the away player.
+        self::assertSelectorExists('table.games tbody tr:nth-child(1) td:nth-of-type(1).game-winner');
+        self::assertSelectorNotExists('table.games tbody tr:nth-child(1) td:nth-of-type(2).game-winner');
+        self::assertSelectorExists('table.games tbody tr:nth-child(5) td:nth-of-type(2).game-winner');
 
         // The group standings show the balls too (set scores entered).
         self::assertNotNull($match->group);

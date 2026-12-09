@@ -96,10 +96,20 @@ final class MatchGroupCrudController extends DtoCrudController
             'id' => $group->id->toRfc4122(),
         ]);
 
-        return $actions->disable(Action::DELETE, Action::BATCH_DELETE)->add(Crud::PAGE_INDEX, $schedule)->add(
-            Crud::PAGE_EDIT,
-            $schedule,
-        );
+        $publicPage = Action::new(
+            'publicPage',
+            'action.public_page',
+            'fa fa-arrow-up-right-from-square',
+        )->linkToUrl(fn(MatchGroup $group): string => $this->generateUrl('app_group_show', [
+            'id' => $group->id->toRfc4122(),
+        ]))->setHtmlAttributes(['target' => '_blank', 'rel' => 'noopener']);
+
+        return $actions
+            ->disable(Action::DELETE, Action::BATCH_DELETE)
+            ->add(Crud::PAGE_INDEX, $schedule)
+            ->add(Crud::PAGE_EDIT, $schedule)
+            ->add(Crud::PAGE_INDEX, $publicPage)
+            ->add(Crud::PAGE_EDIT, $publicPage);
     }
 
     /**

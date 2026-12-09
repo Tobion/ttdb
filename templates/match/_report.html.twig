@@ -58,7 +58,8 @@
                     <tr>
                         <th scope="row">{{ game.label }}</th>
                         {% for side in ['home', 'away'] %}
-                            <td>
+                            {# The winner of the game (also by walkover) in bold; games not played have none. #}
+                            <td{% if game.winner() and game.winner().value == side %} class="game-winner"{% endif %}>
                                 {% for slot in row[side] %}{{ m.slot_name(slot, match.competition.season) }}{% if not loop.last %}<br>{% endif %}{% endfor %}
                                 {% if row.walkover and row.walkover.value == side %} (wo){% endif %}
                             </td>

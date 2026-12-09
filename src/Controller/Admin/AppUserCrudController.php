@@ -82,7 +82,15 @@ final class AppUserCrudController extends DtoCrudController
     public function configureFields(string $pageName): iterable
     {
         yield EmailField::new('email', 'account.email');
-        yield TextField::new('person.sortName', 'account.person')->setSortable(false);
+        // The name links to the person (contact data, player, account) in the admin.
+        yield TextField::new('person.sortName', 'account.person')
+            ->setSortable(false)
+            ->renderAsHtml()
+            ->formatValue(fn(mixed $value, AppUser $user): string => sprintf(
+                '<a href="%s">%s</a>',
+                $this->generateUrl('admin_person_detail', ['entityId' => $user->person->id->toRfc4122()]),
+                htmlspecialchars($user->person->sortName),
+            ));
         yield BooleanField::new('tk', 'account.tk')->renderAsSwitch(false);
         yield TextField::new('clubs', 'account.clubs')
             ->setVirtual(true)

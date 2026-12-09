@@ -673,6 +673,10 @@
         padding-block-end: var(--space-2);
     }
 
+    table.games td.game-winner {
+        font-weight: 600;
+    }
+
     table.games {
         margin-block: var(--space-4);
 

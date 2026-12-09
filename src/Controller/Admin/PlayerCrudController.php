@@ -86,7 +86,15 @@ final class PlayerCrudController extends AbstractCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
-        yield TextField::new('person.sortName', 'player.name')->setSortable(false);
+        // The name links to the person (contact data, player, account) in the admin.
+        yield TextField::new('person.sortName', 'player.name')
+            ->setSortable(false)
+            ->renderAsHtml()
+            ->formatValue(fn(mixed $value, Player $player): string => sprintf(
+                '<a href="%s">%s</a>',
+                $this->generateUrl('admin_person_detail', ['entityId' => $player->person->id->toRfc4122()]),
+                htmlspecialchars($player->person->sortName),
+            ));
         yield IntegerField::new('licenceNumber', 'player.licence_number');
         yield TextField::new('currentClassification', 'player.current_classification')
             ->setVirtual(true)
