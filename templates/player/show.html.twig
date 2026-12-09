@@ -104,12 +104,20 @@
                             {%- if not loop.last %} <span class="player-games__separator" aria-hidden="true">|</span> {% endif -%}
                         {%- endfor -%}
                     </caption>
+                    {# The same fixed column widths in every section, so the tables line up (also an empty match
+                       column in tournament groups). #}
+                    <colgroup>
+                        <col class="player-games__col-result">
+                        <col>
+                        <col class="player-games__col-sets">
+                        <col class="player-games__col-match">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th><span class="visually-hidden">{{ 'player.result'|trans }}</span></th>
                             <th>{{ 'player.opponent'|trans }}</th>
                             <th>{{ 'match.sets'|trans }}</th>
-                            {% if not section.tournamentGroup %}<th>{{ 'player.match'|trans }}</th>{% endif %}
+                            <th>{% if not section.tournamentGroup %}{{ 'player.match'|trans }}{% endif %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -135,11 +143,12 @@
                                         <span class="hint">{{ 'match.no_player'|trans }}</span>
                                     {% endfor %}
                                 </td>
-                                <td class="nowrap">
+                                <td>
                                     <strong>{{ row.sets }}</strong>
                                     {% if row.setScores is not empty %}<span class="player-game__sets">{{ row.setScores|join(' ') }}</span>{% endif %}
                                     {% if row.annulled %}<span class="visually-hidden">{{ 'player.annulled'|trans }}</span>{% endif %}
                                 </td>
+                                {% if section.tournamentGroup %}<td></td>{% endif %}
                                 {# Games of the same team match are consecutive: show the match once. #}
                                 {% set match = row.game.match %}
                                 {% if match and (loop.first or rows[loop.index0 - 1].teamMatch().id != match.id) %}

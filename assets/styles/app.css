@@ -1027,7 +1027,23 @@
 
     /* One table per section: the games by team match; the singles and doubles record as caption. */
     table.player-games {
+        /* Fixed column widths: the tables of all sections line up; scrolls on narrow screens. */
+        table-layout: fixed;
+        inline-size: 100%;
+        min-inline-size: 40rem;
         margin-block-end: var(--space-4);
+
+        .player-games__col-result {
+            inline-size: 10.5rem;
+        }
+
+        .player-games__col-sets {
+            inline-size: 8rem;
+        }
+
+        .player-games__col-match {
+            inline-size: 16rem;
+        }
 
         caption {
             padding-block-end: var(--space-1);
