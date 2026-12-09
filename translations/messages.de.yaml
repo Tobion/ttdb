@@ -3,6 +3,10 @@ app:
     organisation: SFFS Tischtennis Region Zürich
 
 layout:
+    theme: Darstellung
+    theme_auto: Automatisch
+    theme_light: Hell
+    theme_dark: Dunkel
     skip_to_content: Zum Inhalt springen
     main_navigation: Hauptnavigation
     footer_navigation: Fusszeile

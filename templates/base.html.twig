@@ -6,6 +6,14 @@
         <meta name="color-scheme" content="light dark">
         {# Content Security Policy: Turbo gives the scripts it inserts this nonce. #}
         <meta name="csp-nonce" content="{{ csp_nonce('script') }}">
+        {# The light/dark choice of the footer (theme_controller.js) before the page is drawn, so it does not flash;
+           Turbo navigations keep the attribute on <html> and need not run it again. #}
+        <script nonce="{{ csp_nonce('script') }}" data-turbo-eval="false">
+            try {
+                const theme = localStorage.getItem('theme');
+                if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+            } catch (e) {}
+        </script>
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏓</text></svg>">
         {% block stylesheets %}{% endblock %}
@@ -114,6 +122,14 @@
                         <li><a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a></li>
                     </ul>
                 </nav>
+                {# Light/dark mode: automatic (system setting), light or dark; hidden without JavaScript. #}
+                <div class="theme-switch" role="group" aria-label="{{ 'layout.theme'|trans }}" data-controller="theme" hidden>
+                    <span aria-hidden="true">{{ 'layout.theme'|trans }}:</span>
+                    {% for theme in ['auto', 'light', 'dark'] %}
+                        <button type="button" class="theme-switch__option" aria-pressed="false"
+                                data-theme-target="option" data-theme-value-param="{{ theme }}" data-action="theme#choose">{{ ('layout.theme_' ~ theme)|trans }}</button>
+                    {% endfor %}
+                </div>
             </div>
         </footer>
     </body>

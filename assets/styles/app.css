@@ -39,8 +39,17 @@
 }
 
 @layer tokens {
+    /* Light/dark: the system setting, unless chosen in the footer (data-theme, theme_controller.js). */
     :root {
         color-scheme: light dark;
+
+        &[data-theme='light'] {
+            color-scheme: light;
+        }
+
+        &[data-theme='dark'] {
+            color-scheme: dark;
+        }
 
         --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
         --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -276,6 +285,33 @@
             display: flex;
             flex-wrap: wrap;
             column-gap: 0.4em;
+        }
+    }
+
+    /* Light/dark mode switch, at the end of the footer line. */
+    .theme-switch {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4em;
+        margin-inline-start: auto;
+    }
+
+    .theme-switch__option {
+        padding: 0 0.15em;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--color-accent);
+        }
+
+        &[aria-pressed='true'] {
+            color: var(--color-text);
+            font-weight: 600;
         }
     }
 

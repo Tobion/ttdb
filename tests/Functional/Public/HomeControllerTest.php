@@ -28,6 +28,24 @@ final class HomeControllerTest extends WebTestCase
     }
 
     #[Test]
+    public function theFooterOffersLightAndDarkMode(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/');
+
+        // Shown by theme_controller.js (hidden without JavaScript); the choice is applied in the <head>.
+        self::assertSelectorExists('footer .theme-switch[data-controller="theme"][hidden]');
+        self::assertSame(
+            ['Automatisch', 'Hell', 'Dunkel'],
+            $client
+                ->getCrawler()
+                ->filter('.theme-switch button')
+                ->each(static fn($button): string => $button->text()),
+        );
+        self::assertSelectorExists('head script[nonce][data-turbo-eval="false"]');
+    }
+
+    #[Test]
     public function withoutCurrentSeasonTheSeasonsAreListed(): void
     {
         $client = static::createClient();
