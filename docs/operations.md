@@ -87,7 +87,8 @@ Then open `https://<domain>`, log in with the TK account and set up the season.
 ```sh
 sudo cp docker/systemd/ttdb-backup.service docker/systemd/ttdb-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now ttdb-backup.timer
-sudo systemctl start ttdb-backup.service    # first run now: creates the repository
+docker compose -f compose.prod.yaml run --rm backup restic init   # once: creates bucket and repository
+sudo systemctl start ttdb-backup.service    # first run now
 journalctl -u ttdb-backup.service           # output of the runs
 ```
 

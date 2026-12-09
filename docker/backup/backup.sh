@@ -19,8 +19,9 @@ ping /start
 mkdir -p /backup
 pg_dump --format=custom --file=/backup/database.dump
 
-# First run: create the (encrypted) repository.
-restic cat config > /dev/null 2>&1 || restic init
+# The (encrypted) repository is created once during setup (`restic init`, docs/operations.md); errors
+# (keys, bucket, connection) are shown and end the run.
+restic cat config > /dev/null
 
 restic backup --host ttdb --tag nightly /backup/database.dump /data/uploads /data/storage
 rm -f /backup/database.dump
