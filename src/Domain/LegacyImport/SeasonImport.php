@@ -111,19 +111,26 @@ final class SeasonImport
     }
 
     /**
-     * Date and start time of an event (EvDate, EvTime), null if unknown.
+     * Date and start time of an event, null if unknown. The old app kept the originally scheduled date in
+     * EvDate and the actual one – set when a match was rescheduled or its result entered with the date it was
+     * played – in EvDate1, which its result pages show: EvDate1 counts, EvDate only without it.
      */
     public function eventStart(int $number): ?\DateTimeImmutable
     {
         $event = $this->event($number);
+        $dates = array_filter(
+            [$event?->nullableString('EvDate1'), $event?->nullableString('EvDate')],
+            static fn(?string $date): bool => null !== $date && !str_starts_with($date, '0000'),
+        );
+        $date = array_values($dates)[0] ?? null;
 
-        if (null === $event || '' === $event->string('EvDate')) {
+        if (null === $event || null === $date) {
             return null;
         }
 
         $start = \DateTimeImmutable::createFromFormat(
             'Y-m-d H:i:s',
-            $event->string('EvDate') . ' ' . ($event->nullableString('EvTime') ?? '00:00:00'),
+            $date . ' ' . ($event->nullableString('EvTime') ?? '00:00:00'),
         );
 
         return false === $start ? null : $start;

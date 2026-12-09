@@ -73,6 +73,11 @@ final class LegacyImporterTest extends KernelTestCase
         self::assertCount(3, $matches);
         self::assertSame(MatchStatus::Played, $matches[0]->status);
         self::assertSame([3, 6], [$matches[0]->homeGames, $matches[0]->awayGames], 'two players each: 9 points');
+        self::assertSame(
+            '2024-10-15 19:30',
+            $matches[0]->scheduledAt?->format('Y-m-d H:i'),
+            'played on the postponed date',
+        );
         self::assertSame(MatchStatus::Played, $matches[1]->status, 'cup match decided after three games');
         self::assertSame([3, 0], [$matches[1]->homeGames, $matches[1]->awayGames]);
         self::assertSame(
@@ -255,7 +260,14 @@ final class LegacyImporterTest extends KernelTestCase
                         ['MaInd' => 2, 'MaClNr' => 2, 'MaNr' => 1, 'MaSgNr' => 1, 'MaCapt' => 0, 'MaHtNr1' => 2],
                     ],
                     LegacyTable::Events => [
-                        ['EvNr' => 1, 'EvType' => 'MM', 'EvDate' => '2024-10-01', 'EvTime' => '19:30:00'],
+                        // Postponed: EvDate1 is the date it was played (the old app's result pages show it).
+                        [
+                            'EvNr' => 1,
+                            'EvType' => 'MM',
+                            'EvDate' => '2024-10-01',
+                            'EvDate1' => '2024-10-15',
+                            'EvTime' => '19:30:00',
+                        ],
                         ['EvNr' => 2, 'EvType' => 'MM', 'EvDate' => '2025-02-05', 'EvTime' => '19:30:00'],
                         ['EvNr' => 3, 'EvType' => 'MC', 'EvDate' => '2024-11-12', 'EvTime' => '19:30:00'],
                         ['EvNr' => 201, 'EvType' => 'RL', 'EvDate' => '2024-09-24', 'EvTime' => '19:30:00'],
