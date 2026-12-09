@@ -497,6 +497,12 @@ calendar:
     help: Als Abonnement hinzugefügt, übernimmt der Kalender Verschiebungen und Resultate automatisch.
 
 club:
+    team_number: '%number%. Mannschaft'
+    placement:
+        league: '%rank%. Rang in %group%'
+        cup_place: '%place%. Platz im Cup'
+        cup_in: '%round% erreicht'
+        cup_out: '%round% (ausgeschieden)'
     title: Vereine
     none: Noch keine Vereine erfasst.
     contact: Club-Admins

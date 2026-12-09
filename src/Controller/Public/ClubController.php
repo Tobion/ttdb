@@ -6,6 +6,7 @@ namespace App\Controller\Public;
 
 use App\Entity\Club;
 use App\Query\ClubSeasonQuery;
+use App\Query\TeamPlacementQuery;
 use App\Repository\ClubRepository;
 use App\Repository\SeasonRepository;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -24,6 +25,7 @@ final class ClubController extends AbstractController
         private readonly ClubRepository $clubs,
         private readonly SeasonRepository $seasons,
         private readonly ClubSeasonQuery $query,
+        private readonly TeamPlacementQuery $placements,
     ) {}
 
     #[Route('/clubs', name: 'app_club_index', methods: ['GET'])]
@@ -56,6 +58,7 @@ final class ClubController extends AbstractController
             'contacts' => $this->query->contacts($club),
             'venues' => $this->query->venues($club),
             'teams' => $teams,
+            'placements' => $this->placements->forTeams($teams),
             'players' => null === $selected ? [] : $this->query->players($club, $selected, $teams),
         ]);
     }

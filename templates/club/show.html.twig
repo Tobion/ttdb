@@ -91,19 +91,29 @@
                     <h4><a href="{{ is_league ? path('app_league_show', {id: competition.id}) : path('app_cup_show', {id: competition.id}) }}">{{ competition.name }}</a></h4>
                     <div class="season-cards season-cards--fill">
                         {% for team in teams|filter(team => team.competition.id.equals(competition.id)) %}
-                            {# The club is the page's: the card shows the team's number as a badge (the full name for screen readers). #}
+                            {# The club is the page's: "1. Mannschaft"; the badge shows where the team stands (rank, cup round). #}
+                            {% set placement = placements[team.id.toRfc4122()] ?? null %}
+                            {%
+                                set team_url = is_league
+                                    ? path('app_team_show', {season: competition.season.slug, slug: team.slug})
+                                    : m.cup_team_path(team)
+                            %}
                             <article class="season-card team-card">
-                                <h5 class="team-card__number">
-                                    <a href="{{ is_league ? path('app_team_show', {season: competition.season.slug, slug: team.slug}) : m.cup_team_path(team) }}" title="{{ team.name }}">
-                                        <span class="visually-hidden">{{ club.shortName }} </span>{{ team.number }}
-                                    </a>
-                                </h5>
+                                {% if placement %}
+                                    <span class="team-card__placement" title="{{ placement.description|trans }}">
+                                        <span aria-hidden="true">{{ placement.badge }}</span>
+                                        <span class="visually-hidden">{{ placement.description|trans }}</span>
+                                    </span>
+                                {% endif %}
                                 {% if is_league and team.group %}
                                     <p><a href="{{ path('app_group_show', {id: team.group.id}) }}#team-{{ team.id }}">{{ team.category.name }} – {{ team.group.name }}</a></p>
                                 {% elseif not is_league and team.category %}
                                     <p>{{ team.category.name }}</p>
                                 {% endif %}
-                                <p class="hint">{{ team.players()|map(player => player.person.fullName)|join(', ') }}</p>
+                                <p>
+                                    <a href="{{ team_url }}" title="{{ team.name }}"><strong>{{ 'club.team_number'|trans({'%number%': team.number}) }}</strong></a>
+                                    {%- if team.players() is not empty %}: <span class="hint">{{ team.players()|map(player => player.person.fullName)|join(', ') }}</span>{% endif %}
+                                </p>
                             </article>
                         {% endfor %}
                     </div>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Public;
 
+use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\MatchReport;
@@ -11,6 +12,7 @@ use App\Domain\Match\MatchReporter;
 use App\Domain\Tournament\CategoryAssignment;
 use App\Entity\Club;
 use App\Entity\Team;
+use App\Entity\TeamMatch;
 use App\Entity\TournamentEntry;
 use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
@@ -207,9 +209,12 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertCount(2, $groups);
         self::assertCount(1, $groups->eq(0)->filter('.season-card'));
         self::assertCount(1, $groups->eq(0)->filter('a[href="/season/2027-28/team/heim-1"]'));
-        // The team's number as a badge; the club's name only for screen readers.
-        self::assertSame('Heim 1', trim($groups->eq(0)->filter('.team-card__number a')->text()));
-        self::assertSame('Heim', trim($groups->eq(0)->filter('.team-card__number .visually-hidden')->text()));
+        // "1. Mannschaft" (the club is the page's); no placement before the first match.
+        self::assertSame(
+            '1. Mannschaft',
+            trim($groups->eq(0)->filter('a[href="/season/2027-28/team/heim-1"]')->text()),
+        );
+        self::assertCount(0, $crawler->filter('.team-card__placement'));
         // The group link leads to the team's row in the standings (highlighted as :target).
         self::assertCount(
             1,
@@ -229,6 +234,26 @@ final class PlayerAndClubPagesTest extends WebTestCase
             )),
         );
         self::assertStringContainsString('Heim1 Spieler, Heim2 Spieler', $groups->eq(1)->text());
+
+        // Placements: the league rank once played, the cup placement after the final.
+        $fixture->match->forfeit(Forfeit::Away);
+        $guest = TeamFactory::createOne(['competition' => $cup, 'number' => 9, 'slug' => 'gast-9']);
+        $guest->assignTo($category, null);
+        $final = new TeamMatch($cup, $cupTeam, $guest);
+        $final->placeInBracket($category, 1, 0);
+        $final->forfeit(Forfeit::Away);
+        save($guest);
+        save($final);
+
+        $crawler = $this->client->request('GET', '/club/' . $league->club->slug);
+        $groups = $crawler->filter('.club-season-part h4 + .season-cards');
+        self::assertSame('1.', trim($groups->eq(0)->filter('.team-card__placement [aria-hidden]')->text()));
+        self::assertStringContainsString(
+            '1. Rang in',
+            (string) $groups->eq(0)->filter('.team-card__placement')->attr('title'),
+        );
+        self::assertSame('1.', trim($groups->eq(1)->filter('.team-card__placement [aria-hidden]')->text()));
+        self::assertSame('1. Platz im Cup', $groups->eq(1)->filter('.team-card__placement')->attr('title'));
 
         $this->client->request('GET', sprintf('/cup/%s', $cup->id->toRfc4122()));
         self::assertSelectorTextContains(sprintf('tr#team-%s', $cupTeam->id->toRfc4122()), 'Heim 1');
