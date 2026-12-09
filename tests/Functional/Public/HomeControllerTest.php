@@ -28,6 +28,34 @@ final class HomeControllerTest extends WebTestCase
     }
 
     #[Test]
+    public function thePageHasItsIconAndManifest(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/');
+
+        self::assertSelectorExists('head link[rel="icon"][href="/favicon.svg"][type="image/svg+xml"]');
+        self::assertSelectorExists('head link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]');
+        self::assertSelectorExists('head link[rel="manifest"][href="/site.webmanifest"]');
+
+        $public = dirname(__DIR__, 3) . '/public/';
+        $manifest = (string) file_get_contents($public . 'site.webmanifest');
+        self::assertJson($manifest);
+        self::assertStringContainsString('/icon-192.png', $manifest);
+        self::assertStringContainsString('/icon-512.png', $manifest);
+
+        foreach ([
+            'favicon.svg',
+            'favicon.ico',
+            'favicon-32.png',
+            'apple-touch-icon.png',
+            'icon-192.png',
+            'icon-512.png',
+        ] as $file) {
+            self::assertFileExists($public . $file);
+        }
+    }
+
+    #[Test]
     public function theFooterOffersLightAndDarkMode(): void
     {
         $client = static::createClient();

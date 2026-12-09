@@ -1,0 +1,14 @@
+{
+    "name": "Firmensport Tischtennis Zürich",
+    "short_name": "Tischtennis ZH",
+    "lang": "de-CH",
+    "start_url": "/",
+    "display": "browser",
+    "theme_color": "#c8102e",
+    "background_color": "#ffffff",
+    "icons": [
+        { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+    ]
+}
