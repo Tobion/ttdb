@@ -469,6 +469,7 @@ tournament:
     provisional: Vorläufige Tabelle – die Punkte werden vergeben, sobald alle Spiele der Gruppe erfasst sind.
     leader: Gruppenchef
     enter_results: Resultate erfassen
+    edit_results: Bearbeiten
     edit_help: Nur noch nicht erfasste Spiele können eingetragen werden; Korrekturen nimmt die TK vor.
     edit_help_tk: Als TK kannst du alle Spiele und den Status der Spieler ändern.
     statuses: Status der Spieler

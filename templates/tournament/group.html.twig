@@ -27,12 +27,12 @@
         </p>
     {% endif %}
     {% if group.leader %}<p class="match-venue">{{ 'tournament.leader'|trans }}: {{ group.leader.player.person.fullName }}</p>{% endif %}
+    {% set started = games|filter(item => item.game)|length > 0 %}
     {% if is_granted('TOURNAMENT_GROUP_REPORT', group) %}
-        <p class="actions"><a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ 'tournament.enter_results'|trans }}</a></p>
+        <p class="actions"><a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ (started ? 'tournament.edit_results' : 'tournament.enter_results')|trans }}</a></p>
     {% endif %}
 
     <div data-controller="tournament-group">
-    {% set started = games|filter(item => item.game)|length > 0 %}
     <h2>{{ (started ? 'tournament.table' : 'tournament.players')|trans }}</h2>
     {% if not started %}
         {# No results yet: the players in their order, no ranking. #}

@@ -173,6 +173,8 @@ final class TournamentPagesTest extends WebTestCase
         self::assertResponseRedirects('/login');
 
         $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $url);
+        self::assertSelectorTextSame('main .actions a', 'Resultate erfassen');
         $this->client->enableProfiler();
         $this->client->request('GET', $url . '/edit');
         self::assertNoMissingTranslations($this->client);
@@ -189,6 +191,8 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->request('GET', $url);
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('main', 'Vorläufige Tabelle');
+        self::assertSelectorTextSame('main .actions a', 'Bearbeiten', 'results entered');
+        self::assertSelectorTextContains('main table thead', 'Bälle', 'set scores entered');
         // Rows of the table highlight the player's games (tournament_group_controller.js)
         $first = $group->atPosition(1)->id->toRfc4122();
         self::assertSelectorExists('[data-controller="tournament-group"]');
@@ -233,6 +237,38 @@ final class TournamentPagesTest extends WebTestCase
         ));
         self::assertSelectorExists('main table tbody tr');
         self::assertSelectorNotExists('tr.qualified');
+    }
+
+    #[Test]
+    public function withSetCountsOnlyTheBallColumnIsLeftOut(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $draw->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+        $url = '/tournament-group/' . $this->roundGroups()[0]->id->toRfc4122();
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $url . '/edit');
+        $this->client->submitForm('Resultate speichern', array_combine(
+            array_map(
+                static fn(int $number): string => sprintf('group_result[games][%d][setScore]', $number),
+                range(1, 10),
+            ),
+            array_fill(0, 10, '3:1'),
+        ));
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('main table thead', 'Sätze');
+        self::assertSelectorTextNotContains('main table thead', 'Bälle');
+
+        $this->client->request('GET', sprintf(
+            '/tournament/%s/category/%s',
+            $this->fixture->tournament->id->toRfc4122(),
+            $this->fixture->categories[1]->id->toRfc4122(),
+        ));
+        self::assertSelectorTextNotContains('main', 'Bälle');
     }
 
     #[Test]
