@@ -208,11 +208,19 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertCount(1, $groups->eq(0)->filter('.season-card'));
         self::assertCount(1, $groups->eq(0)->filter('a[href="/season/2027-28/team/heim-1"]'));
         self::assertCount(1, $groups->eq(0)->filter(sprintf('a[href="/group/%s"]', $league->group?->id->toRfc4122())));
+        // The team on the cup page: its row in the team list before the draw, its bracket line afterwards.
         self::assertCount(
             1,
-            $groups->eq(1)->filter(sprintf('a[href="/cup/%s#%s"]', $cup->id->toRfc4122(), $category->id->toRfc4122())),
+            $groups->eq(1)->filter(sprintf(
+                'a[href="/cup/%s#team-%s"]',
+                $cup->id->toRfc4122(),
+                $cupTeam->id->toRfc4122(),
+            )),
         );
         self::assertStringContainsString('Heim1 Spieler, Heim2 Spieler', $groups->eq(1)->text());
+
+        $this->client->request('GET', sprintf('/cup/%s', $cup->id->toRfc4122()));
+        self::assertSelectorTextContains(sprintf('tr#team-%s', $cupTeam->id->toRfc4122()), 'Heim 1');
     }
 
     #[Test]

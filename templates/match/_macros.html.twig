@@ -21,7 +21,24 @@
     {% if team and team.withdrawnAt %} <span class="badge">{{ 'standings.withdrawn'|trans }}</span>{% endif %}
 {%- endmacro %}
 
-{# Team name linking to the league team page (cup teams have no page). #}
+{#
+    A cup team on the cup page: its line in the bracket with its way highlighted (cup_bracket_controller.js),
+    before the draw its row in the category's team list.
+#}
+{% macro cup_team_path(team) -%}
+    {{ path('app_cup_show', {id: team.competition.id}) }}#team-{{ team.id }}
+{%- endmacro %}
+
+{#
+    Team name linking to the league team page, a cup team (no page of its own) to its place on the cup page
+    (see cup_team_path); an open bracket slot is not linked.
+#}
 {% macro team_link(team) -%}
-    {% if team and team.competition.type.value == 'league' %}<a href="{{ path('app_team_show', {season: team.competition.season.slug, slug: team.slug}) }}">{{ team.name }}</a>{% else %}{{ _self.team_name(team) }}{% endif %}
+    {%- if team and team.competition.type.value == 'league' -%}
+        <a href="{{ path('app_team_show', {season: team.competition.season.slug, slug: team.slug}) }}">{{ team.name }}</a>
+    {%- elseif team and team.competition.type.value == 'cup' -%}
+        <a href="{{ _self.cup_team_path(team) }}">{{ team.name }}</a>
+    {%- else -%}
+        {{ _self.team_name(team) }}
+    {%- endif -%}
 {%- endmacro %}

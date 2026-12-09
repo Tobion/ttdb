@@ -5,7 +5,6 @@
     "admin" (optional): plain team names, no match links; with "swap_category" and "csrf_token_id" (draft) a button per
     open match swaps home/away.
 #}
-{% import 'match/_macros.html.twig' as m %}
 {% set admin = admin|default(false) %}
 <div class="bracket"{% if not admin %} data-controller="cup-bracket"{% endif %}>
     {% for round in rounds %}
@@ -63,11 +62,12 @@
     "winner": shown bold, "score": games won (null: no result).
 #}
 {% macro bracket_team(team, admin, first_round, winner, score = null) %}
-    {% import 'match/_macros.html.twig' as m %}
     {% import '_ui.html.twig' as ui %}
     {% set highlight = team and not admin %}
     <div class="bracket-team{{ winner ? ' bracket-winner' }}{{ highlight ? ' bracket-team--toggle' }}"
         {%- if highlight %} data-cup-bracket-target="team" data-team="{{ team.id }}"{% endif %}
+        {#- Linked from the club page (#team-…): the controller pins the team's highlight. #}
+        {%- if highlight and first_round %} id="team-{{ team.id }}"{% endif %}
         {%- if highlight %} data-action="click->cup-bracket#toggle"{% endif %}>
         <span>
             {%- if team -%}
@@ -79,7 +79,7 @@
                         <span class="visually-hidden">{{ 'cup.highlight_team_of'|trans({'%team%': team.name}) }}</span>
                     </button>
                 {%- endif -%}
-                {{ first_round ? _self.seed_badge(team.seed) }}{{ admin ? team.name : m.team_link(team) }}
+                {{ first_round ? _self.seed_badge(team.seed) }}{{ team.name }}
             {%- else -%}
                 <span class="hint">{{ 'cup.open'|trans }}</span>
             {%- endif -%}
@@ -89,7 +89,6 @@
 {% endmacro %}
 
 {% macro bracket_match(match, admin, swap_category, csrf_token_id, first_round = false) %}
-    {% import 'match/_macros.html.twig' as m %}
     {%
         set winner = match.hasResult() and match.homeGames != match.awayGames
             ? (match.homeGames > match.awayGames ? 'home' : 'away')

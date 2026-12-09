@@ -1614,6 +1614,17 @@
         }
     }
 
+    /* Linked from the club page (#team-…): the category and round headings stay in view above the team. */
+    .bracket-team[id],
+    .seeding-table tr[id] {
+        scroll-margin-block-start: 7rem;
+    }
+
+    /* Before the draw the club page links to the team's row in the list. */
+    .seeding-table tr:target td {
+        background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+    }
+
     .bracket-team.is-highlighted {
         margin-inline: calc(-1 * var(--space-2));
         padding-inline: var(--space-2);

@@ -16,37 +16,18 @@
             <h2>{{ entry.category.name }}</h2>
             {% if entry.rounds is empty %}
                 <p class="hint">{{ 'cup.not_drawn'|trans }}</p>
+                {% if entry.teams is not empty %}
+                    <h3>{{ 'cup.registered_teams'|trans }}</h3>
+                    {# Linked from the club page (#team-…): the team's row, highlighted. #}
+                    {{ _self.teams(entry.teams, true) }}
+                {% endif %}
             {% else %}
                 {% include 'cup/_bracket.html.twig' with {rounds: entry.rounds} only %}
 
                 <details class="seeding">
                     <summary>{{ 'cup.seeding'|trans }}</summary>
-                    <div class="table-scroll">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th class="numeric">{{ 'cup.seed'|trans }}</th>
-                                    <th>{{ 'cup.team'|trans }}</th>
-                                    <th>{{ 'cup.players'|trans }}</th>
-                                    <th class="numeric">{{ ui.explained('cup.points'|trans, 'cup.points_help'|trans) }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for team in entry.teams %}
-                                    <tr>
-                                        <td class="numeric">{{ team.seed ?? '–' }}</td>
-                                        <td>{{ team.name }}{% if team.withdrawnAt %} <span class="badge">{{ 'cup.withdrawn'|trans }}</span>{% endif %}</td>
-                                        <td>
-                                            {%- for player in team.players() -%}
-                                                <a href="{{ path('app_player_show', {id: player.id}) }}">{{ player.person.fullName }}</a>{% if not loop.last %}, {% endif %}
-                                            {%- endfor -%}
-                                        </td>
-                                        <td class="numeric">{{ team.seedPoints ?? '–' }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    {# The anchors (#team-…) are in the bracket now. #}
+                    {{ _self.teams(entry.teams, false) }}
                 </details>
             {% endif %}
         </section>
@@ -54,3 +35,37 @@
         <p class="hint">{{ 'season.no_categories'|trans }}</p>
     {% endfor %}
 {% endblock %}
+
+{#
+    The category's teams: by seed with the seeding points once drawn; before the draw ("registered") by name with
+    a #team-… anchor per row (seeds and points are the TK's draft until the bracket is published).
+#}
+{% macro teams(teams, registered) %}
+    {% import '_ui.html.twig' as ui %}
+    <div class="table-scroll">
+        <table class="seeding-table">
+            <thead>
+                <tr>
+                    {% if not registered %}<th class="numeric">{{ 'cup.seed'|trans }}</th>{% endif %}
+                    <th>{{ 'cup.team'|trans }}</th>
+                    <th>{{ 'cup.players'|trans }}</th>
+                    {% if not registered %}<th class="numeric">{{ ui.explained('cup.points'|trans, 'cup.points_help'|trans) }}</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for team in registered ? teams|sort((a, b) => a.name <=> b.name) : teams %}
+                    <tr{% if registered %} id="team-{{ team.id }}"{% endif %}>
+                        {% if not registered %}<td class="numeric">{{ team.seed ?? '–' }}</td>{% endif %}
+                        <td>{{ team.name }}{% if team.withdrawnAt %} <span class="badge">{{ 'cup.withdrawn'|trans }}</span>{% endif %}</td>
+                        <td>
+                            {%- for player in team.players() -%}
+                                <a href="{{ path('app_player_show', {id: player.id}) }}">{{ player.person.fullName }}</a>{% if not loop.last %}, {% endif %}
+                            {%- endfor -%}
+                        </td>
+                        {% if not registered %}<td class="numeric">{{ team.seedPoints ?? '–' }}</td>{% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}

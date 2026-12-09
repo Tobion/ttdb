@@ -52,6 +52,10 @@ final class CupPagesTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('main', 'Die Auslosung ist noch nicht erfolgt.');
         self::assertSelectorNotExists('.bracket');
+        // The registered teams by name with their anchors; the draft seeds stay hidden.
+        self::assertSelectorCount(6, '.cup-category tr[id^="team-"]');
+        self::assertSelectorTextContains('.cup-category tbody tr:first-child', 'Team1 1');
+        self::assertSelectorTextNotContains('.cup-category thead', 'Setzung');
 
         $match = $this->match(1, 1);
         $this->client->request('GET', '/match/' . $match->id->toRfc4122());
@@ -98,6 +102,8 @@ final class CupPagesTest extends WebTestCase
         // An eye per first-round team (6 teams) highlights the team in every round.
         self::assertSelectorCount(6, '.bracket[data-controller="cup-bracket"] .highlight-toggle');
         self::assertSelectorNotExists('.bracket-round:nth-child(2) .highlight-toggle');
+        // The club page links to a team's first-round line (#team-…), which pins its highlight.
+        self::assertSelectorCount(6, '.bracket-round:nth-child(1) .bracket-team[id^="team-"]');
         self::assertSelectorExists(
             '.bracket-round:nth-child(2) [data-cup-bracket-target="team"][data-action="click->cup-bracket#toggle"]',
             'a click on a team in a later round pins the highlight too',
@@ -131,6 +137,23 @@ final class CupPagesTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Das Tableau wurde nicht angepasst.');
         $next = $this->match(2, 1);
         self::assertSame('Team1 1', refresh($next)->homeTeam?->name);
+    }
+
+    #[Test]
+    public function matchListsLinkTheCupCategoryAndTheCupTeams(): void
+    {
+        self::service(CupDraw::class)->publish($this->fixture->category);
+        $match = $this->match(1, 1);
+        $this->entityManager()->flush();
+
+        $this->client->request('GET', '/season/2027-28/schedule');
+
+        self::assertResponseIsSuccessful();
+        $row = sprintf('table.match-list tr:has(a[href="/match/%s"])', $match->id->toRfc4122());
+        self::assertSelectorTextContains($row, 'Mannschaftscup Kategorie A, 1. Runde');
+        self::assertSelectorExists(sprintf('%s a[href="%s#%s"]', $row, $this->cupUrl(), $this->fixture->category->id));
+        self::assertSelectorExists(sprintf('%s a[href="%s#team-%s"]', $row, $this->cupUrl(), $match->homeTeam?->id));
+        self::assertSelectorExists(sprintf('%s a[href="%s#team-%s"]', $row, $this->cupUrl(), $match->awayTeam?->id));
     }
 
     #[Test]

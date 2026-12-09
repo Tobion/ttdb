@@ -35,7 +35,8 @@ final class CupController extends AbstractController
             $published = $category->isBracketPublished();
             $categories[] = [
                 'category' => $category,
-                'teams' => $published ? $this->bracket->seeded($category) : [],
+                // Before the draw the registered teams (by name), afterwards the seeding list.
+                'teams' => $this->bracket->seeded($category),
                 'rounds' => $published ? $this->bracket->rounds($category) : [],
             ];
         }

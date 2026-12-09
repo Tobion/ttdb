@@ -10,6 +10,13 @@ export default class extends Controller {
 
     connect() {
         this.pinned = null;
+
+        // Linked to a team (/cup/…#team-<id>, e.g. from the club page): its way through the bracket pinned.
+        const linked = window.location.hash.match(/^#team-(.+)$/)?.[1];
+
+        if (linked && this.teamTargets.some((line) => line.dataset.team === linked)) {
+            this.pin(linked);
+        }
     }
 
     preview(event) {
@@ -26,7 +33,11 @@ export default class extends Controller {
         }
 
         const team = event.currentTarget.dataset.team;
-        this.pinned = this.pinned === team ? null : team;
+        this.pin(this.pinned === team ? null : team);
+    }
+
+    pin(team) {
+        this.pinned = team;
         this.element.querySelectorAll('.highlight-toggle').forEach((button) => {
             button.setAttribute('aria-pressed', String(button.dataset.team === this.pinned));
         });

@@ -96,7 +96,7 @@
                                     <h5>{{ m.team_link(team) }}</h5>
                                     {% if team.group %}<p class="hint"><a href="{{ path('app_group_show', {id: team.group.id}) }}">{{ team.category.name }} – {{ team.group.name }}</a></p>{% endif %}
                                 {% else %}
-                                    <h5><a href="{{ path('app_cup_show', {id: competition.id}) }}{{ team.category ? '#' ~ team.category.id }}">{{ team.name }}</a></h5>
+                                    <h5><a href="{{ m.cup_team_path(team) }}">{{ team.name }}</a></h5>
                                     {% if team.category %}<p class="hint">{{ team.category.name }}</p>{% endif %}
                                 {% endif %}
                                 <p class="hint">{{ team.players()|map(player => player.person.fullName)|join(', ') }}</p>
@@ -135,7 +135,7 @@
                                     <td>{{ m.player_link(row.player, season) }}</td>
                                     <td class="numeric">{{ row.player.licenceNumber ?? '–' }}</td>
                                     {% if show_league %}<td>{% for team in row.league %}{{ m.team_link(team) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>{% endif %}
-                                    {% if show_cup %}<td>{% for team in row.cup %}<a href="{{ path('app_cup_show', {id: team.competition.id}) }}{{ team.category ? '#' ~ team.category.id }}">{{ team.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td>{% endif %}
+                                    {% if show_cup %}<td>{% for team in row.cup %}<a href="{{ m.cup_team_path(team) }}">{{ team.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td>{% endif %}
                                     {% if show_tournament %}
                                         <td>
                                             {%- for entry in row.entries -%}
