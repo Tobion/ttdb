@@ -116,6 +116,11 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorTextContains('table.lineup', 'Spieler, Heim1');
         self::assertSelectorTextContains('body', 'Bälle: 274:96');
         self::assertSelectorTextContains('table.games thead', '1. Satz');
+
+        // The group standings show the balls too (set scores entered).
+        self::assertNotNull($match->group);
+        $this->client->request('GET', '/group/' . $match->group->id->toRfc4122());
+        self::assertSelectorTextContains('table.standings tbody [popover]', 'Bälle 274:96');
         self::assertSelectorNotExists('a[href$="/edit"]', 'A result can only be changed by the TK.');
 
         $this->client->request('GET', $this->url('/edit'));

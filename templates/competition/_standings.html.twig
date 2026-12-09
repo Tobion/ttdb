@@ -38,7 +38,9 @@
                         <td class="numeric">
                             <button type="button" class="details-trigger" popovertarget="{{ details }}" aria-label="{{ 'standings.details_label'|trans({'%team%': entry.team.name, '%games%': totals.gamesWon ~ ':' ~ totals.gamesLost}) }}">{{ totals.gamesWon }}:{{ totals.gamesLost }}</button>
                             <div id="{{ details }}" popover class="details-popover">
-                                {{ 'standings.sets'|trans }} {{ totals.setsWon }}:{{ totals.setsLost }} · {{ 'standings.balls'|trans }} {{ totals.ballsWon }}:{{ totals.ballsLost }}
+                                {{ 'standings.sets'|trans }} {{ totals.setsWon }}:{{ totals.setsLost }}
+                                {#- Imported results have set counts only: no balls without any. #}
+                                {%- if totals.ballsWon + totals.ballsLost > 0 %} · {{ 'standings.balls'|trans }} {{ totals.ballsWon }}:{{ totals.ballsLost }}{% endif %}
                             </div>
                         </td>
                         <td class="numeric"><strong>{{ totals.points }}</strong></td>
