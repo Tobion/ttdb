@@ -39,8 +39,10 @@ final class LineupReconstructor
 
     /**
      * A single stored twice instead of another one (e.g. 2011/12 match 148: A-X and C-Z twice, B-Z and A-Y
-     * missing): the lineup follows from the other singles, and the games not stored get the repeated score –
-     * only if every copy has the same score and the result then matches the stored totals.
+     * missing): the lineup follows from the other singles, the first copy is the stored pairing and the later
+     * copies are the games not stored, in game order (the old form was filled in game order) – only if the
+     * result then matches the stored totals. With equal copies (match 148) the result is certain; otherwise
+     * (2016/17 cup match 306: 0:3 and 3:1) only the match result is, not which game was which.
      *
      * @param list<LegacyGame> $games
      */
@@ -50,22 +52,19 @@ final class LineupReconstructor
         ?LegacyTotals $totals,
     ): ?ReconstructedMatch {
         $unique = [];
+        $copies = [];
 
         foreach ($games as $game) {
-            $unique[self::key($game)] ??= $game;
+            if (array_key_exists(self::key($game), $unique)) {
+                $copies[] = $game;
+
+                continue;
+            }
+
+            $unique[self::key($game)] = $game;
         }
 
-        $counts = array_count_values(array_map(self::key(...), $games));
-        $copies = array_values(array_filter(
-            $games,
-            static fn(LegacyGame $game): bool => $counts[self::key($game)] > 1,
-        ));
-        $scores = array_unique(array_map(
-            static fn(LegacyGame $game): string => $game->homeSets . ':' . $game->awaySets,
-            $copies,
-        ));
-
-        if (null === $totals || [] === $copies || 1 !== count($scores)) {
+        if (null === $totals || [] === $copies) {
             return null;
         }
 
@@ -75,14 +74,14 @@ final class LineupReconstructor
             return null;
         }
 
-        if (count($match->missing) !== (count($games) - count($unique))) {
+        if (count($match->missing) !== count($copies)) {
             return null;
         }
 
         $results = $match->results;
 
-        foreach ($match->missing as $number) {
-            $results[$number] = LegacyResults::played($copies[0]);
+        foreach ($match->missing as $index => $number) {
+            $results[$number] = LegacyResults::played($copies[$index]);
         }
 
         if (!LegacyTotals::of($results)->equals($totals)) {

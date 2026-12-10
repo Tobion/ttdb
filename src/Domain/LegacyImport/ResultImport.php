@@ -43,7 +43,7 @@ final class ResultImport
 
         if ([] !== $reconstructed->repeated) {
             $import->report->note(sprintf(
-                'Match %d: game %s not stored (another single stored twice instead), the repeated score taken.',
+                'Match %d: game %s not stored (a single stored twice instead): the repeated scores taken in game order.',
                 $event,
                 implode(', ', $reconstructed->repeated),
             ));

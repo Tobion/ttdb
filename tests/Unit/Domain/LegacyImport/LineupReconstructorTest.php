@@ -260,12 +260,10 @@ final class LineupReconstructorTest extends TestCase
     }
 
     #[Test]
-    public function aSingleStoredTwiceWithDifferentScoresIsAProblem(): void
+    public function aSingleStoredTwiceWithDifferentScoresGivesTheMissingGameTheLaterScore(): void
     {
-        $this->expectException(LegacyDataProblem::class);
-
-        // A-Y stored twice (0:3 and 3:1), A-Z missing: which copy is A-Z can't be told.
-        LineupReconstructor::reconstruct(
+        // Cup: A-Y stored twice (0:3, then 3:1), A-Z (game 4) missing – totals 4:1, sets 12:6.
+        $match = LineupReconstructor::reconstruct(
             MatchFormat::Cup2v2,
             [
                 self::single(1, 11, 0, 3),
@@ -276,6 +274,11 @@ final class LineupReconstructorTest extends TestCase
             ],
             new LegacyTotals(4, 1, 12, 6),
         );
+
+        self::assertSame([4], $match->repeated);
+        self::assertSame([0, 3], [$match->results[1]->homeSets, $match->results[1]->awaySets], 'A-Y: first copy');
+        self::assertSame([3, 1], [$match->results[4]->homeSets, $match->results[4]->awaySets], 'A-Z: later copy');
+        self::assertSame([4, 1], self::score($match));
     }
 
     #[Test]

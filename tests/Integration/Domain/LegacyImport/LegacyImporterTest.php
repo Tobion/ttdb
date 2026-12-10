@@ -249,6 +249,19 @@ final class LegacyImporterTest extends KernelTestCase
     }
 
     #[Test]
+    public function aCupMatchStoredInAnotherCategoryIsPutWhereItsTeamsAre(): void
+    {
+        $report = self::importer()
+            ->import(2024, self::source(['MCMatches' => self::changeRows([0 => ['MCKat' => 0]])]));
+
+        self::assertContains('Cup match 3: stored in category 0, its teams are in category 1.', $report->notes);
+        $match = self::entityManager()->getRepository(TeamMatch::class)->findOneBy(['cupRound' => 1]);
+        self::assertInstanceOf(TeamMatch::class, $match);
+        self::assertSame(MatchStatus::Played, $match->status);
+        self::assertSame([3, 0], [$match->homeGames, $match->awayGames]);
+    }
+
+    #[Test]
     public function aPastSeasonCreatesNoAccounts(): void
     {
         self::mockTime('2027-12-01 12:00');

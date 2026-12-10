@@ -54,7 +54,7 @@ final readonly class CupImport
         $rows = [];
 
         foreach ($import->source->rows(LegacyTable::CupMatches) as $row) {
-            $rows[$row->int('MCKat')][] = $row;
+            $rows[self::categoryOf($import, $row, $teamsByCategory)][] = $row;
         }
 
         foreach ($categories as $number => $category) {
@@ -62,6 +62,38 @@ final readonly class CupImport
         }
 
         $this->entityManager->flush();
+    }
+
+    /**
+     * The stored category, or – if its teams aren't both in it – the one they are both in (2016/17 match 401
+     * was stored with category 0).
+     *
+     * @param array<int, array<string, Team>> $teamsByCategory
+     */
+    private static function categoryOf(SeasonImport $import, LegacyRow $row, array $teamsByCategory): int
+    {
+        $keys = [
+            $row->int('MCMaClNr1') . '-' . $row->int('MCMaNr1'),
+            $row->int('MCMaClNr2') . '-' . $row->int('MCMaNr2'),
+        ];
+        $stored = $row->int('MCKat');
+        $fitting = array_keys(array_filter(
+            $teamsByCategory,
+            static fn(array $teams): bool => [] === array_diff($keys, array_keys($teams)),
+        ));
+
+        if (in_array($stored, $fitting, strict: true) || 1 !== count($fitting)) {
+            return $stored;
+        }
+
+        $import->report->note(sprintf(
+            'Cup match %d: stored in category %d, its teams are in category %d.',
+            $row->int('MCEvNr'),
+            $stored,
+            $fitting[0],
+        ));
+
+        return $fitting[0];
     }
 
     private function category(Competition $competition, int $number): Category
