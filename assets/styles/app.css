@@ -850,10 +850,69 @@
         border-block-start: 2px solid var(--color-border);
     }
 
+    /*
+     * Tables that line up with the ones above and below them (start page, league overview, player games):
+     * fixed column widths in percent from a <colgroup>, so they share the columns whatever their content;
+     * long names wrap instead of running into the next column. Standings and match lists only where there is
+     * room (on phones they keep their natural layout); the player games always (they scroll on phones).
+     */
+    table.player-games {
+        table-layout: fixed;
+        inline-size: 100%;
+    }
+
+    @container (inline-size >= 36rem) {
+        table.aligned-table {
+            table-layout: fixed;
+            inline-size: 100%;
+        }
+    }
+
+    table:is(.aligned-table, .player-games) {
+        td {
+            overflow-wrap: break-word;
+        }
+
+        /* Short headings (abbreviations) stay on one line. */
+        th {
+            white-space: nowrap;
+        }
+    }
+
     /* Standings, match lists, player usage (M8) */
     table.standings {
+        .standings__col-rank {
+            inline-size: 8%;
+        }
+
+        .standings__col-number {
+            inline-size: 9%;
+        }
+
+        .standings__col-games {
+            inline-size: 14%;
+        }
+
+        .standings__col-points {
+            inline-size: 11%;
+        }
+
         tr.withdrawn td {
             color: var(--color-text-muted);
+        }
+    }
+
+    table.match-list {
+        .match-list__col-date {
+            inline-size: 22%;
+        }
+
+        .match-list__col-group {
+            inline-size: 20%;
+        }
+
+        .match-list__col-result {
+            inline-size: 14%;
         }
     }
 
@@ -1064,22 +1123,20 @@
 
     /* One table per section: the games by team match; the singles and doubles record as caption. */
     table.player-games {
-        /* Fixed column widths: the tables of all sections line up; scrolls on narrow screens. */
-        table-layout: fixed;
-        inline-size: 100%;
-        min-inline-size: 40rem;
+        /* Column widths in percent (see .aligned-table): the tables of all sections line up. */
+        min-inline-size: 36rem;
         margin-block-end: var(--space-4);
 
         .player-games__col-result {
-            inline-size: 10.5rem;
+            inline-size: 24%;
         }
 
         .player-games__col-sets {
-            inline-size: 8rem;
+            inline-size: 16%;
         }
 
         .player-games__col-match {
-            inline-size: 16rem;
+            inline-size: 28%;
         }
 
         caption {

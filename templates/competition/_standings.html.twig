@@ -5,7 +5,18 @@
     <p class="hint">{{ 'standings.no_teams'|trans }}</p>
 {% else %}
     <div class="table-scroll">
-        <table class="standings">
+        <table class="standings aligned-table">
+            {# Fixed widths in percent: the standings of all groups line up (league overview). #}
+            <colgroup>
+                <col class="standings__col-rank">
+                <col>
+                <col class="standings__col-number">
+                <col class="standings__col-number">
+                <col class="standings__col-number">
+                <col class="standings__col-number">
+                <col class="standings__col-games">
+                <col class="standings__col-points">
+            </colgroup>
             <thead>
                 <tr>
                     <th class="numeric">{{ ui.abbr('standings.rank_short'|trans, 'standings.rank'|trans) }}</th>

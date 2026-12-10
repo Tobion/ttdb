@@ -4,7 +4,15 @@
     <p class="hint">{{ 'schedule.no_matches'|trans }}</p>
 {% else %}
     <div class="table-scroll">
-        <table class="match-list">
+        <table class="match-list aligned-table">
+            {# Fixed widths in percent: the lists on a page line up (start page: latest results, upcoming). #}
+            <colgroup>
+                <col class="match-list__col-date">
+                {% if show_group|default(false) %}<col class="match-list__col-group">{% endif %}
+                <col>
+                <col>
+                <col class="match-list__col-result">
+            </colgroup>
             <thead>
                 <tr>
                     <th>{{ 'schedule.date'|trans }}</th>
@@ -17,7 +25,7 @@
             <tbody>
                 {% for match in matches %}
                     <tr>
-                        <td class="nowrap">
+                        <td>
                             {% if match.scheduledAt %}
                                 <time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time>
                             {% else %}
@@ -37,7 +45,7 @@
                         %}
                         <td{% if winner == 'home' %} class="match-winner"{% endif %}>{{ m.team_link(match.homeTeam) }}{{ m.withdrawn(match.homeTeam) }}</td>
                         <td{% if winner == 'away' %} class="match-winner"{% endif %}>{{ m.team_link(match.awayTeam) }}{{ m.withdrawn(match.awayTeam) }}</td>
-                        <td class="numeric nowrap">
+                        <td class="numeric">
                             <a href="{{ path('app_match_show', {id: match.id}) }}">
                                 {%- if match.hasResult() -%}
                                     {{ match.homeGames }}:{{ match.awayGames }}
