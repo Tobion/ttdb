@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Tournament;
 
 use App\Domain\Match\GameResult;
 use App\Domain\Tournament\EntryStatus;
+use App\Domain\Tournament\GameOrder;
 use App\Domain\Tournament\TournamentDraw;
 use App\Domain\Tournament\TournamentImpossible;
 use App\Domain\Tournament\TournamentRegistration;
@@ -13,6 +14,7 @@ use App\Domain\Tournament\TournamentRule;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Factory\AppUserFactory;
+use App\Repository\TournamentEntryRepository;
 use App\Repository\TournamentGroupRepository;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use App\Tests\Support\TournamentFixture;
@@ -304,6 +306,50 @@ final class TournamentPagesTest extends WebTestCase
             $this->fixture->categories[1]->id->toRfc4122(),
         ));
         self::assertSelectorTextNotContains('main', 'Bälle');
+    }
+
+    #[Test]
+    public function theOverviewShowsTheFirstThreeOfAPlayedFinal(): void
+    {
+        $this->registerAll();
+        $entries = $this->service(TournamentEntryRepository::class)->findWithPlayers(
+            $this->fixture->tournament,
+            $this->fixture->categories[1],
+        );
+        $final = new TournamentGroup($this->fixture->rounds[4], $this->fixture->categories[1], 'Final');
+
+        foreach (array_slice($entries, offset: 0, length: 4) as $entry) {
+            $final->add($entry);
+        }
+
+        $final->publish(new \DateTimeImmutable('2027-09-01'));
+        $entityManager = $this->service(EntityManagerInterface::class);
+        $entityManager->persist($final);
+        $entityManager->flush();
+        $url = '/tournament/' . $this->fixture->tournament->id->toRfc4122();
+
+        $this->client->request('GET', $url);
+        self::assertSelectorNotExists('.podium', 'final not played yet');
+        self::assertSelectorTextContains('.season-card', 'Klassierung ab 5');
+
+        // The better placed player always wins: positions 1, 2, 3 are the first three.
+        foreach (GameOrder::pairs(4) as $index => [$home, $away]) {
+            $final->recordGame(
+                $index + 1,
+                $home,
+                $away,
+                $home < $away ? GameResult::fromSetCount(3, 1, 3) : GameResult::fromSetCount(1, 3, 3),
+            );
+        }
+
+        $entityManager->flush();
+        $crawler = $this->client->request('GET', $url);
+
+        $names = static fn(TournamentEntry $entry): string => $entry->player->person->sortName;
+        self::assertSame(
+            array_map($names, array_slice($entries, offset: 0, length: 3)),
+            $crawler->filter('.podium li a')->each(static fn(Crawler $link): string => $link->text()),
+        );
     }
 
     #[Test]

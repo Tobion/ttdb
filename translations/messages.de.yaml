@@ -464,6 +464,9 @@ tournament:
     players_count: '{0} Noch keine Spieler|{1} 1 Spieler|]1,Inf[ %count% Spieler'
     ranking: Rangliste
     final_ranking: Final
+    podium: Die ersten drei des Finals
+    classification_from: 'Klassierung ab %min%'
+    classification_range: 'Klassierung %min%–%max%'
     ranking_help: 'Punkte pro Runde: Rang 1 = 6, 2 = 5, … (in Gruppen über 6 Spielern je 1 Punkt mehr). Bei Punktgleichheit entscheiden Satz- und Ballverhältnis aller Spiele; * = gleichauf, die TK entscheidet durch das Los. Die 6 Besten jeder Kategorie spielen den Final.'
     tied_help: '* gleichauf nach allen Kriterien: die TK entscheidet durch das Los.'
     no_results: Noch keine Resultate.

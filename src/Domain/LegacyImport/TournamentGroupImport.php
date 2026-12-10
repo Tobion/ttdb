@@ -12,6 +12,7 @@ use App\Domain\Tournament\GameOrder;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\Category;
 use App\Entity\Competition;
+use App\Entity\Game;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentRound;
@@ -33,7 +34,7 @@ final readonly class TournamentGroupImport
         Category $category,
         string $name,
         LegacyEvening $evening,
-    ): void {
+    ): TournamentGroup {
         $group = new TournamentGroup($round, $category, $name);
         $this->entityManager->persist($group);
         $positions = [];
@@ -63,6 +64,18 @@ final readonly class TournamentGroupImport
         $this->games($import, $group, $evening->event, $positions);
         $this->absentees($import, $group, $evening->event);
         $import->report->count('RLT groups');
+
+        return $group;
+    }
+
+    /**
+     * A played evening whose games between players who came are not all stored: its points are not awarded.
+     */
+    public static function noteMissingGames(SeasonImport $import, TournamentGroup $group, int $event): void
+    {
+        if ([] !== $import->games($event) && !TournamentScoring::isComplete($group)) {
+            $import->report->note(sprintf('RLT evening %d: games between players who came are missing.', $event));
+        }
     }
 
     private function entry(
@@ -115,10 +128,37 @@ final readonly class TournamentGroupImport
             $group->changeStatus($membership->entry, EntryStatus::Excused);
             $import->report->count('RLT absent players');
         }
+    }
 
-        if (!TournamentScoring::isComplete($group)) {
-            $import->report->note(sprintf('RLT evening %d: games between players who came are missing.', $event));
+    /**
+     * A final that was played but not to the end (2022/23, Kategorie 3: the last round dropped for lack of
+     * time): its missing games between players who came were not played – the final counts as finished.
+     */
+    public static function cutShort(SeasonImport $import, TournamentGroup $group, int $event): void
+    {
+        if ([] === $group->games->toArray() || TournamentScoring::isComplete($group)) {
+            return;
         }
+
+        $entered = array_map(static fn(Game $game): int => $game->number, $group->games->toArray());
+        $notPlayed = [];
+
+        foreach (GameOrder::pairs($group->entries->count()) as $index => [$home, $away]) {
+            $counts =
+                true === $group->membership($group->atPosition($home))?->status->counts()
+                && true === $group->membership($group->atPosition($away))?->status->counts();
+
+            if ($counts && !in_array($index + 1, $entered, strict: true)) {
+                $group->recordGame($index + 1, $home, $away, GameResult::notPlayed());
+                $notPlayed[] = $index + 1;
+            }
+        }
+
+        $import->report->note(sprintf(
+            'RLT evening %d: final not played to the end, game %s recorded as not played.',
+            $event,
+            implode(', ', $notPlayed),
+        ));
     }
 
     /**
@@ -149,22 +189,22 @@ final readonly class TournamentGroupImport
                 continue;
             }
 
+            // 0:0: the game was not played (2019/20 final, Kategorie 2) – recorded so, the group is complete.
+            $notPlayed = 0 === $game->homeSets && 0 === $game->awaySets;
+
             try {
-                $group->recordGame(
-                    $number + 1,
-                    $swapped ? $away : $home,
-                    $swapped ? $home : $away,
-                    $swapped
-                        ? GameResult::fromSetCount($game->awaySets, $game->homeSets, 3)
-                        : GameResult::fromSetCount($game->homeSets, $game->awaySets, 3),
-                );
+                $group->recordGame($number + 1, $swapped ? $away : $home, $swapped ? $home : $away, match (true) {
+                    $notPlayed => GameResult::notPlayed(),
+                    $swapped => GameResult::fromSetCount($game->awaySets, $game->homeSets, 3),
+                    default => GameResult::fromSetCount($game->homeSets, $game->awaySets, 3),
+                });
             } catch (InvalidScore) {
                 $import->report->note(sprintf('RLT evening %d: game with invalid set count skipped.', $event));
 
                 continue;
             }
 
-            $import->report->count('RLT games');
+            $import->report->count($notPlayed ? 'RLT games not played' : 'RLT games');
         }
     }
 }

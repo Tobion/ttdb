@@ -34,7 +34,14 @@ final readonly class TournamentView
     ) {}
 
     /**
-     * @return array{rounds: list<TournamentRound>, categories: list<array{category: Category, players: int}>}
+     * @return array{
+     *     rounds: list<TournamentRound>,
+     *     categories: list<array{
+     *         category: Category,
+     *         players: int,
+     *         podium: list<array{rank: int, entry: TournamentEntry, club: string}>
+     *     }>
+     * }
      */
     public function overview(Competition $tournament): array
     {
@@ -42,11 +49,62 @@ final readonly class TournamentView
 
         return [
             'rounds' => $this->scoring->rounds($tournament),
-            'categories' => array_map(static fn(Category $category): array => [
+            'categories' => array_map(fn(Category $category): array => [
                 'category' => $category,
                 'players' => $counts[$category->id->toRfc4122()] ?? 0,
+                'podium' => $this->podium($tournament, $category),
             ], $tournament->categories->getValues()),
         ];
+    }
+
+    /**
+     * The first three of the category's final, once it is published and all its games are entered (with
+     * several final groups, as in 2008/09, the first one).
+     *
+     * @return list<array{rank: int, entry: TournamentEntry, club: string}>
+     */
+    private function podium(Competition $tournament, Category $category): array
+    {
+        $rounds = $this->scoring->rounds($tournament);
+        $finalRound = end($rounds);
+
+        if (false === $finalRound || !$this->scoring->isFinal($finalRound)) {
+            return [];
+        }
+
+        $finals = array_filter(
+            $this->groups->findByCategoryWithResults($category),
+            static fn(TournamentGroup $group): bool => $group->round === $finalRound && $group->isPublished(),
+        );
+        usort($finals, static fn(TournamentGroup $a, TournamentGroup $b): int => strnatcmp($a->name, $b->name));
+        $final = $finals[0] ?? null;
+
+        if (null === $final || !TournamentScoring::isComplete($final) || $final->games->isEmpty()) {
+            return [];
+        }
+
+        $entries = [];
+
+        foreach ($final->entries as $membership) {
+            $entries[$membership->entry->id->toRfc4122()] = $membership->entry;
+        }
+
+        $clubs = $this->clubs(array_values($entries));
+        $podium = [];
+
+        foreach ($this->scoring->groupTable($final) as $standing) {
+            if (!(null !== $standing->rank && $standing->rank <= 3 && array_key_exists($standing->entry, $entries))) {
+                continue;
+            }
+
+            $podium[] = [
+                'rank' => $standing->rank,
+                'entry' => $entries[$standing->entry],
+                'club' => $clubs[$standing->entry] ?? '',
+            ];
+        }
+
+        return $podium;
     }
 
     /**

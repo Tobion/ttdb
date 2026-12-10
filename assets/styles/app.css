@@ -1304,6 +1304,20 @@
         }
     }
 
+    /* The first three of a tournament category's final (tournament overview): rank as the marker. */
+    .podium {
+        margin: var(--space-2) 0 0;
+        padding-inline-start: 1.5em;
+
+        & li {
+            padding-block: var(--space-1);
+        }
+
+        & li::marker {
+            font-weight: 700;
+        }
+    }
+
     /* A venue linked from a match (/club/…#venue-…) is highlighted, so it stands out among the others
        (.is-target: set by app.js for Turbo navigations). */
     .venue {
@@ -1459,7 +1473,7 @@
     }
 
     /* Links within running text are underlined: colour alone is not enough to recognise them. */
-    :is(main p, .prose, .content-text, .hint, .player-teams, .club-teams, .game-section h3) a:not(.button) {
+    :is(main p, .prose, .content-text, .hint, .player-teams, .club-teams, .podium, .game-section h3) a:not(.button) {
         text-decoration: underline;
     }
 

@@ -12,7 +12,26 @@
         {% for item in categories %}
             <article class="season-card">
                 <h3><a href="{{ path('app_tournament_category', {id: tournament.id, category: item.category.id}) }}">{{ item.category.name }}</a></h3>
-                <p class="hint">{{ 'tournament.players_count'|trans({'%count%': item.players}) }}</p>
+                <p class="hint">
+                    {%- if item.category.classificationMin is not null -%}
+                        {%- if item.category.classificationMax is null -%}
+                            {{ 'tournament.classification_from'|trans({'%min%': item.category.classificationMin}) }}
+                        {%- else -%}
+                            {{
+                                'tournament.classification_range'|trans(
+                                    {'%min%': item.category.classificationMin, '%max%': item.category.classificationMax}
+                                )
+                            }}
+                        {%- endif %} · {% endif -%}
+                    {{ 'tournament.players_count'|trans({'%count%': item.players}) -}}
+                </p>
+                {% if item.podium is not empty %}
+                    <ol class="podium" aria-label="{{ 'tournament.podium'|trans }}">
+                        {% for p in item.podium %}
+                            <li value="{{ p.rank }}"><a href="{{ path('app_player_show', {id: p.entry.player.id, season: tournament.season.slug}) }}">{{ p.entry.player.person.sortName }}</a>{% if p.club %} <span class="hint">· {{ p.club }}</span>{% endif %}</li>
+                        {% endfor %}
+                    </ol>
+                {% endif %}
             </article>
         {% else %}
             <p class="hint">{{ 'season.no_categories'|trans }}</p>

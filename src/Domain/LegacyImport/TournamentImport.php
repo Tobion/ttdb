@@ -8,6 +8,7 @@ use App\Domain\Competition\CompetitionType;
 use App\Domain\Tournament\TournamentRule;
 use App\Entity\Category;
 use App\Entity\Competition;
+use App\Entity\TournamentEntry;
 use App\Entity\TournamentRound;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -83,10 +84,51 @@ final readonly class TournamentImport
                 1 === ($finals[$category->name] ?? 1) => 'Final',
                 default => 'Final ' . $numbers[$key],
             };
-            $this->groups->import($import, $round, $category, $name, new LegacyEvening($event, $participants));
+            $group = $this->groups->import($import, $round, $category, $name, new LegacyEvening($event, $participants));
+
+            if ($roundCount === $round->number) {
+                TournamentGroupImport::cutShort($import, $group, $event);
+            }
+
+            TournamentGroupImport::noteMissingGames($import, $group, $event);
         }
 
+        self::rangesIfTheyFit($import, $categories);
         $this->entityManager->flush();
+    }
+
+    /**
+     * Today's classification ranges describe the categories since 2018/19 (a few players placed by hand);
+     * before, the lines were drawn elsewhere (a quarter of the players or more outside them) – no range then,
+     * rather than a wrong one.
+     *
+     * @param array<string, Category> $categories
+     */
+    private static function rangesIfTheyFit(SeasonImport $import, array $categories): void
+    {
+        $entries = array_filter($import->tournamentEntries);
+        // By the licence number of the legacy data: the player's own may have been released since.
+        $outside = array_filter(
+            $entries,
+            static fn(TournamentEntry $entry, int $licence): bool => (
+                self::categoryName($import->classifications[$licence] ?? 0) !== $entry->category?->name
+            ),
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        if ((count($outside) * 10) <= count($entries)) {
+            return;
+        }
+
+        foreach ($categories as $category) {
+            $category->changeClassificationRange(null, null);
+        }
+
+        $import->report->note(sprintf(
+            'RLT: %d of %d players outside today\'s classification ranges – the categories get none.',
+            count($outside),
+            count($entries),
+        ));
     }
 
     /**

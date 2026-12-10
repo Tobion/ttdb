@@ -16,6 +16,7 @@ use App\Domain\Match\Side;
 use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
+use App\Entity\Category;
 use App\Entity\Club;
 use App\Entity\Game;
 use App\Entity\Person;
@@ -359,6 +360,90 @@ final class LegacyImporterTest extends KernelTestCase
     }
 
     #[Test]
+    public function theClassificationRangesAreLeftOutIfThePlayersDontFitThem(): void
+    {
+        $category = static fn(): Category => (
+            self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie 1']) ?? self::fail(
+                'No Kategorie 1.',
+            )
+        );
+
+        self::importer()->import(2024, self::source());
+        self::assertSame(5, $category()->classificationMin, "the players fit today's ranges");
+
+        // Like before 2018/19: the only RLT group (Kategorie 1) of players with class 1.
+        $report = self::importer()->import(2024, self::source(['Spieler' => self::changeAllRows(['SFSClass' => 1])]));
+
+        self::assertContains(
+            "RLT: 4 of 4 players outside today's classification ranges – the categories get none.",
+            $report->notes,
+        );
+        self::entityManager()->clear();
+        self::assertNull($category()->classificationMin);
+    }
+
+    #[Test]
+    public function anRltGameStoredAs00WasNotPlayed(): void
+    {
+        // The evening's third game (Dora – Bruno, 3:0) stored as 0:0.
+        $report = self::importer()
+            ->import(2024, self::source(['Spielresultate' => self::changeRows([
+                10 => ['SrSatz1' => 0, 'SrSatz2' => 0],
+            ])]));
+
+        self::assertSame(2, $report->counts['RLT games'] ?? 0);
+        self::assertSame(1, $report->counts['RLT games not played'] ?? 0);
+        $group = self::entityManager()->getRepository(TournamentGroup::class)->findOneBy([]);
+        self::assertInstanceOf(TournamentGroup::class, $group);
+        self::assertContains(GameStatus::NotPlayed, array_map(
+            static fn(Game $game): GameStatus => $game->status,
+            $group->games->toArray(),
+        ));
+        self::assertTrue(TournamentScoring::isComplete($group), 'the group is complete');
+    }
+
+    #[Test]
+    public function aFinalNotPlayedToTheEndHasItsMissingGamesNotPlayed(): void
+    {
+        // Two rounds of evenings, then the final of Anna, Bruno and Dora: Bruno – Dora was not played.
+        $game = static fn(int $number, int $home, int $away, int $homeSets, int $awaySets): array => [
+            'SrNr' => $number,
+            'SrEvNr' => 203,
+            'SrType' => 'E',
+            'SrLiz11' => $home,
+            'SrLiz12' => 0,
+            'SrLiz21' => $away,
+            'SrLiz22' => 0,
+            'SrSatz1' => $homeSets,
+            'SrSatz2' => $awaySets,
+        ];
+        $report = self::importer()
+            ->import(2024, self::source([
+                'Events' => self::addRows([
+                    ['EvNr' => 202, 'EvType' => 'RL', 'EvDate' => '2024-11-26', 'EvTime' => '19:30:00'],
+                    ['EvNr' => 203, 'EvType' => 'RL', 'EvDate' => '2025-03-04', 'EvTime' => '19:30:00'],
+                ]),
+                'Teilnehmer' => self::addRows([
+                    ['TlnEvNr' => 202, 'TlnPos' => 1, 'TlnLizNr' => 101],
+                    ['TlnEvNr' => 202, 'TlnPos' => 2, 'TlnLizNr' => 201],
+                    ['TlnEvNr' => 203, 'TlnPos' => 1, 'TlnLizNr' => 101],
+                    ['TlnEvNr' => 203, 'TlnPos' => 2, 'TlnLizNr' => 102],
+                    ['TlnEvNr' => 203, 'TlnPos' => 3, 'TlnLizNr' => 201],
+                ]),
+                'Spielresultate' => self::addRows([$game(20, 101, 102, 3, 0), $game(21, 101, 201, 3, 1)]),
+            ]));
+
+        self::assertContains(
+            'RLT evening 203: final not played to the end, game 3 recorded as not played.',
+            $report->notes,
+        );
+        self::assertNotContains('RLT evening 203: games between players who came are missing.', $report->notes);
+        $final = self::entityManager()->getRepository(TournamentGroup::class)->findOneBy(['name' => 'Final']);
+        self::assertInstanceOf(TournamentGroup::class, $final);
+        self::assertTrue(TournamentScoring::isComplete($final));
+    }
+
+    #[Test]
     public function aPastSeasonCreatesNoAccounts(): void
     {
         self::mockTime('2027-12-01 12:00');
@@ -424,6 +509,21 @@ final class LegacyImporterTest extends KernelTestCase
 
             return array_values($rows);
         };
+    }
+
+    /**
+     * A change of the fake source: the same values in every row.
+     *
+     * @param array<string, scalar> $changes
+     *
+     * @return \Closure(list<array<string, scalar>>): list<array<string, scalar>>
+     */
+    private static function changeAllRows(array $changes): \Closure
+    {
+        return static fn(array $rows): array => array_map(static fn(array $row): array => [
+            ...$row,
+            ...$changes,
+        ], $rows);
     }
 
     /**

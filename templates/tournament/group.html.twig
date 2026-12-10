@@ -74,8 +74,9 @@
                         <td class="numeric">{{ item.number }}</td>
                         <td>{{ item.home.player.person.sortName }}</td>
                         <td>{{ item.away.player.person.sortName }}</td>
-                        <td class="numeric nowrap">{{ g ? g.homeSets ~ ':' ~ g.awaySets : '–' }}</td>
-                        <td class="hint nowrap">{% if g %}{{ g.setScores()|map(s => s|trim)|join(', ') }}{% if g.status.value == 'walkover' %} (w.o.){% endif %}{% endif %}</td>
+                        {% set not_played = g and g.status.value == 'not_played' %}
+                        <td class="numeric nowrap">{{ g and not not_played ? g.homeSets ~ ':' ~ g.awaySets : '–' }}</td>
+                        <td class="hint nowrap">{% if not_played %}{{ 'match.not_played'|trans }}{% elseif g %}{{ g.setScores()|map(s => s|trim)|join(', ') }}{% if g.status.value == 'walkover' %} (w.o.){% endif %}{% endif %}</td>
                     </tr>
                 {% endfor %}
             </tbody>
