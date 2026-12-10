@@ -3,38 +3,42 @@
 {% if report.games is empty %}
     <p>{{ (match.status.value == 'forfeit' ? 'match.forfeit_no_games' : 'match.no_result')|trans }}</p>
 {% else %}
-    <section class="lineups" aria-label="{{ 'match.lineups'|trans }}">
-        {% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
-            <div class="table-scroll">
-                <table class="lineup">
-                    <caption>{{ m.team_name(team) }}</caption>
-                    <thead>
-                        <tr>
-                            <th><span class="visually-hidden">{{ 'match.position'|trans }}</span></th>
-                            <th>{{ 'match.name'|trans }}</th>
-                            <th class="numeric">{{ 'match.classification_short'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in report.lineups[side] %}
+    {# The games show who played (with classification): the lineup is folded away like the cup's seeding list. #}
+    <details class="lineups-details">
+        <summary>{{ 'match.lineups'|trans }}</summary>
+        <section class="lineups" aria-label="{{ 'match.lineups'|trans }}">
+            {% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
+                <div class="table-scroll">
+                    <table class="lineup">
+                        <caption>{{ m.team_name(team) }}</caption>
+                        <thead>
                             <tr>
-                                <th scope="row">{{ row.position }}</th>
-                                <td>{{ m.slot_name(row, match.competition.season) }}</td>
-                                <td class="numeric">{{ row.classification ?? '–' }}</td>
+                                <th><span class="visually-hidden">{{ 'match.position'|trans }}</span></th>
+                                <th>{{ 'match.name'|trans }}</th>
+                                <th class="numeric">{{ 'match.classification_short'|trans }}</th>
                             </tr>
-                        {% endfor %}
-                        {% if report.doubles[side] is defined %}
-                            <tr>
-                                <th scope="row">{{ 'match.doubles'|trans }}</th>
-                                <td>{% for slot in report.doubles[side] %}{{ m.slot_name(slot, match.competition.season) }}{% if not loop.last %} / {% endif %}{% endfor %}</td>
-                                <td class="numeric">{{ report.doubles[side]|map(p => p.classification ?? '–')|join(' / ') }}</td>
-                            </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
-            </div>
-        {% endfor %}
-    </section>
+                        </thead>
+                        <tbody>
+                            {% for row in report.lineups[side] %}
+                                <tr>
+                                    <th scope="row">{{ row.position }}</th>
+                                    <td>{{ m.slot_name(row, match.competition.season) }}</td>
+                                    <td class="numeric">{{ row.classification ?? '–' }}</td>
+                                </tr>
+                            {% endfor %}
+                            {% if report.doubles[side] is defined %}
+                                <tr>
+                                    <th scope="row">{{ 'match.doubles'|trans }}</th>
+                                    <td>{% for slot in report.doubles[side] %}{{ m.slot_name(slot, match.competition.season) }}{% if not loop.last %} / {% endif %}{% endfor %}</td>
+                                    <td class="numeric">{{ report.doubles[side]|map(p => p.classification ?? '–')|join(' / ') }}</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endfor %}
+        </section>
+    </details>
 
     {# Set scores are optional (imported legacy results have set counts only): no columns without any. #}
     {% set set_scores = report.games|filter(row => row.sets is not empty) is not empty %}
@@ -60,7 +64,7 @@
                         {% for side in ['home', 'away'] %}
                             {# The winner of the game (also by walkover) in bold; games not played have none. #}
                             <td{% if game.winner() and game.winner().value == side %} class="game-winner"{% endif %}>
-                                {% for slot in row[side] %}{{ m.slot_name(slot, match.competition.season) }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+                                {% for slot in row[side] %}{{ m.slot_name(slot, match.competition.season) }}{{ m.classification(slot.classification) }}{% if not loop.last %}<br>{% endif %}{% endfor %}
                                 {% if row.walkover and row.walkover.value == side %} (wo){% endif %}
                             </td>
                         {% endfor %}

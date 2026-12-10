@@ -1773,6 +1773,20 @@
         margin-block-start: var(--space-4);
     }
 
+    /* The lineup of a match report, folded away below the games' players. */
+    .lineups-details {
+        margin-block: var(--space-4);
+
+        & .lineups {
+            margin-block: var(--space-3) 0;
+        }
+    }
+
+    .badge--classification {
+        margin-inline-start: var(--space-1);
+        font-variant-numeric: tabular-nums;
+    }
+
     /* Wide tables scroll horizontally inside this wrapper on small screens. */
     .table-scroll {
         overflow-x: auto;

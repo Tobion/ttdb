@@ -247,6 +247,7 @@ match:
     lineups: Aufstellung
     name: Name
     classification_short: Kl.
+    classification: Klassierung
     doubles: Doppel
     games: Spiele
     sets: Sätze

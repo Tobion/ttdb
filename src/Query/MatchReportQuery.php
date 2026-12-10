@@ -40,7 +40,10 @@ final readonly class MatchReportQuery
                 Side::Away->value => $this->lineup($match, Side::Away, $classifications),
             ],
             doubles: $this->doubles($match, $classifications),
-            games: array_values(array_map(self::gameRow(...), $match->games->toArray())),
+            games: array_values(array_map(static fn(Game $game): array => self::gameRow(
+                $game,
+                $classifications,
+            ), $match->games->toArray())),
             totals: self::totals($match),
             scheduleChanges: $this->entityManager->getRepository(MatchScheduleChange::class)->findBy([
                 'match' => $match,
@@ -163,17 +166,19 @@ final readonly class MatchReportQuery
     }
 
     /**
-     * @return array{game: Game, home: list<array{player: ?Player, absent: bool}>, away: list<array{player: ?Player, absent: bool}>, sets: list<string>, walkover: ?Side}
+     * @param array<string, int> $classifications by player id
+     *
+     * @return array{game: Game, home: list<array{player: ?Player, classification: ?int, absent: bool}>, away: list<array{player: ?Player, classification: ?int, absent: bool}>, sets: list<string>, walkover: ?Side}
      */
-    private static function gameRow(Game $game): array
+    private static function gameRow(Game $game, array $classifications): array
     {
         $players = static fn(Side $side): array => array_pad(
-            array_map(static fn(?Player $player): array => [
-                'player' => $player,
-                'absent' => false,
-            ], $game->playersOf($side)),
+            array_map(static fn(?Player $player): array => self::playerInfo(
+                $player,
+                $classifications,
+            ), $game->playersOf($side)),
             $game->type->playersPerSide(),
-            ['player' => null, 'absent' => true],
+            self::absent(),
         );
 
         return [

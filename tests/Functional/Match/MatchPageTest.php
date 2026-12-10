@@ -114,6 +114,9 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorTextContains('table.games', '12:10');
         self::assertSelectorTextContains('table.games', 'Unbekannter Spieler (wo)');
         self::assertSelectorTextContains('table.lineup', 'Spieler, Heim1');
+        // The lineup is folded away; the games show each player's classification on the match day.
+        self::assertSelectorExists('details.lineups-details:not([open]) table.lineup');
+        self::assertSelectorTextSame('table.games tbody tr:nth-child(1) td:nth-of-type(1) .badge--classification', '5');
         self::assertSelectorTextContains('body', 'Bälle: 274:96');
         self::assertSelectorTextContains('table.games thead', '1. Satz');
         // The winner of each game in bold: game 1 (3:1) the home player, game 5 (1:3) the away player.

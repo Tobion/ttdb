@@ -12,6 +12,11 @@
     {% if slot.absent %}<span class="hint">{{ 'match.no_player'|trans }}</span>{% else %}{{ _self.player_link(slot.player, season) }}{% endif %}
 {%- endmacro %}
 
+{# The classification of a player on the match day as a small badge behind the name (none: nothing). #}
+{% macro classification(value) -%}
+    {% if value is not null %} <span class="badge badge--classification" title="{{ 'match.classification'|trans }}">{{ value }}</span>{% endif %}
+{%- endmacro %}
+
 {% macro team_name(team) -%}
     {{ team ? team.name : 'match.team_open'|trans }}
 {%- endmacro %}
