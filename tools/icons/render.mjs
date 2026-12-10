@@ -5,8 +5,12 @@
 import { chromium } from '../screenshots/node_modules/playwright/index.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 const svg = readFileSync('../../public/favicon.svg', 'utf8');
-// Home screen icons: full-bleed square (the system rounds the corners).
-const square = svg.replace('rx="14" ', '');
+// Home screen icons need an opaque background (iOS fills transparency with black): the clipboard at
+// its natural size on a full-bleed square of the app's red (the system rounds the corners).
+const square = svg.replace(
+    /<g id="clipboard" transform="[^"]*">/,
+    '<rect width="64" height="64" fill="#c8102e"/><g id="clipboard">',
+);
 const browser = await chromium.launch();
 for (const [file, size, source] of [
   ['favicon-32.png', 32, svg],
