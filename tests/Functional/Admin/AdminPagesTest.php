@@ -78,6 +78,17 @@ final class AdminPagesTest extends WebTestCase
     }
 
     #[Test]
+    public function adminUsesTheSiteIcon(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(PagesStory::tk());
+
+        $client->request('GET', '/admin');
+
+        self::assertSelectorExists('head link[rel="shortcut icon"][href="/favicon.svg"]');
+    }
+
+    #[Test]
     public function anonymousUsersAreSentToLogin(): void
     {
         $client = static::createClient();

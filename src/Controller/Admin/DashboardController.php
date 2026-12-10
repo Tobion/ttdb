@@ -75,7 +75,10 @@ final class DashboardController extends AbstractDashboardController
     #[Override]
     public function configureDashboard(): Dashboard
     {
-        return Dashboard::new()->setTitle('Firmensport TT Zürich')->setTranslationDomain('admin');
+        return Dashboard::new()
+            ->setTitle('Firmensport TT Zürich')
+            ->setFaviconPath('favicon.svg')
+            ->setTranslationDomain('admin');
     }
 
     #[Override]
