@@ -45,14 +45,6 @@ final readonly class TournamentImport
         $tournament = new Competition($import->season, CompetitionType::Tournament, 'Ranglistenturnier');
         $tournament->changeTournamentSettings(TournamentRule::SffsRanking, null);
         $this->entityManager->persist($tournament);
-        $categories = [];
-
-        foreach (self::CATEGORIES as $name => [$min, $max]) {
-            $categories[$name] = new Category($tournament, $name, count($categories) + 1);
-            $categories[$name]->changeClassificationRange($min, $max);
-            $this->entityManager->persist($categories[$name]);
-        }
-
         $roundOf = $this->roundOfEvenings($import, $evenings);
         $roundCount = self::roundCount($import, $roundOf);
         $rounds = $this->rounds($import, $tournament, $evenings, $roundOf, $roundCount);
@@ -70,6 +62,20 @@ final readonly class TournamentImport
                 'RLT: %d groups of players who met, categories by the classification of most of their players.',
                 $groups,
             ));
+        }
+
+        // Only the categories that were played (2016/17 had two).
+        $categories = [];
+        $sort = 0;
+
+        foreach (self::CATEGORIES as $name => [$min, $max]) {
+            ++$sort;
+
+            if (in_array($name, $categoryOf, strict: true)) {
+                $categories[$name] = new Category($tournament, $name, $sort);
+                $categories[$name]->changeClassificationRange($min, $max);
+                $this->entityManager->persist($categories[$name]);
+            }
         }
 
         $import->tournamentCategoryOf = self::playerCategories($evenings, $categoryOf);

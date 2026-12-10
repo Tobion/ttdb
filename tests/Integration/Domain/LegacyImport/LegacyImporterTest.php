@@ -380,7 +380,10 @@ final class LegacyImporterTest extends KernelTestCase
 
         self::assertSame([6, null], $range('Kategorie 1'));
         self::assertSame([1, 5], $range('Kategorie 2'));
-        self::assertSame([null, null], $range('Kategorie 3'), 'no players');
+        self::assertNull(
+            self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie 3']),
+            'no category without players',
+        );
         $entries = self::entityManager()->getRepository(TournamentEntry::class)->findAll();
         $assignments = [];
 
