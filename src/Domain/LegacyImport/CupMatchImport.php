@@ -69,6 +69,51 @@ final readonly class CupMatchImport
         $this->entityManager->flush();
     }
 
+    /**
+     * A bracket match without stored result whose winner is clear from the next round – exactly one of its
+     * teams played there (2011/12: Radio Ferns 2 – Swiss Re 1 not stored, Radio Ferns 2 in the semi-final) –
+     * is a walkover for that team: the old app often didn't store walkovers at all.
+     */
+    public function walkoversFromNextRound(SeasonImport $import, Category $category): void
+    {
+        $matches = [];
+
+        foreach ($this->matches->findBy(['category' => $category]) as $match) {
+            $matches[($match->cupRound ?? 0) . '-' . ($match->bracketSlot ?? 0)] = $match;
+        }
+
+        foreach ($matches as $match) {
+            $next = $matches[(($match->cupRound ?? 0) + 1) . '-' . (($match->bracketSlot ?? 0) >> 1)] ?? null;
+            $home = $match->homeTeam;
+            $away = $match->awayTeam;
+
+            if (null === $next || null === $home || null === $away || $match->hasResult()) {
+                continue;
+            }
+
+            $nextTeams = [$next->homeTeam?->id->toRfc4122(), $next->awayTeam?->id->toRfc4122()];
+            $homeWentOn = in_array($home->id->toRfc4122(), $nextTeams, strict: true);
+
+            if ($homeWentOn === in_array($away->id->toRfc4122(), $nextTeams, strict: true)) {
+                continue;
+            }
+
+            $match->forfeit($homeWentOn ? Forfeit::Away : Forfeit::Home);
+            $match->markEntered(null, $match->scheduledAt ?? $import->season->startsOn);
+            $import->report->count('cup walkovers');
+            $import->report->note(sprintf(
+                '%s, round %d: %s – %s not stored, %s played the next round – walkover.',
+                $category->name,
+                $match->cupRound ?? 0,
+                $home->name,
+                $away->name,
+                ($homeWentOn ? $home : $away)->name,
+            ));
+        }
+
+        $this->entityManager->flush();
+    }
+
     private function bracketMatch(Category $category, LegacyCupPlacement $placement): TeamMatch
     {
         $match = $this->matches->findOneBy([

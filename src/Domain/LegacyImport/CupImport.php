@@ -40,6 +40,7 @@ final readonly class CupImport
         $this->entityManager->persist($competition);
         $categories = [];
         $teamsByCategory = [];
+        $registered = [];
 
         foreach ($teams as $row) {
             $number = $row->int('CMKat');
@@ -47,14 +48,17 @@ final readonly class CupImport
             $team = $this->team($import, $competition, $categories[$number], $row);
 
             if (null !== $team) {
-                $teamsByCategory[$number][$row->int('CMClNr') . '-' . $row->int('CMMaNr')] = $team;
+                $key = $row->int('CMClNr') . '-' . $row->int('CMMaNr');
+                $teamsByCategory[$number][$key] = $team;
+                $registered[$number][$key] = [$row->int('CMLiz1'), $row->int('CMLiz2')];
             }
         }
 
         $rows = [];
 
         foreach ($import->source->rows(LegacyTable::CupMatches) as $row) {
-            $rows[self::categoryOf($import, $row, $teamsByCategory)][] = $row;
+            $number = self::categoryOf($import, $row, $teamsByCategory);
+            $rows[$number][] = self::withTeamsWhoPlayed($import, $row, $registered[$number] ?? []);
         }
 
         foreach ($categories as $number => $category) {
@@ -94,6 +98,52 @@ final readonly class CupImport
         ));
 
         return $fitting[0];
+    }
+
+    /**
+     * The teams whose players played: the old app sometimes stored a wrong club or team number (2011/12
+     * match 309: team 23-1 of category A for 23-2, whose two players played). A side's stored team is
+     * replaced if none of its registered players played and exactly one team of the category has the most
+     * of them in the match. Substitutes don't matter – the games are recorded with whoever played.
+     *
+     * @param array<string, list<int>> $registered the category's teams ("club-team") => registered licences
+     */
+    private static function withTeamsWhoPlayed(SeasonImport $import, LegacyRow $row, array $registered): LegacyRow
+    {
+        $games = $import->games($row->int('MCEvNr'));
+
+        foreach (['1' => 'home', '2' => 'away'] as $number => $side) {
+            $played = array_values(array_unique(array_merge([], ...array_map(
+                static fn(LegacyGame $game): array => 'home' === $side ? $game->home : $game->away,
+                $games,
+            ))));
+            $stored = $row->int('MCMaClNr' . $number) . '-' . $row->int('MCMaNr' . $number);
+            $overlap = array_map(
+                static fn(array $licences): int => count(array_intersect($licences, array_diff($played, [0]))),
+                $registered,
+            );
+
+            if (($overlap[$stored] ?? 0) > 0 || [] === $overlap || 0 === max($overlap)) {
+                continue;
+            }
+
+            $best = array_keys($overlap, max($overlap), strict: true);
+
+            if (1 !== count($best)) {
+                continue;
+            }
+
+            [$club, $team] = explode('-', $best[0]);
+            $row = $row->with(['MCMaClNr' . $number => (int) $club, 'MCMaNr' . $number => (int) $team]);
+            $import->report->note(sprintf(
+                'Cup match %d: team %s stored, but the players of team %s played – taken as theirs.',
+                $row->int('MCEvNr'),
+                $stored,
+                $best[0],
+            ));
+        }
+
+        return $row;
     }
 
     private function category(Competition $competition, int $number): Category
@@ -172,6 +222,8 @@ final readonly class CupImport
                 $this->matches->import($import, $category, $teams, $row, $placement);
             }
         }
+
+        $this->matches->walkoversFromNextRound($import, $category);
     }
 
     /**

@@ -65,16 +65,17 @@ final class LegacyMatchRecorder
         ReconstructedMatch $reconstructed,
         \Closure $player,
     ): array {
-        // League doubles: freely chosen players, stored with the game. Inferred from the totals (played, but
-        // not stored): unknown players. Walkover or not played: nobody.
-        if ($definition->hasFreePlayerChoice()) {
-            $licences = $reconstructed->doubles[Side::Home === $side ? 'home' : 'away'];
+        // Doubles: the players stored with the game, whoever they are (in the cup too: a substitute could
+        // play the doubles only). League doubles not stored: inferred from the totals (played) – unknown
+        // players; walkover or not played – nobody.
+        $licences = $reconstructed->doubles[Side::Home === $side ? 'home' : 'away'];
 
-            if ([] === $licences) {
-                return in_array($definition->number, $reconstructed->inferred, strict: true) ? [null, null] : [];
-            }
-
+        if (2 === $definition->type->playersPerSide() && [] !== $licences) {
             return array_map($player, $licences);
+        }
+
+        if ($definition->hasFreePlayerChoice()) {
+            return in_array($definition->number, $reconstructed->inferred, strict: true) ? [null, null] : [];
         }
 
         $positions = Side::Home === $side ? $definition->homePositions : $definition->awayPositions;

@@ -110,26 +110,12 @@ final class LineupReconstructor
             throw new LegacyDataProblem(sprintf('%d doubles stored, at most one expected.', count($doubles)));
         }
 
-        $candidates = [];
+        // A doubles player who played no single (2017/18 cup match 306) gets no position: the doubles keeps
+        // its stored players, whoever they are.
+        $candidates = self::candidates($format, $singles, $doubles);
 
-        foreach (self::assignments(
-            $format->positions(Side::Home),
-            self::players($singles, $doubles, Side::Home),
-        ) as $home) {
-            foreach (self::assignments(
-                $format->positions(Side::Away),
-                self::players($singles, $doubles, Side::Away),
-            ) as $away) {
-                $fit = self::singlesOrder($format, $home, $away, $singles);
-
-                if (null !== $fit) {
-                    // Exact fits first (they determine the absent positions), then the stored order.
-                    $candidates[] = [
-                        'lineup' => $home + $away,
-                        'rank' => ($fit['exact'] ? 2 : 0) + ($fit['order'] === self::sorted($fit['order']) ? 1 : 0),
-                    ];
-                }
-            }
+        if ([] === $candidates) {
+            $candidates = self::candidates($format, $singles, []);
         }
 
         if ([] === $candidates) {
@@ -155,6 +141,41 @@ final class LineupReconstructor
             null === $inferred ? $missing : [],
             null === $inferred ? [] : $missing,
         );
+    }
+
+    /**
+     * The lineups under which the stored singles fit, ranked: exact fits first (they determine the absent
+     * positions), then the stored order.
+     *
+     * @param list<LegacyGame> $singles
+     * @param list<LegacyGame> $doubles doubles whose players get positions too
+     *
+     * @return list<array{lineup: array<string, int>, rank: int}>
+     */
+    private static function candidates(MatchFormat $format, array $singles, array $doubles): array
+    {
+        $candidates = [];
+
+        foreach (self::assignments(
+            $format->positions(Side::Home),
+            self::players($singles, $doubles, Side::Home),
+        ) as $home) {
+            foreach (self::assignments(
+                $format->positions(Side::Away),
+                self::players($singles, $doubles, Side::Away),
+            ) as $away) {
+                $fit = self::singlesOrder($format, $home, $away, $singles);
+
+                if (null !== $fit) {
+                    $candidates[] = [
+                        'lineup' => $home + $away,
+                        'rank' => ($fit['exact'] ? 2 : 0) + ($fit['order'] === self::sorted($fit['order']) ? 1 : 0),
+                    ];
+                }
+            }
+        }
+
+        return $candidates;
     }
 
     /**

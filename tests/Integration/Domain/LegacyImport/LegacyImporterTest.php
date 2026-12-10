@@ -262,6 +262,72 @@ final class LegacyImporterTest extends KernelTestCase
     }
 
     #[Test]
+    public function aCupMatchGoesToTheTeamWhosePlayersPlayed(): void
+    {
+        // Stored with a wrong team number: Beta 1's players played.
+        $report = self::importer()
+            ->import(2024, self::source(['MCMatches' => self::changeRows([0 => ['MCMaNr2' => 2]])]));
+
+        self::assertContains(
+            'Cup match 3: team 2-2 stored, but the players of team 2-1 played – taken as theirs.',
+            $report->notes,
+        );
+        $match = self::entityManager()->getRepository(TeamMatch::class)->findOneBy(['cupRound' => 1]);
+        self::assertInstanceOf(TeamMatch::class, $match);
+        self::assertSame('beta-1', $match->awayTeam?->slug);
+        self::assertSame(MatchStatus::Played, $match->status);
+    }
+
+    #[Test]
+    public function aCupDoublesIsRecordedWithThePlayersWhoPlayedIt(): void
+    {
+        // Fritz (203) played the doubles but no single.
+        $report = self::importer()
+            ->import(2024, self::source(['Spielresultate' => self::changeRows([7 => ['SrLiz22' => 203]])]));
+
+        self::assertNotContains('Match 3: no result imported – No lineup fits the stored singles.', $report->notes);
+        $match = self::entityManager()->getRepository(TeamMatch::class)->findOneBy(['cupRound' => 1]);
+        self::assertInstanceOf(TeamMatch::class, $match);
+        self::assertSame(MatchStatus::Played, $match->status);
+        $doubles = $match->games->filter(static fn(Game $game): bool => 3 === $game->number)->first();
+        self::assertInstanceOf(Game::class, $doubles);
+        self::assertSame(
+            ['Dora', 'Fritz'],
+            array_map(
+                static fn(?Player $player): ?string => $player?->person->firstName,
+                $doubles->playersOf(Side::Away),
+            ),
+        );
+    }
+
+    #[Test]
+    public function aCupMatchNotStoredIsAWalkoverForTheTeamThatPlayedOn(): void
+    {
+        // Alpha 2 (seed 3) – Beta 1 (seed 2) not stored, Beta 1 played the final (the stored match).
+        $report = self::importer()
+            ->import(2024, self::source(['MCMann' => self::addRows([
+                [
+                    'CMInd' => 3,
+                    'CMClNr' => 1,
+                    'CMMaNr' => 2,
+                    'CMLiz1' => 103,
+                    'CMLiz2' => 0,
+                    'CMKat' => 1,
+                    'CMSetz' => 3,
+                ],
+            ])]));
+
+        self::assertContains(
+            'Kategorie A, round 1: Alpha 2 – Beta 1 not stored, Beta 1 played the next round – walkover.',
+            $report->notes,
+        );
+        $match = self::entityManager()->getRepository(TeamMatch::class)->findOneBy(['cupRound' => 1]);
+        self::assertInstanceOf(TeamMatch::class, $match);
+        self::assertSame(MatchStatus::Forfeit, $match->status);
+        self::assertSame(Forfeit::Home, $match->forfeit);
+    }
+
+    #[Test]
     public function aPastSeasonCreatesNoAccounts(): void
     {
         self::mockTime('2027-12-01 12:00');

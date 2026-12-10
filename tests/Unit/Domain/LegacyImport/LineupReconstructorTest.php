@@ -282,6 +282,24 @@ final class LineupReconstructorTest extends TestCase
     }
 
     #[Test]
+    public function aDoublesPlayerWhoPlayedNoSingleKeepsTheDoubles(): void
+    {
+        // Away 13 played only the doubles (2017/18 cup match 306).
+        $match = LineupReconstructor::reconstruct(MatchFormat::Cup2v2, [
+            self::single(1, 11, 0, 3),
+            self::single(2, 12, 0, 3),
+            self::single(1, 12, 0, 3),
+            self::single(2, 11, 3, 2),
+            self::doubles([1, 2], [11, 13], 0, 3),
+        ]);
+
+        self::assertSame(['A' => 1, 'B' => 2, 'Y' => 11, 'Z' => 12], self::sortedLineup($match));
+        self::assertSame(['home' => [1, 2], 'away' => [11, 13]], $match->doubles);
+        self::assertSame([0, 3], [$match->results[3]->homeSets, $match->results[3]->awaySets]);
+        self::assertSame([1, 4], self::score($match));
+    }
+
+    #[Test]
     public function invalidSetCountIsAProblem(): void
     {
         $this->expectException(LegacyDataProblem::class);

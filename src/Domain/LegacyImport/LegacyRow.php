@@ -16,6 +16,14 @@ final readonly class LegacyRow
         private array $values,
     ) {}
 
+    /**
+     * @param array<string, scalar|null> $values columns to replace
+     */
+    public function with(array $values): self
+    {
+        return new self([...$this->values, ...$values]);
+    }
+
     public function int(string $column): int
     {
         $value = $this->values[$column] ?? null;
