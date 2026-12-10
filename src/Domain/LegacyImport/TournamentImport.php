@@ -14,9 +14,10 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * The ranking tournament of a legacy season (PLAN M16): one group per evening (Events type RL) with its
  * participants (Teilnehmer, position = game order) and games. Rounds follow from the dates (see
- * {@see EveningRounds}); all four rounds are created, so the last one
- * stays the final even if the season isn't finished. Categories (decided 2026-12-08): by classification,
- * 1–2 → Kat. 3, 3–4 → Kat. 2, from 5 → Kat. 1; a group gets the category most of its players belong to.
+ * {@see EveningRounds}); all four rounds are created, so the last one stays the final even if the season isn't
+ * finished – except for the seasons until 2017/18, whose third round was the final. Categories: the groups of players who met (see
+ * {@see LegacyTournamentCategories}); their classification ranges (decided 2026-12-08) are today's:
+ * 1–2 → Kat. 3, 3–4 → Kat. 2, from 5 → Kat. 1 – older seasons drew the lines elsewhere.
  */
 final readonly class TournamentImport
 {
@@ -50,15 +51,38 @@ final readonly class TournamentImport
         }
 
         $roundOf = $this->roundOfEvenings($import, $evenings);
-        $rounds = $this->rounds($import, $tournament, $evenings, $roundOf);
+        $roundCount = self::roundCount($import, $roundOf);
+        $rounds = $this->rounds($import, $tournament, $evenings, $roundOf, $roundCount);
+        [$categoryOf, $groups] = LegacyTournamentCategories::of(
+            $evenings,
+            $import->classifications,
+            array_keys(self::CATEGORIES),
+            self::categoryName(...),
+        );
+
+        if ($groups > count(self::CATEGORIES)) {
+            $import->report->note(sprintf(
+                'RLT: %d groups of players who met, categories by the classification of most of their players.',
+                $groups,
+            ));
+        }
+
         $numbers = [];
+        $finals = array_count_values(array_map(
+            static fn(int $event): string => $categoryOf[$event],
+            array_keys(array_filter($roundOf, static fn(int $round): bool => $roundCount === $round)),
+        ));
 
         foreach ($evenings as $event => $participants) {
-            $category = $this->groupCategory($import, $categories, $event, $participants);
+            $category = $categories[$categoryOf[$event]];
             $round = $rounds[$roundOf[$event]];
             $key = $round->number . '|' . $category->name;
             $numbers[$key] = ($numbers[$key] ?? 0) + 1;
-            $name = self::ROUNDS === $round->number ? 'Final' : 'Gruppe ' . $numbers[$key];
+            $name = match (true) {
+                $roundCount !== $round->number => 'Gruppe ' . $numbers[$key],
+                1 === ($finals[$category->name] ?? 1) => 'Final',
+                default => 'Final ' . $numbers[$key],
+            };
             $this->groups->import($import, $round, $category, $name, new LegacyEvening($event, $participants));
         }
 
@@ -117,13 +141,39 @@ final readonly class TournamentImport
     }
 
     /**
+     * Four rounds, the last one the final – but until 2017/18 the third round was the final: the last round
+     * played has no more groups than there are categories (one final each). A season cut short or still
+     * running (several groups per category) keeps the four rounds.
+     *
+     * @param array<int, int> $roundOf event number => round number
+     */
+    private static function roundCount(SeasonImport $import, array $roundOf): int
+    {
+        $last = max($roundOf);
+        $groups = count(array_keys($roundOf, $last, strict: true));
+
+        if ($last >= self::ROUNDS || $last < 2 || $groups > count(self::CATEGORIES)) {
+            return self::ROUNDS;
+        }
+
+        $import->report->note(sprintf('RLT: %d rounds, the last one the final (evenings: %d).', $last, $groups));
+
+        return $last;
+    }
+
+    /**
      * @param array<int, list<int>> $evenings
      * @param array<int, int> $roundOf event number => round number
      *
      * @return array<int, TournamentRound> by number
      */
-    private function rounds(SeasonImport $import, Competition $tournament, array $evenings, array $roundOf): array
-    {
+    private function rounds(
+        SeasonImport $import,
+        Competition $tournament,
+        array $evenings,
+        array $roundOf,
+        int $roundCount,
+    ): array {
         $dates = [];
 
         foreach (array_keys($evenings) as $event) {
@@ -137,7 +187,7 @@ final readonly class TournamentImport
         $rounds = [];
         $previous = $import->season->startsOn->modify('+6 weeks');
 
-        for ($number = 1; $number <= self::ROUNDS; ++$number) {
+        for ($number = 1; $number <= $roundCount; ++$number) {
             $from = [] === ($dates[$number] ?? []) ? $previous->modify('+8 weeks') : min($dates[$number]);
             $to = [] === ($dates[$number] ?? []) ? $from->modify('+3 days') : max($dates[$number]);
 
@@ -148,7 +198,7 @@ final readonly class TournamentImport
             $rounds[$number] = new TournamentRound(
                 $tournament,
                 $number,
-                self::ROUNDS === $number ? 'Finalrunde' : $number . '. Runde',
+                $roundCount === $number ? 'Finalrunde' : $number . '. Runde',
                 $from,
                 $to,
             );
@@ -157,26 +207,6 @@ final readonly class TournamentImport
         }
 
         return $rounds;
-    }
-
-    /**
-     * The category most of the group's players belong to by their classification.
-     *
-     * @param array<string, Category> $categories
-     * @param list<int> $participants
-     */
-    private function groupCategory(SeasonImport $import, array $categories, int $event, array $participants): Category
-    {
-        $votes = array_count_values(array_map(static fn(int $licence): string => self::categoryName(
-            $import->classifications[$licence] ?? 0,
-        ), $participants));
-        arsort($votes);
-
-        if (count($votes) > 1) {
-            $import->report->note(sprintf('RLT evening %d: players of several categories, majority taken.', $event));
-        }
-
-        return $categories[array_key_first($votes) ?? 'Kategorie 3'];
     }
 
     public static function categoryName(int $classification): string

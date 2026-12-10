@@ -26,6 +26,7 @@ use App\Entity\Team;
 use App\Entity\TeamMatch;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupEntry;
+use App\Entity\TournamentRound;
 use App\Entity\Venue;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
@@ -325,6 +326,36 @@ final class LegacyImporterTest extends KernelTestCase
         self::assertInstanceOf(TeamMatch::class, $match);
         self::assertSame(MatchStatus::Forfeit, $match->status);
         self::assertSame(Forfeit::Home, $match->forfeit);
+    }
+
+    #[Test]
+    public function aThirdRoundWithOneGroupPerCategoryWasTheFinal(): void
+    {
+        // Like until 2017/18: two rounds of group evenings, then one final.
+        $report = self::importer()
+            ->import(2024, self::source([
+                'Events' => self::addRows([
+                    ['EvNr' => 202, 'EvType' => 'RL', 'EvDate' => '2024-11-26', 'EvTime' => '19:30:00'],
+                    ['EvNr' => 203, 'EvType' => 'RL', 'EvDate' => '2025-03-04', 'EvTime' => '19:30:00'],
+                ]),
+                'Teilnehmer' => self::addRows([
+                    ['TlnEvNr' => 202, 'TlnPos' => 1, 'TlnLizNr' => 101],
+                    ['TlnEvNr' => 202, 'TlnPos' => 2, 'TlnLizNr' => 201],
+                    ['TlnEvNr' => 203, 'TlnPos' => 1, 'TlnLizNr' => 102],
+                    ['TlnEvNr' => 203, 'TlnPos' => 2, 'TlnLizNr' => 201],
+                ]),
+            ]));
+
+        self::assertContains('RLT: 3 rounds, the last one the final (evenings: 1).', $report->notes);
+        self::assertNotContains('RLT round 4 not played yet: week estimated.', $report->notes);
+        $rounds = self::entityManager()->getRepository(TournamentRound::class)->findBy([], ['number' => 'ASC']);
+        self::assertSame(
+            ['1. Runde', '2. Runde', 'Finalrunde'],
+            array_map(static fn(TournamentRound $round): string => $round->name, $rounds),
+        );
+        $final = self::entityManager()->getRepository(TournamentGroup::class)->findOneBy(['round' => $rounds[2]]);
+        self::assertInstanceOf(TournamentGroup::class, $final);
+        self::assertSame('Final', $final->name);
     }
 
     #[Test]
