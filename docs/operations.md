@@ -109,9 +109,12 @@ Locally:
 make legacy-load        # the old dumps in MariaDB (once; later only start it:
                         #   docker compose --profile legacy up -d --wait legacy-database)
 I='docker compose exec -T -e DATABASE_URL=postgresql://app:app@database:5432/prod_import?serverVersion=19&charset=utf8 php bin/console'
+$I doctrine:database:drop --force --if-exists
 $I doctrine:database:create
 $I doctrine:migrations:migrate --no-interaction
-$I app:legacy:import 2024 && $I app:legacy:import 2025 && $I app:legacy:import 2026
+# All seasons, oldest first (2007/08 is lost): a later season updates clubs and persons, so importing an
+# older one afterwards would bring back old names.
+for year in 2006 $(seq 2008 2026); do $I app:legacy:import $year --no-interaction || break; done
 docker compose exec -T database pg_dump -U app -Fc prod_import > var/prod-import.dump
 scp var/prod-import.dump <user>@<domain>:/tmp/
 ```
