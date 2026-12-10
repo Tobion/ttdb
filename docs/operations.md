@@ -22,6 +22,14 @@ nightly. Everything below is done once when setting up the server, except "Deplo
    # (keep the current session open and test the login in a second terminal)
    ```
 
+   Locally, an SSH alias saves typing host and user (`<server>` in the commands below), in `~/.ssh/config`:
+
+   ```
+   Host <server>
+       HostName <domain>
+       User debian
+   ```
+
 4. **Automatic security updates** (incl. a reboot at night when the kernel requires it):
 
    ```sh
@@ -116,7 +124,7 @@ $I doctrine:migrations:migrate --no-interaction
 # older one afterwards would bring back old names.
 for year in 2006 $(seq 2008 2026); do $I app:legacy:import $year --no-interaction || break; done
 docker compose exec -T database pg_dump -U app -Fc prod_import > var/prod-import.dump
-scp var/prod-import.dump <user>@<domain>:/tmp/
+scp var/prod-import.dump <server>:/tmp/
 ```
 
 On the server (`/opt/ttdb`):
