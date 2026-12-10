@@ -28,7 +28,7 @@ final class MissingGameInference
             return null;
         }
 
-        $counted = self::sum($results);
+        $counted = LegacyTotals::of($results);
         $winner = match ([$totals->homeGames - $counted->homeGames, $totals->awayGames - $counted->awayGames]) {
             [1, 0] => Side::Home,
             [0, 1] => Side::Away,
@@ -46,22 +46,5 @@ final class MissingGameInference
         }
 
         return null !== $winner && $winner === $result->winner() ? $result : null;
-    }
-
-    /**
-     * Games and sets of the known results, counted like the old app (walkovers 3:0).
-     *
-     * @param array<int, GameResult> $results
-     */
-    private static function sum(array $results): LegacyTotals
-    {
-        $winners = array_map(static fn(GameResult $result): ?Side => $result->winner(), $results);
-
-        return new LegacyTotals(
-            count(array_keys($winners, Side::Home, strict: true)),
-            count(array_keys($winners, Side::Away, strict: true)),
-            array_sum(array_map(static fn(GameResult $result): int => $result->homeSets, $results)),
-            array_sum(array_map(static fn(GameResult $result): int => $result->awaySets, $results)),
-        );
     }
 }

@@ -24,10 +24,9 @@ final class LegacyMatchRecorder
     public static function record(TeamMatch $match, ReconstructedMatch $reconstructed, array $players): void
     {
         $format = $match->competition->format;
-        $player = static fn(int $licence): Player => $players[$licence] ?? throw new LegacyDataProblem(sprintf(
-            'Unknown licence number %d.',
-            $licence,
-        ));
+        // Licence number 0 (or one the old app did not know): a player who played but was not recorded –
+        // an unknown player at the position (e.g. 2006/07 match 56).
+        $player = static fn(int $licence): ?Player => $players[$licence] ?? null;
 
         foreach ([Side::Home, Side::Away] as $side) {
             foreach ($format->positions($side) as $position) {
@@ -56,7 +55,7 @@ final class LegacyMatchRecorder
     }
 
     /**
-     * @param \Closure(int): Player $player
+     * @param \Closure(int): ?Player $player
      *
      * @return list<Player|null> the players of the game on that side, without absent positions (null = unknown)
      */
@@ -79,10 +78,11 @@ final class LegacyMatchRecorder
         }
 
         $positions = Side::Home === $side ? $definition->homePositions : $definition->awayPositions;
-        $licences = array_filter(array_map(
-            static fn(string $position): ?int => $reconstructed->lineup[$position] ?? null,
-            $positions,
-        ));
+        // Absent positions (null) left out; licence 0 is an unknown player who played.
+        $licences = array_filter(
+            array_map(static fn(string $position): ?int => $reconstructed->lineup[$position] ?? null, $positions),
+            static fn(?int $licence): bool => null !== $licence,
+        );
 
         return array_values(array_map($player, $licences));
     }

@@ -109,7 +109,10 @@ final class LegacyResults
         )));
     }
 
-    private static function played(LegacyGame $game): GameResult
+    /**
+     * @throws LegacyDataProblem if the set count is no valid result
+     */
+    public static function played(LegacyGame $game): GameResult
     {
         try {
             return GameResult::fromSetCount($game->homeSets, $game->awaySets, self::SETS_TO_WIN);

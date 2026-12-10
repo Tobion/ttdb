@@ -30,6 +30,80 @@ final class LineupReconstructor
         array $games,
         ?LegacyTotals $totals = null,
     ): ReconstructedMatch {
+        try {
+            return self::fromGames($format, $games, $totals);
+        } catch (LegacyDataProblem $problem) {
+            return self::withRepeatedSingles($format, $games, $totals) ?? throw $problem;
+        }
+    }
+
+    /**
+     * A single stored twice instead of another one (e.g. 2011/12 match 148: A-X and C-Z twice, B-Z and A-Y
+     * missing): the lineup follows from the other singles, and the games not stored get the repeated score –
+     * only if every copy has the same score and the result then matches the stored totals.
+     *
+     * @param list<LegacyGame> $games
+     */
+    private static function withRepeatedSingles(
+        MatchFormat $format,
+        array $games,
+        ?LegacyTotals $totals,
+    ): ?ReconstructedMatch {
+        $unique = [];
+
+        foreach ($games as $game) {
+            $unique[self::key($game)] ??= $game;
+        }
+
+        $counts = array_count_values(array_map(self::key(...), $games));
+        $copies = array_values(array_filter(
+            $games,
+            static fn(LegacyGame $game): bool => $counts[self::key($game)] > 1,
+        ));
+        $scores = array_unique(array_map(
+            static fn(LegacyGame $game): string => $game->homeSets . ':' . $game->awaySets,
+            $copies,
+        ));
+
+        if (null === $totals || [] === $copies || 1 !== count($scores)) {
+            return null;
+        }
+
+        try {
+            $match = self::fromGames($format, array_values($unique), null);
+        } catch (LegacyDataProblem) {
+            return null;
+        }
+
+        if (count($match->missing) !== (count($games) - count($unique))) {
+            return null;
+        }
+
+        $results = $match->results;
+
+        foreach ($match->missing as $number) {
+            $results[$number] = LegacyResults::played($copies[0]);
+        }
+
+        if (!LegacyTotals::of($results)->equals($totals)) {
+            return null;
+        }
+
+        return new ReconstructedMatch($match->lineup, $match->doubles, $results, repeated: $match->missing);
+    }
+
+    private static function key(LegacyGame $game): string
+    {
+        return implode('+', $game->home) . '-' . implode('+', $game->away);
+    }
+
+    /**
+     * @param list<LegacyGame> $games
+     *
+     * @throws LegacyDataProblem
+     */
+    private static function fromGames(MatchFormat $format, array $games, ?LegacyTotals $totals): ReconstructedMatch
+    {
         $singles = array_values(array_filter($games, static fn(LegacyGame $game): bool => !$game->isDoubles()));
         $doubles = array_values(array_filter($games, static fn(LegacyGame $game): bool => $game->isDoubles()));
 

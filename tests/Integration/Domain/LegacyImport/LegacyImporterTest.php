@@ -12,6 +12,7 @@ use App\Domain\LegacyImport\LegacyTable;
 use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameStatus;
 use App\Domain\Match\MatchStatus;
+use App\Domain\Match\Side;
 use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
@@ -189,6 +190,36 @@ final class LegacyImporterTest extends KernelTestCase
         self::assertSame([3, 6], [$matches[0]->homeGames, $matches[0]->awayGames], 'unconfirmed, stored twice: once');
         self::assertSame(MatchStatus::Forfeit, $matches[2]->status, 'walkover without flag');
         self::assertSame(Forfeit::Away, $matches[2]->forfeit);
+    }
+
+    #[Test]
+    public function aPlayerWithoutLicenceNumberIsAnUnknownPlayer(): void
+    {
+        // Match 1: Beta's second player played (both singles, the doubles), but was not recorded (licence 0).
+        $report = self::importer()
+            ->import(2024, self::source([
+                'Spielresultate' => self::changeRows([
+                    1 => ['SrLiz21' => 0],
+                    3 => ['SrLiz21' => 0],
+                    4 => ['SrLiz22' => 0],
+                ]),
+            ]));
+
+        $match = self::entityManager()->getRepository(TeamMatch::class)->findBy([], ['scheduledAt' => 'ASC'])[0];
+        self::assertSame(MatchStatus::Played, $match->status);
+        self::assertSame([3, 6], [$match->homeGames, $match->awayGames]);
+        $unknown = array_filter(
+            ['X', 'Y', 'Z'],
+            static fn(string $position): bool => (
+                !$match->isPositionEmpty(Side::Away, $position)
+                && null === $match->lineupPlayer(Side::Away, $position)
+            ),
+        );
+        self::assertCount(1, $unknown, 'one position with an unknown player (not empty)');
+        self::assertSame([], array_filter($report->notes, static fn(string $note): bool => str_contains(
+            $note,
+            'no result',
+        )));
     }
 
     #[Test]

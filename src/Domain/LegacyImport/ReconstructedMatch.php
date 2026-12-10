@@ -18,6 +18,7 @@ final readonly class ReconstructedMatch
      * @param array<int, GameResult> $results game number => result
      * @param list<int> $missing games between present players without a stored result (counted as not played)
      * @param list<int> $inferred games not stored but inferred from the stored match totals
+     * @param list<int> $repeated games not stored, another single stored twice instead: its score taken
      */
     public function __construct(
         public array $lineup,
@@ -25,5 +26,6 @@ final readonly class ReconstructedMatch
         public array $results,
         public array $missing = [],
         public array $inferred = [],
+        public array $repeated = [],
     ) {}
 }

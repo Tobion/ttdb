@@ -231,6 +231,54 @@ final class LineupReconstructorTest extends TestCase
     }
 
     #[Test]
+    public function aSingleStoredTwiceStandsForTheMissingOne(): void
+    {
+        // A-X and C-Z stored twice, B-Z and A-Y (games 8 and 10) missing – every copy 3:0, totals 10:0, 30:1.
+        $games = [
+            self::single(1, 11, 3, 0),
+            self::single(2, 12, 3, 0),
+            self::single(3, 13, 3, 0),
+            self::single(3, 13, 3, 0),
+            self::single(2, 11, 3, 0),
+            self::single(1, 13, 3, 0),
+            self::single(3, 12, 3, 0),
+            self::single(3, 11, 3, 1),
+            self::single(1, 11, 3, 0),
+            self::doubles([1, 2], [11, 12], 3, 0),
+        ];
+        $match = LineupReconstructor::reconstruct(MatchFormat::League3v3, $games, new LegacyTotals(10, 0, 30, 1));
+
+        self::assertSame(['A' => 1, 'B' => 2, 'C' => 3, 'X' => 11, 'Y' => 12, 'Z' => 13], self::sortedLineup($match));
+        self::assertSame([8, 10], $match->repeated);
+        self::assertSame([], $match->missing);
+        self::assertSame([3, 0], [$match->results[8]->homeSets, $match->results[8]->awaySets]);
+        self::assertSame([10, 0], self::score($match));
+
+        // Not if the totals don't confirm it.
+        $this->expectException(LegacyDataProblem::class);
+        LineupReconstructor::reconstruct(MatchFormat::League3v3, $games, new LegacyTotals(9, 1, 28, 4));
+    }
+
+    #[Test]
+    public function aSingleStoredTwiceWithDifferentScoresIsAProblem(): void
+    {
+        $this->expectException(LegacyDataProblem::class);
+
+        // A-Y stored twice (0:3 and 3:1), A-Z missing: which copy is A-Z can't be told.
+        LineupReconstructor::reconstruct(
+            MatchFormat::Cup2v2,
+            [
+                self::single(1, 11, 0, 3),
+                self::single(2, 12, 3, 1),
+                self::single(2, 11, 3, 1),
+                self::single(1, 11, 3, 1),
+                self::doubles([1, 2], [11, 12], 3, 0),
+            ],
+            new LegacyTotals(4, 1, 12, 6),
+        );
+    }
+
+    #[Test]
     public function invalidSetCountIsAProblem(): void
     {
         $this->expectException(LegacyDataProblem::class);

@@ -41,6 +41,14 @@ final class ResultImport
             ));
         }
 
+        if ([] !== $reconstructed->repeated) {
+            $import->report->note(sprintf(
+                'Match %d: game %s not stored (another single stored twice instead), the repeated score taken.',
+                $event,
+                implode(', ', $reconstructed->repeated),
+            ));
+        }
+
         if ([] !== $reconstructed->missing) {
             $import->report->count('results with games not played');
         }
