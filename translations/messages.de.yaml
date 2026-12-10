@@ -319,8 +319,7 @@ cup:
     seed: Setzung
     team: Mannschaft
     players: Spieler
-    points: Klassierung
-    points_help: Summe der Klassierungen der Spieler bei der Auslosung.
+    points: Klassierungssumme
     withdrawn: zurückgezogen
     open: offen
     bye: Freilos

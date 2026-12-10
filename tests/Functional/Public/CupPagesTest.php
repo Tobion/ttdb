@@ -111,6 +111,9 @@ final class CupPagesTest extends WebTestCase
         self::assertSelectorExists(sprintf('.bracket a[href="/match/%s"]', $this->match(1, 1)->id->toRfc4122()));
         self::assertSelectorTextContains('.seeding tbody tr:first-child', 'Team2 1');
         self::assertSelectorTextContains('.seeding tbody tr:first-child', '20');
+        // The players link to their page of the cup's season (not the current one).
+        $player = $this->fixture->teams[2]->players()[0];
+        self::assertSelectorExists(sprintf('.seeding a[href="/player/%s?season=2027-28"]', $player->id->toRfc4122()));
 
         $this->client->request('GET', '/season/2027-28');
         self::assertSelectorExists(sprintf('main a[href="%s"]', $this->cupUrl()));
