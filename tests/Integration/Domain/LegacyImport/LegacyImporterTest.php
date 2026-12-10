@@ -86,6 +86,7 @@ final class LegacyImporterTest extends KernelTestCase
         );
         self::assertSame(MatchStatus::Forfeit, $matches[2]->status);
         self::assertSame(Forfeit::Away, $matches[2]->forfeit);
+        self::assertSame('2025-02-05 20:00', $matches[2]->scheduledAt?->format('Y-m-d H:i'), 'home venue start');
 
         $user = self::entityManager()->getRepository(AppUser::class)->findOneBy(['email' => 'anna@example.com']);
         $club = self::entityManager()->getRepository(Club::class)->findOneBy(['legacyId' => 1]);
@@ -232,7 +233,7 @@ final class LegacyImporterTest extends KernelTestCase
                             'HtTag' => 'Mi',
                             'HtBegin' => '19:00:00',
                             'HtEnd' => '22:00:00',
-                            'HtSBegin' => '19:30:00',
+                            'HtSBegin' => '20:00:00',
                         ],
                     ],
                     LegacyTable::Officials => [
@@ -268,7 +269,8 @@ final class LegacyImporterTest extends KernelTestCase
                             'EvDate1' => '2024-10-15',
                             'EvTime' => '19:30:00',
                         ],
-                        ['EvNr' => 2, 'EvType' => 'MM', 'EvDate' => '2025-02-05', 'EvTime' => '19:30:00'],
+                        // No time of its own (as mostly in the old app): the home team's hall slot start time.
+                        ['EvNr' => 2, 'EvType' => 'MM', 'EvDate' => '2025-02-05', 'EvTime' => '00:00:00'],
                         ['EvNr' => 3, 'EvType' => 'MC', 'EvDate' => '2024-11-12', 'EvTime' => '19:30:00'],
                         ['EvNr' => 201, 'EvType' => 'RL', 'EvDate' => '2024-09-24', 'EvTime' => '19:30:00'],
                     ],

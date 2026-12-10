@@ -111,6 +111,16 @@ final class SeasonImport
     }
 
     /**
+     * Whether the event has a start time of its own (EvTime): the old app mostly stored none ("00:00:00").
+     */
+    public function eventHasTime(int $number): bool
+    {
+        $time = $this->event($number)?->nullableString('EvTime');
+
+        return null !== $time && '00:00:00' !== $time;
+    }
+
+    /**
      * Date and start time of an event, null if unknown. The old app kept the originally scheduled date in
      * EvDate and the actual one – set when a match was rescheduled or its result entered with the date it was
      * played – in EvDate1, which its result pages show: EvDate1 counts, EvDate only without it.

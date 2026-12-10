@@ -127,7 +127,7 @@ final readonly class LeagueImport
             $competition,
             $home,
             $away,
-            $import->eventStart($event),
+            self::start($import, $event, $home),
             $import->venues[$row->int('MMHtNr')] ?? $home->venue,
         );
 
@@ -168,6 +168,23 @@ final readonly class LeagueImport
         }
 
         ResultImport::record($import, $match, MatchFormat::League3v3, $event, $totals);
+    }
+
+    /**
+     * The match date with its start time: the event's own time, else – as the old app showed it – the start
+     * time of the home team's hall slot (its venue), else none (00:00).
+     */
+    private static function start(SeasonImport $import, int $event, Team $home): ?\DateTimeImmutable
+    {
+        $start = $import->eventStart($event);
+
+        if (null === $start || $import->eventHasTime($event) || null === $home->venue) {
+            return $start;
+        }
+
+        $time = $home->venue->defaultStartTime;
+
+        return $start->setTime(hour: (int) $time->format('G'), minute: (int) $time->format('i'));
     }
 
     private static function isWalkover(LegacyTotals $totals): bool
