@@ -51,4 +51,13 @@ final class Player
 
         $this->licenceNumber = $licenceNumber;
     }
+
+    /**
+     * The licence number was issued to another player (legacy data: numbers reused over the years); this
+     * player keeps the games, without a number.
+     */
+    public function releaseLicenceNumber(): void
+    {
+        $this->licenceNumber = null;
+    }
 }

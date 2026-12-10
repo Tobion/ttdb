@@ -141,9 +141,32 @@ final readonly class ClubImport
     private function officials(SeasonImport $import): void
     {
         foreach ($import->source->rows(LegacyTable::Officials) as $row) {
+            if ('' === trim($row->string('Vorname')) || '' === trim($row->string('Name'))) {
+                $import->report->note(sprintf('Official %d without name skipped.', $row->int('Nummer')));
+
+                continue;
+            }
+
             $key = sprintf('official:%d', $row->int('Nummer'));
             $id = $this->keys->entityId($key);
             $person = null === $id ? null : $this->entityManager->find(Person::class, $id);
+
+            // A number reused for another person: a new person (the key moves to it).
+            if (
+                null !== $person
+                && !LegacyNames::samePerson(
+                    $person->firstName,
+                    $person->lastName,
+                    $row->string('Vorname'),
+                    $row->string('Name'),
+                )
+            ) {
+                $import->report->note(sprintf(
+                    'Official %d reused for another person: a new person.',
+                    $row->int('Nummer'),
+                ));
+                $person = null;
+            }
 
             if (null === $person) {
                 $person = new Person($row->string('Vorname'), $row->string('Name'));

@@ -21,6 +21,7 @@ use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\PlayerRegistration;
 use App\Entity\Season;
+use App\Entity\Team;
 use App\Entity\TeamMatch;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupEntry;
@@ -28,6 +29,7 @@ use App\Entity\Venue;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -37,8 +39,16 @@ use Zenstruck\Foundry\Test\ResetDatabase;
  */
 final class LegacyImporterTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use ResetDatabase;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        // Accounts are only created for a running season.
+        self::mockTime('2024-10-15 12:00');
+    }
 
     #[Test]
     public function importsASeason(): void
@@ -161,6 +171,67 @@ final class LegacyImporterTest extends KernelTestCase
     }
 
     #[Test]
+    public function olderSeasonsResultsAreReadAsTheOldAppShowedThem(): void
+    {
+        $report = self::importer()
+            ->import(2024, self::source([
+                // Match 1 entered but not confirmed by the TK; match 2 a walkover without the flag (no games stored).
+                'MMMatches' => self::changeRows([0 => ['MMStatus' => 1, 'MMwo' => 0], 1 => ['MMwo' => 0]]),
+                // Match 1 stored twice (the whole sequence of games again).
+                'Spielresultate' => self::repeatRows(5),
+                // "15.10.2024" stored as 2015-10-20.
+                'Events' => self::changeRows([0 => ['EvDate1' => '2015-10-20']]),
+            ]));
+
+        $matches = self::entityManager()->getRepository(TeamMatch::class)->findBy([], ['scheduledAt' => 'ASC']);
+        self::assertSame(1, $report->counts['unconfirmed league results'] ?? 0);
+        self::assertSame('2024-10-15 19:30', $matches[0]->scheduledAt?->format('Y-m-d H:i'), 'date read back');
+        self::assertSame([3, 6], [$matches[0]->homeGames, $matches[0]->awayGames], 'unconfirmed, stored twice: once');
+        self::assertSame(MatchStatus::Forfeit, $matches[2]->status, 'walkover without flag');
+        self::assertSame(Forfeit::Away, $matches[2]->forfeit);
+    }
+
+    #[Test]
+    public function olderSeasonsTeamsAreAdapted(): void
+    {
+        $report = self::importer()
+            ->import(2024, self::source([
+                // Alpha 1 plays in Beta's hall and has 4 regular players.
+                'Mannschaften' => self::changeRows([0 => ['MaHtNr1' => 2]]),
+                'Spielerstatus' => self::addRows([
+                    ['LizNr' => 102, 'MaNr' => 1, 'Status' => 1],
+                    ['LizNr' => 103, 'MaNr' => 1, 'Status' => 1],
+                    ['LizNr' => 990, 'MaNr' => 1, 'Status' => 1],
+                ]),
+            ]));
+
+        $team = self::entityManager()->getRepository(Team::class)->findOneBy(['slug' => 'alpha-1']);
+        self::assertInstanceOf(Team::class, $team);
+        self::assertNull($team->venue, "another club's hall is no venue of the team");
+        self::assertContains("Alpha 1 plays in another club's hall: no venue of its own.", $report->notes);
+        self::assertCount(3, $team->players());
+        self::assertContains('Alpha 1 had 4 regular players: the 3 who played most kept.', $report->notes);
+        // The two who played (Anna, Bruno) are among them.
+        $names = array_map(static fn(Player $player): string => $player->person->firstName, $team->players());
+        self::assertContains('Anna', $names);
+        self::assertContains('Bruno', $names);
+    }
+
+    #[Test]
+    public function aPastSeasonCreatesNoAccounts(): void
+    {
+        self::mockTime('2027-12-01 12:00');
+
+        $report = self::importer()->import(2024, self::source());
+
+        self::assertSame(0, self::repositoryCount(AppUser::class));
+        self::assertContains(
+            'No accounts: the season is not running (club admins of old seasons stay out).',
+            $report->notes,
+        );
+    }
+
+    #[Test]
     public function aSeasonNotCreatedByTheImportIsNotTouched(): void
     {
         $season = new Season(2024, new \DateTimeImmutable('2024-08-01'), new \DateTimeImmutable('2025-05-31'));
@@ -196,12 +267,64 @@ final class LegacyImporterTest extends KernelTestCase
         return self::entityManager()->getRepository($class)->count($criteria);
     }
 
-    private static function source(): LegacySource
+    /**
+     * A change of the fake source: values of rows by index.
+     *
+     * @param array<int, array<string, scalar>> $values
+     *
+     * @return \Closure(list<array<string, scalar>>): list<array<string, scalar>>
+     */
+    private static function changeRows(array $values): \Closure
     {
-        return new class implements LegacySource {
+        return static function (array $rows) use ($values): array {
+            foreach ($values as $index => $changes) {
+                $rows[$index] = [...($rows[$index] ?? []), ...$changes];
+            }
+
+            return array_values($rows);
+        };
+    }
+
+    /**
+     * A change of the fake source: these rows added.
+     *
+     * @param list<array<string, scalar>> $added
+     *
+     * @return \Closure(list<array<string, scalar>>): list<array<string, scalar>>
+     */
+    private static function addRows(array $added): \Closure
+    {
+        return static fn(array $rows): array => [...$rows, ...$added];
+    }
+
+    /**
+     * A change of the fake source: the first rows once more at the end (a match stored twice).
+     *
+     * @return \Closure(list<array<string, scalar>>): list<array<string, scalar>>
+     */
+    private static function repeatRows(int $count): \Closure
+    {
+        return static fn(array $rows): array => [...$rows, ...array_slice($rows, offset: 0, length: $count)];
+    }
+
+    /**
+     * The fake season; "changes" adjust a table's rows for a test (by table name).
+     *
+     * @param array<string, \Closure(list<array<string, scalar>>): list<array<string, scalar>>> $changes
+     */
+    private static function source(array $changes = []): LegacySource
+    {
+        return new class($changes) implements LegacySource {
+            /**
+             * @param array<string, \Closure(list<array<string, scalar>>): list<array<string, scalar>>> $changes
+             */
+            public function __construct(
+                private readonly array $changes,
+            ) {}
+
             public function rows(LegacyTable $table): array
             {
-                return array_map(static fn(array $values): LegacyRow => new LegacyRow($values), match ($table) {
+                $rows = match ($table) {
                     LegacyTable::Clubs => [
                         ['ClNr' => 1, 'ClBez' => 'Alpha Versicherungen', 'ClKBez' => 'Alpha', 'ClTkChef' => 1],
                         ['ClNr' => 2, 'ClBez' => 'Beta Bank', 'ClKBez' => 'Beta', 'ClTkChef' => 0],
@@ -337,7 +460,13 @@ final class LegacyImporterTest extends KernelTestCase
                             'MCPunkt2' => 0,
                         ],
                     ],
-                });
+                };
+                $change = $this->changes[$table->value] ?? null;
+
+                return array_map(
+                    static fn(array $values): LegacyRow => new LegacyRow($values),
+                    null === $change ? $rows : $change($rows),
+                );
             }
 
             /**

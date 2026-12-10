@@ -28,12 +28,13 @@ too-many-methods = { threshold = 25, exclude = ["tests"] }
 excessive-parameter-list = { threshold = 5, constructor-threshold = 11, exclude = ["tests"] }
 # Controllers group several small actions of one resource; entities have one intention-revealing
 # method per change (TeamMatch: report, status, cup bracket, league schedule).
-cyclomatic-complexity = { threshold = 35, exclude = ["tests"] }
+# The legacy import (PLAN M16) is temporary code handling 20 years of data quirks: no size limits.
+cyclomatic-complexity = { threshold = 35, exclude = ["tests", "src/Domain/LegacyImport"] }
 # Fixture stories and controllers contain a few loops and branches by nature.
-kan-defect = { threshold = 2.5, exclude = ["tests"] }
+kan-defect = { threshold = 2.5, exclude = ["tests", "src/Domain/LegacyImport"] }
 # Tests: style and size rules that only force workarounds there (test data, helper parameters, long
 # scenario methods); correctness rules stay on.
-halstead = { exclude = ["tests"] }
+halstead = { exclude = ["tests", "src/Domain/LegacyImport"] }
 literal-named-argument = { exclude = ["tests"] }
 assert-description = { exclude = ["tests"] }
 no-boolean-flag-parameter = { exclude = ["tests"] }

@@ -33,8 +33,11 @@ final class SeasonImport
     /** @var array<int, Venue> by hall slot (Hallentermine.HtNr) */
     public array $venues = [];
 
-    /** @var array<string, Team> league teams by "club number-team number" */
+    /** @var array<string, Team> league teams by "phase:club number-team number" (see LeagueImport) */
     public array $leagueTeams = [];
+
+    /** @var array<string, Venue> the league teams' hall slots by the same key (also of another club) */
+    public array $homeHalls = [];
 
     /** @var array<string, Team> cup teams by "club number-team number" */
     public array $cupTeams = [];
@@ -94,7 +97,7 @@ final class SeasonImport
             }
         }
 
-        return $this->games[$event] ?? [];
+        return self::withoutRepetition($this->games[$event] ?? []);
     }
 
     public function event(int $number): ?LegacyRow
@@ -123,18 +126,24 @@ final class SeasonImport
     /**
      * Date and start time of an event, null if unknown. The old app kept the originally scheduled date in
      * EvDate and the actual one – set when a match was rescheduled or its result entered with the date it was
-     * played – in EvDate1, which its result pages show: EvDate1 counts, EvDate only without it.
+     * played – in EvDate1, which its result pages show: EvDate1 counts, EvDate only without it. Before about
+     * 2020 the old app often stored an entered "24.08.2009" as 2024-08-20 (year from the day, day "20" from
+     * the year): such a date outside the season is read back ({@see readBackDate()}), else EvDate is taken.
      */
     public function eventStart(int $number): ?\DateTimeImmutable
     {
         $event = $this->event($number);
-        $dates = array_filter(
-            [$event?->nullableString('EvDate1'), $event?->nullableString('EvDate')],
-            static fn(?string $date): bool => null !== $date && !str_starts_with($date, '0000'),
-        );
-        $date = array_values($dates)[0] ?? null;
 
-        if (null === $event || null === $date) {
+        if (null === $event) {
+            return null;
+        }
+
+        $date =
+            $this->plausibleDate($event->nullableString('EvDate1'))
+            ?? $this->readBackDate($event->nullableString('EvDate1'))
+            ?? $this->plausibleDate($event->nullableString('EvDate'));
+
+        if (null === $date) {
             return null;
         }
 
@@ -144,5 +153,57 @@ final class SeasonImport
         );
 
         return false === $start ? null : $start;
+    }
+
+    /**
+     * The date if it lies within the season (July of its start year to September of the next one).
+     */
+    private function plausibleDate(?string $date): ?string
+    {
+        $year = $this->season->startYear;
+
+        return null !== $date && $date >= $year . '-07-01' && $date <= ($year + 1) . '-09-30' ? $date : null;
+    }
+
+    /**
+     * A date stored as "20YY-MM-20" for an entered "YY.MM.20…": day YY, month MM, in the season's year of that
+     * month; null if the date is not of that form or not plausible.
+     */
+    private function readBackDate(?string $date): ?string
+    {
+        $parts = [];
+
+        if (null === $date || 1 !== preg_match('/^20(\d{2})-(\d{2})-20$/', $date, $parts)) {
+            return null;
+        }
+
+        [, $day, $month] = array_map(intval(...), $parts);
+        $year = $month >= 7 ? $this->season->startYear : $this->season->startYear + 1;
+
+        return checkdate($month, $day, $year)
+            ? $this->plausibleDate(sprintf('%d-%02d-%02d', $year, $month, $day))
+            : null;
+    }
+
+    /**
+     * Some matches were stored twice (the whole sequence of games again): taken once.
+     *
+     * @param list<LegacyGame> $games
+     *
+     * @return list<LegacyGame>
+     */
+    private static function withoutRepetition(array $games): array
+    {
+        $half = intdiv(count($games), num2: 2);
+
+        if (0 === $half || 0 !== (count($games) % 2)) {
+            return $games;
+        }
+
+        $values = static fn(LegacyGame $game): array => [$game->home, $game->away, $game->homeSets, $game->awaySets];
+        $first = array_slice($games, offset: 0, length: $half);
+        $repeated = array_map($values, $first) === array_map($values, array_slice($games, offset: $half));
+
+        return $repeated ? $first : $games;
     }
 }

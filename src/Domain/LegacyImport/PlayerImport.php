@@ -42,7 +42,7 @@ final readonly class PlayerImport
                 continue;
             }
 
-            $player = $this->player($row, $officials);
+            $player = $this->player($row, $officials, $import->report);
             $import->players[$licence] = $player;
             $import->classifications[$licence] = $row->int('SFSClass');
             $club = $import->clubs[$row->int('ClubNr')] ?? null;
@@ -70,15 +70,41 @@ final readonly class PlayerImport
     /**
      * @param array<string, Person> $officials
      */
-    private function player(LegacyRow $row, array &$officials): Player
+    private function player(LegacyRow $row, array &$officials, ImportReport $report): Player
     {
         $player = $this->players->findOneByLicenceNumber($row->int('LizNr'));
 
+        // A licence number reused for another person: the earlier player keeps the games, without the number.
+        if (
+            null !== $player
+            && !LegacyNames::samePerson(
+                $player->person->firstName,
+                $player->person->lastName,
+                $row->string('Vorname'),
+                $row->string('Name'),
+            )
+        ) {
+            $player->releaseLicenceNumber();
+            $this->entityManager->flush();
+            $report->note(sprintf('Licence %d reused for another person: a new player.', $row->int('LizNr')));
+            $player = null;
+        }
+
         if (null === $player) {
             $key = self::nameKey($row->int('ClubNr'), $row->string('Vorname'), $row->string('Name'));
-            $person = $officials[$key] ?? new Person($row->string('Vorname'), $row->string('Name'));
-            // An official is the person of at most one player.
+            $person = $officials[$key] ?? null;
+            // An official is the person of at most one player (and may already be one with another licence).
             unset($officials[$key]);
+
+            if (null !== $person && null !== $this->players->findOneBy(['person' => $person])) {
+                $report->note(sprintf(
+                    'Licence %d: the official of that name is another player already.',
+                    $row->int('LizNr'),
+                ));
+                $person = null;
+            }
+
+            $person ??= new Person($row->string('Vorname'), $row->string('Name'));
             $this->entityManager->persist($person);
             $player = new Player($person);
             $player->assignLicenceNumber($row->int('LizNr'));
