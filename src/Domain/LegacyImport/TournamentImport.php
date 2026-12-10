@@ -5,20 +5,21 @@ declare(strict_types=1);
 namespace App\Domain\LegacyImport;
 
 use App\Domain\Competition\CompetitionType;
+use App\Domain\Tournament\CategoryAssignment;
 use App\Domain\Tournament\TournamentRule;
 use App\Entity\Category;
 use App\Entity\Competition;
-use App\Entity\TournamentEntry;
 use App\Entity\TournamentRound;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 
 /**
  * The ranking tournament of a legacy season (PLAN M16): one group per evening (Events type RL) with its
  * participants (Teilnehmer, position = game order) and games. Rounds follow from the dates (see
  * {@see EveningRounds}); all four rounds are created, so the last one stays the final even if the season isn't
  * finished – except for the seasons until 2017/18, whose third round was the final. Categories: the groups of players who met (see
- * {@see LegacyTournamentCategories}); their classification ranges (decided 2026-12-08) are today's:
- * 1–2 → Kat. 3, 3–4 → Kat. 2, from 5 → Kat. 1 – older seasons drew the lines elsewhere.
+ * {@see LegacyTournamentCategories}); classification ranges: a running season today's (decided 2026-12-08:
+ * 1–2 → Kat. 3, 3–4 → Kat. 2, from 5 → Kat. 1), a finished one its own, from its players (see ranges()).
  */
 final readonly class TournamentImport
 {
@@ -30,6 +31,7 @@ final readonly class TournamentImport
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TournamentGroupImport $groups,
+        private ClockInterface $clock,
     ) {}
 
     public function import(SeasonImport $import): void
@@ -54,8 +56,10 @@ final readonly class TournamentImport
         $roundOf = $this->roundOfEvenings($import, $evenings);
         $roundCount = self::roundCount($import, $roundOf);
         $rounds = $this->rounds($import, $tournament, $evenings, $roundOf, $roundCount);
+        $finals = array_keys(array_filter($roundOf, static fn(int $round): bool => $roundCount === $round));
         [$categoryOf, $groups] = LegacyTournamentCategories::of(
             $evenings,
+            $finals,
             $import->classifications,
             array_keys(self::CATEGORIES),
             self::categoryName(...),
@@ -68,6 +72,7 @@ final readonly class TournamentImport
             ));
         }
 
+        $import->tournamentCategoryOf = self::playerCategories($evenings, $categoryOf);
         $numbers = [];
         $finals = array_count_values(array_map(
             static fn(int $event): string => $categoryOf[$event],
@@ -93,42 +98,89 @@ final readonly class TournamentImport
             TournamentGroupImport::noteMissingGames($import, $group, $event);
         }
 
-        self::rangesIfTheyFit($import, $categories);
+        $this->ranges($import, $categories);
         $this->entityManager->flush();
     }
 
     /**
-     * Today's classification ranges describe the categories since 2018/19 (a few players placed by hand);
-     * before, the lines were drawn elsewhere (a quarter of the players or more outside them) – no range then,
-     * rather than a wrong one.
+     * The classification ranges: a running season keeps today's (decided 2026-12-08, used for the players
+     * entered from now on). A finished one gets its own, from its players – the lines moved over the years:
+     * the weakest category from 1 to its highest classified player, each stronger one from there + 1 to its
+     * highest, the strongest open-ended (2008/09: 1–2, 3–5, from 6). Players outside their category's range
+     * count as placed by hand. No ranges if a category's highest isn't above the one below it.
      *
-     * @param array<string, Category> $categories
+     * @param array<string, Category> $categories strongest first
      */
-    private static function rangesIfTheyFit(SeasonImport $import, array $categories): void
+    private function ranges(SeasonImport $import, array $categories): void
     {
-        $entries = array_filter($import->tournamentEntries);
-        // By the licence number of the legacy data: the player's own may have been released since.
-        $outside = array_filter(
-            $entries,
-            static fn(TournamentEntry $entry, int $licence): bool => (
-                self::categoryName($import->classifications[$licence] ?? 0) !== $entry->category?->name
-            ),
-            ARRAY_FILTER_USE_BOTH,
-        );
+        $today = $this->clock->now()->setTime(hour: 0, minute: 0);
 
-        if ((count($outside) * 10) <= count($entries)) {
+        if ($today <= $import->season->endsOn) {
             return;
         }
 
-        foreach ($categories as $category) {
-            $category->changeClassificationRange(null, null);
+        $highest = [];
+
+        foreach ($import->tournamentEntries as $licence => $entry) {
+            $name = $entry?->category?->name;
+
+            if (null !== $name) {
+                $highest[$name] = max($highest[$name] ?? 0, $import->classifications[$licence] ?? 0);
+            }
         }
 
-        $import->report->note(sprintf(
-            'RLT: %d of %d players outside today\'s classification ranges – the categories get none.',
-            count($outside),
-            count($entries),
-        ));
+        $ranges = self::rangesUpTo($highest, array_keys($categories));
+
+        foreach ($categories as $name => $category) {
+            [$min, $max] = $ranges[$name] ?? [null, null];
+            $category->changeClassificationRange($min, $max);
+        }
+
+        if ([] === $ranges) {
+            $import->report->note('RLT: no classification ranges (the categories\' players overlap).');
+        }
+
+        foreach ($import->tournamentEntries as $licence => $entry) {
+            if (null === $entry?->category) {
+                continue;
+            }
+
+            $entry->assignCategory(
+                $entry->category,
+                $entry->category->coversClassification($import->classifications[$licence] ?? 0)
+                    ? CategoryAssignment::Automatic
+                    : CategoryAssignment::Manual,
+            );
+        }
+    }
+
+    /**
+     * @param array<string, int> $highest highest classification by category name (categories with players)
+     * @param list<string> $names all category names, strongest first
+     *
+     * @return array<string, array{int, ?int}> [min, max] by category name; empty if they can't be told apart
+     */
+    private static function rangesUpTo(array $highest, array $names): array
+    {
+        $used = array_values(array_filter(array_reverse($names), static fn(string $name): bool => array_key_exists(
+            $name,
+            $highest,
+        )));
+        $ranges = [];
+        $from = 1;
+
+        foreach ($used as $index => $name) {
+            $to = (count($used) - 1) === $index ? null : $highest[$name];
+
+            if (null !== $to && $to < $from) {
+                return [];
+            }
+
+            $ranges[$name] = [$from, $to];
+            $from = ($to ?? 0) + 1;
+        }
+
+        return $ranges;
     }
 
     /**
@@ -180,6 +232,32 @@ final readonly class TournamentImport
         }
 
         return $periods->roundOf;
+    }
+
+    /**
+     * Each player's category: the one most of their evenings had (a player who changed category, like 2008/09
+     * licence 2987 after round 1, is entered where they played most – the latest on a tie).
+     *
+     * @param array<int, list<int>> $evenings
+     * @param array<int, string> $categoryOf category name by event number
+     *
+     * @return array<int, string> by licence number
+     */
+    private static function playerCategories(array $evenings, array $categoryOf): array
+    {
+        $counts = [];
+
+        foreach ($evenings as $event => $participants) {
+            foreach ($participants as $licence) {
+                $counts[$licence][$categoryOf[$event]] = ($counts[$licence][$categoryOf[$event]] ?? 0) + 1;
+            }
+        }
+
+        return array_map(static function (array $byCategory): string {
+            $most = max($byCategory);
+
+            return (string) array_key_last(array_filter($byCategory, static fn(int $count): bool => $most === $count));
+        }, $counts);
     }
 
     /**

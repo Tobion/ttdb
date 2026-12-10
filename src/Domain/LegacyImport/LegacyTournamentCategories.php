@@ -6,25 +6,36 @@ namespace App\Domain\LegacyImport;
 
 /**
  * The category of each ranking tournament evening of a legacy season (PLAN M16). The old app stored none, and
- * the classification ranges of the categories changed over the years. But a player stays in one category for
- * the whole season: players who met on an evening – directly or through others – form one category. With at
- * most as many such groups as categories, they are the categories, strongest (highest average classification)
- * first; more groups (a season cut short after its first round, 2020/21, or a running one) get the category
- * most of their players have by their classification.
+ * the classification ranges of the categories changed over the years. Played to the end, a season's final
+ * round has one evening per category: each final starts a category, and the other evenings join the one most
+ * of their players played in – the evening with the clearest majority first (a player who changed category
+ * once, like 2008/09 licence 2987, doesn't merge two). Without a final (a season cut short, 2020/21, or a
+ * running one), players who met on an evening – directly or through others – form one category; with at most
+ * as many such groups as categories, they are the categories, otherwise the groups get the category most of
+ * their players have by their classification. Categories are named strongest (highest average
+ * classification) first.
  */
 final class LegacyTournamentCategories
 {
     /**
      * @param array<int, list<int>> $evenings event number => licence numbers of the participants
+     * @param list<int> $finals event numbers of the final round played (none: no final yet)
      * @param array<int, int> $classifications licence number => classification
      * @param list<string> $names category names, strongest first
      * @param \Closure(int): string $byClassification the category name of a classification
      *
      * @return array{array<int, string>, int} category name by event number, number of player groups
      */
-    public static function of(array $evenings, array $classifications, array $names, \Closure $byClassification): array
-    {
-        $groups = self::groups($evenings);
+    public static function of(
+        array $evenings,
+        array $finals,
+        array $classifications,
+        array $names,
+        \Closure $byClassification,
+    ): array {
+        $groups = (
+            [] !== $finals && count($finals) <= count($names) ? self::fromFinals($evenings, $finals) : null
+        ) ?? self::groups($evenings);
         $classification = static fn(int $licence): int => $classifications[$licence] ?? 0;
         $nameOf = count($groups) <= count($names)
             ? self::byStrength($groups, $names, $classification)
@@ -85,6 +96,86 @@ final class LegacyTournamentCategories
 
             return (string) array_key_first($votes);
         }, $groups);
+    }
+
+    /**
+     * The categories grown from the finals: one evening after the other joins the category most of its players
+     * already played in, the clearest majority first; null if an evening shares no player with any.
+     *
+     * @param array<int, list<int>> $evenings
+     * @param list<int> $finals
+     *
+     * @return ?list<array{players: list<int>, events: list<int>}>
+     */
+    private static function fromFinals(array $evenings, array $finals): ?array
+    {
+        $categoryOf = array_flip($finals);
+        $open = array_values(array_diff(array_keys($evenings), $finals));
+
+        while ([] !== $open) {
+            $best = self::clearestEvening($evenings, $categoryOf, $open);
+
+            if (null === $best) {
+                return null;
+            }
+
+            $categoryOf[$best[0]] = $best[1];
+            $open = array_values(array_diff($open, [$best[0]]));
+        }
+
+        $groups = array_fill(0, count($finals), ['players' => [], 'events' => []]);
+
+        foreach ($categoryOf as $event => $index) {
+            $groups[$index]['events'][] = $event;
+            $groups[$index]['players'] = array_values(array_unique([
+                ...$groups[$index]['players'],
+                ...$evenings[$event],
+            ]));
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Of the evenings not assigned yet, the one with the most players whose category is known (by the evenings
+     * they played so far), with that category.
+     *
+     * @param array<int, list<int>> $evenings
+     * @param array<int, int> $categoryOf event => category index of the evenings assigned so far
+     * @param list<int> $open
+     *
+     * @return ?array{int, int} event, category index
+     */
+    private static function clearestEvening(array $evenings, array $categoryOf, array $open): ?array
+    {
+        $playerCategories = [];
+
+        foreach ($categoryOf as $event => $index) {
+            foreach ($evenings[$event] as $licence) {
+                $playerCategories[$licence][$index] = ($playerCategories[$licence][$index] ?? 0) + 1;
+            }
+        }
+
+        $best = null;
+
+        foreach ($open as $event) {
+            $votes = [];
+
+            foreach ($evenings[$event] as $licence) {
+                $categories = $playerCategories[$licence] ?? [];
+
+                if ([] !== $categories) {
+                    $index = array_keys($categories, max($categories), strict: true)[0];
+                    $votes[$index] = ($votes[$index] ?? 0) + 1;
+                }
+            }
+
+            if ([] !== $votes && (null === $best || max($votes) > $best[2])) {
+                $best = [$event, array_keys($votes, max($votes), strict: true)[0], max($votes)];
+            }
+        }
+
+        return null === $best ? null : [$best[0], $best[1]];
     }
 
     /**

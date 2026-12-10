@@ -40,6 +40,17 @@ final readonly class TournamentGroupImport
         $positions = [];
 
         foreach ($evening->participants as $licence) {
+            // A player who changed category is entered where they played most, not on this evening.
+            if (($import->tournamentCategoryOf[$licence] ?? $category->name) !== $category->name) {
+                $import->report->note(sprintf(
+                    'RLT evening %d: player %d skipped (played most evenings in another category).',
+                    $evening->event,
+                    $licence,
+                ));
+
+                continue;
+            }
+
             if (!array_key_exists($licence, $import->tournamentEntries)) {
                 $import->tournamentEntries[$licence] = $this->entry($import, $round->competition, $category, $licence);
             }

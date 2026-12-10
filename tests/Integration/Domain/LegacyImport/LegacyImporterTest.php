@@ -13,6 +13,7 @@ use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameStatus;
 use App\Domain\Match\MatchStatus;
 use App\Domain\Match\Side;
+use App\Domain\Tournament\CategoryAssignment;
 use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
@@ -25,6 +26,7 @@ use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
+use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupEntry;
 use App\Entity\TournamentRound;
@@ -360,26 +362,35 @@ final class LegacyImporterTest extends KernelTestCase
     }
 
     #[Test]
-    public function theClassificationRangesAreLeftOutIfThePlayersDontFitThem(): void
+    public function aFinishedSeasonGetsClassificationRangesFromItsPlayers(): void
     {
-        $category = static fn(): Category => (
-            self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie 1']) ?? self::fail(
-                'No Kategorie 1.',
-            )
-        );
+        $range = static fn(string $name): array => (static fn(Category $category): array => [
+            $category->classificationMin,
+            $category->classificationMax,
+        ])(self::entityManager()->getRepository(Category::class)->findOneBy(['name' => $name]) ?? self::fail($name));
 
-        self::importer()->import(2024, self::source());
-        self::assertSame(5, $category()->classificationMin, "the players fit today's ranges");
+        // Running: today's ranges.
+        self::importer()->import(2024, self::twoCategorySource());
+        self::assertSame([5, null], $range('Kategorie 1'));
 
-        // Like before 2018/19: the only RLT group (Kategorie 1) of players with class 1.
-        $report = self::importer()->import(2024, self::source(['Spieler' => self::changeAllRows(['SFSClass' => 1])]));
-
-        self::assertContains(
-            "RLT: 4 of 4 players outside today's classification ranges – the categories get none.",
-            $report->notes,
-        );
+        // Finished: the weaker category from 1 to Bruno's 5, the stronger one from 6 – Dora (5) is outside.
+        self::mockTime('2025-12-01 12:00');
+        self::importer()->import(2024, self::twoCategorySource());
         self::entityManager()->clear();
-        self::assertNull($category()->classificationMin);
+
+        self::assertSame([6, null], $range('Kategorie 1'));
+        self::assertSame([1, 5], $range('Kategorie 2'));
+        self::assertSame([null, null], $range('Kategorie 3'), 'no players');
+        $entries = self::entityManager()->getRepository(TournamentEntry::class)->findAll();
+        $assignments = [];
+
+        foreach ($entries as $entry) {
+            $assignments[$entry->player->person->firstName] = $entry->categoryAssignment;
+        }
+
+        self::assertSame(CategoryAssignment::Manual, $assignments['Dora']);
+        self::assertSame(CategoryAssignment::Automatic, $assignments['Anna']);
+        self::assertSame(CategoryAssignment::Automatic, $assignments['Bruno']);
     }
 
     #[Test]
@@ -444,6 +455,28 @@ final class LegacyImporterTest extends KernelTestCase
     }
 
     #[Test]
+    public function aPlayerWhoChangedCategoryIsEnteredWhereTheyPlayedMost(): void
+    {
+        // Two finals start two categories: Anna and Dora (207), Emil, Carla and Bruno (208). Bruno played
+        // round 1 with Anna and Dora (201), then twice with Emil and Carla (206, 208).
+        $report = self::importer()->import(2024, self::twoCategorySource());
+
+        self::assertContains(
+            'RLT evening 201: player 102 skipped (played most evenings in another category).',
+            $report->notes,
+        );
+        $entries = self::entityManager()->getRepository(TournamentEntry::class)->findAll();
+        $categoryOf = [];
+
+        foreach ($entries as $entry) {
+            $categoryOf[$entry->player->person->firstName] = $entry->category?->name;
+        }
+
+        self::assertSame($categoryOf['Emil'], $categoryOf['Bruno']);
+        self::assertNotSame($categoryOf['Anna'], $categoryOf['Bruno']);
+    }
+
+    #[Test]
     public function aPastSeasonCreatesNoAccounts(): void
     {
         self::mockTime('2027-12-01 12:00');
@@ -466,6 +499,44 @@ final class LegacyImporterTest extends KernelTestCase
 
         $this->expectException(LegacyDataProblem::class);
         self::importer()->import(2024, self::source());
+    }
+
+    /**
+     * The fixture with five more RLT evenings over three rounds: two finals, so two categories – Anna (6) and
+     * Dora (5); Emil (3), Carla (2) and Bruno (5), who played round 1 with Anna and Dora.
+     */
+    private static function twoCategorySource(): LegacySource
+    {
+        $participants = [
+            204 => [202, 103],
+            205 => [101, 201],
+            206 => [202, 103, 102],
+            207 => [101, 201],
+            208 => [202, 103, 102],
+        ];
+
+        return self::source([
+            'Events' => self::addRows([
+                ['EvNr' => 204, 'EvType' => 'RL', 'EvDate' => '2024-09-25', 'EvTime' => '19:30:00'],
+                ['EvNr' => 205, 'EvType' => 'RL', 'EvDate' => '2024-11-26', 'EvTime' => '19:30:00'],
+                ['EvNr' => 206, 'EvType' => 'RL', 'EvDate' => '2024-11-27', 'EvTime' => '19:30:00'],
+                ['EvNr' => 207, 'EvType' => 'RL', 'EvDate' => '2025-03-04', 'EvTime' => '19:30:00'],
+                ['EvNr' => 208, 'EvType' => 'RL', 'EvDate' => '2025-03-05', 'EvTime' => '19:30:00'],
+            ]),
+            'Teilnehmer' => self::addRows(array_merge(...array_map(
+                static fn(int $event, array $licences): array => array_map(
+                    static fn(int $position, int $licence): array => [
+                        'TlnEvNr' => $event,
+                        'TlnPos' => $position + 1,
+                        'TlnLizNr' => $licence,
+                    ],
+                    array_keys($licences),
+                    $licences,
+                ),
+                array_keys($participants),
+                $participants,
+            ))),
+        ]);
     }
 
     private static function importer(): LegacyImporter
@@ -509,21 +580,6 @@ final class LegacyImporterTest extends KernelTestCase
 
             return array_values($rows);
         };
-    }
-
-    /**
-     * A change of the fake source: the same values in every row.
-     *
-     * @param array<string, scalar> $changes
-     *
-     * @return \Closure(list<array<string, scalar>>): list<array<string, scalar>>
-     */
-    private static function changeAllRows(array $changes): \Closure
-    {
-        return static fn(array $rows): array => array_map(static fn(array $row): array => [
-            ...$row,
-            ...$changes,
-        ], $rows);
     }
 
     /**

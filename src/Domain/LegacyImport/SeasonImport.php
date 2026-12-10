@@ -45,6 +45,9 @@ final class SeasonImport
     /** @var array<int, ?TournamentEntry> ranking tournament entries by licence number (null: player unknown) */
     public array $tournamentEntries = [];
 
+    /** @var array<int, string> ranking tournament category name by licence number: the one most evenings had */
+    public array $tournamentCategoryOf = [];
+
     /** @var ?array<int, list<LegacyGame>> stored games by event number, see {@see games()} */
     private ?array $games = null;
 
