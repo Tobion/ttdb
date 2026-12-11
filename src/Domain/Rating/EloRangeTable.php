@@ -92,6 +92,28 @@ final readonly class EloRangeTable
     }
 
     /**
+     * The Elo range of a classification of the table: [min, max], null where open-ended.
+     *
+     * @return array{?int, ?int}
+     */
+    public function range(int $classification): array
+    {
+        $values = array_keys($this->rows);
+        $index = array_search($classification, $values, strict: true);
+
+        if (false === $index) {
+            return [null, null];
+        }
+
+        $next = $values[$index + 1] ?? null;
+
+        return [
+            $this->rows[$classification][0],
+            null === $next || null === $this->rows[$next][0] ? null : $this->rows[$next][0] - 1,
+        ];
+    }
+
+    /**
      * The classification of a (rounded) rating: the highest whose minimum it reaches.
      */
     public function classificationOf(int $rating): int

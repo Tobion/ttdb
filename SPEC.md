@@ -600,8 +600,9 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     "Karriere" after the season tabs): a **rating graph across all seasons** (one point per playing day
     with date, Elo, corresponding classification and singles as tooltip; season boundaries and rating
     resets marked; horizontal bands with the classification each Elo corresponds to, from the newest
-    Elo ranges) and a row per season (classification at the end of the season, classification its final
-    Elo corresponds to, Elo at start and end, change, singles).
+    Elo ranges) and a row per season from start to end: classification played with (at the first game;
+    "3 → 4" if changed during the season), Elo at start and end, change, singles, and the classification
+    the final Elo gives (what closing would assign) with its Elo range as tooltip.
   - **Only singles count**, but from **every competition** (league, cup, ranking tournament,
     individual championships and other tournaments); doubles never change the rating.
 

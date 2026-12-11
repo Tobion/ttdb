@@ -19,6 +19,7 @@ use App\Factory\CompetitionFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
+use App\Query\PlayerRatingQuery;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
@@ -85,6 +86,40 @@ final class RatingTest extends KernelTestCase
         $this->match($season, '2031-11-10 19:30', home: $home);
         self::assertSame($reset, $this->day($home[0], '2031-11-01'));
         self::assertSame(1075, $this->day($home[0], '2031-11-10')['rating_before']);
+    }
+
+    #[Test]
+    public function careerShowsTheSeasonFromStartToEnd(): void
+    {
+        $season = SeasonFactory::new()->forYear(2031)->create();
+        [, $home] = $this->match($season, '2031-10-06 19:30');
+        ClassificationFactory::createOne([
+            'player' => $home[0],
+            'season' => $season,
+            'value' => 6,
+            'validFrom' => new \DateTimeImmutable('2031-08-01'),
+        ]);
+        ClassificationFactory::createOne([
+            'player' => $home[0],
+            'season' => $season,
+            'value' => 8,
+            'validFrom' => new \DateTimeImmutable('2032-01-01'),
+        ]);
+        $query = self::getContainer()->get(PlayerRatingQuery::class);
+        self::assertInstanceOf(PlayerRatingQuery::class, $query);
+
+        $career = $query->seasons($home[0]);
+
+        self::assertCount(1, $career);
+        self::assertSame(6, $career[0]->classificationStart, 'played with at the first game');
+        self::assertSame(8, $career[0]->classificationEnd);
+        self::assertTrue($career[0]->classificationChanged());
+        // starts at 960 (C6) and gains only 0.7 against three new players at 600 → C6 (930–989)
+        self::assertSame(960, $career[0]->ratingBefore);
+        self::assertSame(961, $career[0]->rating);
+        self::assertSame(6, $career[0]->eloClassification);
+        self::assertSame(930, $career[0]->eloMin);
+        self::assertSame(989, $career[0]->eloMax);
     }
 
     #[Test]

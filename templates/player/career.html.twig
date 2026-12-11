@@ -19,27 +19,39 @@
         <h2>{{ 'player.career_seasons'|trans }}</h2>
         <div class="table-scroll">
             <table class="career-table">
+                {# From start to end of the season: classification played with, Elo, the classification the final Elo gives. #}
                 <thead>
                     <tr>
                         <th>{{ 'player.season'|trans }}</th>
-                        <th class="num">{{ 'player.classification'|trans }}</th>
-                        <th class="num" title="{{ 'player.elo_classification_help'|trans }}">{{ 'player.elo_classification'|trans }}</th>
+                        <th class="num" title="{{ 'player.classification_played_help'|trans }}">{{ 'player.classification'|trans }}</th>
                         <th class="num">{{ 'player.elo_start'|trans }}</th>
                         <th class="num">{{ 'player.elo_end'|trans }}</th>
                         <th class="num">{{ 'player.elo_change'|trans }}</th>
                         <th class="num">{{ 'player.singles'|trans }}</th>
+                        <th class="num" title="{{ 'player.elo_classification_help'|trans }}">{{ 'player.elo_classification'|trans }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for row in career %}
                         <tr>
                             <td><a href="{{ path('app_player_show', {id: player.id, season: row.season.slug}) }}">{{ row.season.name }}</a></td>
-                            <td class="num">{{ row.classification ?? '–' }}</td>
-                            <td class="num">{{ row.eloClassification }}</td>
+                            <td class="num">
+                                {%- if row.classificationChanged() -%}
+                                    <span title="{{ 'player.classification_changed'|trans }}">{{ row.classificationStart }} → {{ row.classificationEnd }}</span>
+                                {%- else -%}
+                                    {{ row.classificationStart ?? row.classificationEnd ?? '–' }}
+                                {%- endif -%}
+                            </td>
                             <td class="num">{{ row.ratingBefore }}</td>
                             <td class="num"><strong>{{ row.rating }}</strong></td>
                             <td class="num">{{ row.change > 0 ? '+' }}{{ row.change }}</td>
                             <td class="num">{{ row.wins }}:{{ row.games - row.wins }}</td>
+                            {%-
+                                set range = row.eloMin is null
+                                    ? 'player.elo_range_to'
+                                    : (row.eloMax is null ? 'player.elo_range_from' : 'player.elo_range')
+                            -%}
+                            <td class="num"><span class="elo-range" title="{{ range|trans({'%min%': row.eloMin, '%max%': row.eloMax}) }}">{{ row.eloClassification }}</span></td>
                         </tr>
                     {% endfor %}
                 </tbody>

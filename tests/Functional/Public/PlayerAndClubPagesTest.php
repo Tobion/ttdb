@@ -130,6 +130,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorExists('svg.rating-graph text.rating-graph__class', 'classification bands');
         self::assertSelectorTextContains('section.rating', 'Elo-Wert aktuell');
         self::assertSelectorTextContains('table.career-table tbody tr', '2026/27');
+        self::assertSelectorExists('table.career-table .elo-range[title^="Elo "]', 'the Elo range as tooltip');
         self::assertSelectorExists('.pills a[aria-current="page"].pills__career');
         $this->client->clickLink('2026/27');
         self::assertSelectorTextSame('.pills a[aria-current="page"]', '2026/27');

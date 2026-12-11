@@ -41,6 +41,9 @@ final class EloTest extends TestCase
         self::assertSame(600, $table->startingElo(1));
         self::assertSame(960, $table->startingElo(6));
         self::assertSame(1, $table->lowest());
+        self::assertSame([1050, 1099], $table->range(8));
+        self::assertSame([null, 629], $table->range(1));
+        self::assertSame([1977, null], $table->range(22));
     }
 
     #[Test]

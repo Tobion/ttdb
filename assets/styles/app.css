@@ -1126,6 +1126,12 @@
         }
     }
 
+    .elo-range {
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: help;
+    }
+
     .pills__career {
         margin-inline-start: auto;
     }

@@ -445,8 +445,13 @@ player:
     career: Karriere
     career_seasons: Saisons
     season: Saison
-    elo_classification: gemäss Elo
-    elo_classification_help: Klassierung, der der Elo-Wert am Saisonende entspricht
+    elo_classification: Elo-Klassierung Ende
+    elo_classification_help: Klassierung, die der Elo-Wert am Saisonende ergibt (Vorschlag für die nächste Saison)
+    classification_played_help: Klassierung beim ersten Spiel der Saison (mit Pfeil, wenn sie während der Saison geändert wurde)
+    classification_changed: Während der Saison geändert
+    elo_range: 'Elo %min%–%max%'
+    elo_range_from: 'Elo ab %min%'
+    elo_range_to: 'Elo bis %max%'
     elo_start: Elo Beginn
     elo_end: Elo Ende
     elo_change: Differenz
