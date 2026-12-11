@@ -455,6 +455,9 @@ player:
     elo_start: Elo Beginn
     elo_end: Elo Ende
     elo_change: Differenz
+    elo_change_value: '%change% Elo'
+    elo_short: Elo
+    elo_change_help: Gewonnene oder verlorene Elo-Punkte (gewertete Einzel)
     no_elo: Noch kein Elo-Wert – der Spieler hat noch keine gewerteten Einzel gespielt.
 
 search:

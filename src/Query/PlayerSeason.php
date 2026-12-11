@@ -9,6 +9,8 @@ use App\Entity\Player;
 use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use App\Entity\Team;
+use App\Entity\TeamMatch;
+use App\Entity\TournamentGroup;
 
 /**
  * Everything the player page shows for one season.
@@ -28,7 +30,17 @@ final readonly class PlayerSeason
         public ?Classification $classification,
         public array $teams,
         public array $games,
+        /** @var array<string, int> occasion id (team match or tournament group) => Elo points won or lost */
+        public array $eloChanges = [],
     ) {}
+
+    /**
+     * The Elo points won or lost in the team match or tournament group (null: no rated singles).
+     */
+    public function eloChange(TeamMatch|TournamentGroup $occasion): ?int
+    {
+        return $this->eloChanges[$occasion->id->toRfc4122()] ?? null;
+    }
 
     /**
      * The record over the whole season (all competitions).

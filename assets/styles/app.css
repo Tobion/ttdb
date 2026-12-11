@@ -1316,6 +1316,20 @@
         }
     }
 
+    .elo-change {
+        display: block;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .elo-change--up {
+        color: var(--color-success);
+    }
+
+    .elo-change--down {
+        color: var(--color-error);
+    }
+
     .result {
         display: inline-flex;
         align-items: center;

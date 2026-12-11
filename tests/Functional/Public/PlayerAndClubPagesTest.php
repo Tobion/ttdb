@@ -98,10 +98,10 @@ final class PlayerAndClubPagesTest extends WebTestCase
         );
         // The doubles partner below the result: "won with …".
         self::assertSelectorTextContains('tr[data-game="Doppel"] .player-game__result', 'mit');
-        self::assertSelectorTextSame('.player-game__match', '07.09.27 · gegen Gast 1 (7:3)');
+        self::assertSelectorTextSame('.player-game__match a', '07.09.27 · gegen Gast 1 (7:3)');
         $this->client->request('GET', sprintf('/player/%s?season=2026-27', $fixture->away[0]->id->toRfc4122()));
         self::assertSelectorTextSame(
-            '.player-game__match',
+            '.player-game__match a',
             '07.09.27 · gegen Heim 1 (3:7)',
             'Score from the own team\'s side',
         );
@@ -121,8 +121,10 @@ final class PlayerAndClubPagesTest extends WebTestCase
             'Opponents link to the same season',
         );
 
-        // The Elo rating (SPEC §2.5): the season's value here, the history on the career page
+        // The Elo rating (SPEC §2.5): the season's value and the points per match here, the history on the
+        // career page
         self::assertSelectorTextContains('.player-meta', 'Elo-Wert');
+        self::assertSelectorTextContains('.player-game__match .elo-change', 'Elo');
         self::assertSelectorNotExists('section.rating');
         $this->client->clickLink('Karriere');
         self::assertResponseIsSuccessful();

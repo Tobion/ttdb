@@ -596,7 +596,8 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     how far a player moves, no minimum number of games; a player without games keeps the rating and
     hence ends up in the class of that rating (the TK can override, see above).
   - **Public**: the player page (per season) shows the rating at the end of the selected season (or
-    today); the cross-season history is on a separate **career page** (`/player/{id}/career`, tab
+    today) and the Elo points won or lost per team match / tournament group in the "Begegnung" column
+    (the day's change; with several on one day, each its singles from the start-of-day ratings); the cross-season history is on a separate **career page** (`/player/{id}/career`, tab
     "Karriere" after the season tabs): a **rating graph across all seasons** (one point per playing day
     with date, Elo, corresponding classification and singles as tooltip; season boundaries and rating
     resets marked; horizontal bands with the classification each Elo corresponds to, from the newest

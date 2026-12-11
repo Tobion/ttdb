@@ -30,6 +30,7 @@ final readonly class PlayerSeasonQuery
         private PlayerRegistrationRepository $registrations,
         private ClassificationRepository $classifications,
         private CurrentClassification $currentClassification,
+        private PlayerEloChanges $eloChanges,
     ) {}
 
     /**
@@ -55,6 +56,7 @@ final readonly class PlayerSeasonQuery
             $this->currentClassification->of($player, $season),
             $this->teamsOf($player, $season, $rows),
             $rows,
+            $this->eloChanges->of($player, $season, $rows),
         );
     }
 

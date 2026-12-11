@@ -463,6 +463,10 @@ final class TournamentPagesTest extends WebTestCase
         self::assertCount(1, $section->filter('tr.player-game--won:not(.annulled)'));
         self::assertCount(1, $section->filter('tr.player-game--lost.annulled'));
         self::assertSame('1:0', $section->filter('.player-games__record')->text());
+        // The match column holds the evening's Elo change (one rated single won) under the header "Elo"
+        self::assertSame('Elo', $section->filter('thead th')->last()->text());
+        self::assertCount(4, $section->filter('tbody tr')->first()->filter('td'), 'no extra column');
+        self::assertMatchesRegularExpression('/^\+\d+$/', $section->filter('.player-game__match .elo-change')->text());
     }
 
     private function queryCount(): int

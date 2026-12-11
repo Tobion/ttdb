@@ -20,6 +20,7 @@ use App\Factory\PlayerFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Query\PlayerRatingQuery;
+use App\Query\PlayerSeasonQuery;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
@@ -86,6 +87,33 @@ final class RatingTest extends KernelTestCase
         $this->match($season, '2031-11-10 19:30', home: $home);
         self::assertSame($reset, $this->day($home[0], '2031-11-01'));
         self::assertSame(1075, $this->day($home[0], '2031-11-10')['rating_before']);
+    }
+
+    #[Test]
+    public function thePlayerPageShowsTheEloChangePerMatch(): void
+    {
+        $season = SeasonFactory::new()->forYear(2031)->create();
+        [$first, $home] = $this->match($season, '2031-10-06 19:30');
+        [$second] = $this->match($season, '2031-10-13 19:30', home: $home);
+        // two matches on the same day: each its own singles, from the ratings at the start of the day
+        [$third] = $this->match($season, '2031-10-20 19:30', home: $home);
+        [$fourth] = $this->match($season, '2031-10-20 20:30', home: $home);
+        $query = self::getContainer()->get(PlayerSeasonQuery::class);
+        self::assertInstanceOf(PlayerSeasonQuery::class, $query);
+
+        $stats = $query->forSeason($home[0], $season, [$season]);
+
+        // one match on the day: exactly the day's change (3 wins against new players: 600 → 623)
+        self::assertSame(23, $stats->eloChange($first));
+        $day = $this->day($home[0], '2031-10-13');
+        self::assertSame($day['rating'] - $day['rating_before'], $stats->eloChange($second));
+        $day = $this->day($home[0], '2031-10-20');
+        self::assertSame($stats->eloChange($third), $stats->eloChange($fourth), 'the same games from the same ratings');
+        self::assertEqualsWithDelta(
+            $day['rating'] - $day['rating_before'],
+            (int) $stats->eloChange($third) + (int) $stats->eloChange($fourth),
+            1,
+        );
     }
 
     #[Test]
