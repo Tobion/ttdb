@@ -15,8 +15,10 @@ use App\Domain\Tournament\TournamentDraw;
 use App\Domain\Tournament\TournamentImpossible;
 use App\Domain\Tournament\TournamentRegistration;
 use App\Domain\Tournament\TournamentScoring;
+use App\Entity\Category;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
+use App\Entity\TournamentRound;
 use App\Repository\TournamentEntryRepository;
 use App\Repository\TournamentGroupRepository;
 use App\Tests\Support\TournamentFixture;
@@ -108,7 +110,7 @@ final class TournamentFlowTest extends KernelTestCase
         self::assertSame([5, 5, 4], array_map(static fn(TournamentGroup $g): int => $g->entries->count(), $round1));
         self::assertTrue($this->service(CategoryAssigner::class)->isDrawn($this->fixture->tournament));
 
-        $draw->publish($this->fixture->rounds[1], $category);
+        $this->publish($this->fixture->rounds[1], $category);
         $this->flush();
 
         foreach ($round1 as $group) {
@@ -154,13 +156,42 @@ final class TournamentFlowTest extends KernelTestCase
     }
 
     #[Test]
+    public function aGroupNeedsADateToBePublishedAndKeepsIt(): void
+    {
+        $this->registerAll();
+        $round = $this->fixture->rounds[1];
+        $category = $this->fixture->categories[1];
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($round, $category);
+        $groups = $this->roundGroups(1);
+
+        foreach (array_slice($groups, offset: 1) as $group) {
+            $draw->schedule($group, $round->weekFrom->setTime(19, 30), null, null);
+        }
+
+        try {
+            $draw->publish($round, $category);
+            self::fail('Published with an undated group.');
+        } catch (TournamentImpossible $exception) {
+            self::assertSame('undated', $exception->reason);
+        }
+
+        self::assertFalse($groups[1]->isPublished(), 'nothing published');
+
+        $this->publish($round, $category);
+        $this->flush();
+        $this->expectException(TournamentImpossible::class);
+        $draw->schedule($groups[0], null, null, null);
+    }
+
+    #[Test]
     public function annulledPlayerScoresNothing(): void
     {
         $this->registerAll();
         $category = $this->fixture->categories[1];
         $draw = $this->service(TournamentDraw::class);
         $draw->propose($this->fixture->rounds[1], $category);
-        $draw->publish($this->fixture->rounds[1], $category);
+        $this->publish($this->fixture->rounds[1], $category);
         $this->flush();
         $group = $this->roundGroups(1)[0];
         $excused = $group->atPosition(1)->id->toRfc4122();
@@ -255,5 +286,22 @@ final class TournamentFlowTest extends KernelTestCase
         self::assertInstanceOf($id, $service);
 
         return $service;
+    }
+
+    /**
+     * Dates the groups (needed before publishing) and publishes them.
+     */
+    private function publish(TournamentRound $round, Category $category): void
+    {
+        $draw = $this->service(TournamentDraw::class);
+
+        foreach ($this->service(TournamentGroupRepository::class)->findByRoundAndCategory(
+            $round,
+            $category,
+        ) as $group) {
+            $draw->schedule($group, $round->weekFrom->setTime(19, 30), null, null);
+        }
+
+        $draw->publish($round, $category);
     }
 }

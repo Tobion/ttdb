@@ -11,8 +11,10 @@ use App\Domain\Tournament\TournamentDraw;
 use App\Domain\Tournament\TournamentImpossible;
 use App\Domain\Tournament\TournamentRegistration;
 use App\Domain\Tournament\TournamentRule;
+use App\Entity\Category;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
+use App\Entity\TournamentRound;
 use App\Factory\AppUserFactory;
 use App\Repository\TournamentEntryRepository;
 use App\Repository\TournamentGroupRepository;
@@ -167,9 +169,26 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->request('GET', '/tournament-group/' . $group->id->toRfc4122());
         self::assertResponseIsSuccessful();
 
-        $this->client->request('GET', sprintf('/admin/tournament-round/%s/draw?category=%s', $round, $category));
+        // Undated groups cannot be published
+        $drawUrl = sprintf('/admin/tournament-round/%s/draw?category=%s', $round, $category);
+        $this->client->request('GET', $drawUrl);
+        $this->client->submitForm('Veröffentlichen');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'Jede Gruppe braucht ein Datum');
+        self::assertFalse(refresh($group)->isPublished());
+
+        foreach ($this->roundGroups() as $index => $dated) {
+            $crawler = $this->client->request('GET', $drawUrl);
+            $form = $crawler->filter(sprintf('#at-%s', $dated->id->toRfc4122()))->closest('form')?->form();
+            \assert(null !== $form, description: 'schedule form');
+            $form['scheduled_at'] = sprintf('2027-09-%02dT19:30', 21 + $index);
+            $this->client->submit($form);
+        }
+
+        $this->client->request('GET', $drawUrl);
         $this->client->submitForm('Veröffentlichen');
         self::assertTrue(refresh($group)->isPublished());
+        self::assertSame('2027-09-21', $group->scheduledAt?->format('Y-m-d'));
     }
 
     #[Test]
@@ -185,7 +204,7 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->request('GET', $url);
         self::assertResponseStatusCodeSame(404, 'draft');
 
-        $draw->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
         $this->service(EntityManagerInterface::class)->flush();
 
         $this->client->enableProfiler();
@@ -282,7 +301,7 @@ final class TournamentPagesTest extends WebTestCase
         $this->registerAll();
         $draw = $this->service(TournamentDraw::class);
         $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
-        $draw->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
         $this->service(EntityManagerInterface::class)->flush();
         $url = '/tournament-group/' . $this->roundGroups()[0]->id->toRfc4122();
 
@@ -322,6 +341,7 @@ final class TournamentPagesTest extends WebTestCase
             $final->add($entry);
         }
 
+        $final->schedule(new \DateTimeImmutable('2027-08-31 19:30'), null, null);
         $final->publish(new \DateTimeImmutable('2027-09-01'));
         $entityManager = $this->service(EntityManagerInterface::class);
         $entityManager->persist($final);
@@ -378,7 +398,7 @@ final class TournamentPagesTest extends WebTestCase
         );
 
         // Published: the results stay, the player cannot be withdrawn
-        $draw->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
         $this->service(EntityManagerInterface::class)->flush();
 
         try {
@@ -415,7 +435,7 @@ final class TournamentPagesTest extends WebTestCase
         $this->registerAll();
         $draw = $this->service(TournamentDraw::class);
         $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
-        $draw->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
         $group = $this->roundGroups()[0];
         $group->recordGame(1, 1, 2, GameResult::fromSetCount(3, 1, 3));
         $group->recordGame(2, 3, 1, GameResult::fromSetCount(3, 0, 3));
@@ -495,5 +515,22 @@ final class TournamentPagesTest extends WebTestCase
         self::assertInstanceOf($id, $service);
 
         return $service;
+    }
+
+    /**
+     * Dates the groups (needed before publishing) and publishes them.
+     */
+    private function publish(TournamentRound $round, Category $category): void
+    {
+        $draw = $this->service(TournamentDraw::class);
+
+        foreach ($this->service(TournamentGroupRepository::class)->findByRoundAndCategory(
+            $round,
+            $category,
+        ) as $group) {
+            $draw->schedule($group, $round->weekFrom->setTime(19, 30), null, null);
+        }
+
+        $draw->publish($round, $category);
     }
 }

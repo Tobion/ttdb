@@ -78,6 +78,7 @@ final readonly class TournamentDevFixture
 
         foreach ($categories as $category) {
             $this->draw->propose($rounds[1], $category);
+            $this->date($rounds[1], $category);
             $this->draw->publish($rounds[1], $category);
         }
 
@@ -93,12 +94,24 @@ final readonly class TournamentDevFixture
 
         foreach ([$rounds[2], $rounds[3], $rounds[4]] as $round) {
             $this->draw->propose($round, $categories[2]);
+            $this->date($round, $categories[2]);
             $this->draw->publish($round, $categories[2]);
             $this->entityManager->flush();
             $this->playRound($round, $categories[2], $clubs);
         }
 
         $this->draw->propose($rounds[2], $categories[1]);
+    }
+
+    /**
+     * Every group needs a date before it is published: the round's Tuesday (venue and leader follow when
+     * it is played).
+     */
+    private function date(TournamentRound $round, Category $category): void
+    {
+        foreach ($this->groups->findByRoundAndCategory($round, $category) as $group) {
+            $this->draw->schedule($group, $round->weekFrom->modify('+1 day')->setTime(19, 30), null, null);
+        }
     }
 
     /**

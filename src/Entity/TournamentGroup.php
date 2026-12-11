@@ -99,6 +99,10 @@ final class TournamentGroup
             throw new \InvalidArgumentException('The group leader must play in the group.');
         }
 
+        if (null === $at && $this->isPublished()) {
+            throw new \InvalidArgumentException('A published group needs a date.');
+        }
+
         $this->scheduledAt = $at;
         $this->venue = $venue;
         $this->leader = $leader;
@@ -209,8 +213,15 @@ final class TournamentGroup
     /**
      * Published with its round: the group is public and results can be entered.
      */
+    /**
+     * Only with a date: the games of a group count on that day (standings, later the Elo rating).
+     */
     public function publish(\DateTimeImmutable $at): void
     {
+        if (null === $this->scheduledAt) {
+            throw new \LogicException('A group needs a date before it is published.');
+        }
+
         $this->publishedAt ??= $at;
     }
 

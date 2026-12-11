@@ -740,7 +740,7 @@ Found while checking the imported seasons and on the deployed app; each with tes
 - Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
 - Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).
 - Decision matches (WR 15), PDF match sheets.
-- Automatic classification from an Elo-style rating (§2.5).
+- Elo rating updated per playing day (STT system, singles only, games of one day calculated together; current season replayed synchronously on every result save), classification derived from Elo ranges when the season is closed (SPEC §2.5).
 
 ## Open decisions to take during implementation
 

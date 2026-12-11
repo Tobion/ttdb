@@ -70,7 +70,15 @@ final readonly class TournamentGroupImport
             $positions[$licence] = count($positions) + 1;
         }
 
-        $group->schedule($import->eventStart($evening->event), null, null);
+        $date = $import->eventStart($evening->event);
+
+        if (null === $date) {
+            // A published group needs a date: the first day of the round's week.
+            $date = $round->weekFrom;
+            $import->report->note(sprintf('RLT evening %d: no date, dated to the round\'s week.', $evening->event));
+        }
+
+        $group->schedule($date, null, null);
         $group->publish($import->season->startsOn);
         $this->games($import, $group, $evening->event, $positions);
         $this->absentees($import, $group, $evening->event);

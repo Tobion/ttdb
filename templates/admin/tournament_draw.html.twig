@@ -93,7 +93,7 @@
                         <input type="hidden" name="group" value="{{ group.id }}">
                         <div class="col-auto">
                             <label class="form-label" for="at-{{ group.id }}">{{ 'tournament_round.scheduled_at'|trans({}, 'admin') }}</label>
-                            <input class="form-control form-control-sm" type="datetime-local" id="at-{{ group.id }}" name="scheduled_at" value="{{ group.scheduledAt ? group.scheduledAt|date('Y-m-d\\TH:i') }}">
+                            <input class="form-control form-control-sm" type="datetime-local" id="at-{{ group.id }}" name="scheduled_at" value="{{ group.scheduledAt ? group.scheduledAt|date('Y-m-d\\TH:i') }}" required>
                         </div>
                         <div class="col-auto">
                             <label class="form-label" for="venue-{{ group.id }}">{{ 'tournament_round.venue'|trans({}, 'admin') }}</label>

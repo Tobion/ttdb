@@ -17,7 +17,8 @@ use Psr\Clock\ClockInterface;
 /**
  * The TK's draw of a tournament round per category (SPEC §2.3): proposes balanced groups (regular rounds:
  * all entries of the category; final: the qualified), lets the TK move players and set evening, venue and
- * group leader, then publishes the groups. Until then the groups are a draft only the TK sees.
+ * group leader, then publishes the groups (each needs a date). Until then the groups are a draft only the TK
+ * sees.
  */
 final readonly class TournamentDraw
 {
@@ -108,6 +109,10 @@ final readonly class TournamentDraw
         ?Venue $venue,
         ?TournamentEntry $leader,
     ): void {
+        if (null === $at && $group->isPublished()) {
+            throw new TournamentImpossible('date_required', 'A published group needs a date.');
+        }
+
         $group->schedule($at, $venue, $leader);
     }
 
@@ -122,6 +127,12 @@ final readonly class TournamentDraw
 
         if ([] === $groups) {
             throw new TournamentImpossible('nothing_to_publish', 'There are no groups to publish.');
+        }
+
+        foreach ($groups as $group) {
+            if (null === $group->scheduledAt) {
+                throw new TournamentImpossible('undated', 'Every group needs a date before publishing.');
+            }
         }
 
         foreach ($groups as $group) {

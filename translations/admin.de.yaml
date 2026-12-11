@@ -270,6 +270,8 @@ tournament:
         too_few_players: Eine Gruppe braucht mindestens zwei Spieler.
         published: Die Runde ist bereits veröffentlicht.
         nothing_to_publish: Es gibt noch keine Gruppen.
+        undated: Jede Gruppe braucht ein Datum, bevor die Runde veröffentlicht wird.
+        date_required: Eine veröffentlichte Gruppe braucht ein Datum.
 
 tournament_entry:
     title: Anmeldungen
