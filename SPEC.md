@@ -508,8 +508,8 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     already valid on that day – a later decision replaces earlier ones from its "valid from" on, and a
     planned change applies only from its date. The "current" classification of a season uses today,
     clamped to the season (not started yet → first day; past season → last day = final classification).
-- **Later version** (intended, 2026-12-11): today's manual re-classification is an estimate without a
-  clear formula. It is to be replaced by the **Elo system STT uses**: every player has a rating that
+- **Elo rating** (decided 2026-12-11, implemented in PLAN M17): the manual re-classification was an
+  estimate without a clear formula. It is replaced by the **Elo system STT uses**: every player has a rating that
   is updated **after each playing day**; the classification is **not** updated continuously but derived
   **after the season** from Elo ranges (rating range → classification) and stored as a new history
   entry valid from the next season (as today, just computed instead of decided). Consequences for
@@ -519,25 +519,31 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     the day are summed and applied at the end of the day. The order on the scoresheet need not be the
     order of play, and sequential updates would make the rating fluctuate within one evening. Days
     are processed in date order (team match date; tournament group date). Walkovers and games not
-    played don't count (as for the statistics, §2.2).
+    played don't count (as for the statistics, §2.2), nor annulled tournament games (§2.3) or games
+    with an unknown player; the played games of a forfeited match do.
   - The rating belongs to the player (across seasons), with a history per player and day (games,
     change, new rating) so changes are traceable.
-  - **Recalculation = replay of the current season**: the season starts from each player's
-    **starting rating**; all playing days of the season are replayed in date order. Any save,
+  - **Recalculation = replay of the open seasons** (normally only the current one): the first open
+    season starts from the frozen **starting ratings**; all playing days are replayed in date order. Any save,
     correction or deletion of a result (match report, tournament group) replays the whole current
     season – a few thousand singles, well under a second – so late results and corrections are
     handled without tracking the earliest affected day. Only changed history rows are written.
-  - **Synchronous, in the same transaction** as the result: after saving, the ratings already
-    include it; if the replay fails, the save is rolled back. No Messenger/worker needed (moving the
-    same code into a message handler stays possible if it ever becomes too slow). Concurrent saves
-    in the same season are serialised by a **pessimistic lock on the season row**
-    (`SELECT … FOR UPDATE`, released with the transaction), so a replay never misses a result
-    committed by a parallel save.
+  - **Synchronous, right after the save is committed** (same request; Doctrine has no hook between
+    writing and committing): after saving, the ratings already include it. The replay is idempotent,
+    so a failed one is logged and repaired by the next save or `app:rating:recalculate` instead of
+    rolling the result back. No Messenger/worker needed. Concurrent recalculations are serialised by
+    a **pessimistic lock on the open season rows** (`SELECT … FOR UPDATE`, released with the
+    replay's transaction); each reads all results committed before it.
   - **Closing a season** (TK, together with deriving the new classifications from the Elo ranges)
     **freezes** its ratings: each player's rating at the end becomes their starting rating for the
     next season. A closed season is never replayed – corrections to it still change standings and
     statistics, but no longer ratings (the classifications derived from it are decided; the TK can
-    still adjust a single classification manually).
+    still adjust a single classification manually). Details: seasons are closed **oldest first**, the
+    next season must exist; every rated player gets a starting rating (also those not playing that
+    season, so returning players keep theirs); the classifications are computed for the season's
+    players (classified or with games) and stored only where they change. **"Only freeze"** (no
+    classifications) is possible, and classifications are **never** computed into a season before the
+    current one – warming up the ratings never changes past classifications.
   - **Elo ranges** modelled on the STT classification table
     (https://www.click-tt.ch/static/documents/Klassierungstabelle_2627.pdf, per season; STT classes
     D1–A22 with min / mean / max Elo, separate tables for men and women – e.g. men D1 ≤ 629,
@@ -545,17 +551,19 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     A22 ≥ 1977). **SFFS classifications are the STT class numbers** (decided 2026-12-11): 1 = D1,
     6 = C6, 10 = C10, 12 = B12, … up to 22 = A22 (today's players: 1–12). So the ranges are simply the
     STT **men's** table of the season – **one table for everyone**, no separate ranges for women, so
-    gender stays optional. The TK enters it per season as **classification → min Elo + starting
+    gender stays optional. A season without a table of its own uses the newest earlier season's, else
+    the built-in STT table 2026/27. The TK enters it per season as **classification → min Elo + starting
     Elo** (nothing else: max = next min − 1; the lowest class has no min, the highest no max).
     Starting Elo = the STT mean; for classification 1 (D1, no mean) the table simply holds **600**
     (as for new D1 players in STT) – no special case in the code.
   - **Starting ratings** for players without one (new players, returning after a break, first Elo
     season): the **starting Elo** of the classification in effect at their first game of the season
-    (provisional if not yet confirmed) – the same rule as for a TK override. A player's STT Elo is
-    not recorded (decided 2026-12-11): new players get their STT classification anyway (WR 28.2),
-    and the difference to the exact STT Elo evens out after a few games.
-  - **Introduction** (option): replay the imported legacy seasons (2024/25–2026/27) once to warm up
-    the ratings instead of deriving them all from the classifications.
+    (provisional if not yet confirmed; without any, the lowest one: 600) – as for a TK override. A
+    player's STT Elo is not recorded (decided 2026-12-11): new players get their STT classification
+    anyway (WR 28.2), and the difference to the exact STT Elo evens out after a few games.
+  - **Introduction** (decided 2026-12-11): warm up from the **earliest imported season (2006/07)** –
+    the legacy seasons are replayed in order, then frozen with "only freeze"
+    (`app:rating:close 2026-27 --freeze-only`), so their classifications stay as they were.
   - **TK override stays** (decided 2026-12-11): the TK can still change a single player's
     classification at any time as today (new history entry with "set by"); the computed
     classifications at season end are only the default.
@@ -587,14 +595,17 @@ match/game/set model (see 2.2), with its own fixed entry form format.
   - **Classification at season end is purely by Elo range** (decided 2026-12-11): no limit on
     how far a player moves, no minimum number of games; a player without games keeps the rating and
     hence ends up in the class of that rating (the TK can override, see above).
-  - **Public**: the current rating is shown on the player page, together with a **rating history
-    graph across all seasons** (one point per playing day from the history, season boundaries and
-    classification changes marked).
+  - **Public**: the player page (per season) shows the rating at the end of the selected season (or
+    today); the cross-season history is on a separate **career page** (`/player/{id}/career`, tab
+    "Karriere" after the season tabs): a **rating graph across all seasons** (one point per playing day
+    with date, Elo, corresponding classification and singles as tooltip; season boundaries and rating
+    resets marked; horizontal bands with the classification each Elo corresponds to, from the newest
+    Elo ranges) and a row per season (classification at the end of the season, classification its final
+    Elo corresponds to, Elo at start and end, change, singles).
   - **Only singles count**, but from **every competition** (league, cup, ranking tournament,
     individual championships and other tournaments); doubles never change the rating.
 
-  The game history (with opponent and their classification) and the classification history (with
-  "set by") are kept so this can be added with only the `resetsRating` flag as a new field.
+  Classifications range from 1 (D1) to 22 (A22).
 
 ### 2.6 Individual championships & other tournaments (Einzelmeisterschaften, WR 24) – later version
 

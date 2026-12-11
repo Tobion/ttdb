@@ -121,9 +121,22 @@ final class PlayerAndClubPagesTest extends WebTestCase
             'Opponents link to the same season',
         );
 
+        // The Elo rating (SPEC §2.5): the season's value here, the history on the career page
+        self::assertSelectorTextContains('.player-meta', 'Elo-Wert');
+        self::assertSelectorNotExists('section.rating');
+        $this->client->clickLink('Karriere');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('section.rating svg.rating-graph polyline');
+        self::assertSelectorExists('svg.rating-graph text.rating-graph__class', 'classification bands');
+        self::assertSelectorTextContains('section.rating', 'Elo-Wert aktuell');
+        self::assertSelectorTextContains('table.career-table tbody tr', '2026/27');
+        self::assertSelectorExists('.pills a[aria-current="page"].pills__career');
+        $this->client->clickLink('2026/27');
+        self::assertSelectorTextSame('.pills a[aria-current="page"]', '2026/27');
+
         // Without a season the player page shows the player's latest season (not the empty current one).
         $this->client->request('GET', '/player/' . $player->id->toRfc4122());
-        self::assertSelectorTextContains('main', 'Saison 2026/27');
+        self::assertSelectorTextSame('.pills a[aria-current="page"]', '2026/27');
         self::assertSelectorCount(4, 'table.player-games tr.player-game');
 
         $this->client->request('GET', '/player/' . $player->id->toRfc4122() . '?season=1999-00');
@@ -142,6 +155,10 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextContains('.player-meta', 'Klassierung 5');
         self::assertSelectorTextContains('.player-teams', 'Heim 1');
         self::assertSelectorTextContains('.player-teams', 'Stammspieler');
+        self::assertSelectorTextNotContains('.player-meta', 'Elo-Wert', 'no rating without games');
+
+        $this->client->clickLink('Karriere');
+        self::assertSelectorTextContains('main', 'Noch kein Elo-Wert');
     }
 
     #[Test]

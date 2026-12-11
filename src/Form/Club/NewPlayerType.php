@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Club;
 
+use App\Entity\Classification;
 use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -31,7 +32,7 @@ final class NewPlayerType extends AbstractType
         ])->add('classification', IntegerType::class, [
             'label' => 'club_admin.player.classification',
             'help' => 'club_admin.player.classification_help',
-            'attr' => ['min' => 1, 'max' => 20],
+            'attr' => ['min' => Classification::MIN_VALUE, 'max' => Classification::MAX_VALUE],
         ]);
     }
 

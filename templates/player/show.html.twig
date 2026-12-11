@@ -17,16 +17,9 @@
             {% if stats.classification %}
                 <span>{{ 'player.classification'|trans }} <strong>{{ stats.classification.value }}</strong>{% if stats.classification.provisional %} <span class="badge">{{ 'player.provisional'|trans }}</span>{% endif %}</span>
             {% endif %}
+            {% if rating is not null %}<span>{{ 'player.elo'|trans }} <strong>{{ rating }}</strong></span>{% endif %}
         </p>
-        {% if stats.seasons|length > 1 %}
-            <nav class="pills" aria-label="{{ 'player.seasons'|trans }}">
-                {% for other in stats.seasons %}
-                    <a href="{{ path('app_player_show', {id: player.id, season: other.slug}) }}" {{ other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}</a>
-                {% endfor %}
-            </nav>
-        {% else %}
-            <p class="hint">{{ 'season.title'|trans({'%season%': season.name}) }}</p>
-        {% endif %}
+        {{ include('player/_tabs.html.twig', {seasons: stats.seasons, season: season}) }}
     </header>
 
     {# The season's record over all competitions, with the opponents' average classification. #}

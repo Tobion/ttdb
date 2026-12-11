@@ -27,6 +27,7 @@ der Administration.
 | während der Saison | Resultate kontrollieren, Verschiebungen, Forfaits, Korrekturen | 5 |
 | Herbst | Cup auslosen und veröffentlichen; Ranglistenturnier: Anmeldungen, Runden auslosen | 6, 7 |
 | bis 31. Januar | Nachmeldungen von Spielern | 3 |
+| Saisonende | Nach dem Erfassen der neuen Saison **«Elo-Wertung abschliessen»** (berechnet die Klassierungen der neuen Saison) | 3 |
 
 ## 1. Saison vorbereiten
 
@@ -81,7 +82,23 @@ Die Club-Admins melden ihre Spieler pro Saison an (neue Spieler oder aus früher
   Klassierungen, die ein Verein beim Anmelden eines neuen Spielers vorschlägt, sind **provisorisch**.
   Zum Bestätigen die Klassierung mit «Klassierung ändern» ohne Häkchen **«Provisorisch»** erfassen.
   Der **Klassierungsverlauf** ist beim Spieler sichtbar. Öffentlich wird bei jedem Spiel die
-  Klassierung am Spieltag angezeigt.
+  Klassierung am Spieltag angezeigt. Mit dem Häkchen **«Elo-Wert zurücksetzen»** beginnt der Elo-Wert
+  ab «Gültig ab» beim Startwert der neuen Klassierung – sonst läuft er weiter, und die nächste
+  Saisonauswertung kann die Änderung wieder aufheben.
+
+### Elo-Wert und Klassierungen
+
+Jeder Spieler hat einen **Elo-Wert** wie bei Swiss Table Tennis. Er ändert sich nach jedem Spieltag mit
+den Einzeln aller Wettbewerbe (Doppel, w.o. und annullierte Spiele zählen nicht) und wird bei jedem
+gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spielerseite mit Verlauf.
+
+- **«Saisons»** → **«Elo-Bereiche»**: pro Klassierung (1 = D1 … 22 = A22) der tiefste Elo-Wert und
+  der Startwert. Vorlage ist die STT-Tabelle der Herren; eine Saison ohne eigene Tabelle übernimmt die
+  der letzten Saison mit Tabelle. Nur anpassen, wenn STT die Tabelle ändert.
+- **«Saisons»** → **«Elo-Wertung abschliessen»** (nur bei der ältesten offenen Saison, die nächste
+  Saison muss erfasst sein): friert die Elo-Werte ein und berechnet für jeden Spieler der Saison die
+  Klassierung der nächsten Saison aus seinem Elo-Wert. Danach einzelne Klassierungen bei Bedarf von
+  Hand ändern. Resultatkorrekturen einer abgeschlossenen Saison ändern die Elo-Werte nicht mehr.
 
 ## 4. Meisterschaft
 

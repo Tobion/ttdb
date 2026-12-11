@@ -73,6 +73,8 @@ season:
     current_form_help: 'Eine neue Saison wird nicht automatisch aktuell. Zu Saisonbeginn in der Saisonliste mit «Als aktuelle Saison setzen» umstellen; die aktuelle Saison zeigt die öffentliche Website standardmässig an.'
     make_current: Als aktuelle Saison setzen
     made_current: '%season% ist jetzt die aktuelle Saison.'
+    elo_ranges: Elo-Bereiche
+    close_ratings: Elo-Wertung abschliessen
 
 blocked_date:
     singular: Sperrdatum
@@ -171,6 +173,35 @@ classification:
     provisional: Provisorisch
     provisional_help: Provisorische Klassierungen (z. B. vom Verein für neue Spieler) sind noch nicht von der TK bestätigt.
     valid_from: Gültig ab
+    resets_rating: Elo-Wert zurücksetzen
+    resets_rating_help: 'Setzt den Elo-Wert ab «Gültig ab» auf den Startwert der neuen Klassierung (Elo-Bereiche der Saison), damit die Klassierung bei der nächsten Saisonauswertung nicht wieder zurückfällt. Ohne Häkchen läuft der Elo-Wert unverändert weiter.'
+
+elo_range:
+    title: 'Elo-Bereiche %season%'
+    help_own: 'Pro Klassierung der tiefste Elo-Wert (der höchste ist das Minimum der nächsten Klassierung − 1) und der Startwert für Spieler ohne Elo-Wert oder nach einem Zurücksetzen. Vorlage ist die STT-Tabelle der Herren; spätere Saisons ohne eigene Tabelle übernehmen diese.'
+    help_inherited: 'Diese Saison hat keine eigene Tabelle und verwendet die angezeigte (der letzten Saison mit Tabelle, sonst STT 2026/27). Speichern legt eine eigene Tabelle an, die auch für spätere Saisons ohne eigene Tabelle gilt.'
+    classification: Klassierung
+    min_elo: Elo ab
+    starting_elo: Startwert
+    saved: 'Elo-Bereiche %season% gespeichert.'
+    min_required: Nur die tiefste Klassierung hat kein Minimum.
+    min_rising: Das Minimum muss höher sein als das der tieferen Klassierung.
+    starting_in_range: Der Startwert muss im Bereich der Klassierung liegen.
+
+rating_close:
+    title: 'Elo-Wertung %season% abschliessen'
+    help: 'Rechnet die Elo-Werte ein letztes Mal nach und friert sie ein: Der Elo-Wert am Ende von %season% ist der Startwert in %next%. Spätere Korrekturen an Resultaten von %season% ändern die Elo-Werte nicht mehr. Saisons werden der Reihe nach abgeschlossen.'
+    classify: 'Klassierungen für %season% aus den Elo-Bereichen berechnen'
+    classify_help: 'Jeder Spieler der Saison erhält für die nächste Saison die Klassierung seines Elo-Werts (neuer Eintrag ab Saisonbeginn, nur wo sie sich ändert). Einzelne Klassierungen danach bei Bedarf von Hand ändern.'
+    classify_past: 'Die nächste Saison liegt in der Vergangenheit: Ihre Klassierungen werden nicht geändert, die Elo-Werte nur eingefroren.'
+    done: '%season% abgeschlossen, %count% Klassierungen berechnet.'
+
+rating:
+    impossible_reason:
+        closed: Die Saison ist bereits abgeschlossen.
+        earlier_open: Zuerst die früheren Saisons abschliessen.
+        no_next_season: Zuerst die nächste Saison erfassen.
+        past_classifications: Klassierungen vergangener Saisons werden nicht geändert.
 
 competition:
     singular: Wettbewerb

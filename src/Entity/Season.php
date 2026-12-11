@@ -55,6 +55,13 @@ final class Season
     #[ORM\Column(name: 'is_current')]
     public private(set) bool $current = false;
 
+    /**
+     * When the season's Elo ratings were frozen (SPEC §2.5): a closed season is never recalculated; its
+     * final ratings are the starting ratings of the next season.
+     */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $ratingsFrozenAt = null;
+
     /** @var Collection<int, BlockedDate> */
     #[ORM\OneToMany(targetEntity: BlockedDate::class, mappedBy: 'season', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['dateFrom' => 'ASC'])]
@@ -166,6 +173,21 @@ final class Season
     public function removeBlockedDate(BlockedDate $blockedDate): void
     {
         $this->blockedDates->removeElement($blockedDate);
+    }
+
+    /**
+     * Use {@see \App\Domain\Rating\SeasonRatingClosing::close()} to close a season's ratings.
+     *
+     * @internal
+     */
+    public function freezeRatings(\DateTimeImmutable $at): void
+    {
+        $this->ratingsFrozenAt ??= $at;
+    }
+
+    public function areRatingsFrozen(): bool
+    {
+        return null !== $this->ratingsFrozenAt;
     }
 
     /**

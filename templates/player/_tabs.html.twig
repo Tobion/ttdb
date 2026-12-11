@@ -1,0 +1,7 @@
+{# The player's seasons and the career page (Elo across all seasons); season null = career page. #}
+<nav class="pills" aria-label="{{ 'player.seasons'|trans }}">
+    {% for other in seasons %}
+        <a href="{{ path('app_player_show', {id: player.id, season: other.slug}) }}" {{ season and other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}</a>
+    {% endfor %}
+    <a class="pills__career" href="{{ path('app_player_career', {id: player.id}) }}" {{ season is null ? 'aria-current="page"' }}>{{ 'player.career'|trans }}</a>
+</nav>

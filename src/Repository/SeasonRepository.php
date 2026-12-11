@@ -108,6 +108,37 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
         return self::resultsOf($query->getResult(), Season::class)[0] ?? null;
     }
 
+    /**
+     * The season after the given one (by start date).
+     */
+    public function findNext(Season $season): ?Season
+    {
+        $query = $this
+            ->createQueryBuilder('s')
+            ->andWhere('s.startsOn > :startsOn')
+            ->setParameter('startsOn', $season->startsOn, Types::DATE_IMMUTABLE)
+            ->orderBy('s.startsOn', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Season::class)[0] ?? null;
+    }
+
+    /**
+     * The oldest season whose Elo ratings are not frozen yet (the only one that can be closed, SPEC §2.5).
+     */
+    public function findOldestWithOpenRatings(): ?Season
+    {
+        $query = $this
+            ->createQueryBuilder('s')
+            ->andWhere('s.ratingsFrozenAt IS NULL')
+            ->orderBy('s.startsOn', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Season::class)[0] ?? null;
+    }
+
     public function findOneBySlug(string $slug): ?Season
     {
         return $this->findOneBy(['slug' => $slug]);

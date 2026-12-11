@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\LegacyImport;
 
 use App\Domain\Audit\AuditListener;
+use App\Domain\Rating\RatingTrigger;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -26,6 +27,7 @@ final readonly class LegacyImporter
         private AccountImport $accounts,
         private AuditListener $audit,
         private EntityManagerInterface $entityManager,
+        private RatingTrigger $ratings,
     ) {}
 
     /**
@@ -35,7 +37,12 @@ final readonly class LegacyImporter
      */
     public function import(int $startYear, LegacySource $source): ImportReport
     {
-        return $this->run($startYear, $source, static fn(Connection $connection) => $connection->commit());
+        // One rating recalculation after the commit instead of one per flush.
+        return $this->ratings->deferred(fn(): ImportReport => $this->run(
+            $startYear,
+            $source,
+            static fn(Connection $connection) => $connection->commit(),
+        ));
     }
 
     /**
@@ -43,10 +50,14 @@ final readonly class LegacyImporter
      */
     public function dryRun(int $startYear, LegacySource $source): ImportReport
     {
-        return $this->run($startYear, $source, function (Connection $connection): void {
-            $connection->rollBack();
-            $this->entityManager->clear();
-        });
+        return $this->ratings->deferred(fn(): ImportReport => $this->run(
+            $startYear,
+            $source,
+            function (Connection $connection): void {
+                $connection->rollBack();
+                $this->entityManager->clear();
+            },
+        ));
     }
 
     /**

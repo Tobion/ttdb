@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Admin;
 
+use App\Entity\Classification;
 use App\Entity\Season;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -30,7 +31,7 @@ final class ClassificationType extends AbstractType
             )->orderBy('s.startsOn', 'DESC'),
         ])->add('value', IntegerType::class, [
             'label' => 'classification.value',
-            'attr' => ['min' => 1, 'max' => 20],
+            'attr' => ['min' => Classification::MIN_VALUE, 'max' => Classification::MAX_VALUE],
         ])->add('provisional', CheckboxType::class, [
             'label' => 'classification.provisional',
             'help' => 'classification.provisional_help',
@@ -39,6 +40,10 @@ final class ClassificationType extends AbstractType
             'label' => 'classification.valid_from',
             'widget' => 'single_text',
             'input' => 'datetime_immutable',
+        ])->add('resetsRating', CheckboxType::class, [
+            'label' => 'classification.resets_rating',
+            'help' => 'classification.resets_rating_help',
+            'required' => false,
         ]);
     }
 

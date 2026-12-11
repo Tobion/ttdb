@@ -1,0 +1,36 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% form_theme form '@EasyAdmin/crud/form_theme.html.twig' %}
+
+{% block content_title %}{{ 'elo_range.title'|trans({'%season%': season.name}, 'admin') }}{% endblock %}
+
+{% block main %}
+    <div class="ea-not-prose">
+        <p class="text-muted">{{ (own ? 'elo_range.help_own' : 'elo_range.help_inherited')|trans({}, 'admin') }}</p>
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            <table class="table datagrid" style="max-inline-size: 36rem">
+                <thead>
+                    <tr>
+                        <th>{{ 'elo_range.classification'|trans({}, 'admin') }}</th>
+                        <th>{{ 'elo_range.min_elo'|trans({}, 'admin') }}</th>
+                        <th>{{ 'elo_range.starting_elo'|trans({}, 'admin') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in form.rows %}
+                        <tr>
+                            <td>{{ row.vars.data.classification }}</td>
+                            <td>{{ form_widget(row.minElo, {attr: {'aria-label': 'elo_range.min_elo'|trans({}, 'admin') ~ ' ' ~ row.vars.data.classification}}) }}{{ form_errors(row.minElo) }}</td>
+                            <td>{{ form_widget(row.startingElo, {attr: {'aria-label': 'elo_range.starting_elo'|trans({}, 'admin') ~ ' ' ~ row.vars.data.classification}}) }}{{ form_errors(row.startingElo) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">{{ 'action.save'|trans({}, 'admin') }}</button>
+                <a class="btn btn-secondary" href="{{ back_url }}">{{ 'action.cancel'|trans({}, 'admin') }}</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

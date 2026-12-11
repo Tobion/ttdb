@@ -22,6 +22,7 @@ use App\Entity\TournamentRound;
 use App\Repository\TournamentEntryRepository;
 use App\Repository\TournamentGroupRepository;
 use App\Tests\Support\TournamentFixture;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -205,6 +206,16 @@ final class TournamentFlowTest extends KernelTestCase
         self::assertNull($last->rank);
         self::assertSame(0, $last->points);
         self::assertSame(6, $table[0]->points);
+
+        // Annulled games do not count for the Elo rating either (SPEC §2.5)
+        $connection = $this->service(Connection::class);
+        $player = $group->atPosition(1)->player->id->toRfc4122();
+        self::assertFalse($connection->fetchOne('SELECT 1 FROM rating_day WHERE player_id = ?', [$player]));
+        self::assertSame(
+            ($group->entries->count() - 1) * ($group->entries->count() - 2),
+            (int) $connection->fetchOne('SELECT sum(games) FROM rating_day'),
+            'the games of the others, two players each',
+        );
     }
 
     private function registerAll(): void

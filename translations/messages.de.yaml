@@ -8,6 +8,7 @@ meta:
     team: 'Spielplan, Resultate und Spieler von %team%, %competition%.'
     cup: 'Tableau und Resultate: %cup%.'
     player: 'Spiele und Bilanz von %player% in der Saison %season%.'
+    player_career: 'Elo-Verlauf und Klassierungen von %player% über alle Saisons.'
 
 layout:
     theme: Darstellung
@@ -434,6 +435,22 @@ player:
     games_help: 'Klassierung der Gegner am Spieltag. w.o.-Spiele und annullierte Turnierspiele (durchgestrichen) werden aufgeführt, zählen aber nicht in der Bilanz.'
     rounds: Runden
     annulled: annulliert – zählt nicht in der Bilanz
+    elo: Elo-Wert
+    elo_history: Elo-Verlauf
+    elo_summary: 'Elo-Wert aktuell %current%, höchster %highest%, tiefster %lowest%.'
+    elo_help: 'Elo-Wert wie bei Swiss Table Tennis: Nach jedem Spieltag ändert er sich mit den gewonnenen und verlorenen Einzeln aller Wettbewerbe (Doppel, w.o. und annullierte Spiele zählen nicht). Nach der Saison bestimmt er die Klassierung.'
+    elo_reset: 'Elo-Wert zurückgesetzt auf %rating% (Klassierung geändert)'
+    elo_point: 'Elo %rating% (entspricht Klassierung %classification%), Einzel %wins%:%losses%'
+    elo_help_bands: 'Die Bänder zeigen, welcher Klassierung ein Elo-Wert entspricht (Zahl rechts).'
+    career: Karriere
+    career_seasons: Saisons
+    season: Saison
+    elo_classification: gemäss Elo
+    elo_classification_help: Klassierung, der der Elo-Wert am Saisonende entspricht
+    elo_start: Elo Beginn
+    elo_end: Elo Ende
+    elo_change: Differenz
+    no_elo: Noch kein Elo-Wert – der Spieler hat noch keine gewerteten Einzel gespielt.
 
 search:
     title: Suche

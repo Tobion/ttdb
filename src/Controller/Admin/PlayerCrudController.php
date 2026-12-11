@@ -162,6 +162,7 @@ final class PlayerCrudController extends AbstractCrudController
                     $data->validFrom,
                     $this->clock->now(),
                     $user instanceof AppUser ? $user : null,
+                    $data->resetsRating,
                 ),
             );
             $this->entityManager->flush();

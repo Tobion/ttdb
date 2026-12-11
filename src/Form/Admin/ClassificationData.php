@@ -21,4 +21,7 @@ final class ClassificationData
 
     #[Assert\NotNull]
     public ?\DateTimeImmutable $validFrom = null;
+
+    /** Reset the Elo rating to the starting Elo of the classification from "valid from" on (SPEC §2.5). */
+    public bool $resetsRating = false;
 }

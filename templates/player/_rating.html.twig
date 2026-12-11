@@ -1,0 +1,41 @@
+{#
+    Elo history across all seasons (SPEC §2.5): line by day, season boundaries, resets marked; the bands show
+    the classification a rating corresponds to (Elo ranges, label on the right).
+#}
+<section class="rating" aria-labelledby="rating-title">
+    <h2 id="rating-title">{{ 'player.elo_history'|trans }}</h2>
+    {%
+        set summary = 'player.elo_summary'|trans(
+            {'%current%': rating.current, '%highest%': rating.highest, '%lowest%': rating.lowest}
+        )
+    %}
+    <div class="table-scroll rating-graph-wrapper" data-controller="rating-graph">
+        <svg class="rating-graph" data-rating-graph-target="svg" data-action="pointermove->rating-graph#show pointerdown->rating-graph#show pointerleave->rating-graph#hide" viewBox="0 0 {{ constant('App\\Query\\RatingGraph::WIDTH') }} {{ constant('App\\Query\\RatingGraph::HEIGHT') }}" role="img" aria-label="{{ summary }}">
+            {% for band in rating.bands() %}
+                <rect class="rating-graph__band{{ band.shaded ? ' rating-graph__band--shaded' }}" x="{{ rating.left() }}" y="{{ band.y }}" width="{{ rating.right() - rating.left() }}" height="{{ band.height }}"/>
+                {% if band.height >= 10 %}<text class="rating-graph__class" x="{{ rating.right() + 4 }}" y="{{ band.y + band.height / 2 + 4 }}">{{ band.label }}</text>{% endif %}
+            {% endfor %}
+            {% for tick in rating.ticks() %}
+                <line class="rating-graph__grid" x1="{{ rating.left() }}" x2="{{ rating.right() }}" y1="{{ tick.y }}" y2="{{ tick.y }}"/>
+                <text class="rating-graph__tick" x="{{ tick.x - 6 }}" y="{{ tick.y + 4 }}" text-anchor="end">{{ tick.label }}</text>
+            {% endfor %}
+            {% for season in rating.seasons() %}
+                <line class="rating-graph__season" x1="{{ season.x }}" x2="{{ season.x }}" y1="{{ rating.top() }}" y2="{{ rating.bottom() }}"/>
+                {% if season.label %}{% set end = season.x > rating.right() - 48 %}<text class="rating-graph__tick" x="{{ end ? rating.right() : season.x + 3 }}" y="{{ rating.bottom() + 16 }}" text-anchor="{{ end ? 'end' : 'start' }}">{{ season.label }}</text>{% endif %}
+            {% endfor %}
+            <polyline class="rating-graph__line" points="{{ rating.polyline() }}"/>
+            {% for dot in rating.dots() %}
+                {% set point = dot.point %}
+                <circle class="rating-graph__dot" data-rating-graph-target="dot" cx="{{ dot.x }}" cy="{{ dot.y }}" r="5" data-label="{{ point.day|format_date(pattern: 'dd.MM.yy', locale: 'de_CH') }}: {{ 'player.elo_point'|trans({'%rating%': point.rating, '%classification%': rating.ranges.classificationOf(point.rating), '%wins%': point.wins, '%losses%': point.games - point.wins}) }}{{ point.reset ? ' – ' ~ 'player.elo_reset'|trans({'%rating%': point.ratingBefore}) }}"/>
+            {% endfor %}
+            {% for reset in rating.resets() %}
+                <circle class="rating-graph__reset" cx="{{ reset.x }}" cy="{{ reset.y }}" r="4"/>
+            {% endfor %}
+            {% set last = rating.last() %}
+            <circle class="rating-graph__last" cx="{{ last.x }}" cy="{{ last.y }}" r="3.5"/>
+            <circle class="rating-graph__marker" data-rating-graph-target="marker" r="4.5" hidden/>
+        </svg>
+        <div class="rating-graph__tooltip" data-rating-graph-target="tooltip" role="status" hidden></div>
+    </div>
+    <p class="hint">{{ summary }} {{ 'player.elo_help'|trans }} {{ 'player.elo_help_bands'|trans }}</p>
+</section>

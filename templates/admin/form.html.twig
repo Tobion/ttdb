@@ -6,6 +6,7 @@
 
 {% block main %}
     <div class="ea-not-prose">
+        {% if help is defined %}<p class="text-muted">{{ help|trans }}</p>{% endif %}
         {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
             {{ form_widget(form) }}
             <div class="mt-4 d-flex gap-2">

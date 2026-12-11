@@ -58,6 +58,26 @@ final class PlayerAdminTest extends WebTestCase
     }
 
     #[Test]
+    public function changesClassificationWithRatingReset(): void
+    {
+        $season = SeasonFactory::new()->current()->create();
+        $player = PlayerFactory::new()->create();
+
+        $this->client->request('GET', sprintf('/admin/player/%s/classification', $player->id));
+        self::assertSelectorTextContains('body', 'Elo-Wert zurücksetzen');
+        $this->client->submitForm('Speichern', [
+            'classification[season]' => $season->id->toRfc4122(),
+            'classification[value]' => '8',
+            'classification[resetsRating]' => '1',
+        ]);
+
+        self::assertResponseRedirects();
+        $classification = ClassificationFactory::repository()->findOneBy(['player' => $player]);
+        self::assertInstanceOf(Classification::class, $classification);
+        self::assertTrue($classification->resetsRating);
+    }
+
+    #[Test]
     public function rejectsClassificationOutOfRange(): void
     {
         SeasonFactory::new()->current()->create();

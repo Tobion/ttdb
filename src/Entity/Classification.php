@@ -23,7 +23,8 @@ use Symfony\Component\Uid\Uuid;
 final class Classification
 {
     public const int MIN_VALUE = 1;
-    public const int MAX_VALUE = 20;
+    /** The STT classes D1 (1) to A22 (22), SPEC §2.5. */
+    public const int MAX_VALUE = 22;
 
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
@@ -53,6 +54,13 @@ final class Classification
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     public private(set) ?AppUser $setBy;
 
+    /**
+     * Resets the player's Elo rating to the starting Elo of this classification from its "valid from" day
+     * on (ticked by the TK, SPEC §2.5).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public private(set) bool $resetsRating = false;
+
     public function __construct(
         Player $player,
         Season $season,
@@ -61,6 +69,7 @@ final class Classification
         \DateTimeImmutable $validFrom,
         \DateTimeImmutable $setAt,
         ?AppUser $setBy = null,
+        bool $resetsRating = false,
     ) {
         if ($value < self::MIN_VALUE || $value > self::MAX_VALUE) {
             throw new \InvalidArgumentException(sprintf(
@@ -79,5 +88,6 @@ final class Classification
         $this->validFrom = $validFrom;
         $this->setAt = $setAt;
         $this->setBy = $setBy;
+        $this->resetsRating = $resetsRating;
     }
 }

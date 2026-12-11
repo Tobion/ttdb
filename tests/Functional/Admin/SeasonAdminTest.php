@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Admin;
 
+use App\Entity\EloRange;
 use App\Entity\Season;
 use App\Factory\AppUserFactory;
 use App\Factory\SeasonFactory;
@@ -14,6 +15,7 @@ use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
+use function Zenstruck\Foundry\Persistence\repository;
 
 final class SeasonAdminTest extends WebTestCase
 {
@@ -102,5 +104,49 @@ final class SeasonAdminTest extends WebTestCase
         self::assertSelectorTextContains('body', '2027/28 ist jetzt die aktuelle Saison.');
         self::assertTrue(refresh($next)->current);
         self::assertFalse(refresh($previous)->current);
+    }
+
+    #[Test]
+    public function editsTheEloRangesOfASeason(): void
+    {
+        $season = SeasonFactory::new()->forYear(2027)->current()->create();
+
+        $this->client->request('GET', sprintf('/admin/season/%s/elo-ranges', $season->id));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'keine eigene Tabelle');
+        // prefilled with the STT table: C6 from 930, starting at 960
+        self::assertInputValueSame('elo_ranges[rows][5][minElo]', '930');
+        self::assertInputValueSame('elo_ranges[rows][5][startingElo]', '960');
+
+        $this->client->submitForm('Speichern', ['elo_ranges[rows][5][minElo]' => '800']);
+        self::assertResponseStatusCodeSame(422, 'below the minimum of C5');
+
+        $this->client->submitForm('Speichern', [
+            'elo_ranges[rows][5][minElo]' => '930',
+            'elo_ranges[rows][5][startingElo]' => '970',
+        ]);
+        self::assertResponseRedirects();
+        $ranges = repository(EloRange::class)->findBy(['season' => $season], ['classification' => 'ASC']);
+        self::assertCount(22, $ranges);
+        self::assertSame(970, $ranges[5]->startingElo);
+    }
+
+    #[Test]
+    public function closesTheRatingsOfTheOldestOpenSeason(): void
+    {
+        $season = SeasonFactory::new()->forYear(2026)->current()->create();
+        $next = SeasonFactory::new()->forYear(2027)->create();
+
+        $this->client->request('GET', '/admin/season');
+        self::assertSelectorCount(1, sprintf('a[href*="/admin/season/%s/close-ratings"]', $season->id));
+        self::assertSelectorNotExists(sprintf('a[href*="/admin/season/%s/close-ratings"]', $next->id));
+
+        $this->client->request('GET', sprintf('/admin/season/%s/close-ratings', $season->id));
+        self::assertSelectorTextContains('body', 'Klassierungen für 2027/28 aus den Elo-Bereichen berechnen');
+        $this->client->submitForm('Speichern');
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('body', '2026/27 abgeschlossen, 0 Klassierungen berechnet.');
+        self::assertNotNull(refresh($season)->ratingsFrozenAt);
     }
 }

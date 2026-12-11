@@ -123,6 +123,9 @@ $I doctrine:migrations:migrate --no-interaction
 # All seasons, oldest first (2007/08 is lost): a later season updates clubs and persons, so importing an
 # older one afterwards would bring back old names.
 for year in 2006 $(seq 2008 2026); do $I app:legacy:import $year --no-interaction || break; done
+# The import recalculates the Elo ratings (PLAN M17), so the dump contains the warmed-up history.
+# Optional: freeze the finished seasons (their classifications stay); 2026/27 only after its final import.
+$I app:rating:close 2025-26 --freeze-only
 docker compose exec -T database pg_dump -U app -Fc prod_import > var/prod-import.dump
 scp var/prod-import.dump <server>:/tmp/
 ```
@@ -157,6 +160,18 @@ cd /opt/ttdb && ./docker/deploy.sh
 
 Takes a backup, pulls `main`, builds the image, runs the database migrations and restarts the app
 (a few seconds of downtime).
+
+**Once, with the first deploy of the Elo rating (PLAN M17)** on a server that already has its data: the
+migration creates empty rating tables; calculate the history right away (otherwise it is filled in with
+the next saved result) and, optionally, freeze the finished seasons so a saved result replays only the
+running one (2026/27 only after its final import):
+
+```sh
+docker compose -f compose.prod.yaml exec php bin/console app:rating:recalculate
+docker compose -f compose.prod.yaml exec php bin/console app:rating:close 2025-26 --freeze-only
+```
+
+A frozen season no longer changes ratings, also when it is imported again.
 
 ## Restoring a backup
 

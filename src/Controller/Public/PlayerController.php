@@ -6,6 +6,7 @@ namespace App\Controller\Public;
 
 use App\Entity\Player;
 use App\Entity\Season;
+use App\Query\PlayerRatingQuery;
 use App\Query\PlayerSeasonQuery;
 use App\Repository\SeasonRepository;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -24,6 +25,7 @@ final class PlayerController extends AbstractController
     public function __construct(
         private readonly PlayerSeasonQuery $query,
         private readonly SeasonRepository $seasonRepository,
+        private readonly PlayerRatingQuery $ratings,
     ) {}
 
     #[Route('/player/{id}', name: 'app_player_show', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
@@ -40,11 +42,10 @@ final class PlayerController extends AbstractController
             throw $this->createNotFoundException('No such season.');
         }
 
-        return $this->render('player/show.html.twig', ['stats' => $this->query->forSeason(
-            $player,
-            $selected,
-            $seasons,
-        )]);
+        return $this->render('player/show.html.twig', [
+            'stats' => $this->query->forSeason($player, $selected, $seasons),
+            'rating' => $this->ratings->inSeason($player, $selected),
+        ]);
     }
 
     /**

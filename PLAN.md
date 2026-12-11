@@ -589,6 +589,7 @@ regenerated on demand with `make screenshots` (`tools/screenshots/`, Playwright 
 2. Texts: organiser's name and address on «Kontakt & Impressum»; check and complete the default privacy
    statement.
 3. Staging test run with the TK: the planned 2027/28 setup on the server, worked through with the guides.
+4. Elo: after the last legacy import, `bin/console app:rating:close 2026-27 --freeze-only` (M17).
 
 **After go-live:** enforce the Content Security Policy once the `csp` log is clean (move the directives
 from `report` to `enforce`); add 5–10 real scoresheets to the evaluation set and rerun; test a restore
@@ -734,13 +735,34 @@ Found while checking the imported seasons and on the deployed app; each with tes
 - **Accounts:** `app:user:create` links the account to an existing person with that e-mail (imported
   players).
 
+## M17 – Elo rating ✅ (done 2026-12-11)
+
+SPEC §2.5. `Domain/Rating`: `Elo` (STT formula, K = 15, scale 200), `RatingReplay` (pure: playing days
+calculated together, decimals carried, resets, carry-over between seasons), `RatingReplayLoader` (DBAL:
+open seasons locked `FOR UPDATE`, singles that count, classification history), `RatingDayWriter` (only
+changed `rating_day` rows), `RatingRecalculator`, `RatingTrigger` (Doctrine listener: recalculates after
+every flush touching games, matches, tournament groups/statuses, classifications, Elo ranges or seasons;
+`deferred()` for the legacy import), `SeasonRatingClosing` (`close()` freezes and classifies the next
+season, `freeze()` only freezes), `EloRangeTables` (own table → newest earlier → built-in STT 2026/27).
+Entities `EloRange`, `RatingDay`, `StartingRating`; `Season::ratingsFrozenAt`;
+`Classification::resetsRating` (max classification now 22 = A22).
+Admin: "Elo-Wert zurücksetzen" in the classification form; per season "Elo-Bereiche" and "Elo-Wertung
+abschliessen" (only the oldest open season). Player page: the season's Elo; career page
+`/player/{id}/career` ("Karriere" next to the season tabs) with an SVG history graph across all seasons,
+classification bands and a table per season (`Query/PlayerRatingQuery`, `Query/RatingGraph`). Commands `app:rating:recalculate` (repair) and
+`app:rating:close <slug> [--freeze-only]` (closes all open seasons up to the given one, oldest first).
+
+**Introduction (decided 2026-12-11):** warm up from the earliest season (2006/07): all seasons are open
+and replayed in order (≈25,000 singles, under a second); before go-live
+`bin/console app:rating:close 2026-27 --freeze-only` freezes the legacy seasons without touching their
+classifications; at the end of 2027/28 the TK closes it in the admin, which classifies 2028/29.
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).
 - Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
 - Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).
 - Decision matches (WR 15), PDF match sheets.
-- Elo rating updated per playing day (STT system, singles only, games of one day calculated together; current season replayed synchronously on every result save), classification derived from Elo ranges when the season is closed (SPEC §2.5).
 
 ## Open decisions to take during implementation
 
