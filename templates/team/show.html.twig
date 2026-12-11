@@ -27,6 +27,8 @@
                 {% if is_granted('CONTACT_DATA_VIEW') %}
                     {% if team.captain.email %}<br><a href="mailto:{{ team.captain.email }}">{{ team.captain.email }}</a>{% endif %}
                     {% if team.captain.phoneMobile %}<br><a href="tel:{{ team.captain.phoneMobile|replace({' ': ''}) }}">{{ team.captain.phoneMobile }}</a>{% endif %}
+                {% else %}
+                    <br><span class="hint">{{ 'club.contact_login'|trans }}</span>
                 {% endif %}
             </dd>
         {% endif %}

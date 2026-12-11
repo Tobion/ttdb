@@ -8,7 +8,9 @@ use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
+use App\Factory\AppUserFactory;
 use App\Factory\CompetitionFactory;
+use App\Factory\PersonFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Tests\Functional\Match\MatchFixture;
@@ -133,6 +135,26 @@ final class CompetitionPagesTest extends WebTestCase
         );
         self::assertSelectorTextContains('main', 'Spieler, Heim1 / Spieler, Heim2');
         self::assertSelectorTextNotContains('table.usage', 'Ersatzspieler', 'No substitutes played');
+    }
+
+    #[Test]
+    public function theCaptainsContactDataIsShownAfterLogin(): void
+    {
+        $team = $this->fixture->match->homeTeam;
+        self::assertNotNull($team);
+        $captain = PersonFactory::createOne(['firstName' => 'Clara', 'lastName' => 'Captain']);
+        $captain->changeContact('clara@example.com', '079 123 45 67');
+        flush_after(static fn() => $team->changeContact($captain, $team->venue));
+
+        $this->client->request('GET', '/season/2027-28/team/heim-1');
+        self::assertSelectorTextContains('main dl', 'Clara Captain');
+        self::assertSelectorTextContains('main dl', 'Kontaktdaten sind nach dem Anmelden sichtbar.');
+        self::assertSelectorNotExists('main a[href="mailto:clara@example.com"]');
+
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', '/season/2027-28/team/heim-1');
+        self::assertSelectorExists('main a[href="mailto:clara@example.com"]');
+        self::assertSelectorTextNotContains('main dl', 'Kontaktdaten sind nach dem Anmelden sichtbar.');
     }
 
     #[Test]
