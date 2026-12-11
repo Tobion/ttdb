@@ -129,6 +129,13 @@ final class PlayerAndClubPagesTest extends WebTestCase
         $this->client->clickLink('Karriere');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('section.rating svg.rating-graph polyline');
+        self::assertSelectorTextContains('section.career-stats', 'Elo-Leistung');
+        self::assertSelectorTextContains('section.career-stats', 'Bester Sieg');
+        self::assertSelectorExists(
+            sprintf('section.career-stats a[href="/match/%s"]', $fixture->match->id->toRfc4122()),
+            'best win and worst loss link to the match',
+        );
+        self::assertSelectorTextNotContains('section.career-stats', 'Comebacks', 'no set scores');
         self::assertSelectorExists('svg.rating-graph text.rating-graph__class', 'classification bands');
         self::assertSelectorTextContains('section.rating', 'Elo-Wert aktuell');
         self::assertSelectorTextContains('table.career-table tbody tr', '2026/27');

@@ -603,7 +603,14 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     resets marked; horizontal bands with the classification each Elo corresponds to, from the newest
     Elo ranges) and a row per season from start to end: classification played with (at the first game;
     "3 → 4" if changed during the season), Elo at start and end, change, singles, and the classification
-    the final Elo gives (what closing would assign) with its Elo range as tooltip.
+    the final Elo gives (what closing would assign) with its Elo range as tooltip. Above the graph,
+    **career stats** (decided 2026-12-11) over all counted games (played, not annulled): overview
+    (seasons, singles, sets, first/last game), highest Elo, Elo performance (singles won minus the wins
+    the ratings predicted), best win / worst loss (largest Elo gap, start-of-day ratings), deciding sets
+    (3:2/2:3), longest winning streak in singles, doubles record with the most frequent partner,
+    opponents (most frequent, most losses, most wins – the last two at least twice). Comebacks (won
+    after trailing in sets) and the closest game (most sets, smallest point difference) need set scores
+    and only appear once such games exist (the legacy results have set counts only).
   - **Only singles count**, but from **every competition** (league, cup, ranking tournament,
     individual championships and other tournaments); doubles never change the rating.
 

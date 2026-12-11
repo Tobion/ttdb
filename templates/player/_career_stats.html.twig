@@ -1,0 +1,133 @@
+{# Career stats across all seasons (SPEC §2.5); comebacks and the closest game only with set scores. #}
+{% macro person(person) %}<a href="{{ path('app_player_show', {id: person.id}) }}">{{ person.name }}</a>{% endmacro %}
+{% macro date(day) %}{{ day|format_date(pattern: 'dd.MM.yy', locale: 'de_CH') }}{% endmacro %}
+{% macro rate(won, games) %}{{ games > 0 ? (won * 100 / games)|round ~ ' %' : '–' }}{% endmacro %}
+{# Date and result, linked to the team match or tournament group. #}
+{% macro played(game) %}
+    {%-
+        set url = game.matchId
+            ? path('app_match_show', {id: game.matchId})
+            : (game.groupId ? path('app_tournament_group', {id: game.groupId}) : null)
+    -%}
+    {%-
+        set text = game.day|format_date(pattern: 'dd.MM.yy', locale: 'de_CH') ~ ' · ' ~ game.ownSets ~ ':'
+            ~ game.opponentSets
+    -%}
+    {%- if url %}<a href="{{ url }}">{{ text }}</a>{% else %}{{ text }}{% endif -%}
+{% endmacro %}
+{% macro signed(value) %}{{ value > 0 ? '+' : (value < 0 ? '−' : '±') }}{{ value|abs }}{% endmacro %}
+{% import _self as c %}
+
+<section class="career-stats" aria-labelledby="career-stats-title">
+    <h2 id="career-stats-title">{{ 'career.title'|trans }}</h2>
+    <div class="record-cards">
+        {% set first = stats.first() %}
+        {% set last = stats.last() %}
+        {% set sets = stats.singlesSets() %}
+        <article class="record-card">
+            <h3>{{ 'career.overview'|trans }}</h3>
+            <p class="record-card__main"><span class="record-card__score">{{ 'career.seasons'|trans({'%count%': stats.seasons()}) }}</span></p>
+            <p class="hint">{{ 'career.singles_sets'|trans({'%singles%': stats.singles()|length, '%won%': sets[0], '%lost%': sets[1]}) }}</p>
+            <p class="hint">{{ 'career.first_last'|trans({'%first%': c.date(first.day), '%last%': c.date(last.day)}) }}</p>
+        </article>
+
+        {% if stats.highest %}
+            <article class="record-card">
+                <h3>{{ 'career.highest'|trans }}</h3>
+                <p class="record-card__main"><span class="record-card__score">{{ stats.highest.rating }}</span></p>
+                <p class="hint">{{ 'career.highest_on'|trans({'%date%': c.date(stats.highest.day)}) }}</p>
+            </article>
+        {% endif %}
+
+        {% set performance = stats.eloPerformance() %}
+        {% if performance %}
+            {% set difference = performance.wins - performance.expected %}
+            <article class="record-card">
+                <h3 title="{{ 'career.performance_help'|trans }}">{{ 'career.performance'|trans }}</h3>
+                <p class="record-card__main"><span class="record-card__score">{{ difference > 0 ? '+' : (difference < 0 ? '−' : '±') }}{{ difference|abs|number_format(1, '.', "'") }}</span></p>
+                <p class="hint">{{ 'career.performance_detail'|trans({'%wins%': performance.wins, '%games%': performance.games, '%expected%': performance.expected|number_format(1, '.', "'")}) }}</p>
+            </article>
+        {% endif %}
+
+        {% set best = stats.bestWin() %}
+        {% if best %}
+            <article class="record-card">
+                <h3>{{ 'career.best_win'|trans }}</h3>
+                <p class="record-card__main">{{ c.person(best.opponent()) }}</p>
+                <p class="hint">{{ 'career.elo_vs'|trans({'%own%': best.ownRating, '%opponent%': best.opponentRating, '%difference%': c.signed(best.opponentRating - best.ownRating)}) }}</p>
+                <p class="hint">{{ c.played(best) }}</p>
+            </article>
+        {% endif %}
+
+        {% set worst = stats.worstLoss() %}
+        {% if worst %}
+            <article class="record-card">
+                <h3>{{ 'career.worst_loss'|trans }}</h3>
+                <p class="record-card__main">{{ c.person(worst.opponent()) }}</p>
+                <p class="hint">{{ 'career.elo_vs'|trans({'%own%': worst.ownRating, '%opponent%': worst.opponentRating, '%difference%': c.signed(worst.opponentRating - worst.ownRating)}) }}</p>
+                <p class="hint">{{ c.played(worst) }}</p>
+            </article>
+        {% endif %}
+
+        {% set deciding = stats.deciding() %}
+        {% if deciding is not empty %}
+            {% set record = stats.record(deciding) %}
+            <article class="record-card">
+                <h3>{{ 'career.deciding'|trans }}</h3>
+                <p class="record-card__main"><span class="record-card__score">{{ record[0] }}:{{ record[1] }}</span></p>
+                <p class="hint">{{ 'career.deciding_detail'|trans({'%rate%': c.rate(record[0], deciding|length)}) }}</p>
+            </article>
+        {% endif %}
+
+        {% set streak = stats.longestStreak() %}
+        {% if streak %}
+            <article class="record-card">
+                <h3>{{ 'career.streak'|trans }}</h3>
+                <p class="record-card__main"><span class="record-card__score">{{ 'career.streak_games'|trans({'%count%': streak.length}) }}</span></p>
+                <p class="hint">{{ c.date(streak.from.day) }}{% if streak.to.day != streak.from.day %} – {{ c.date(streak.to.day) }}{% endif %}</p>
+            </article>
+        {% endif %}
+
+        {% set doubles = stats.doubles() %}
+        {% if doubles is not empty %}
+            {% set record = stats.record(doubles) %}
+            <article class="record-card">
+                <h3>{{ 'player.doubles'|trans }}</h3>
+                <p class="record-card__main"><span class="record-card__score">{{ record[0] }}:{{ record[1] }}</span></p>
+                <p class="hint">{{ 'career.won_rate'|trans({'%rate%': c.rate(record[0], doubles|length)}) }}</p>
+                {% set partner = stats.partner() %}
+                {% if partner %}<p class="hint">{{ 'career.partner'|trans }}: {{ c.person(partner.person) }} ({{ partner.wins }}:{{ partner.losses }})</p>{% endif %}
+            </article>
+        {% endif %}
+
+        {% set rivals = [
+            ['career.most_frequent', stats.mostFrequentOpponent()],
+            ['career.toughest', stats.toughestOpponent()],
+            ['career.favourite', stats.favouriteOpponent()],
+        ]|filter(rival => rival[1]) %}
+        {% if rivals is not empty %}
+            <article class="record-card">
+                <h3>{{ 'career.opponents'|trans }}</h3>
+                {% for rival in rivals %}
+                    <p class="hint">{{ rival[0]|trans }}: {{ c.person(rival[1].person) }} ({{ rival[1].wins }}:{{ rival[1].losses }})</p>
+                {% endfor %}
+            </article>
+        {% endif %}
+
+        {% set scored = stats.withSetScores() %}
+        {% if scored is not empty %}
+            {% set wins = scored|filter(game => game.won())|length %}
+            <article class="record-card">
+                <h3 title="{{ 'career.comebacks_help'|trans }}">{{ 'career.comebacks'|trans }}</h3>
+                <p class="record-card__main"><span class="record-card__score">{{ stats.comebacks()|length }}</span></p>
+                <p class="hint">{{ 'career.comebacks_detail'|trans({'%wins%': wins}) }}</p>
+            </article>
+            {% set closest = stats.closest() %}
+            <article class="record-card">
+                <h3>{{ 'career.closest'|trans }}</h3>
+                <p class="record-card__main">{% if closest.opponent() %}{{ c.person(closest.opponent()) }}{% else %}{{ 'match.no_player'|trans }}{% endif %}</p>
+                <p class="hint">{{ c.played(closest) }} ({{ closest.setScores() }})</p>
+            </article>
+        {% endif %}
+    </div>
+</section>

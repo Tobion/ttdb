@@ -13,6 +13,8 @@
         {{ include('player/_tabs.html.twig', {seasons: seasons, season: null}) }}
     </header>
 
+    {% if stats.games is not empty %}{{ include('player/_career_stats.html.twig') }}{% endif %}
+
     {% if graph %}
         {{ include('player/_rating.html.twig', {rating: graph}) }}
 

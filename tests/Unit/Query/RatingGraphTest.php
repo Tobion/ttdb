@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Domain\Rating;
+namespace App\Tests\Unit\Query;
 
 use App\Domain\Rating\EloRangeTable;
 use App\Query\RatingGraph;

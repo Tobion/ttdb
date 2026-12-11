@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Entity\Player;
+use App\Query\PlayerCareerQuery;
 use App\Query\PlayerRatingQuery;
 use App\Query\PlayerSeasonQuery;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -22,6 +23,7 @@ final class PlayerCareerController extends AbstractController
     public function __construct(
         private readonly PlayerRatingQuery $ratings,
         private readonly PlayerSeasonQuery $seasons,
+        private readonly PlayerCareerQuery $careerStats,
     ) {}
 
     #[Route(
@@ -37,6 +39,7 @@ final class PlayerCareerController extends AbstractController
             'seasons' => $this->seasons->seasonsOf($player),
             'graph' => $this->ratings->graph($player),
             'career' => $this->ratings->seasons($player),
+            'stats' => $this->careerStats->stats($player),
         ]);
     }
 }

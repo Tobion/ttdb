@@ -460,6 +460,35 @@ player:
     elo_change_help: Gewonnene oder verlorene Elo-Punkte (gewertete Einzel)
     no_elo: Noch kein Elo-Wert – der Spieler hat noch keine gewerteten Einzel gespielt.
 
+career:
+    title: Statistik
+    overview: Überblick
+    seasons: '{1} 1 Saison|]1,Inf[ %count% Saisons'
+    singles_sets: '%singles% Einzel, Sätze %won%:%lost%'
+    first_last: 'Erstes Spiel %first%, letztes %last%'
+    highest: Höchster Elo-Wert
+    highest_on: 'am %date%'
+    performance: Elo-Leistung
+    performance_help: Gewonnene Einzel minus die vom Elo-Wert erwarteten Siege (Summe der Gewinnwahrscheinlichkeiten). Positiv = besser als erwartet.
+    performance_detail: '%wins% von %games% Einzeln gewonnen, erwartet %expected%'
+    best_win: Bester Sieg
+    worst_loss: Bitterste Niederlage
+    elo_vs: 'Elo %own% gegen %opponent% (%difference%)'
+    deciding: Entscheidungssatz
+    deciding_detail: '%rate% der Einzel im fünften Satz gewonnen'
+    streak: Längste Siegesserie
+    streak_games: '{1} 1 Einzel|]1,Inf[ %count% Einzel'
+    won_rate: '%rate% gewonnen'
+    partner: Häufigster Partner
+    opponents: Gegner
+    most_frequent: Häufigster
+    toughest: Angstgegner
+    favourite: Lieblingsgegner
+    comebacks: Comebacks
+    comebacks_help: Einzel gewonnen nach einem Satzrückstand. Nur Spiele mit erfassten Satzresultaten.
+    comebacks_detail: 'von %wins% Siegen mit Satzresultaten'
+    closest: Knappstes Spiel
+
 search:
     title: Suche
     label: Vereine und Spieler suchen

@@ -19,6 +19,8 @@ use App\Factory\CompetitionFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
+use App\Query\CareerStats;
+use App\Query\PlayerCareerQuery;
 use App\Query\PlayerRatingQuery;
 use App\Query\PlayerSeasonQuery;
 use Doctrine\DBAL\Connection;
@@ -114,6 +116,29 @@ final class RatingTest extends KernelTestCase
             (int) $stats->eloChange($third) + (int) $stats->eloChange($fourth),
             1,
         );
+    }
+
+    #[Test]
+    public function careerStatsCountOnlyPlayedGames(): void
+    {
+        $season = SeasonFactory::new()->forYear(2031)->create();
+        [, $home, $away] = $this->match($season, '2031-10-06 19:30', walkoverGame: 3);
+        $query = self::getContainer()->get(PlayerCareerQuery::class);
+        self::assertInstanceOf(PlayerCareerQuery::class, $query);
+
+        // C played C-Z (walkover), C-Y and C-X: two singles count
+        $stats = $query->stats($home[2]);
+        self::assertCount(2, $stats->singles());
+        self::assertSame([2, 0], CareerStats::record($stats->singles()));
+        self::assertSame(600, $stats->bestWin()?->opponentRating);
+
+        // A played the doubles with B
+        $stats = $query->stats($home[0]);
+        self::assertCount(1, $stats->doubles());
+        self::assertSame($home[1]->id->toRfc4122(), $stats->partner()['person']->id ?? null);
+        self::assertSame(623, $stats->highest['rating'] ?? null);
+        self::assertSame(3, $stats->longestStreak()['length'] ?? null);
+        self::assertSame($away[0]->id->toRfc4122(), $stats->singles()[0]->opponent()?->id, 'A-X first');
     }
 
     #[Test]
