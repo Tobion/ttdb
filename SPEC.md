@@ -558,11 +558,22 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     the ratings instead of deriving them all from the classifications.
   - **TK override stays** (decided 2026-12-11): the TK can still change a single player's
     classification at any time as today (new history entry with "set by"); the computed
-    classifications at season end are only the default. An override (also confirming a
-    provisional classification with a different value) **resets the rating to the starting Elo of
-    the new classification** from its "valid from" day on (games before that day keep the old
-    rating), so the next season-end calculation does not undo it. Every classification change
-    therefore also triggers the replay of the season (same transaction and lock as for results).
+    classifications at season end are only the default.
+  - **Rating reset is a flag on the classification entry**: "Elo-Wert zurücksetzen" (`resetsRating`,
+    default **off**), ticked by the TK when changing a classification. Only then the rating is set to
+    the **starting Elo of the new classification** from the entry's "valid from" day on (that day's
+    games already use it, earlier days keep the old rating) – otherwise the rating continues and the
+    next season-end calculation may undo the change. Carried-over, provisional, imported and computed
+    entries never have the flag. The flag is not a separate state: the entry stays in the
+    classification history, so every replay sees it again and repeats the reset (no matter from
+    where the replay starts).
+  - **In the replay**: before a player's games of a day, the classification in effect that day is
+    determined (newest decision among the entries valid then, as today). If it is an entry with
+    `resetsRating` that was not yet in effect at the player's previous game, the rating is reset first.
+    Closing the season applies such a reset even without later games (override after the last game
+    or before the first), so a flagged override before the season replaces the frozen starting
+    rating. Saving a classification entry triggers the replay like a result (same transaction and
+    lock).
   - **Formula** (as STT): expected score of A against B
     `E_A = 1 / (1 + 10^((R_B − R_A) / 200))`; change per game `K × (S_A − E_A)` with `S_A` = 1 for
     a win, 0 for a loss, and a fixed **K = 15**. The changes of all games of a day are summed (each
@@ -583,7 +594,7 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     individual championships and other tournaments); doubles never change the rating.
 
   The game history (with opponent and their classification) and the classification history (with
-  "set by", empty for a computed entry) are kept so this can be added without remodelling.
+  "set by") are kept so this can be added with only the `resetsRating` flag as a new field.
 
 ### 2.6 Individual championships & other tournaments (Einzelmeisterschaften, WR 24) – later version
 
