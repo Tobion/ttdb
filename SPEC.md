@@ -596,7 +596,7 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     how far a player moves, no minimum number of games; a player without games keeps the rating and
     hence ends up in the class of that rating (the TK can override, see above).
   - **Public**: the player page (per season) shows the rating at the end of the selected season (or
-    today) and the Elo points won or lost per team match / tournament group in the "Begegnung" column
+    today) with the change over the season (▲/▼) and the Elo points won or lost per team match / tournament group in the "Begegnung" column
     (the day's change; with several on one day, each its singles from the start-of-day ratings); the cross-season history is on a separate **career page** (`/player/{id}/career`, tab
     "Karriere" after the season tabs): a **rating graph across all seasons** (one point per playing day
     with date, Elo, corresponding classification and singles as tooltip; season boundaries and rating
@@ -605,8 +605,7 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     "3 → 4" if changed during the season), Elo at start and end, change, singles, and the classification
     the final Elo gives (what closing would assign) with its Elo range as tooltip. Above the graph,
     **career stats** (decided 2026-12-11) over all counted games (played, not annulled): overview
-    (seasons, singles, sets, first/last game), highest Elo, Elo performance (singles won minus the wins
-    the ratings predicted), best win / worst loss (largest Elo gap, start-of-day ratings), deciding sets
+    (seasons, singles, sets, first/last game), highest Elo, best win / worst loss (largest Elo gap, start-of-day ratings), deciding sets
     (3:2/2:3), longest winning streak in singles, doubles record with the most frequent partner,
     opponents (most frequent, most losses, most wins – the last two at least twice). Comebacks (won
     after trailing in sets) and the closest game (most sets, smallest point difference) need set scores

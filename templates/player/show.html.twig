@@ -17,7 +17,15 @@
             {% if stats.classification %}
                 <span>{{ 'player.classification'|trans }} <strong>{{ stats.classification.value }}</strong>{% if stats.classification.provisional %} <span class="badge">{{ 'player.provisional'|trans }}</span>{% endif %}</span>
             {% endif %}
-            {% if rating is not null %}<span>{{ 'player.elo'|trans }} <strong>{{ rating }}</strong></span>{% endif %}
+            {% if rating is not null %}
+                {% set change = rating.change %}
+                <span>{{ 'player.elo'|trans }} <strong>{{ rating.rating }}</strong>
+                    <span class="elo-change elo-change--inline elo-change--{{ change > 0 ? 'up' : (change < 0 ? 'down' : 'even') }}" title="{{ 'player.elo_season_change'|trans }}">
+                        {%- if change != 0 %}<span aria-hidden="true">{{ change > 0 ? '▲' : '▼' }}</span> {% endif -%}
+                        {{ change > 0 ? '+' : (change == 0 ? '±' : '−') }}{{ change|abs }}
+                    </span>
+                </span>
+            {% endif %}
         </p>
         {{ include('player/_tabs.html.twig', {seasons: stats.seasons, season: season}) }}
     </header>

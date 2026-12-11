@@ -1065,8 +1065,9 @@
         fill: transparent;
     }
 
+    /* The card background (--color-surface), a little stronger so the bands stand out, light and dark. */
     .rating-graph__band--shaded {
-        fill: var(--color-surface);
+        fill: color-mix(in srgb, var(--color-text) 5%, var(--color-surface));
     }
 
     .rating-graph__class {
@@ -1321,6 +1322,11 @@
         display: block;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+    }
+
+    .elo-change--inline {
+        display: inline;
+        margin-inline-start: var(--space-1);
     }
 
     .elo-change--up {

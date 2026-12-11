@@ -124,12 +124,13 @@ final class PlayerAndClubPagesTest extends WebTestCase
         // The Elo rating (SPEC §2.5): the season's value and the points per match here, the history on the
         // career page
         self::assertSelectorTextContains('.player-meta', 'Elo-Wert');
+        self::assertSelectorExists('.player-meta .elo-change[title="Veränderung in dieser Saison"]');
         self::assertSelectorTextContains('.player-game__match .elo-change', 'Elo');
         self::assertSelectorNotExists('section.rating');
         $this->client->clickLink('Karriere');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('section.rating svg.rating-graph polyline');
-        self::assertSelectorTextContains('section.career-stats', 'Elo-Leistung');
+        self::assertSelectorTextNotContains('section.career-stats', 'Elo-Leistung');
         self::assertSelectorTextContains('section.career-stats', 'Bester Sieg');
         self::assertSelectorExists(
             sprintf('section.career-stats a[href="/match/%s"]', $fixture->match->id->toRfc4122()),

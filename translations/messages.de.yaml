@@ -456,6 +456,7 @@ player:
     elo_end: Elo Ende
     elo_change: Differenz
     elo_change_value: '%change% Elo'
+    elo_season_change: Veränderung in dieser Saison
     elo_short: Elo
     elo_change_help: Gewonnene oder verlorene Elo-Punkte (gewertete Einzel)
     no_elo: Noch kein Elo-Wert – der Spieler hat noch keine gewerteten Einzel gespielt.
@@ -468,9 +469,6 @@ career:
     first_last: 'Erstes Spiel %first%, letztes %last%'
     highest: Höchster Elo-Wert
     highest_on: 'am %date%'
-    performance: Elo-Leistung
-    performance_help: Gewonnene Einzel minus die vom Elo-Wert erwarteten Siege (Summe der Gewinnwahrscheinlichkeiten). Positiv = besser als erwartet.
-    performance_detail: '%wins% von %games% Einzeln gewonnen, erwartet %expected%'
     best_win: Bester Sieg
     worst_loss: Bitterste Niederlage
     elo_vs: 'Elo %own% gegen %opponent% (%difference%)'

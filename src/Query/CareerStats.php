@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Query;
 
-use App\Domain\Rating\Elo;
-
 /**
- * Career stats of a player across all seasons (SPEC §2.5), computed from the counted games: Elo
- * performance, best win and worst loss, deciding sets, comebacks and the closest game (only with set
+ * Career stats of a player across all seasons (SPEC §2.5), computed from the counted games: best win and worst loss, deciding sets, comebacks and the closest game (only with set
  * scores), longest winning streak, doubles, head-to-head and doubles partner.
  */
 final readonly class CareerStats
@@ -79,28 +76,6 @@ final readonly class CareerStats
         $won = count(array_filter($games, static fn(CareerGame $game): bool => $game->won()));
 
         return [$won, count($games) - $won];
-    }
-
-    /**
-     * Singles won compared with what the Elo ratings predicted (sum of the expected scores).
-     *
-     * @return ?array{wins: int, expected: float, games: int}
-     */
-    public function eloPerformance(): ?array
-    {
-        $rated = array_values(array_filter($this->games, static fn(CareerGame $game): bool => $game->rated()));
-
-        if ([] === $rated) {
-            return null;
-        }
-
-        $expected = 0.0;
-
-        foreach ($rated as $game) {
-            $expected += Elo::expected((float) $game->ownRating, (float) $game->opponentRating);
-        }
-
-        return ['wins' => self::record($rated)[0], 'expected' => $expected, 'games' => count($rated)];
     }
 
     /**

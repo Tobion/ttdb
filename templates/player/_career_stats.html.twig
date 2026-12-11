@@ -39,16 +39,6 @@
             </article>
         {% endif %}
 
-        {% set performance = stats.eloPerformance() %}
-        {% if performance %}
-            {% set difference = performance.wins - performance.expected %}
-            <article class="record-card">
-                <h3 title="{{ 'career.performance_help'|trans }}">{{ 'career.performance'|trans }}</h3>
-                <p class="record-card__main"><span class="record-card__score">{{ difference > 0 ? '+' : (difference < 0 ? '−' : '±') }}{{ difference|abs|number_format(1, '.', "'") }}</span></p>
-                <p class="hint">{{ 'career.performance_detail'|trans({'%wins%': performance.wins, '%games%': performance.games, '%expected%': performance.expected|number_format(1, '.', "'")}) }}</p>
-            </article>
-        {% endif %}
-
         {% set best = stats.bestWin() %}
         {% if best %}
             <article class="record-card">

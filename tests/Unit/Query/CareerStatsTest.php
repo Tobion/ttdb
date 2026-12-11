@@ -43,9 +43,6 @@ final class CareerStatsTest extends TestCase
         self::assertCount(3, $stats->withSetScores());
         self::assertCount(1, $stats->comebacks());
         self::assertSame('11:8 9:11 12:10 8:11 17:15', $stats->closest()?->setScores());
-        $performance = $stats->eloPerformance();
-        self::assertNotNull($performance);
-        self::assertSame([5, 7], [$performance['wins'], $performance['games']]);
     }
 
     /**
