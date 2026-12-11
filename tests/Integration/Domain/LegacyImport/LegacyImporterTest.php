@@ -480,6 +480,53 @@ final class LegacyImporterTest extends KernelTestCase
     }
 
     #[Test]
+    public function aClubRenamedInANewerSeasonGetsTheNewSlugWithItsTeams(): void
+    {
+        $renamed = self::source(['Clubs' => self::changeRows([0 => ['ClBez' => 'Gamma AG', 'ClKBez' => 'Gamma']])]);
+        $teamSlugs = static fn(): array => array_map(
+            static fn(Team $team): string => $team->slug,
+            self::entityManager()->getRepository(Team::class)->findBy([], ['slug' => 'ASC']),
+        );
+
+        self::importer()->import(2024, self::source());
+        $report = self::importer()->import(2025, $renamed);
+        self::entityManager()->clear();
+
+        self::assertContains('Club Gamma: slug alpha → gamma (renamed).', $report->notes);
+        $club = self::entityManager()->getRepository(Club::class)->findOneBy(['legacyId' => 1]);
+        self::assertInstanceOf(Club::class, $club);
+        self::assertSame('gamma', $club->slug);
+        self::assertNotContains('alpha-1', $teamSlugs(), 'the 2024/25 teams follow');
+        self::assertContains('gamma-1', $teamSlugs());
+
+        // An older season imported again leaves the newest season's slugs alone.
+        self::importer()->import(2024, self::source());
+        self::entityManager()->clear();
+        self::assertSame(
+            'gamma',
+            self::entityManager()->getRepository(Club::class)->findOneBy(['legacyId' => 1])?->slug,
+        );
+    }
+
+    #[Test]
+    public function venuesTheNewestSeasonDoesNotUseAreInactive(): void
+    {
+        self::importer()->import(2024, self::source());
+        // The newer season without Beta's hall slot.
+        $report = self::importer()->import(2025, self::source(['Hallentermine' => self::removeRows([1])]));
+        self::entityManager()->clear();
+
+        self::assertSame(1, $report->counts['venues inactive (not used any more)'] ?? 0);
+        $active = [];
+
+        foreach (self::entityManager()->getRepository(Venue::class)->findAll() as $venue) {
+            $active[$venue->club->shortName] = $venue->active;
+        }
+
+        self::assertSame(['Alpha' => true, 'Beta' => false], $active);
+    }
+
+    #[Test]
     public function aPastSeasonCreatesNoAccounts(): void
     {
         self::mockTime('2027-12-01 12:00');
@@ -583,6 +630,18 @@ final class LegacyImporterTest extends KernelTestCase
 
             return array_values($rows);
         };
+    }
+
+    /**
+     * A change of the fake source: the rows at these indexes left out.
+     *
+     * @param list<int> $indexes
+     *
+     * @return \Closure(list<array<string, scalar>>): list<array<string, scalar>>
+     */
+    private static function removeRows(array $indexes): \Closure
+    {
+        return static fn(array $rows): array => array_values(array_diff_key($rows, array_flip($indexes)));
     }
 
     /**

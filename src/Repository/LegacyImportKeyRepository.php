@@ -25,6 +25,24 @@ final class LegacyImportKeyRepository extends ServiceEntityRepository
     }
 
     /**
+     * The entities of all keys starting with the prefix (e.g. "venue:").
+     *
+     * @return list<Uuid>
+     */
+    public function entityIdsWithPrefix(string $prefix): array
+    {
+        /** @var list<LegacyImportKey> $keys */
+        $keys = $this
+            ->createQueryBuilder('k')
+            ->where('k.key LIKE :prefix')
+            ->setParameter('prefix', addcslashes($prefix, characters: '%_') . '%')
+            ->getQuery()
+            ->getResult();
+
+        return array_map(static fn(LegacyImportKey $key): Uuid => $key->entityId, $keys);
+    }
+
+    /**
      * Records (or moves) the key to the entity; the caller flushes.
      */
     public function remember(string $key, Uuid $entityId): void

@@ -58,6 +58,18 @@ final class Club
         $this->rename($name, $shortName);
     }
 
+    /**
+     * A new URL slug (old links to the club and its teams stop working): see {@see \App\Domain\Club\ClubSlugUpdate}.
+     */
+    public function changeSlug(string $slug): void
+    {
+        if ('' === trim($slug)) {
+            throw new \InvalidArgumentException('The slug must not be empty.');
+        }
+
+        $this->slug = $slug;
+    }
+
     public function rename(string $name, string $shortName): void
     {
         $name = trim($name);

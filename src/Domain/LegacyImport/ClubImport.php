@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\LegacyImport;
 
 use App\Domain\Club\ClubCreator;
+use App\Domain\Club\ClubSlugUpdate;
 use App\Domain\Venue\VenueCreator;
 use App\Domain\Venue\Weekday;
 use App\Entity\Club;
@@ -13,6 +14,7 @@ use App\Entity\Person;
 use App\Entity\Venue;
 use App\Repository\ClubRepository;
 use App\Repository\LegacyImportKeyRepository;
+use App\Repository\SeasonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -40,6 +42,8 @@ final readonly class ClubImport
         private VenueCreator $venueCreator,
         private LegacyImportKeyRepository $keys,
         private EntityManagerInterface $entityManager,
+        private ClubSlugUpdate $slugs,
+        private SeasonRepository $seasons,
     ) {}
 
     public function import(SeasonImport $import): void
@@ -55,8 +59,77 @@ final readonly class ClubImport
 
         // Slugs are checked against the database: venues and clubs are flushed before they are reused.
         $this->entityManager->flush();
+        $newest = $this->isNewest($import);
+
+        if ($newest) {
+            $this->slugsOfTheNewestSeason($import);
+        }
+
         $this->venues($import);
+
+        if ($newest) {
+            $this->activeVenuesOfTheNewestSeason($import);
+        }
+
         $this->officials($import);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * The newest season imported so far decides what lasts beyond seasons: club slugs and active venues
+     * (seasons are imported oldest first, so each one is the newest when imported; an older one imported
+     * again later leaves them alone).
+     */
+    private function isNewest(SeasonImport $import): bool
+    {
+        // Not findAllNewestFirst(): its list is kept for the request, the import adds seasons.
+        $newest = $this->seasons->findOneBy([], ['startsOn' => 'DESC']);
+
+        return null === $newest || $newest->startsOn <= $import->season->startsOn;
+    }
+
+    /**
+     * The clubs were created by the oldest season imported, under the names of back then: the slugs follow
+     * the newest names (with the teams of all seasons).
+     */
+    private function slugsOfTheNewestSeason(SeasonImport $import): void
+    {
+        foreach ($import->clubs as $club) {
+            $old = $this->slugs->follow($club);
+
+            if (null !== $old) {
+                $import->report->note(sprintf('Club %s: slug %s → %s (renamed).', $club->shortName, $old, $club->slug));
+                // The next club's slug is checked against the database.
+                $this->entityManager->flush();
+            }
+        }
+    }
+
+    /**
+     * The imported venues the newest season's hall slots don't use any more are inactive (no longer offered
+     * for teams and matches); those it uses are active again. Venues added in the app are left alone.
+     */
+    private function activeVenuesOfTheNewestSeason(SeasonImport $import): void
+    {
+        $used = array_map(static fn(Venue $venue): string => $venue->id->toRfc4122(), $import->venues);
+        $inactive = 0;
+
+        foreach ($this->keys->entityIdsWithPrefix('venue:') as $id) {
+            $venue = $this->entityManager->find(Venue::class, $id);
+
+            if (null === $venue) {
+                continue;
+            }
+
+            $active = in_array($id->toRfc4122(), $used, strict: true);
+            $venue->activate($active);
+            $inactive += $active ? 0 : 1;
+        }
+
+        if ($inactive > 0) {
+            $import->report->count('venues inactive (not used any more)', $inactive);
+        }
+
         $this->entityManager->flush();
     }
 
