@@ -595,7 +595,8 @@ match/game/set model (see 2.2), with its own fixed entry form format.
   - **Classification at season end is purely by Elo range** (decided 2026-12-11): no limit on
     how far a player moves, no minimum number of games; a player without games keeps the rating and
     hence ends up in the class of that rating (the TK can override, see above).
-  - **Public**: the player page (per season) shows the rating at the end of the selected season (or
+  - **Public**: the player page (per season; without `?season=` the current one, or – for a player not
+    active in the current season – a redirect to the career page) shows the rating at the end of the selected season (or
     today) with the change over the season (▲/▼) and the Elo points won or lost per team match / tournament group in the "Begegnung" column
     (the day's change; with several on one day, each its singles from the start-of-day ratings); the cross-season history is on a separate **career page** (`/player/{id}/career`, tab
     "Karriere" after the season tabs): a **rating graph across all seasons** (one point per playing day
@@ -773,7 +774,7 @@ team `swiss-life-1`.
 | URL | Page |
 |---|---|
 | `/` | Start page text, links into the current season, latest results, upcoming matches |
-| `/season/{season}` | Season overview: competitions (league, cup), links to standings, schedule, clubs |
+| `/season/{season}` | Season overview: key figures (registered players and clubs, «Shootingstar» = largest Elo gain, «Dauerbrenner» = most played games, singles and doubles, matches played), competitions (league, cup, tournament), links to standings, schedule, clubs; once decided the winners – per league group (all matches finished: first of the standings), cup category (final) and tournament category (final complete) |
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
 | `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |

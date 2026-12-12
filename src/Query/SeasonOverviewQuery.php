@@ -13,7 +13,7 @@ use Doctrine\DBAL\Connection;
 /**
  * The figures of the season overview: registered players and their clubs, per competition its teams or player
  * entries, matches (all and finished) and rounds, teams per league group, teams or players per category, and
- * the cup winners. A fixed number of queries, whatever the number of competitions, groups and categories.
+ * the cup winners, the rising star and the most active player. A fixed number of queries, whatever the number of competitions, groups and categories.
  */
 final readonly class SeasonOverviewQuery
 {
@@ -65,6 +65,45 @@ final readonly class SeasonOverviewQuery
             AND m.cup_round = (SELECT MAX(x.cup_round) FROM team_match x WHERE x.category_id = m.category_id)
         SQL;
 
+    /** Per player of the season: Elo change (last rating minus the rating before the first day) and rated singles. */
+    private const string RATING_CHANGES = <<<'SQL'
+        SELECT rd.player_id, p.first_name, p.last_name, SUM(rd.games) AS games,
+            (ARRAY_AGG(rd.rating ORDER BY rd.day DESC))[1] - (ARRAY_AGG(rd.rating_before ORDER BY rd.day))[1] AS change
+        FROM rating_day rd
+        JOIN player pl ON pl.id = rd.player_id
+        JOIN person p ON p.id = pl.person_id
+        WHERE rd.season_id = :season
+        GROUP BY rd.player_id, p.first_name, p.last_name
+        SQL;
+
+    /**
+     * The player with the most played games of the season, singles and doubles: no walkovers, nothing "not
+     * played", finished team matches and published tournament groups, no annulled tournament games.
+     */
+    private const string MOST_GAMES = <<<'SQL'
+        SELECT gp.player_id, p.first_name, p.last_name, COUNT(DISTINCT g.id) AS games
+        FROM game_player gp
+        JOIN game g ON g.id = gp.game_id
+        LEFT JOIN team_match m ON m.id = g.match_id
+        LEFT JOIN tournament_group tg ON tg.id = g.tournament_group_id
+        LEFT JOIN tournament_round r ON r.id = tg.round_id
+        JOIN competition c ON c.id = COALESCE(m.competition_id, r.competition_id)
+        JOIN player pl ON pl.id = gp.player_id
+        JOIN person p ON p.id = pl.person_id
+        WHERE c.season_id = :season AND g.status = 'played'
+            AND (m.id IS NULL OR m.status IN ('played', 'forfeit'))
+            AND (tg.id IS NULL OR tg.published_at IS NOT NULL)
+            AND NOT EXISTS (
+                SELECT 1 FROM tournament_group_entry ge
+                JOIN tournament_entry e ON e.id = ge.entry_id
+                JOIN game_player x ON x.game_id = g.id AND x.player_id = e.player_id
+                WHERE ge.group_id = tg.id AND ge.status <> 'played'
+            )
+        GROUP BY gp.player_id, p.first_name, p.last_name
+        ORDER BY games DESC, p.last_name, p.first_name
+        LIMIT 1
+        SQL;
+
     public function __construct(
         private Connection $connection,
     ) {}
@@ -75,7 +114,18 @@ final readonly class SeasonOverviewQuery
         [$competitions, $players, $clubs] = $this->competitions($id);
         [$perGroup, $perCategory] = $this->perGroupAndCategory($id);
 
-        return new SeasonOverview($players, $clubs, $competitions, $perGroup, $perCategory, $this->cupWinners($id));
+        [$risingStar, $mostActive] = $this->standouts($id);
+
+        return new SeasonOverview(
+            $players,
+            $clubs,
+            $competitions,
+            $perGroup,
+            $perCategory,
+            $this->cupWinners($id),
+            $risingStar,
+            $mostActive,
+        );
     }
 
     /**
@@ -155,5 +205,44 @@ final readonly class SeasonOverviewQuery
         }
 
         return $winners;
+    }
+
+    /**
+     * The «Shootingstar» (largest Elo gain of the season; on a tie more singles, then by name) and the
+     * «Dauerbrenner» (most played games, singles and doubles).
+     *
+     * @return array{?SeasonStandout, ?SeasonStandout}
+     */
+    private function standouts(string $season): array
+    {
+        $rising = array_map(
+            static fn(array $row): SeasonStandout => self::standout($row, (int) $row['change']),
+            $this->connection->fetchAllAssociative(self::RATING_CHANGES, ['season' => $season]),
+        );
+        usort(
+            $rising,
+            static fn(SeasonStandout $a, SeasonStandout $b): int => (
+                [$b->change, $b->games, $a->name] <=> [$a->change, $a->games, $b->name]
+            ),
+        );
+        $active = $this->connection->fetchAssociative(self::MOST_GAMES, ['season' => $season]);
+
+        return [
+            null !== ($rising[0] ?? null) && $rising[0]->change > 0 ? $rising[0] : null,
+            false === $active ? null : self::standout($active, 0),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row player_id, first_name, last_name, games
+     */
+    private static function standout(array $row, int $change): SeasonStandout
+    {
+        return new SeasonStandout(
+            (string) $row['player_id'],
+            (string) $row['first_name'] . ' ' . (string) $row['last_name'],
+            $change,
+            (int) $row['games'],
+        );
     }
 }

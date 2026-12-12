@@ -66,6 +66,8 @@ final class SeasonOverviewTest extends WebTestCase
         $played = new TeamMatch($league, $home, $away, $season->startsOn->modify('+2 months'));
         $played->forfeit(Forfeit::Away);
         $open = new TeamMatch($league, $away, $home, $season->startsOn->modify('+4 months'));
+        $played->placeInGroup($group);
+        $open->placeInGroup($group);
 
         // Cup: a final won by Beta 2.
         $cup = CompetitionFactory::new()->cup()->create(['season' => $season]);
@@ -119,5 +121,11 @@ final class SeasonOverviewTest extends WebTestCase
         self::assertSelectorTextContains('.season-cards', 'Sieger: Beta 2');
         self::assertSelectorTextContains('.season-cards', '1 Spieler · 2 Runden');
         self::assertSelectorTextContains('.season-cards', 'Kategorie 1 (1)');
+
+        // Once all matches of the group are finished, its winner (Beta 1 forfeits both)
+        $open->forfeit(Forfeit::Home);
+        $entityManager->flush();
+        $client->request('GET', '/season/2026-27');
+        self::assertSelectorTextContains('.season-cards', 'Kategorie A – Gruppe A1 · Sieger: Alpha 1');
     }
 }

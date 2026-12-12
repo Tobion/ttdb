@@ -23,6 +23,7 @@ use App\Query\CareerStats;
 use App\Query\PlayerCareerQuery;
 use App\Query\PlayerRatingQuery;
 use App\Query\PlayerSeasonQuery;
+use App\Query\SeasonOverviewQuery;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
@@ -139,6 +140,24 @@ final class RatingTest extends KernelTestCase
         self::assertSame(623, $stats->highest['rating'] ?? null);
         self::assertSame(3, $stats->longestStreak()['length'] ?? null);
         self::assertSame($away[0]->id->toRfc4122(), $stats->singles()[0]->opponent()?->id, 'A-X first');
+    }
+
+    #[Test]
+    public function theSeasonOverviewNamesTheRisingStarAndTheMostActivePlayer(): void
+    {
+        $season = SeasonFactory::new()->forYear(2031)->create();
+        [, $home] = $this->match($season, '2031-10-06 19:30');
+        // A plays a second match: most singles; A, B and C win all theirs, A twice as often
+        $this->match($season, '2031-10-13 19:30', home: [$home[0], ...PlayerFactory::createMany(2)]);
+        $query = self::getContainer()->get(SeasonOverviewQuery::class);
+        self::assertInstanceOf(SeasonOverviewQuery::class, $query);
+
+        $overview = $query->forSeason($season);
+
+        self::assertSame($home[0]->id->toRfc4122(), $overview->mostActive?->player);
+        self::assertSame(8, $overview->mostActive->games, '6 singles and 2 doubles');
+        self::assertSame($home[0]->id->toRfc4122(), $overview->risingStar?->player);
+        self::assertGreaterThan(23, $overview->risingStar->change);
     }
 
     #[Test]

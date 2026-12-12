@@ -9,6 +9,7 @@ use App\Entity\Season;
 use App\Form\Schedule\ScheduleFilter;
 use App\Form\Schedule\ScheduleFilterType;
 use App\Query\SeasonOverviewQuery;
+use App\Query\SeasonWinners;
 use App\Repository\CompetitionRepository;
 use App\Repository\SeasonRepository;
 use App\Repository\TeamMatchRepository;
@@ -33,16 +34,20 @@ final class SeasonController extends AbstractController
         private readonly FormFactoryInterface $formFactory,
         private readonly SeasonSwitch $switch,
         private readonly SeasonOverviewQuery $overview,
+        private readonly SeasonWinners $winners,
     ) {}
 
     #[Route('', name: 'app_season_show', methods: ['GET'])]
     public function show(#[MapEntity(mapping: ['season' => 'slug'])] Season $season): Response
     {
+        $competitions = $this->competitions->findBySeasonWithCategories($season);
+
         return $this->render('season/show.html.twig', [
             'season' => $season,
-            'competitions' => $this->competitions->findBySeasonWithCategories($season),
+            'competitions' => $competitions,
             'seasons' => $this->seasons->findAllNewestFirst(),
             'overview' => $this->overview->forSeason($season),
+            'winners' => $this->winners->of($competitions),
         ]);
     }
 

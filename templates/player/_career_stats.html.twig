@@ -1,5 +1,5 @@
 {# Career stats across all seasons (SPEC §2.5); comebacks and the closest game only with set scores. #}
-{% macro person(person) %}<a href="{{ path('app_player_show', {id: person.id}) }}">{{ person.name }}</a>{% endmacro %}
+{% macro person(person) %}<a href="{{ path('app_player_career', {id: person.id}) }}">{{ person.name }}</a>{% endmacro %}
 {% macro date(day) %}{{ day|format_date(pattern: 'dd.MM.yy', locale: 'de_CH') }}{% endmacro %}
 {% macro rate(won, games) %}{{ games > 0 ? (won * 100 / games)|round ~ ' %' : '–' }}{% endmacro %}
 {# Date and result, linked to the team match or tournament group. #}

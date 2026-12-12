@@ -370,6 +370,10 @@ final class TournamentPagesTest extends WebTestCase
             array_map($names, array_slice($entries, offset: 0, length: 3)),
             $crawler->filter('.podium li a')->each(static fn(Crawler $link): string => $link->text()),
         );
+
+        // The season overview names the winner of the final
+        $this->client->request('GET', '/season/' . $this->fixture->tournament->season->slug);
+        self::assertSelectorTextContains('.season-cards', 'Sieger: ' . $entries[0]->player->person->fullName);
     }
 
     #[Test]

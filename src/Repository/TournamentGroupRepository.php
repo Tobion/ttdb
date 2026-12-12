@@ -72,6 +72,36 @@ final class TournamentGroupRepository extends ServiceEntityRepository
     }
 
     /**
+     * The published groups of a round (all categories) with players and games, e.g. the finals for the
+     * winners on the season overview.
+     *
+     * @return list<TournamentGroup>
+     */
+    public function findPublishedByRoundWithResults(TournamentRound $round): array
+    {
+        $groups = self::resultsOf(
+            $this
+                ->createQueryBuilder('g')
+                ->leftJoin('g.entries', 'ge')
+                ->leftJoin('ge.entry', 'e')
+                ->leftJoin('e.player', 'p')
+                ->leftJoin('p.person', 'person')
+                ->addSelect('ge', 'e', 'p', 'person')
+                ->andWhere('g.round = :round')
+                ->andWhere('g.publishedAt IS NOT NULL')
+                ->setParameter('round', $round)
+                ->orderBy('g.name', 'ASC')
+                ->getQuery()
+                ->getResult(),
+            TournamentGroup::class,
+        );
+
+        $this->loadGames($groups);
+
+        return $groups;
+    }
+
+    /**
      * Loads a group's players, games, game players and sets (for the group page) in two queries.
      */
     public function loadDetails(TournamentGroup $group): void

@@ -136,6 +136,8 @@ final class PlayerAndClubPagesTest extends WebTestCase
             sprintf('section.career-stats a[href="/match/%s"]', $fixture->match->id->toRfc4122()),
             'best win and worst loss link to the match',
         );
+        self::assertSelectorExists('section.career-stats a[href$="/career"]', 'players link to their career page');
+        self::assertSelectorNotExists('section.career-stats a[href*="?season="]');
         self::assertSelectorTextNotContains('section.career-stats', 'Comebacks', 'no set scores');
         self::assertSelectorExists('svg.rating-graph text.rating-graph__class', 'classification bands');
         self::assertSelectorTextContains('section.rating', 'Elo-Wert aktuell');
@@ -145,10 +147,9 @@ final class PlayerAndClubPagesTest extends WebTestCase
         $this->client->clickLink('2026/27');
         self::assertSelectorTextSame('.pills a[aria-current="page"]', '2026/27');
 
-        // Without a season the player page shows the player's latest season (not the empty current one).
+        // Without a season, a player not active in the current season goes to their career page.
         $this->client->request('GET', '/player/' . $player->id->toRfc4122());
-        self::assertSelectorTextSame('.pills a[aria-current="page"]', '2026/27');
-        self::assertSelectorCount(4, 'table.player-games tr.player-game');
+        self::assertResponseRedirects(sprintf('/player/%s/career', $player->id->toRfc4122()));
 
         $this->client->request('GET', '/player/' . $player->id->toRfc4122() . '?season=1999-00');
         self::assertResponseStatusCodeSame(404);

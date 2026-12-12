@@ -23,6 +23,8 @@ final readonly class SeasonOverview
         public array $teamsPerGroup,
         public array $perCategory,
         public array $cupWinners,
+        public ?SeasonStandout $risingStar = null,
+        public ?SeasonStandout $mostActive = null,
     ) {}
 
     /**
