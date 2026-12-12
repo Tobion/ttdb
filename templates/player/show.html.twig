@@ -19,7 +19,12 @@
             {% endif %}
             {% if rating is not null %}
                 {% set change = rating.change %}
-                <span>{{ 'player.elo'|trans }} <strong>{{ rating.rating }}</strong>
+                {%-
+                    set range = rating.min is null
+                        ? 'player.elo_range_to'
+                        : (rating.max is null ? 'player.elo_range_from' : 'player.elo_range')
+                -%}
+                <span>{{ 'player.elo'|trans }} <strong class="elo-range" title="{{ 'player.elo_maps_to'|trans({'%classification%': rating.classification, '%range%': range|trans({'%min%': rating.min, '%max%': rating.max})}) }}">{{ rating.rating }}</strong>
                     <span class="elo-change elo-change--inline elo-change--{{ change > 0 ? 'up' : (change < 0 ? 'down' : 'even') }}" title="{{ 'player.elo_season_change'|trans }}">
                         {%- if change != 0 %}<span aria-hidden="true">{{ change > 0 ? '▲' : '▼' }}</span> {% endif -%}
                         {{ change > 0 ? '+' : (change == 0 ? '±' : '−') }}{{ change|abs }}

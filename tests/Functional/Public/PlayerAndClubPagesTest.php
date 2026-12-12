@@ -125,6 +125,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         // career page
         self::assertSelectorTextContains('.player-meta', 'Elo-Wert');
         self::assertSelectorExists('.player-meta .elo-change[title="Veränderung in dieser Saison"]');
+        self::assertSelectorExists('.player-meta .elo-range[title^="Entspricht Klassierung "]');
         self::assertSelectorTextContains('.player-game__match .elo-change', 'Elo');
         self::assertSelectorNotExists('section.rating');
         $this->client->clickLink('Karriere');

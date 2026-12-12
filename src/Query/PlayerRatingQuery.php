@@ -30,7 +30,9 @@ final readonly class PlayerRatingQuery
      * The rating after the player's last day in the season and the change over the season (from the rating
      * before their first day; null without games in the season).
      *
-     * @return ?array{rating: int, change: int}
+     * With the classification the rating maps to by the season's Elo ranges and that range.
+     *
+     * @return ?array{rating: int, change: int, classification: int, min: ?int, max: ?int}
      */
     public function inSeason(Player $player, Season $season): ?array
     {
@@ -40,11 +42,22 @@ final readonly class PlayerRatingQuery
             [$player->id->toRfc4122(), $season->id->toRfc4122()],
         );
 
-        return (
-            false === $row
-                ? null
-                : ['rating' => (int) $row['rating'], 'change' => (int) $row['rating'] - (int) $row['before']]
-        );
+        if (false === $row) {
+            return null;
+        }
+
+        $rating = (int) $row['rating'];
+        $ranges = $this->rangeTables->forSeason($season);
+        $classification = $ranges->classificationOf($rating);
+        [$min, $max] = $ranges->range($classification);
+
+        return [
+            'rating' => $rating,
+            'change' => $rating - (int) $row['before'],
+            'classification' => $classification,
+            'min' => $min,
+            'max' => $max,
+        ];
     }
 
     /**

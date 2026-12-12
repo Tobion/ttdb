@@ -452,6 +452,7 @@ player:
     classification_played_help: Klassierung beim ersten Spiel der Saison (mit Pfeil, wenn sie während der Saison geändert wurde)
     classification_changed: Während der Saison geändert
     elo_range: 'Elo %min%–%max%'
+    elo_maps_to: 'Entspricht Klassierung %classification% (%range%)'
     elo_range_from: 'Elo ab %min%'
     elo_range_to: 'Elo bis %max%'
     elo_start: Elo Beginn
