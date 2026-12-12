@@ -95,11 +95,14 @@ final class CompetitionAdminTest extends WebTestCase
             'match_group[category]' => $category->id->toRfc4122(),
             'match_group[name]' => 'Gruppe A1',
             'match_group[ruleSet]' => 'stt',
+            'match_group[promotionPlaces]' => '2',
+            'match_group[relegationPlaces]' => '1',
         ]);
         self::assertResponseRedirects();
         $group = MatchGroupFactory::repository()->findOneBy(['name' => 'Gruppe A1']);
         self::assertInstanceOf(MatchGroup::class, $group);
         self::assertSame(RuleSet::Stt, $group->ruleSet);
+        self::assertSame([2, 1], [$group->promotionPlaces, $group->relegationPlaces]);
     }
 
     #[Test]
@@ -146,5 +149,45 @@ final class CompetitionAdminTest extends WebTestCase
         $team = refresh($team);
         self::assertSame(3, $team->seed);
         self::assertSame('Kategorie B', $team->category?->name);
+    }
+
+    #[Test]
+    public function groupsAreFilteredByCompetition(): void
+    {
+        $old = CompetitionFactory::createOne(['season' => SeasonFactory::new()->forYear(2026)]);
+        $new = CompetitionFactory::createOne(['season' => SeasonFactory::new()->forYear(2027)]);
+        $cup = CompetitionFactory::new()->cup()->create(['season' => $new->season]);
+        MatchGroupFactory::createOne([
+            'category' => CategoryFactory::new(['competition' => $old, 'name' => 'Kategorie A']),
+            'name' => 'Alt A1',
+        ]);
+        MatchGroupFactory::createOne([
+            'category' => CategoryFactory::new(['competition' => $new, 'name' => 'Kategorie A']),
+            'name' => 'Neu A1',
+        ]);
+
+        $this->client->request('GET', sprintf(
+            '/admin/match-group?filters[competition][comparison]==&filters[competition][value]=%s',
+            $new->id->toRfc4122(),
+        ));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table', 'Neu A1');
+        self::assertSelectorTextNotContains('table', 'Alt A1');
+
+        $this->client->request('GET', sprintf(
+            '/admin/match-group?filters[competition][comparison]=!=&filters[competition][value]=%s',
+            $new->id->toRfc4122(),
+        ));
+        self::assertSelectorTextContains('table', 'Alt A1');
+        self::assertSelectorTextNotContains('table', 'Neu A1');
+
+        // Only leagues have groups
+        $this->client->request('GET', '/admin/match-group/render-filters');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists(sprintf('select[name="filters[competition][value]"] option[value="%s"]', $new->id));
+        self::assertSelectorNotExists(sprintf(
+            'select[name="filters[competition][value]"] option[value="%s"]',
+            $cup->id,
+        ));
     }
 }

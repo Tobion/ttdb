@@ -100,7 +100,10 @@ manual standings/PDFs.
   change the Vorrunde/Rückrunde boundary or the round-order wishes.
 - **Promotion/relegation** between categories for the next season: **TK assigns teams to
   categories/groups manually** when setting up the new season (no automation; last season's final
-  standings are on the public league pages – not repeated in the admin, decided 2026-12-08).
+  standings are on the public league pages – not repeated in the admin, decided 2026-12-08). To show
+  what is at stake, the TK sets per group the number of **promotion and relegation places** (default 0);
+  the standings mark them (green/red bar at the row start, explained on hover – no legend; a withdrawn team is always in
+  the relegation zone, WR 13.3; zones never overlap). Display only – the assignment stays manual.
 - **Match (Begegnung)**: date, start time, venue (home team's), home team, away team.
 - **Match format** (WR 14.1, fixed for the league entry form): 3 vs 3 players, **9 singles + 1 doubles
   = 10 games**, each best of 5 (3 sets to win). Home players A, B, C – away players X, Y, Z.

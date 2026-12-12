@@ -13,6 +13,7 @@ use Override;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -47,6 +48,14 @@ final class MatchGroupType extends AbstractType
             'help' => 'group.rule_set_help',
             'class' => RuleSet::class,
             'choice_label' => static fn(RuleSet $ruleSet): string => 'group.rule_set_' . $ruleSet->value,
+        ])->add('promotionPlaces', IntegerType::class, [
+            'label' => 'group.promotion_places',
+            'help' => 'group.promotion_places_help',
+            'attr' => ['min' => 0, 'max' => 20],
+        ])->add('relegationPlaces', IntegerType::class, [
+            'label' => 'group.relegation_places',
+            'help' => 'group.relegation_places_help',
+            'attr' => ['min' => 0, 'max' => 20],
         ]);
     }
 

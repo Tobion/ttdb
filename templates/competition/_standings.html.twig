@@ -37,7 +37,9 @@
                     {% set totals = entry.totals %}
                     {% set details = 'standings-' ~ group.id ~ '-' ~ entry.team.id %}
                     {# Linked from the club page (#team-…): the team's row is highlighted (:target). #}
-                    <tr id="team-{{ entry.team.id }}"{% if entry.withdrawn %} class="withdrawn"{% endif %}>
+                    {# Promotion/relegation zone by position (set per group by the TK); a withdrawn team is relegated (WR 13.3). #}
+                    {% set zone = entry.withdrawn ? 'relegation' : group.zoneOf(loop.index, standings|length) %}
+                    <tr id="team-{{ entry.team.id }}" class="{{ [entry.withdrawn ? 'withdrawn', zone ? 'standings__row--' ~ zone]|filter(c => c)|join(' ') }}"{% if zone %} title="{{ ('standings.zone_' ~ zone)|trans }}"{% endif %}>
                         <td class="numeric">{{ entry.rank }}</td>
                         <td>
                             {{ m.team_link(entry.team) }}

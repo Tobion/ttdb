@@ -523,6 +523,8 @@ final class LegacyImporterTest extends KernelTestCase
             $active[$venue->club->shortName] = $venue->active;
         }
 
+        // findAll() has no order
+        ksort($active);
         self::assertSame(['Alpha' => true, 'Beta' => false], $active);
     }
 

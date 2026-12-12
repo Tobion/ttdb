@@ -289,6 +289,10 @@ group:
     rule_set_help: 'Firmensport: Punkte = gewonnene Spiele, bei Gleichstand zählen die Direktbegegnungen. STT: 4-3-2-1-0 Punkte, bei Gleichstand Spiel-, Satz- und Balldifferenz.'
     rule_set_firmensport: Firmensport
     rule_set_stt: STT
+    promotion_places: Aufsteiger
+    promotion_places_help: 'Wie viele Mannschaften an der Spitze aufsteigen (in der Tabelle grün markiert). 0 = keine Markierung, z. B. in Kategorie A.'
+    relegation_places: Absteiger
+    relegation_places_help: 'Wie viele Mannschaften am Ende absteigen (rot markiert). 0 = keine Markierung, z. B. in der untersten Kategorie. Eine zurückgezogene Mannschaft steigt immer ab (WR Art. 13 Abs. 3).'
 
 tournament:
     impossible_reason:

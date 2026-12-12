@@ -900,6 +900,15 @@
         tr.withdrawn td {
             color: var(--color-text-muted);
         }
+
+        /* Promotion and relegation zones: a coloured bar at the start of the row. */
+        tr.standings__row--promotion td:first-child {
+            box-shadow: inset 4px 0 0 var(--color-success);
+        }
+
+        tr.standings__row--relegation td:first-child {
+            box-shadow: inset 4px 0 0 var(--color-error);
+        }
     }
 
     table.match-list {

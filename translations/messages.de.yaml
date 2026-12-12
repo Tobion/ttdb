@@ -360,6 +360,8 @@ standings:
     balls: Bälle
     details_label: '%team%: Spiele %games%, Sätze und Bälle anzeigen'
     withdrawn: zurückgezogen
+    zone_promotion: Aufstieg
+    zone_relegation: Abstieg
     rule_set:
         firmensport: 'Punkte = gewonnene Spiele; bei Punktgleichheit entscheiden die Begegnungen untereinander (Spiel-, Satz-, Balldifferenz).'
         stt: 'Punkte nach STT (0–2 Spiele: 0, 3–4: 1, 5: 2, 6–7: 3, 8–10: 4); bei Punktgleichheit entscheiden Spiel-, Satz- und Balldifferenz.'

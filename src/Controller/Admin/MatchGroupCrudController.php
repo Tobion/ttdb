@@ -21,6 +21,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Override;
@@ -83,6 +84,12 @@ final class MatchGroupCrudController extends DtoCrudController
             'group.rule_set_firmensport' => RuleSet::Firmensport,
             'group.rule_set_stt' => RuleSet::Stt,
         ]);
+    }
+
+    #[Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters->add(GroupCompetitionFilter::new('competition', 'group.competition'));
     }
 
     #[Override]

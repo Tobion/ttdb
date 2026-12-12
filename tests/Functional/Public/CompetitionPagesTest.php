@@ -8,6 +8,7 @@ use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
+use App\Entity\MatchGroup;
 use App\Factory\AppUserFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\PersonFactory;
@@ -15,6 +16,7 @@ use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Tests\Functional\Match\MatchFixture;
 use App\Tests\Support\NoMissingTranslationsTrait;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -89,6 +91,21 @@ final class CompetitionPagesTest extends WebTestCase
         self::assertSame(['2', 'Gast 1', '1', '0', '0', '1', '3:7', '3'], self::cells($rows->eq(1)));
         // Set counts only (no set scores): no balls.
         self::assertSelectorTextSame('table.standings tbody [popover]', 'Sätze 21:9');
+        // No zones set: no markers
+        self::assertSelectorNotExists('table.standings tr[class*="standings__row--"]');
+
+        // One promotion and one relegation place (WR 11.3: decided by the TK)
+        $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface, description: 'entity manager');
+        $stored = $entityManager->find(MatchGroup::class, $group->id);
+        \assert($stored instanceof MatchGroup, description: 'group');
+        $stored->changeZones(1, 1);
+        $entityManager->flush();
+        $crawler = $this->client->request('GET', '/group/' . $group->id->toRfc4122());
+        $rows = $crawler->filter('table.standings tbody tr');
+        self::assertStringContainsString('standings__row--promotion', (string) $rows->eq(0)->attr('class'));
+        self::assertStringContainsString('standings__row--relegation', (string) $rows->eq(1)->attr('class'));
+        self::assertSame('Aufstieg', $rows->eq(0)->attr('title'), 'explained on hover');
         self::assertSelectorTextContains('table.match-list', '7:3');
         // The match page describes the result for link previews.
         $this->client->request('GET', '/match/' . $this->fixture->match->id->toRfc4122());
