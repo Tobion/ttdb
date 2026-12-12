@@ -8,6 +8,7 @@ use App\Entity\Club;
 use App\Entity\MatchGroup;
 use App\Entity\Season;
 use App\Repository\SeasonRepository;
+use App\Repository\TypedResultsTrait;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -18,6 +19,8 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class ClubHistoryQuery
 {
+    use TypedResultsTrait;
+
     private const string LEAGUE_TEAMS = <<<'SQL'
         SELECT t.id, t.number, t.withdrawn_at, c.season_id, cat.name AS category, t.group_id
         FROM team t
@@ -67,10 +70,11 @@ final readonly class ClubHistoryQuery
             }
         }
 
-        $ordered = $this->ordered($seasons);
+        $all = $this->seasons->findAllNewestFirst();
+        $ordered = self::ordered($seasons, $all);
 
         return new ClubHistory(ClubHistory::withMoves($ordered), [
-            ...$this->leagueTitles($leagueTitles),
+            ...self::leagueTitles($leagueTitles, $all),
             ...$this->cupTitles->of($club),
         ]);
     }
@@ -88,9 +92,22 @@ final readonly class ClubHistoryQuery
                 : (string) $row['group_id'], $rows))));
         $groups = [];
 
-        foreach ([] === $ids
-            ? []
-            : $this->entityManager->getRepository(MatchGroup::class)->findBy(['id' => $ids]) as $group) {
+        if ([] === $ids) {
+            return [];
+        }
+
+        // With category and competition: the standings need the competition's format of every group.
+        $query = $this->entityManager
+            ->createQueryBuilder()
+            ->select('g', 'category', 'competition')
+            ->from(MatchGroup::class, 'g')
+            ->join('g.category', 'category')
+            ->join('category.competition', 'competition')
+            ->andWhere('g.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery();
+
+        foreach (self::resultsOf($query->getResult(), MatchGroup::class) as $group) {
             $groups[$group->id->toRfc4122()] = $group;
         }
 
@@ -121,14 +138,15 @@ final readonly class ClubHistoryQuery
 
     /**
      * @param array<string, array<int, list<ClubHistoryCell>>> $bySeason
+     * @param list<Season> $all all seasons, newest first
      *
      * @return list<array{season: Season, teams: array<int, list<ClubHistoryCell>>}> newest first
      */
-    private function ordered(array $bySeason): array
+    private static function ordered(array $bySeason, array $all): array
     {
         $result = [];
 
-        foreach ($this->seasons->findAllNewestFirst() as $season) {
+        foreach ($all as $season) {
             $teams = $bySeason[$season->id->toRfc4122()] ?? null;
 
             if (null !== $teams) {
@@ -142,15 +160,16 @@ final readonly class ClubHistoryQuery
 
     /**
      * @param array<string, list<string>> $titles season ids by category
+     * @param list<Season> $all all seasons, newest first
      *
      * @return list<array{competition: string, category: string, regional: bool, seasons: list<string>}>
      */
-    private function leagueTitles(array $titles): array
+    private static function leagueTitles(array $titles, array $all): array
     {
         $names = [];
 
         // Newest first, like the table
-        foreach ($this->seasons->findAllNewestFirst() as $season) {
+        foreach ($all as $season) {
             $names[$season->id->toRfc4122()] = $season->name;
         }
 

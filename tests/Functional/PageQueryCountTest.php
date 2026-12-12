@@ -117,6 +117,7 @@ final class PageQueryCountTest extends WebTestCase
                 'tournament category' => '/tournament/' . $competition('tournament') . '/category/' . $category,
                 'tournament group' => '/tournament-group/' . $tournamentGroup,
                 'club' => '/club/' . $club,
+                'club history' => '/club/' . $club . '/history',
                 'team' =>
                     '/season/'
                         . $season
