@@ -25,7 +25,7 @@
 
 {% block body %}
     <h1>{{ 'ranking.title'|trans }}</h1>
-    <p class="hint">{{ 'ranking.help'|trans }}</p>
+    <p class="hint">{{ 'ranking.help'|trans }} <a href="{{ path('app_elo_help') }}">{{ 'elo_help.link'|trans }}</a></p>
 
     {{ form_start(form, {attr: {class: 'filter-form'}}) }}
         {{ form_row(form.name) }}

@@ -119,6 +119,7 @@ final class PageQueryCountTest extends WebTestCase
                 'club' => '/club/' . $club,
                 'club history' => '/club/' . $club . '/history',
                 'ranking' => '/players',
+                'elo help' => '/elo',
                 'team' =>
                     '/season/'
                         . $season

@@ -145,6 +145,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextNotContains('section.career-stats', 'Comebacks', 'no set scores');
         self::assertSelectorExists('svg.rating-graph text.rating-graph__class', 'classification bands');
         self::assertSelectorTextContains('section.rating', 'Elo aktuell');
+        self::assertSelectorExists('section.rating a[href="/elo"]');
         self::assertSelectorTextContains('table.career-table tbody tr', '2026/27');
         self::assertSelectorTextContains('table.career-table tbody [popover]', 'Elo ');
         self::assertSelectorExists('.pills a[aria-current="page"].pills__career');
@@ -464,6 +465,14 @@ final class PlayerAndClubPagesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/players?name=heim1');
         self::assertCount(1, $crawler->filter('table.ranking-table tbody tr'));
         self::assertSelectorTextContains('table.ranking-table tbody', 'Spieler, Heim1');
+
+        // The help page, linked from the ranking (and the career page)
+        $this->client->clickLink('So funktioniert der Elo');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'So funktioniert der Elo');
+        self::assertSelectorTextContains('table.help-table', '91');
+        self::assertSelectorTextContains('main', 'Elo-Bereiche 2027/28');
+        self::assertSelectorTextContains('main', '930–989');
 
         // Sorted by singles: everybody played 3
         $this->client->request('GET', '/players?sort=singles');
