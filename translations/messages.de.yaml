@@ -10,6 +10,7 @@ meta:
     player: 'Spiele und Bilanz von %player% in der Saison %season%.'
     player_career: 'Elo-Verlauf und Klassierungen von %player% über alle Saisons.'
     club_history: 'Titel und Mannschaften von %club% über alle Saisons.'
+    ranking: 'Elo-Rangliste der aktiven Spielerinnen und Spieler.'
 
 layout:
     theme: Darstellung
@@ -26,6 +27,7 @@ nav:
     schedule: Spielplan
     cup: Cup
     tournament: RLT
+    ranking: Spieler
     clubs: Vereine
     login: Anmelden
     logout: Abmelden
@@ -466,6 +468,19 @@ player:
     elo_short: Elo
     elo_change_help: Gewonnene oder verlorene Elo-Punkte (gewertete Einzel)
     no_elo: Noch kein Elo-Wert – der Spieler hat noch keine gewerteten Einzel gespielt.
+
+ranking:
+    title: Elo-Rangliste
+    help: 'Der aktuelle Elo-Wert aller Spieler, die in dieser oder der letzten Saison gespielt haben. Er ändert sich nach jedem Spieltag mit den Einzeln aller Wettbewerbe.'
+    club: Verein
+    name: Name
+    inactive: inklusive inaktive Spieler
+    player: Spieler
+    trend: Trend
+    trend_help: Veränderung in den letzten 12 Monaten
+    last_played: Zuletzt
+    empty: Keine Spieler gefunden.
+    reset: Alle Spieler
 
 career:
     title: Statistik

@@ -1,0 +1,69 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Elo ranking across seasons (SPEC §2.5): active players (current or previous season) by their latest rating;
+    filters club, name, inactive players; column headers sort.
+#}
+{% block title %}{{ 'ranking.title'|trans }} – {{ parent() }}{% endblock %}
+{% block description %}{{ 'meta.ranking'|trans }}{% endblock %}
+
+{% macro sort_link(label, sort, filter) %}
+    {%- set query = app.request.query.all|merge({sort: sort}) -%}
+    <a href="{{ path('app_player_ranking', query) }}" {{ filter.sort == sort ? 'aria-current="true"' }}>{{ label }}{% if filter.sort == sort %} ↓{% endif %}</a>
+{%- endmacro %}
+
+{% block body %}
+    <h1>{{ 'ranking.title'|trans }}</h1>
+    <p class="hint">{{ 'ranking.help'|trans }}</p>
+
+    {{ form_start(form, {attr: {class: 'filter-form'}}) }}
+        {{ form_row(form.name) }}
+        {{ form_row(form.club) }}
+        {# Checkbox and label on one line, at the height of the other fields #}
+        <div class="filter-form__check">
+            <label>{{ form_widget(form.inactive) }} {{ form.inactive.vars.label|trans }}</label>
+        </div>
+        {{ form_widget(form.sort) }}
+        <div class="filter-form__actions">
+            <button type="submit" class="button">{{ 'schedule.filter'|trans }}</button>
+            <a href="{{ path('app_player_ranking') }}">{{ 'ranking.reset'|trans }}</a>
+        </div>
+    {{ form_end(form) }}
+
+    {% if rows is empty %}
+        <p class="hint">{{ 'ranking.empty'|trans }}</p>
+    {% else %}
+        <div class="table-scroll">
+            <table class="ranking-table">
+                <thead>
+                    <tr>
+                        <th class="num">{{ 'standings.rank_short'|trans }}</th>
+                        <th>{{ 'ranking.player'|trans }}</th>
+                        <th>{{ 'ranking.club'|trans }}</th>
+                        <th class="num">{{ 'player.classification'|trans }}</th>
+                        <th class="num">{{ _self.sort_link('player.elo'|trans, 'elo', filter) }}</th>
+                        <th class="num ranking-table__trend" title="{{ 'ranking.trend_help'|trans }}">{{ _self.sort_link('ranking.trend'|trans, 'trend', filter) }}</th>
+                        <th class="num">{{ 'career.highest'|trans }}</th>
+                        <th class="num">{{ _self.sort_link('player.singles'|trans, 'singles', filter) }}</th>
+                        <th class="num">{{ 'ranking.last_played'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr{% if not row.active %} class="ranking-table__inactive"{% endif %}>
+                            <td class="num">{{ row.rank ?? '–' }}</td>
+                            <td><a href="{{ path('app_player_career', {id: row.player}) }}">{{ row.name }}</a></td>
+                            <td>{% if row.clubSlug %}<a href="{{ path('app_club_show', {slug: row.clubSlug}) }}">{{ row.club }}</a>{% endif %}</td>
+                            <td class="num">{{ row.classification ?? '–' }}</td>
+                            <td class="num"><strong>{{ row.rating }}</strong></td>
+                            <td class="num"><span class="ranking-trend elo-change--{{ row.trend > 0 ? 'up' : (row.trend < 0 ? 'down' : 'even') }}"><span aria-hidden="true">{{ row.trend > 0 ? '▲' : (row.trend < 0 ? '▼') }}</span><span>{{ row.trend > 0 ? '+' : (row.trend == 0 ? '±' : '−') }}{{ row.trend|abs }}</span></span></td>
+                            <td class="num" title="{{ row.highestOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}">{{ row.highest }}</td>
+                            <td class="num">{{ row.singles }}</td>
+                            <td class="num">{{ row.lastPlayed|format_date(pattern: 'dd.MM.yy', locale: 'de_CH') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

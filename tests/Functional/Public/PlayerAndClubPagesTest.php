@@ -435,6 +435,58 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextContains('table.club-history', '1. Mannschaft');
     }
 
+    #[Test]
+    public function eloRankingOfTheActivePlayers(): void
+    {
+        $fixture = new MatchFixture();
+        $this->enterResult($fixture);
+
+        $this->client->request('GET', '/');
+        // "Spieler" in the main navigation (not the player links of the page)
+        $crawler = $this->client->click(
+            $this->client->getCrawler()->filter('nav.site-nav')->selectLink('Spieler')->link(),
+        );
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Elo-Rangliste');
+        $rows = $crawler->filter('table.ranking-table tbody tr');
+        self::assertCount(6, $rows);
+        self::assertSame('1', $rows->eq(0)->filter('td')->first()->text());
+        self::assertSelectorExists(sprintf(
+            'table.ranking-table a[href="/player/%s/career"]',
+            $fixture->home[0]->id->toRfc4122(),
+        ));
+
+        $crawler = $this->client->request('GET', '/players?club=gast');
+        self::assertCount(3, $crawler->filter('table.ranking-table tbody tr'));
+        $crawler = $this->client->request('GET', '/players?name=heim1');
+        self::assertCount(1, $crawler->filter('table.ranking-table tbody tr'));
+        self::assertSelectorTextContains('table.ranking-table tbody', 'Spieler, Heim1');
+
+        // Sorted by singles: everybody played 3
+        $this->client->request('GET', '/players?sort=singles');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('table.ranking-table th a[aria-current]');
+        $this->client->request('GET', '/players?sort=nonsense');
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    #[Test]
+    public function inactivePlayersOnlyOnRequest(): void
+    {
+        SeasonFactory::new()->forYear(2027)->current()->create();
+        SeasonFactory::new()->forYear(2026)->create();
+        $fixture = new MatchFixture(season: SeasonFactory::new()->forYear(2024)->create());
+        $this->enterResult($fixture);
+
+        $this->client->request('GET', '/players');
+        self::assertSelectorTextContains('main', 'Keine Spieler gefunden.');
+
+        $crawler = $this->client->request('GET', '/players?inactive=1');
+        $rows = $crawler->filter('table.ranking-table tbody tr.ranking-table__inactive');
+        self::assertCount(6, $rows);
+        self::assertSame('–', $rows->eq(0)->filter('td')->first()->text(), 'no rank');
+    }
+
     private function enterResult(MatchFixture $fixture): void
     {
         $games = [];
