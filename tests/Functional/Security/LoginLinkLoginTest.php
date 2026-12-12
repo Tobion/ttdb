@@ -41,7 +41,8 @@ final class LoginLinkLoginTest extends WebTestCase
         $this->client->request('GET', $link);
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.site-account', sprintf('Angemeldet als %s', $user->person->fullName));
+        self::assertSelectorTextSame('.site-account__toggle', $user->person->firstName);
+        self::assertSelectorTextContains('.account-menu__name', $user->person->fullName);
         self::assertNotNull(refresh($user)->lastLoginAt);
 
         $this->client->getCookieJar()->clear();

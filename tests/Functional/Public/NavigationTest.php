@@ -72,7 +72,7 @@ final class NavigationTest extends WebTestCase
     }
 
     #[Test]
-    public function accountNameLinksToThePlayerPage(): void
+    public function accountMenuOfAPlayer(): void
     {
         $client = static::createClient();
         $person = PersonFactory::createOne(['firstName' => 'Erika', 'lastName' => '<b>Muster</b>']);
@@ -81,21 +81,30 @@ final class NavigationTest extends WebTestCase
 
         $client->request('GET', '/');
 
-        self::assertSelectorTextSame('.site-account__name', 'Angemeldet als Erika <b>Muster</b>');
-        self::assertSelectorExists(sprintf('.site-account__name a[href="/player/%s"]', $player->id->toRfc4122()));
-        self::assertSelectorNotExists('.site-account__name b');
+        // The account menu: first name as toggle, full name (escaped) and the player's profile inside
+        self::assertSelectorTextSame('.site-account__toggle', 'Erika');
+        self::assertSelectorTextSame('.account-menu__name', 'Erika <b>Muster</b>');
+        self::assertSelectorNotExists('.account-menu b');
+        self::assertSelectorExists(
+            sprintf('.account-menu a[href="/player/%s"]', $player->id->toRfc4122()),
+            'the current season (or the career if not active)',
+        );
+        self::assertSelectorExists('.account-menu button[type="submit"]');
+        self::assertSelectorNotExists('.account-menu a[href="/club-admin"]', 'no club admin');
+        self::assertSelectorNotExists('.account-menu a[href^="/admin"]');
     }
 
     #[Test]
-    public function accountNameOfANonPlayerIsNoLink(): void
+    public function accountMenuOfTheTk(): void
     {
         $client = static::createClient();
         $client->loginUser(AppUserFactory::new()->tk()->create());
 
         $client->request('GET', '/');
 
-        self::assertSelectorTextContains('.site-account__name', 'Angemeldet als');
-        self::assertSelectorNotExists('.site-account__name a');
+        self::assertSelectorNotExists('.account-menu a[href^="/player/"]', 'no player profile');
+        self::assertSelectorExists('.account-menu a[href="/admin"]');
+        self::assertSelectorNotExists('.site-nav a[href="/admin"]', 'not in the main navigation');
     }
 
     #[Test]

@@ -31,8 +31,9 @@ nav:
     clubs: Vereine
     login: Anmelden
     logout: Abmelden
-    logged_in_as: 'Angemeldet als %name%'
     club_admin: Mein Verein
+    account: Mein Konto
+    my_profile: Mein Spielerprofil
     admin: Administration
 
 login:
@@ -512,7 +513,7 @@ search:
     title: Suche
     label: Vereine und Spieler suchen
     placeholder: Verein oder Spieler suchen
-    placeholder_short: Verein oder Spieler
+    placeholder_short: Verein / Spieler suchen
     submit: Suchen
     refine: Suche verfeinern
     clubs: Vereine
