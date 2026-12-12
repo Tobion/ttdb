@@ -9,6 +9,7 @@ meta:
     cup: 'Tableau und Resultate: %cup%.'
     player: 'Spiele und Bilanz von %player% in der Saison %season%.'
     player_career: 'Elo-Verlauf und Klassierungen von %player% über alle Saisons.'
+    club_history: 'Titel und Mannschaften von %club% über alle Saisons.'
 
 layout:
     theme: Darstellung
@@ -569,6 +570,21 @@ calendar:
     help: Als Abonnement hinzugefügt, übernimmt der Kalender Verschiebungen und Resultate automatisch.
 
 club:
+    history: Geschichte
+    titles: Erfolge
+    no_titles: Noch keine Titel.
+    titles_league: Meisterschaft
+    titles_cup: Cup
+    category: 'Kategorie %category%'
+    regional_champion: Regionalmeister
+    league_history: Mannschaftsmeisterschaft
+    no_league_teams: Keine Mannschaften in der Meisterschaft.
+    move_up: Aufgestiegen
+    move_down: Abgestiegen
+    moves: Auf- und Abstiege
+    promotions: '{1} 1 Aufstieg|]1,Inf[ %count% Aufstiege|{0} keine Aufstiege'
+    relegations: '{1} 1 Abstieg|]1,Inf[ %count% Abstiege|{0} keine Abstiege'
+    league_history_help: 'Kategorie und Schlussrang pro Saison; ▲/▼: in der nächsten Saison eine Kategorie höher bzw. tiefer (gleiche Mannschaftsnummer).'
     team_number: '%number%. Mannschaft'
     placement:
         league: '%rank%. Rang in %group%'

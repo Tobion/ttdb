@@ -1142,6 +1142,63 @@
         cursor: help;
     }
 
+    /* Club history: one row per season, the league teams by number; the higher the category, the darker. */
+    .club-history {
+        inline-size: 100%;
+        font-variant-numeric: tabular-nums;
+
+        th,
+        td {
+            padding: var(--space-1) var(--space-2);
+            border-block-end: 1px solid var(--color-border);
+            text-align: start;
+            white-space: nowrap;
+        }
+
+        td a {
+            color: inherit;
+            text-decoration: none;
+        }
+    }
+
+    .club-history__cell--1 {
+        background: color-mix(in srgb, var(--color-text) 16%, var(--color-surface));
+    }
+
+    .club-history__cell--2 {
+        background: color-mix(in srgb, var(--color-text) 11%, var(--color-surface));
+    }
+
+    .club-history__cell--3 {
+        background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface));
+    }
+
+    .club-history__cell--4,
+    .club-history__cell--5 {
+        background: var(--color-surface);
+    }
+
+    .club-history__cell--none {
+        color: var(--color-text-muted);
+    }
+
+    .club-history__move--up {
+        color: var(--color-success);
+    }
+
+    .club-history__move--down {
+        color: var(--color-error);
+    }
+
+    .club-titles {
+        padding-inline-start: 0;
+        list-style: none;
+
+        li {
+            margin-block: var(--space-1);
+        }
+    }
+
     .pills__career {
         margin-inline-start: auto;
     }

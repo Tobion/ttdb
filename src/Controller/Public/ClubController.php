@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Entity\Club;
+use App\Query\ClubHistoryQuery;
 use App\Query\ClubSeasonQuery;
 use App\Query\TeamPlacementQuery;
 use App\Repository\ClubRepository;
@@ -26,6 +27,7 @@ final class ClubController extends AbstractController
         private readonly SeasonRepository $seasons,
         private readonly ClubSeasonQuery $query,
         private readonly TeamPlacementQuery $placements,
+        private readonly ClubHistoryQuery $history,
     ) {}
 
     #[Route('/clubs', name: 'app_club_index', methods: ['GET'])]
@@ -60,6 +62,19 @@ final class ClubController extends AbstractController
             'teams' => $teams,
             'placements' => $this->placements->forTeams($teams),
             'players' => null === $selected ? [] : $this->query->players($club, $selected, $teams),
+        ]);
+    }
+
+    /**
+     * The club across all seasons: titles and the league teams per season.
+     */
+    #[Route('/club/{slug}/history', name: 'app_club_history', methods: ['GET'])]
+    public function history(#[MapEntity(mapping: ['slug' => 'slug'])] Club $club): Response
+    {
+        return $this->render('club/history.html.twig', [
+            'club' => $club,
+            'seasons' => $this->seasons->findForClub($club),
+            'history' => $this->history->forClub($club),
         ]);
     }
 }

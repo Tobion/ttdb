@@ -68,13 +68,7 @@
 
     {% if season %}
         <h2>{{ 'season.title'|trans({'%season%': season.name}) }}</h2>
-        {% if seasons|length > 1 %}
-            <nav class="pills" aria-label="{{ 'season.other_seasons'|trans }}">
-                {% for other in seasons %}
-                    <a href="{{ path('app_club_show', {slug: club.slug, season: other.slug}) }}" {{ other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}</a>
-                {% endfor %}
-            </nav>
-        {% endif %}
+        {{ include('club/_tabs.html.twig', {season: season}) }}
 
         <section class="club-season-part">
             <h3>{{ 'club.teams'|trans }}</h3>

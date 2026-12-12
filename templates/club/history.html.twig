@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Club history (all seasons): titles per competition and category, then one row per season with the club's
+    league teams by number – category (shaded by level), final rank, ▲/▼ for promotion/relegation.
+#}
+{% block title %}{{ club.name }} – {{ 'club.history'|trans }} – {{ parent() }}{% endblock %}
+{% block description %}{{ 'meta.club_history'|trans({'%club%': club.name}) }}{% endblock %}
+
+{% block body %}
+    <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}"><a href="{{ path('app_club_index') }}">{{ 'club.title'|trans }}</a> › <a href="{{ path('app_club_show', {slug: club.slug}) }}">{{ club.name }}</a></nav>
+    <h1>{{ club.name }}</h1>
+    {{ include('club/_tabs.html.twig', {season: null}) }}
+
+    <h2>{{ 'club.titles'|trans }}</h2>
+    {% set moves = history.moves() %}
+    {% if history.titles is empty and moves.up + moves.down == 0 %}
+        <p class="hint">{{ 'club.no_titles'|trans }}</p>
+    {% else %}
+        <ul class="club-titles">
+            {% for competition in ['league', 'cup'] %}
+                {% set titles = history.titles|filter(t => t.competition == competition) %}
+                {% if titles is not empty %}
+                    <li>
+                        <strong>{{ ('club.titles_' ~ competition)|trans }}:</strong>
+                        {% for title in titles -%}
+                            <span class="club-title" title="{{ title.seasons|join(', ') }}">{{ title.seasons|length }}× {{ 'club.category'|trans({'%category%': title.category}) }}{% if title.regional %} ({{ 'club.regional_champion'|trans }}){% endif %}</span>
+                            {%- if not loop.last %} · {% endif %}
+                        {%- endfor %}
+                    </li>
+                {% endif %}
+            {% endfor %}
+            {% if moves.up + moves.down > 0 %}
+                <li>
+                    <strong>{{ 'club.moves'|trans }}:</strong>
+                    <span class="club-history__move--up">▲</span> {{ 'club.promotions'|trans({'%count%': moves.up}) }} ·
+                    <span class="club-history__move--down">▼</span> {{ 'club.relegations'|trans({'%count%': moves.down}) }}
+                </li>
+            {% endif %}
+        </ul>
+    {% endif %}
+
+    <h2>{{ 'club.league_history'|trans }}</h2>
+    {% set numbers = history.numbers() %}
+    {% if numbers is empty %}
+        <p class="hint">{{ 'club.no_league_teams'|trans }}</p>
+    {% else %}
+        <div class="table-scroll">
+            <table class="club-history">
+                <thead>
+                    <tr>
+                        <th>{{ 'player.season'|trans }}</th>
+                        {% for number in numbers %}<th>{{ 'club.team_number'|trans({'%number%': number}) }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in history.seasons %}
+                        <tr>
+                            <th scope="row"><a href="{{ path('app_club_show', {slug: club.slug, season: row.season.slug}) }}">{{ row.season.name }}</a></th>
+                            {% for number in numbers %}
+                                {% set cells = row.teams[number] ?? [] %}
+                                {% if cells is not empty %}
+                                    {# Usually one entry; a season with a second phase shows both ("C 3. → D 2."). #}
+                                    <td class="club-history__cell club-history__cell--{{ min(cells|last.level, 5) }}">
+                                        {%- for cell in cells -%}
+                                            {%- set text %}<strong>{{ cell.category }}</strong>{% if cell.withdrawn %} <span class="hint">{{ 'standings.withdrawn'|trans }}</span>{% elseif cell.rank %} {{ cell.rank }}.{% endif %}{% if cell.move %} <span class="club-history__move club-history__move--{{ cell.move }}" title="{{ ('club.move_' ~ cell.move)|trans }}">{{ cell.move == 'up' ? '▲' : '▼' }}</span>{% endif %}{% endset -%}
+                                            {%- if not loop.first %} → {% endif -%}
+                                            {%- if cell.group %}<a href="{{ path('app_group_show', {id: cell.group}) }}#team-{{ cell.team }}">{{ text }}</a>{% else %}{{ text }}{% endif -%}
+                                        {%- endfor -%}
+                                    </td>
+                                {% else %}
+                                    <td class="club-history__cell club-history__cell--none">–</td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="hint">{{ 'club.league_history_help'|trans }}</p>
+    {% endif %}
+{% endblock %}

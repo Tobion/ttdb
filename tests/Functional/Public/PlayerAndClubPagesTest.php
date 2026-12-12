@@ -425,6 +425,14 @@ final class PlayerAndClubPagesTest extends WebTestCase
 
         $this->client->request('GET', '/club/' . $club->slug . '?season=1999-00');
         self::assertResponseStatusCodeSame(404);
+
+        // The history across all seasons, after the season tabs
+        $this->client->request('GET', '/club/' . $club->slug);
+        $this->client->clickLink('Geschichte');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.pills a[aria-current="page"].pills__career');
+        self::assertSelectorTextContains('main', 'Noch keine Titel.');
+        self::assertSelectorTextContains('table.club-history', '1. Mannschaft');
     }
 
     private function enterResult(MatchFixture $fixture): void

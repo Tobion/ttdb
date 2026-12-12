@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace App\Query;
 
 use App\Domain\Competition\CompetitionType;
-use App\Domain\Match\MatchStatus;
 use App\Domain\Tournament\GroupStanding;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\Competition;
 use App\Entity\MatchGroup;
 use App\Entity\TournamentEntry;
 use App\Repository\TournamentGroupRepository;
-use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Connection;
 
 /**
  * The winners on the season overview once decided: per league group the first of the standings when all of
@@ -23,8 +20,8 @@ use Doctrine\DBAL\Connection;
 final readonly class SeasonWinners
 {
     public function __construct(
-        private Connection $connection,
         private StandingsQuery $standings,
+        private FinishedGroups $finishedGroups,
         private TournamentGroupRepository $tournamentGroups,
         private TournamentScoring $scoring,
     ) {}
@@ -70,25 +67,7 @@ final readonly class SeasonWinners
             return [];
         }
 
-        $finished = $this->connection->fetchFirstColumn(
-            'SELECT group_id FROM team_match WHERE group_id IN (:groups) GROUP BY group_id
-            HAVING COUNT(*) FILTER (WHERE status NOT IN (:done)) = 0 AND COUNT(*) FILTER (WHERE status IN (:finished)) > 0',
-            [
-                'groups' => array_map(static fn(MatchGroup $group): string => $group->id->toRfc4122(), $groups),
-                'done' => [MatchStatus::Played->value, MatchStatus::Forfeit->value, MatchStatus::Cancelled->value],
-                'finished' => [MatchStatus::Played->value, MatchStatus::Forfeit->value],
-            ],
-            [
-                'groups' => ArrayParameterType::STRING,
-                'done' => ArrayParameterType::STRING,
-                'finished' => ArrayParameterType::STRING,
-            ],
-        );
-        $decided = array_values(array_filter($groups, static fn(MatchGroup $group): bool => in_array(
-            $group->id->toRfc4122(),
-            $finished,
-            strict: true,
-        )));
+        $decided = $this->finishedGroups->of($groups);
         $winners = [];
 
         foreach ($this->standings->forGroups($decided) as $id => $standings) {

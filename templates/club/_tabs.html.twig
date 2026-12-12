@@ -1,0 +1,7 @@
+{# The club's seasons and its history (all seasons); season null = history page. #}
+<nav class="pills" aria-label="{{ 'season.other_seasons'|trans }}">
+    {% for other in seasons %}
+        <a href="{{ path('app_club_show', {slug: club.slug, season: other.slug}) }}" {{ season and other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}</a>
+    {% endfor %}
+    <a class="pills__career" href="{{ path('app_club_history', {slug: club.slug}) }}" {{ season is null ? 'aria-current="page"' }}>{{ 'club.history'|trans }}</a>
+</nav>
