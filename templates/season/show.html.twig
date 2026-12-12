@@ -10,7 +10,6 @@
     <h1>{{ 'season.title'|trans({'%season%': season.name}) }}{% if season.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</h1>
     <p class="hint">{{ season.startsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }} – {{ season.endsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}</p>
 
-    {% set matches = overview.matches() %}
     <dl class="stat-cards">
         <div>
             <dt>{{ 'season.figure_players'|trans }}</dt>
@@ -28,11 +27,11 @@
                 <dd class="hint"><a href="{{ path('app_player_show', {id: player.player, season: season.slug}) }}">{{ player.name }}</a></dd>
             </div>
         {% endfor %}
-        {% if matches[1] > 0 %}
+        {% if overview.games > 0 %}
             <div>
-                <dt>{{ 'season.figure_matches'|trans }}</dt>
-                <dd class="stat-value">{{ matches[0] }}</dd>
-                <dd class="hint">{{ 'season.matches_of'|trans({'%count%': matches[1]}) }}</dd>
+                <dt>{{ 'season.figure_games'|trans }}</dt>
+                <dd class="stat-value">{{ overview.games|number_format(0, '.', "'") }}</dd>
+                <dd class="hint">{{ 'season.figure_games_hint'|trans }}</dd>
             </div>
         {% endif %}
     </dl>

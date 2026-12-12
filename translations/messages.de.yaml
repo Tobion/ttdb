@@ -299,11 +299,11 @@ season:
     competitions: Wettbewerbe
     figure_players: Spieler
     figure_clubs: '{0} aus keinem Verein|{1} aus 1 Verein|]1,Inf[ aus %count% Vereinen'
-    figure_matches: Spiele gespielt
-    matches_of: 'von %count%'
+    figure_games: Einzel/Doppel gespielt
+    figure_games_hint: in Meisterschaft, Cup und Turnier
     figure_rising_star: Shootingstar
     figure_most_active: Dauerbrenner
-    games_count: '%count% Einzel/Doppel'
+    games_count: '%count%x am Tisch'
     teams_count: '{0} keine Mannschaften|{1} 1 Mannschaft|]1,Inf[ %count% Mannschaften'
     matches_played: '%finished% von %count% Spielen gespielt'
     rounds_count: '{1} 1 Runde|]1,Inf[ %count% Runden'

@@ -115,7 +115,7 @@ final class SeasonOverviewTest extends WebTestCase
         self::assertNoMissingTranslations($client);
         self::assertSelectorTextContains('.stat-cards div:nth-child(1)', '3');
         self::assertSelectorTextContains('.stat-cards div:nth-child(1)', 'aus 2 Vereinen');
-        self::assertSelectorTextContains('.stat-cards', 'Spiele gespielt 2 von 3');
+        self::assertSelectorTextNotContains('.stat-cards', 'Einzel/Doppel gespielt', 'only forfeits: no games');
         self::assertSelectorTextContains('.season-cards', '2 Mannschaften · 1 von 2 Spielen gespielt');
         self::assertSelectorTextContains('.season-cards', 'Kategorie A – Gruppe A1 (2)');
         self::assertSelectorTextContains('.season-cards', 'Sieger: Beta 2');

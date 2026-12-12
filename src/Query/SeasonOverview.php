@@ -25,6 +25,8 @@ final readonly class SeasonOverview
         public array $cupWinners,
         public ?SeasonStandout $risingStar = null,
         public ?SeasonStandout $mostActive = null,
+        /** played singles and doubles of all competitions */
+        public int $games = 0,
     ) {}
 
     /**
@@ -41,18 +43,5 @@ final readonly class SeasonOverview
                 'rounds' => 0,
             ]
         );
-    }
-
-    /**
-     * League and cup matches of the season: [finished, all].
-     *
-     * @return array{int, int}
-     */
-    public function matches(): array
-    {
-        return [
-            array_sum(array_column($this->competitions, 'finished')),
-            array_sum(array_column($this->competitions, 'matches')),
-        ];
     }
 }

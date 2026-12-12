@@ -76,6 +76,25 @@ final readonly class SeasonOverviewQuery
         GROUP BY rd.player_id, p.first_name, p.last_name
         SQL;
 
+    /** All played games of the season (singles and doubles), counted like {@see MOST_GAMES}. */
+    private const string GAMES_PLAYED = <<<'SQL'
+        SELECT COUNT(*)
+        FROM game g
+        LEFT JOIN team_match m ON m.id = g.match_id
+        LEFT JOIN tournament_group tg ON tg.id = g.tournament_group_id
+        LEFT JOIN tournament_round r ON r.id = tg.round_id
+        JOIN competition c ON c.id = COALESCE(m.competition_id, r.competition_id)
+        WHERE c.season_id = :season AND g.status = 'played'
+            AND (m.id IS NULL OR m.status IN ('played', 'forfeit'))
+            AND (tg.id IS NULL OR tg.published_at IS NOT NULL)
+            AND NOT EXISTS (
+                SELECT 1 FROM tournament_group_entry ge
+                JOIN tournament_entry e ON e.id = ge.entry_id
+                JOIN game_player x ON x.game_id = g.id AND x.player_id = e.player_id
+                WHERE ge.group_id = tg.id AND ge.status <> 'played'
+            )
+        SQL;
+
     /**
      * The player with the most played games of the season, singles and doubles: no walkovers, nothing "not
      * played", finished team matches and published tournament groups, no annulled tournament games.
@@ -125,6 +144,7 @@ final readonly class SeasonOverviewQuery
             $this->cupWinners($id),
             $risingStar,
             $mostActive,
+            (int) $this->connection->fetchOne(self::GAMES_PLAYED, ['season' => $id]),
         );
     }
 

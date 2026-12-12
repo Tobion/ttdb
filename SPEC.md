@@ -774,7 +774,7 @@ team `swiss-life-1`.
 | URL | Page |
 |---|---|
 | `/` | Start page text, links into the current season, latest results, upcoming matches |
-| `/season/{season}` | Season overview: key figures (registered players and clubs, «Shootingstar» = largest Elo gain, «Dauerbrenner» = most played games, singles and doubles, matches played), competitions (league, cup, tournament), links to standings, schedule, clubs; once decided the winners – per league group (all matches finished: first of the standings), cup category (final) and tournament category (final complete) |
+| `/season/{season}` | Season overview: key figures (registered players and clubs, «Shootingstar» = largest Elo gain, «Dauerbrenner» = most played games, singles and doubles, singles/doubles played in all competitions; the matches played per competition are on its card), competitions (league, cup, tournament), links to standings, schedule, clubs; once decided the winners – per league group (all matches finished: first of the standings), cup category (final) and tournament category (final complete) |
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
 | `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |

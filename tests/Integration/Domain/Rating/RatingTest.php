@@ -156,6 +156,7 @@ final class RatingTest extends KernelTestCase
 
         self::assertSame($home[0]->id->toRfc4122(), $overview->mostActive?->player);
         self::assertSame(8, $overview->mostActive->games, '6 singles and 2 doubles');
+        self::assertSame(20, $overview->games, 'two matches of 9 singles and 1 doubles');
         self::assertSame($home[0]->id->toRfc4122(), $overview->risingStar?->player);
         self::assertGreaterThan(23, $overview->risingStar->change);
     }
