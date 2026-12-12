@@ -123,9 +123,12 @@ final class PlayerAndClubPagesTest extends WebTestCase
 
         // The Elo rating (SPEC §2.5): the season's value and the points per match here, the history on the
         // career page
-        self::assertSelectorTextContains('.player-meta', 'Elo-Wert');
+        self::assertSelectorTextContains('.player-meta', 'Elo ');
         self::assertSelectorExists('.player-meta .elo-change[title="Veränderung in dieser Saison"]');
-        self::assertSelectorExists('.player-meta .elo-range[title^="Entspricht Klassierung "]');
+        self::assertSelectorNotExists(
+            '.player-meta [popover]',
+            'no popover: the Elo classification is shown in brackets',
+        );
         self::assertSelectorTextContains('.player-game__match .elo-change', 'Elo');
         self::assertSelectorNotExists('section.rating');
         $this->client->clickLink('Karriere');
@@ -141,9 +144,9 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorNotExists('section.career-stats a[href*="?season="]');
         self::assertSelectorTextNotContains('section.career-stats', 'Comebacks', 'no set scores');
         self::assertSelectorExists('svg.rating-graph text.rating-graph__class', 'classification bands');
-        self::assertSelectorTextContains('section.rating', 'Elo-Wert aktuell');
+        self::assertSelectorTextContains('section.rating', 'Elo aktuell');
         self::assertSelectorTextContains('table.career-table tbody tr', '2026/27');
-        self::assertSelectorExists('table.career-table .elo-range[title^="Elo "]', 'the Elo range as tooltip');
+        self::assertSelectorTextContains('table.career-table tbody [popover]', 'Elo ');
         self::assertSelectorExists('.pills a[aria-current="page"].pills__career');
         $this->client->clickLink('2026/27');
         self::assertSelectorTextSame('.pills a[aria-current="page"]', '2026/27');
@@ -168,7 +171,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextContains('.player-meta', 'Klassierung 5');
         self::assertSelectorTextContains('.player-teams', 'Heim 1');
         self::assertSelectorTextContains('.player-teams', 'Stammspieler');
-        self::assertSelectorTextNotContains('.player-meta', 'Elo-Wert', 'no rating without games');
+        self::assertSelectorTextNotContains('.player-meta', 'Elo', 'no rating without games');
 
         $this->client->clickLink('Karriere');
         self::assertSelectorTextContains('main', 'Noch kein Elo-Wert');

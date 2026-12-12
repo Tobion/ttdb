@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Query;
 
+use App\Domain\Rating\EloRangeTable;
+use App\Domain\Rating\EloRangeTables;
+use App\Repository\SeasonRepository;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 
@@ -72,6 +75,8 @@ final readonly class PlayerRankingQuery
     public function __construct(
         private Connection $connection,
         private ClockInterface $clock,
+        private EloRangeTables $rangeTables,
+        private SeasonRepository $seasons,
     ) {}
 
     /**
@@ -80,6 +85,8 @@ final readonly class PlayerRankingQuery
     public function all(): array
     {
         $today = $this->clock->now();
+        $current = $this->seasons->findCurrent();
+        $ranges = null === $current ? EloRangeTable::stt() : $this->rangeTables->forSeason($current);
         $rank = 0;
         $rows = [];
 
@@ -88,6 +95,7 @@ final readonly class PlayerRankingQuery
             'yearAgo' => $today->modify('-1 year')->format('Y-m-d'),
         ]) as $row) {
             $active = true === $row['active'];
+            $eloClassification = $ranges->classificationOf((int) $row['rating']);
             $rows[] = new PlayerRankingRow(
                 (string) $row['player_id'],
                 (string) $row['last_name'] . ', ' . (string) $row['first_name'],
@@ -98,10 +106,10 @@ final readonly class PlayerRankingQuery
                 new \DateTimeImmutable((string) $row['highest_on']),
                 (int) $row['singles'],
                 new \DateTimeImmutable((string) $row['last_played']),
-                $active,
                 null === $row['club'] ? null : (string) $row['club'],
                 null === $row['club_slug'] ? null : (string) $row['club_slug'],
                 null === $row['classification'] ? null : (int) $row['classification'],
+                new EloClass($eloClassification, ...$ranges->range($eloClassification)),
             );
         }
 

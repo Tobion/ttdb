@@ -22,11 +22,13 @@
                 {% set titles = history.titles|filter(t => t.competition == competition) %}
                 {% if titles is not empty %}
                     <li>
-                        <strong>{{ ('club.titles_' ~ competition)|trans }}:</strong>
-                        {% for title in titles -%}
-                            <span class="club-title" title="{{ title.seasons|join(', ') }}">{{ title.seasons|length }}× {{ 'club.category'|trans({'%category%': title.category}) }}{% if title.regional %} ({{ 'club.regional_champion'|trans }}){% endif %}</span>
-                            {%- if not loop.last %} · {% endif %}
-                        {%- endfor %}
+                        <strong>{{ ('club.titles_' ~ competition)|trans }}</strong>
+                        {# One line per category with its seasons, newest first. #}
+                        <ul>
+                            {% for title in titles %}
+                                <li>{{ title.seasons|length }}× {{ 'club.category'|trans({'%category%': title.category}) }}{% if title.regional %} ({{ 'club.regional_champion'|trans }}){% endif %}: <span class="hint">{{ title.seasons|join(', ') }}</span></li>
+                            {% endfor %}
+                        </ul>
                     </li>
                 {% endif %}
             {% endfor %}

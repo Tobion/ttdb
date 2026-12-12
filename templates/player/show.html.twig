@@ -15,16 +15,14 @@
             {% if player.licenceNumber %}<span>{{ 'player.licence'|trans }} {{ player.licenceNumber }}</span>{% endif %}
             {% if stats.registration %}<span><a href="{{ path('app_club_show', {slug: stats.registration.club.slug, season: season.slug}) }}">{{ stats.registration.club.name }}</a></span>{% endif %}
             {% if stats.classification %}
-                <span>{{ 'player.classification'|trans }} <strong>{{ stats.classification.value }}</strong>{% if stats.classification.provisional %} <span class="badge">{{ 'player.provisional'|trans }}</span>{% endif %}</span>
+                {# The classification the Elo maps to in brackets, when it differs: "Klassierung 10 (11)". #}
+                <span>{{ 'player.classification'|trans }} <strong>{{ stats.classification.value }}</strong>
+                    {%- if rating is not null and rating.classification != stats.classification.value %} {{ _self.elo_classification(rating.classification, rating.min, rating.max) }}{% endif %}
+                    {%- if stats.classification.provisional %} <span class="badge">{{ 'player.provisional'|trans }}</span>{% endif %}</span>
             {% endif %}
             {% if rating is not null %}
                 {% set change = rating.change %}
-                {%-
-                    set range = rating.min is null
-                        ? 'player.elo_range_to'
-                        : (rating.max is null ? 'player.elo_range_from' : 'player.elo_range')
-                -%}
-                <span>{{ 'player.elo'|trans }} <strong class="elo-range" title="{{ 'player.elo_maps_to'|trans({'%classification%': rating.classification, '%range%': range|trans({'%min%': rating.min, '%max%': rating.max})}) }}">{{ rating.rating }}</strong>
+                <span>{{ 'player.elo'|trans }} <strong>{{ rating.rating }}</strong>
                     <span class="elo-change elo-change--inline elo-change--{{ change > 0 ? 'up' : (change < 0 ? 'down' : 'even') }}" title="{{ 'player.elo_season_change'|trans }}">
                         {%- if change != 0 %}<span aria-hidden="true">{{ change > 0 ? '▲' : '▼' }}</span> {% endif -%}
                         {{ change > 0 ? '+' : (change == 0 ? '±' : '−') }}{{ change|abs }}
@@ -197,3 +195,11 @@
         <span class="elo-change elo-change--{{ change > 0 ? 'up' : (change < 0 ? 'down' : 'even') }}" title="{{ 'player.elo_change_help'|trans }}">{{ with_unit ? 'player.elo_change_value'|trans({'%change%': value}) : value }}</span>
     {%- endif -%}
 {% endmacro %}
+
+{# "(11)": the classification by the Elo ranges, explained with its range on hover. #}
+{% macro elo_classification(classification, min, max) %}
+    {%-
+        set range = min is null ? 'player.elo_range_to' : (max is null ? 'player.elo_range_from' : 'player.elo_range')
+    -%}
+    <span class="hint" title="{{ 'player.elo_classification_title'|trans({'%range%': range|trans({'%min%': min, '%max%': max})}) }}">({{ classification }})</span>
+{%- endmacro %}

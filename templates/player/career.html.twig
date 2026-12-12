@@ -30,7 +30,11 @@
                         <th class="num">{{ 'player.elo_end'|trans }}</th>
                         <th class="num">{{ 'player.elo_change'|trans }}</th>
                         <th class="num">{{ 'player.singles'|trans }}</th>
-                        <th class="num" title="{{ 'player.elo_classification_help'|trans }}">{{ 'player.elo_classification'|trans }}</th>
+                        <th class="num">
+                            {# A popover (top layer): a tooltip inside the scrolling table would widen it. #}
+                            <button type="button" class="details-trigger" popovertarget="elo-classification-help">{{ 'player.elo_classification'|trans }}</button>
+                            <div id="elo-classification-help" popover class="details-popover details-popover--wrap">{{ 'player.elo_classification_help'|trans }}</div>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -53,7 +57,10 @@
                                     ? 'player.elo_range_to'
                                     : (row.eloMax is null ? 'player.elo_range_from' : 'player.elo_range')
                             -%}
-                            <td class="num"><span class="elo-range" title="{{ range|trans({'%min%': row.eloMin, '%max%': row.eloMax}) }}">{{ row.eloClassification }}</span></td>
+                            <td class="num">
+                                <button type="button" class="details-trigger" popovertarget="elo-range-{{ loop.index }}">{{ row.eloClassification }}</button>
+                                <span id="elo-range-{{ loop.index }}" popover class="details-popover">{{ range|trans({'%min%': row.eloMin, '%max%': row.eloMax}) }}</span>
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

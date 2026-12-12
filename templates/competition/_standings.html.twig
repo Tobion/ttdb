@@ -19,12 +19,12 @@
             </colgroup>
             <thead>
                 <tr>
-                    <th class="numeric">{{ ui.abbr('standings.rank_short'|trans, 'standings.rank'|trans) }}</th>
+                    <th class="numeric">{{ ui.abbr('standings.rank_short'|trans, 'standings.rank'|trans, plain: true) }}</th>
                     <th>{{ 'standings.team'|trans }}</th>
-                    <th class="numeric">{{ ui.abbr('standings.played_short'|trans, 'standings.played'|trans) }}</th>
-                    <th class="numeric">{{ ui.abbr('standings.won_short'|trans, 'standings.won'|trans) }}</th>
-                    <th class="numeric">{{ ui.abbr('standings.drawn_short'|trans, 'standings.drawn'|trans) }}</th>
-                    <th class="numeric">{{ ui.abbr('standings.lost_short'|trans, 'standings.lost'|trans) }}</th>
+                    <th class="numeric">{{ ui.abbr('standings.played_short'|trans, 'standings.played'|trans, plain: true) }}</th>
+                    <th class="numeric">{{ ui.abbr('standings.won_short'|trans, 'standings.won'|trans, plain: true) }}</th>
+                    <th class="numeric">{{ ui.abbr('standings.drawn_short'|trans, 'standings.drawn'|trans, plain: true) }}</th>
+                    <th class="numeric">{{ ui.abbr('standings.lost_short'|trans, 'standings.lost'|trans, plain: true) }}</th>
                     <th class="numeric">{{ 'standings.games'|trans }}</th>
                     <th class="numeric">
                         <button type="button" class="details-trigger" popovertarget="points-help-{{ group.id }}">{{ 'standings.points'|trans }}</button>

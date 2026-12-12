@@ -443,9 +443,9 @@ player:
     games_help: 'Klassierung der Gegner am Spieltag. w.o.-Spiele und annullierte Turnierspiele (durchgestrichen) werden aufgeführt, zählen aber nicht in der Bilanz.'
     rounds: Runden
     annulled: annulliert – zählt nicht in der Bilanz
-    elo: Elo-Wert
+    elo: Elo
     elo_history: Elo-Verlauf
-    elo_summary: 'Elo-Wert aktuell %current%, höchster %highest%, tiefster %lowest%.'
+    elo_summary: 'Elo aktuell %current%, Höchstwert %highest%, Tiefstwert %lowest%.'
     elo_help: 'Elo-Wert wie bei Swiss Table Tennis: Nach jedem Spieltag ändert er sich mit den gewonnenen und verlorenen Einzeln aller Wettbewerbe (Doppel, w.o. und annullierte Spiele zählen nicht). Nach der Saison bestimmt er die Klassierung.'
     elo_reset: 'Elo-Wert zurückgesetzt auf %rating% (Klassierung geändert)'
     elo_point: 'Elo %rating% (entspricht Klassierung %classification%), Einzel %wins%:%losses%'
@@ -458,7 +458,7 @@ player:
     classification_played_help: Klassierung beim ersten Spiel der Saison (mit Pfeil, wenn sie während der Saison geändert wurde)
     classification_changed: Während der Saison geändert
     elo_range: 'Elo %min%–%max%'
-    elo_maps_to: 'Entspricht Klassierung %classification% (%range%)'
+    elo_classification_title: 'Klassierung gemäss Elo (%range%)'
     elo_range_from: 'Elo ab %min%'
     elo_range_to: 'Elo bis %max%'
     elo_start: Elo Beginn
@@ -489,7 +489,7 @@ career:
     seasons: '{1} 1 Saison|]1,Inf[ %count% Saisons'
     singles_sets: '%singles% Einzel, Sätze %won%:%lost%'
     first_last: 'Erstes Spiel %first%, letztes %last%'
-    highest: Höchster Elo-Wert
+    highest: Elo-Höchstwert
     highest_on: 'am %date%'
     best_win: Bester Sieg
     worst_loss: Bitterste Niederlage

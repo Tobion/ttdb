@@ -2,8 +2,9 @@
     Abbreviations and short labels with an explanation: screen readers read the full text (visually hidden),
     the short form is shown; the explanation appears on hover (title) and on tap/click (app.js, .tip).
 #}
-{% macro abbr(short, full) -%}
-    <abbr class="tip" title="{{ full }}"><span aria-hidden="true">{{ short }}</span><span class="visually-hidden">{{ full }}</span></abbr>
+{# plain: without the dotted underline (well-known abbreviations like the standings headers); still opens on tap. #}
+{% macro abbr(short, full, plain = false) -%}
+    <abbr class="tip{{ plain ? ' tip--plain' }}" title="{{ full }}"><span aria-hidden="true">{{ short }}</span><span class="visually-hidden">{{ full }}</span></abbr>
 {%- endmacro %}
 
 {# A visible label with an additional explanation (e.g. how a value is computed). #}

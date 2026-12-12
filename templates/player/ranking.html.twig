@@ -12,6 +12,17 @@
     <a href="{{ path('app_player_ranking', query) }}" {{ filter.sort == sort ? 'aria-current="true"' }}>{{ label }}{% if filter.sort == sort %} ↓{% endif %}</a>
 {%- endmacro %}
 
+{# "(11)": the classification by the current Elo, explained with its range on hover. #}
+{% macro elo_classification(row) %}
+    {%- set elo = row.eloClass -%}
+    {%-
+        set range = elo.min is null
+            ? 'player.elo_range_to'
+            : (elo.max is null ? 'player.elo_range_from' : 'player.elo_range')
+    -%}
+    <span class="hint" title="{{ 'player.elo_classification_title'|trans({'%range%': range|trans({'%min%': elo.min, '%max%': elo.max})}) }}">({{ elo.classification }})</span>
+{%- endmacro %}
+
 {% block body %}
     <h1>{{ 'ranking.title'|trans }}</h1>
     <p class="hint">{{ 'ranking.help'|trans }}</p>
@@ -50,11 +61,11 @@
                 </thead>
                 <tbody>
                     {% for row in rows %}
-                        <tr{% if not row.active %} class="ranking-table__inactive"{% endif %}>
+                        <tr{% if not row.active() %} class="ranking-table__inactive"{% endif %}>
                             <td class="num">{{ row.rank ?? '–' }}</td>
                             <td><a href="{{ path('app_player_career', {id: row.player}) }}">{{ row.name }}</a></td>
                             <td>{% if row.clubSlug %}<a href="{{ path('app_club_show', {slug: row.clubSlug}) }}">{{ row.club }}</a>{% endif %}</td>
-                            <td class="num">{{ row.classification ?? '–' }}</td>
+                            <td class="num">{{ row.classification ?? '–' }}{% if row.eloClass.classification != row.classification %} {{ _self.elo_classification(row) }}{% endif %}</td>
                             <td class="num"><strong>{{ row.rating }}</strong></td>
                             <td class="num"><span class="ranking-trend elo-change--{{ row.trend > 0 ? 'up' : (row.trend < 0 ? 'down' : 'even') }}"><span aria-hidden="true">{{ row.trend > 0 ? '▲' : (row.trend < 0 ? '▼') }}</span><span>{{ row.trend > 0 ? '+' : (row.trend == 0 ? '±' : '−') }}{{ row.trend|abs }}</span></span></td>
                             <td class="num" title="{{ row.highestOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}">{{ row.highest }}</td>

@@ -56,7 +56,7 @@ final class PlayerRankingController extends AbstractController
         $rows = array_values(array_filter(
             $rows,
             static fn(PlayerRankingRow $row): bool => (
-                ($filter->inactive || $row->active)
+                ($filter->inactive || $row->active())
                 && (null === $filter->club || $row->clubSlug === $filter->club->slug)
                 && ('' === $name || str_contains(mb_strtolower($row->name), $name))
             ),

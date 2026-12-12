@@ -21,10 +21,18 @@ final readonly class PlayerRankingRow
         public \DateTimeImmutable $highestOn,
         public int $singles,
         public \DateTimeImmutable $lastPlayed,
-        /** played in the current or the previous season */
-        public bool $active,
         public ?string $club,
         public ?string $clubSlug,
         public ?int $classification,
+        /** the classification the rating maps to by the current season's Elo ranges */
+        public EloClass $eloClass,
     ) {}
+
+    /**
+     * Played in the current or the previous season (only active players have a rank).
+     */
+    public function active(): bool
+    {
+        return null !== $this->rank;
+    }
 }
