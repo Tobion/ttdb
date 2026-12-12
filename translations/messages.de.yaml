@@ -573,8 +573,8 @@ club:
     history: Geschichte
     titles: Erfolge
     no_titles: Noch keine Titel.
-    titles_league: Meisterschaft
-    titles_cup: Cup
+    titles_league: Meisterschafts-Titel
+    titles_cup: Cup-Titel
     category: 'Kategorie %category%'
     regional_champion: Regionalmeister
     league_history: Mannschaftsmeisterschaft
