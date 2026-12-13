@@ -124,6 +124,28 @@ final class RatingTest extends KernelTestCase
     }
 
     #[Test]
+    public function matchesOnTheSameDayInTwoRegionsEachShowTheirEloChange(): void
+    {
+        $zurich = SeasonFactory::new()->forYear(2031)->create();
+        $bern = SeasonFactory::new(['region' => RegionFactory::createOne(['slug' => 'be'])])->forYear(2031)->create();
+        [$first, $home] = $this->match($zurich, '2031-10-06 19:30');
+        [$second] = $this->match($bern, '2031-10-06 20:30', home: $home);
+        $query = self::getContainer()->get(PlayerSeasonQuery::class);
+        self::assertInstanceOf(PlayerSeasonQuery::class, $query);
+
+        // One history row for the day (3 + 3 singles), whichever season it belongs to.
+        $day = $this->day($home[0], '2031-10-06');
+        self::assertSame(6, $day['games']);
+        $inZurich = $query->forSeason($home[0], $zurich, [$zurich])->eloChange($first);
+        $inBern = $query->forSeason($home[0], $bern, [$bern])->eloChange($second);
+
+        // Each match its own singles from the start-of-day ratings – not the whole day's change twice.
+        self::assertNotNull($inZurich);
+        self::assertSame($inZurich, $inBern, 'the same games from the same ratings');
+        self::assertEqualsWithDelta($day['rating'] - $day['rating_before'], 2 * $inZurich, 1);
+    }
+
+    #[Test]
     public function careerStatsCountOnlyPlayedGames(): void
     {
         $season = SeasonFactory::new()->forYear(2031)->create();
