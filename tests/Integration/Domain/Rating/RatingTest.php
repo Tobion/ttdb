@@ -250,6 +250,23 @@ final class RatingTest extends KernelTestCase
     }
 
     #[Test]
+    public function closingWorksWithThePlayersNotLoaded(): void
+    {
+        // As on the command line: a fresh entity manager, the players only referenced by id.
+        $season = SeasonFactory::new()->forYear(2031)->create();
+        SeasonFactory::new()->forYear(2032)->current()->create();
+        [, $home] = $this->match($season, '2031-10-06 19:30');
+        $this->entityManager()->clear();
+        $reloaded = $this->entityManager()->find(Season::class, $season->id);
+        self::assertInstanceOf(Season::class, $reloaded);
+
+        $this->closing()->close($reloaded, null);
+
+        self::assertNotNull($reloaded->ratingsClosedAt);
+        self::assertSame(623, $this->frozen($home[0], '2032-05-31'));
+    }
+
+    #[Test]
     public function closingAPastSeasonNeverChangesItsClassifications(): void
     {
         $old = SeasonFactory::new()->forYear(2031)->create();

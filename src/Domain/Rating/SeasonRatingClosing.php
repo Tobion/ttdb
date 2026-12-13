@@ -16,6 +16,7 @@ use App\Repository\SeasonRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Closes a season's Elo ratings (SPEC §2.5, §2.9) – once per season, the seasons of a region oldest first, the
@@ -188,6 +189,11 @@ final readonly class SeasonRatingClosing
 
     private function player(string $id): Player
     {
-        return $this->entityManager->getReference(Player::class, $id) ?? throw new \LogicException('No player.');
+        // As a Uuid: a reference to a player not loaded yet gets the id as is (a string would not fit the property).
+        return (
+            $this->entityManager->getReference(Player::class, Uuid::fromString($id)) ?? throw new \LogicException(
+                'No player.',
+            )
+        );
     }
 }
