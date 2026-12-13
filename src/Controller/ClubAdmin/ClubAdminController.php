@@ -72,7 +72,8 @@ final class ClubAdminController extends AbstractController
 
     /**
      * The season of the club's region a page refers to (SPEC §2.9): "?season=" or, by default, the newest season
-     * open for registration (falling back to the current season). Null for a season of another region.
+     * open for registration, else the current season, else the region's newest one (e.g. Bern with old seasons
+     * only: shown read-only). Null for a season of another region or a region without seasons.
      */
     public static function registrationSeason(
         Club $club,
@@ -89,7 +90,9 @@ final class ClubAdminController extends AbstractController
         }
 
         return (
-            $seasons->findOpenForRegistration($club->region, $clock->now())[0] ?? $seasons->findCurrentOf($club->region)
+            $seasons->findOpenForRegistration($club->region, $clock->now())[0]
+            ?? $seasons->findCurrentOf($club->region)
+            ?? $seasons->findOneBy(['region' => $club->region], ['startsOn' => 'DESC'])
         );
     }
 }

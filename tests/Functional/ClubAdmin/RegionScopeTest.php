@@ -60,6 +60,30 @@ final class RegionScopeTest extends WebTestCase
     }
 
     #[Test]
+    public function aRegionWithOldSeasonsOnlyShowsTheNewestReadOnly(): void
+    {
+        // E.g. Bern after the import: no current season, none open for registration.
+        $old = RegionFactory::createOne(['slug' => 'alt']);
+        SeasonFactory::new(['region' => $old])->forYear(2020)->create();
+        SeasonFactory::new(['region' => $old])->forYear(2021)->create();
+        $club = ClubFactory::createOne(['region' => $old, 'slug' => 'alt-club']);
+        $this->client->loginUser(AppUserFactory::new()->adminOf($club)->create());
+
+        foreach (['', '/players', '/teams', '/tournaments'] as $page) {
+            $this->client->request('GET', '/club-admin/alt-club' . $page);
+            self::assertResponseIsSuccessful($page);
+        }
+
+        self::assertSelectorExists('select#season option[value="alt-2021-22"][selected]');
+        $this->client->request('GET', '/club-admin/alt-club/players');
+        self::assertSelectorNotExists('main a[href*="/players/new"]');
+        self::assertSelectorNotExists('main a[href*="/players/register"]');
+        self::assertSelectorNotExists('main a[href*="/players/carry-over"]');
+        $this->client->request('GET', '/club-admin/alt-club/teams');
+        self::assertSelectorNotExists('main a[href*="/teams/new/"]');
+    }
+
+    #[Test]
     public function noTeamsOrTournamentEntriesInAnotherRegion(): void
     {
         $this->client->request('GET', '/club-admin/muster/teams/new/' . $this->bernLeague->id->toRfc4122());
