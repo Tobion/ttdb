@@ -1,6 +1,6 @@
 # TTDB Zürich – Modern Results Service: Specification
 
-Status: **v1.7** – agreed specification for v1. Remaining ❓ concern later versions only.
+Status: **v1.8** – agreed specification for v1. Remaining ❓ concern later versions only.
 
 Rules source: *Wettspielreglement Tischtennis, Ausgabe 2019* (WR, `docs/wettspielreglement-2019.pdf`)
 plus later amendments (e.g. OV 2025). References like "WR 14.1" = Artikel 14 Absatz 1.
@@ -45,13 +45,13 @@ manual standings/PDFs.
 
 - **Season** – e.g. `2026/27` (runs ~August to May). All competition data is scoped to a season;
   past seasons remain browsable in the same app (replaces separate archive sites).
-  Exactly one season is **current** ("aktuell"): the season being played, which the public site shows
+  Seasons belong to a **region** (§2.9). Exactly one season per region is **current** ("aktuell"): the season being played, which the public site shows
   by default (home page, navigation, default of season selectors, club iCal feed) and which the
   admin preselects. A new season can be created and prepared beforehand – clubs register teams for it
   until its registration deadline (Meldeschluss) and players until its late registration deadline
   (Nachmeldungen are for players only) – and is made current by the TK at season start
-  (action "Als aktuelle Saison setzen", not a form field, because it also unsets the previous season).
-- **Club (Verein)** – name (e.g. "TTC Swiss Life"), short name used for
+  (action "Als aktuelle Saison setzen", not a form field, because it also unsets the previous season of the region).
+- **Club (Verein)** – region (§2.9), name (e.g. "TTC Swiss Life"), short name used for
   teams ("Swiss Life"), contact persons = its club admins (see Person). The legacy pseudo-club "Gäste" (99) is
   **not** carried over.
   WR 5 combined teams of two clubs: **not supported in v1** (rare; TK can model as one club if needed).
@@ -511,6 +511,9 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     already valid on that day – a later decision replaces earlier ones from its "valid from" on, and a
     planned change applies only from its date. The "current" classification of a season uses today,
     clamped to the season (not started yet → first day; past season → last day = final classification).
+- **Regions** (§2.9, PLAN M18): Elo and classifications are global across regions; the classification
+  history and the Elo ranges are no longer tied to a season, and closing/freezing works by date. The
+  rules below describe the single-region implementation of M17 and change as described in §2.9.
 - **Elo rating** (decided 2026-12-11, implemented in PLAN M17): the manual re-classification was an
   estimate without a clear formula. It is replaced by the **Elo system STT uses**: every player has a rating that
   is updated **after each playing day**; the classification is **not** updated continuously but derived
@@ -650,14 +653,15 @@ doubles entries to be added then).
 ### 2.8 Persistence model (draft proposal)
 
 PostgreSQL, snake_case, primary keys **UUIDv7** (Symfony Uid, PostgreSQL `uuid` type), timestamps
-`timestamptz`. Additionally **slugs** (unique columns) for season (`2027-28`), club (`swiss-life`)
+`timestamptz`. Additionally **slugs** (unique columns) for season (`zh-2027-28`), club (`swiss-life`)
 and team (`swiss-life-1`, unique per competition).
 Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `season` | name (`2027/28`), starts_on, ends_on, registration_deadline, late_registration_deadline (31.1.), substitute_limit, is_current | |
-| `club` | name, short_name, slug, homepage?, logo?, legacy_id? (legacy club number `ClNr`, unique, editable in the admin) | identified by the slug; no own club number |
+| `region` | name, short_name, slug (`zh`) | §2.9 |
+| `season` | region_id, name (`2027/28`, unique per region), slug (`zh-2027-28`), starts_on, ends_on, registration_deadline, late_registration_deadline (31.1.), substitute_limit, is_current | |
+| `club` | region_id, name, short_name, slug, homepage?, logo?, legacy_id? (legacy club number `ClNr`, unique, editable in the admin) | identified by the slug; no own club number |
 | `person` | last_name, first_name, email, phone_mobile, phone_business, phone_private, company, department, address_street/zip/city (embedded `Address`), gender?, birth_year? | contact data private |
 | `app_user` | person_id (unique), email (unique, login), is_tk, last_login_at | account; magic-link login |
 | `club_admin` | user_id, club_id | club admin rights (`ROLE_CLUB_ADMIN` voter); several per club |
@@ -689,6 +693,65 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 
 Derived (SQL views/queries → readonly DTOs): standings per group (with the group's rule set applied in
 PHP), team player usage (regular/substitute), player game list, cup bracket.
+
+### 2.9 Regions (decided 2026-12-13, PLAN M18)
+
+One app and **one database for several regions** (SFFS Tischtennis Region Zürich, later e.g. Bern;
+the term also fits STT's regional associations like OTTV or MTTV) instead of a copy per region, so
+players stay one record across regions and joint tournaments are possible later.
+
+- **Region** – name ("SFFS Tischtennis Region Zürich"), short name ("Zürich"), slug (`zh`). At first
+  there is only `zh`; every existing season and club belongs to it.
+- **Per region**: **seasons** (and with them all competitions, teams, matches, tournaments, blocked
+  dates, registrations) and **clubs** (with their venues). A club belongs to exactly one region; a
+  company playing in two regions is two clubs. Club slugs stay globally unique (`post`, `post-bern`).
+- **Global**: persons, players, **licence numbers** (national: one sequence for all regions, as
+  today), accounts, **Elo** and **classifications** (a player has one rating and one classification,
+  whichever region they play in), content texts (§2.7).
+- **Seasons**: slug `{region}-{start}-{end}` (`zh-2027-28`); the name stays `2027/28`, unique per
+  region. **One current season per region**, so several seasons can be current at once; "Als aktuelle
+  Saison setzen" only unsets the previous current season of the same region. Wherever seasons of
+  several regions appear together (admin, career page, search results), the region's short name is
+  shown with the name ("Zürich 2027/28").
+- **Players across regions**: registrations stay unique per player and season (WR 27.2: one club per
+  season). A player can be registered in seasons of several regions at the same time – e.g. after
+  switching to a club of another region during the season; **no check**. Club admins register players
+  for the seasons of their own club's region, choosing from all players (any region).
+- **Roles**: unchanged. The **TK** keeps all rights across all regions (no regional TK); club admins
+  stay scoped to their club.
+- **Where the region comes from**: the **path**. Region pages are under `/region/{slug}`; a
+  season-scoped page gets the region from its season (the slug contains it), a club page from its club.
+  "Current season" always means the current season of that region (club page default, club iCal feed,
+  player page default = region of the latest registration). Pages without a region:
+  - `/` lists **all current seasons** (each with its latest results and upcoming matches) – with a
+    single region it looks as before.
+  - `/clubs` shows all clubs on one page, grouped by region.
+  - `/players` (Elo ranking): "active" = played in a current season or the previous season of any
+    region; the club column comes from the latest registration (any region).
+  - Search: players registered in any current season rank first; results show the region with the
+    season ("Muster AG, Zürich 2027/28").
+- **Elo and classifications are global**:
+  - The replay covers the games of **all regions** in date order (a player's games in two regions
+    count in one rating).
+  - The **classification history** belongs to the player, not to a season: an entry has a "valid
+    from" date (no season); "the classification in a season" is the one valid on the season's clamped
+    date (§2.5). Carrying over the classification on registration is no longer needed – the latest valid
+    entry simply applies.
+  - **Elo ranges** are global per season year (start year, e.g. 2027 for all 2027/28 seasons); a year
+    without its own table uses the newest earlier year's, else the built-in STT table.
+  - **Closing a season stays a TK action per season** – there is no global cut date. *Classifying*
+    computes the new classifications of the season's players from their rating **on the season's last
+    day** (from the rating history), valid from the next season. *Freezing* (optional) fixes **all**
+    ratings up to the season's end date (all regions): the replay then starts from that snapshot and
+    never replays earlier days. Freezes only move forward – freezing a season that ends before the
+    latest freeze does nothing, so the order in which regions close does not matter. A result entered
+    or corrected after a freeze for a day before it no longer changes ratings (as for closed seasons
+    today); the closing dialog warns about matches without a result before the freeze date. A player
+    classified by two regions' closings gets the later entry (normal history rule).
+- **National region (later, not now)**: joint tournaments between regions will belong to a national
+  region (e.g. `ch`) with its own seasons. It has no clubs; players will appear with their club from a
+  regional registration. Its details (club lookup, who enters players, titles) are decided when it is
+  needed.
 
 ## 3. Users & Roles
 
@@ -771,12 +834,13 @@ Slugs are derived from names/years and may therefore look German (e.g. `zueri-no
 (leagues, cups, later tournaments). No season-less redirect URLs (a redirect would only put the
 season-specific URL into bookmarks); the home page, navigation and season selectors lead to the current
 season, and the club iCal feed always serves it. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
-Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. season `2027-28`, club `swiss-life`,
+Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`, season `zh-2027-28`, club `swiss-life`,
 team `swiss-life-1`.
 
 | URL | Page |
 |---|---|
-| `/` | Start page text, links into the current season, latest results, upcoming matches |
+| `/` | Start page text, links into **all current seasons** (one per region, §2.9), latest results, upcoming matches |
+| `/region/{region-slug}` | Region (§2.9): its current season, past seasons, clubs |
 | `/season/{season}` | Season overview: key figures (registered players and clubs, «Shootingstar» = largest Elo gain, «Dauerbrenner» = most played games, singles and doubles, singles/doubles played in all competitions; the matches played per competition are on its card), competitions (league, cup, tournament), links to standings, schedule, clubs; once decided the winners – per league group (all matches finished: first of the standings), cup category (final) and tournament category (final complete) |
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
@@ -784,8 +848,8 @@ team `swiss-life-1`.
 | `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten" (TK) |
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
 | `/season/{season}/team/{team-slug}` | League team (e.g. `swiss-life-1`): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
-| `/clubs` | List of all clubs – not season-scoped |
-| `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=2026-27`), same as the player page. Contacts if logged in. |
+| `/clubs` | List of all clubs, grouped by region – not season-scoped |
+| `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
 | `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |

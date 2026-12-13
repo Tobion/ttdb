@@ -1,6 +1,6 @@
 # TTDB Zürich – Implementation Plan (v1)
 
-Based on [SPEC.md](SPEC.md) v1.6. References like "§2.2.1" point to spec sections.
+Based on [SPEC.md](SPEC.md) v1.8. References like "§2.2.1" point to spec sections.
 
 ## Goal & timeline anchor
 
@@ -756,6 +756,48 @@ classification bands and a table per season (`Query/PlayerRatingQuery`, `Query/R
 and replayed in order (≈25,000 singles, under a second); before go-live
 `bin/console app:rating:close 2026-27 --freeze-only` freezes the legacy seasons without touching their
 classifications; at the end of 2027/28 the TK closes it in the admin, which classifies 2028/29.
+
+## M18 – Regions (planned 2026-12-13)
+
+SPEC §2.9. One app and database for several regions; at first only `zh`. Two steps:
+
+**M18a – Regions in the model and the URLs (before go-live)** – cheap now, but it changes the season
+URLs, so it should not wait until after go-live.
+- Entity `Region` (name, short name, slug), admin CRUD (TK). Migration: create `zh`, set `region_id`
+  on all seasons and clubs (NOT NULL), season slugs `2026-27` → `zh-2026-27`, season name unique per
+  region, `season_single_current` partial unique index per region, club `legacy_id` unique per region.
+- `Season` constructor takes the region and builds the slug; `Club` gets a region (changeable by the
+  TK). `CurrentSeason`/`SeasonResolver`/`SeasonSwitch`/Twig `SeasonFunctions`: "current" per region
+  (no single current season any more); season selectors list only the region's seasons.
+- Public: `/region/{slug}`; `/` lists all current seasons (unchanged with one region); `/clubs` grouped
+  by region; club page and club iCal feed use the club's region; player page default from the latest
+  registration's region; Elo ranking "active" over all regions; search ranks players of any current
+  season first and shows the region with the season (only where seasons of several regions can mix).
+- Club admin: registrations only for seasons of the club's region; player search stays global.
+- Admin: region filter on seasons, competitions, clubs, teams, matches; season labels with the region
+  ("Zürich 2027/28"); the season preselection picks among the current seasons.
+- Legacy import (M16): imports into region `zh`. `app:rating:close` takes the new slugs.
+- Factories/`AppStory`: a region for every season and club; fixtures with a second (fake) region;
+  tests for several current seasons (start page, club page, iCal, selectors).
+- Existing season URLs on the deployed instance change (no redirect from the old slugs planned).
+
+**M18b – Global classifications and Elo by date (before a second region plays)** – with one region
+this changes no results.
+- `classification` without `season_id` (history per player with valid-from date); lookups "in a
+  season" use the season's clamped date (seeding, standings, match reports, cup seeding, tournaments,
+  career page, player lists). No carry-over entry on registration any more.
+- `elo_range` per season year (start year) instead of per season; `EloRangeTables` falls back to the
+  newest earlier year.
+- Replay over all regions: `starting_rating` per freeze date instead of per season, the replay starts
+  at the latest freeze and covers all later games; `Season::ratingsFrozenAt` replaced by the global
+  freeze date (+ per season "classified at"); the `FOR UPDATE` lock on open seasons becomes a global
+  lock (`symfony/lock` or a lock row). `rating_day`: unique per player and day across regions – the
+  season figures (Shootingstar etc.) use the season's date range and players instead of `season_id`.
+- `SeasonRatingClosing`: classify from the rating on the season's last day; optional freeze up to the
+  season end (only forward; no "oldest first" rule); warning about matches without results before the
+  freeze date. Tests with a player playing in two regions in the same season.
+
+Later: a national region for joint tournaments (SPEC §2.9) – not part of M18.
 
 ## Later versions (not in v1, design must not block them)
 
