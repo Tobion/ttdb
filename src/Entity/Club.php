@@ -17,12 +17,17 @@ use Symfony\Component\Uid\Uuid;
  * Not season-scoped; the slug stays stable for URLs even if the club is renamed.
  */
 #[ORM\Entity(repositoryClass: ClubRepository::class)]
+#[ORM\UniqueConstraint(name: 'club_region_legacy_id', columns: ['region_id', 'legacy_id'])]
 #[Auditable]
 final class Club
 {
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    public private(set) Region $region;
 
     #[ORM\Column(length: 100)]
     public private(set) string $name;
@@ -42,7 +47,8 @@ final class Club
     public private(set) ?string $logo = null;
 
     /** Club number in the legacy system ("ClNr"), for the later import of past seasons; optional. */
-    #[ORM\Column(nullable: true, unique: true)]
+    /** The club number of the region's legacy app (unique per region). */
+    #[ORM\Column(nullable: true)]
     public private(set) ?int $legacyId = null;
 
     /** @var Collection<int, Venue> */
@@ -50,9 +56,10 @@ final class Club
     #[ORM\OrderBy(['name' => 'ASC'])]
     public private(set) Collection $venues;
 
-    public function __construct(string $name, string $shortName, string $slug)
+    public function __construct(Region $region, string $name, string $shortName, string $slug)
     {
         $this->id = Uuid::v7();
+        $this->region = $region;
         $this->slug = $slug;
         $this->venues = new ArrayCollection();
         $this->rename($name, $shortName);
@@ -61,6 +68,14 @@ final class Club
     /**
      * A new URL slug (old links to the club and its teams stop working): see {@see \App\Domain\Club\ClubSlugUpdate}.
      */
+    /**
+     * Moves the club to another region (TK) – its seasons stay where they are.
+     */
+    public function moveToRegion(Region $region): void
+    {
+        $this->region = $region;
+    }
+
     public function changeSlug(string $slug): void
     {
         if ('' === trim($slug)) {

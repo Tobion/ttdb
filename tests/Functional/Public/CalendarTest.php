@@ -37,7 +37,7 @@ final class CalendarTest extends WebTestCase
         $fixture->match->cancel();
         save($fixture->match);
 
-        $this->client->request('GET', '/calendar/team/2027-28/heim-1.ics');
+        $this->client->request('GET', '/calendar/team/zh-2027-28/heim-1.ics');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/calendar; charset=utf-8');
@@ -56,11 +56,11 @@ final class CalendarTest extends WebTestCase
         self::assertStringContainsString('URL:http://localhost/match/' . $fixture->match->id->toRfc4122(), $ics);
         self::assertStringContainsString('STATUS:CANCELLED', $ics);
 
-        $this->client->request('GET', '/season/2027-28/team/heim-1');
-        self::assertSelectorExists('.calendar-links a[href="webcal://localhost/calendar/team/2027-28/heim-1.ics"]');
-        self::assertSelectorExists('.calendar-links a[href="http://localhost/calendar/team/2027-28/heim-1.ics"]');
+        $this->client->request('GET', '/season/zh-2027-28/team/heim-1');
+        self::assertSelectorExists('.calendar-links a[href="webcal://localhost/calendar/team/zh-2027-28/heim-1.ics"]');
+        self::assertSelectorExists('.calendar-links a[href="http://localhost/calendar/team/zh-2027-28/heim-1.ics"]');
 
-        $this->client->request('GET', '/calendar/team/2027-28/unbekannt-1.ics');
+        $this->client->request('GET', '/calendar/team/zh-2027-28/unbekannt-1.ics');
         self::assertResponseStatusCodeSame(404);
     }
 

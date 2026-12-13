@@ -17,15 +17,19 @@ use App\Form\Admin\RatingCloseData;
 use App\Form\Admin\RatingCloseType;
 use App\Form\Admin\SeasonData;
 use App\Form\Admin\SeasonType;
+use App\Repository\RegionRepository;
 use App\Repository\SeasonRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use Override;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpFoundation\Request;
@@ -44,6 +48,7 @@ final class SeasonCrudController extends DtoCrudController
 
     public function __construct(
         private readonly SeasonRepository $seasons,
+        private readonly RegionRepository $regions,
         private readonly CurrentSeason $currentSeason,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly EloRangeTables $rangeTables,
@@ -73,6 +78,7 @@ final class SeasonCrudController extends DtoCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
+        yield AssociationField::new('region', 'season.region')->setSortProperty('name');
         yield TextField::new('name', 'season.name');
         yield BooleanField::new('current', 'season.current')->renderAsSwitch(false);
         yield DateField::new('startsOn', 'season.starts_on');
@@ -80,6 +86,12 @@ final class SeasonCrudController extends DtoCrudController
         yield DateField::new('registrationDeadline', 'season.registration_deadline');
         yield DateField::new('lateRegistrationDeadline', 'season.late_registration_deadline');
         yield IntegerField::new('substituteLimit', 'season.substitute_limit');
+    }
+
+    #[Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters->add(EntityFilter::new('region', 'season.region'));
     }
 
     #[Override]
@@ -236,10 +248,13 @@ final class SeasonCrudController extends DtoCrudController
     #[Override]
     protected function newFormData(): object
     {
-        $current = $this->seasons->findCurrent();
+        // With a single region it is preselected, and the new season follows its current one.
+        $regions = $this->regions->findAllOrdered();
+        $region = 1 === count($regions) ? $regions[0] : null;
+        $current = null === $region ? null : $this->seasons->findCurrentOf($region);
         $startYear = null === $current ? (int) date('Y') : $current->startYear + 1;
 
-        return SeasonData::forNewSeason($startYear);
+        return SeasonData::forNewSeason($region, $startYear);
     }
 
     #[Override]

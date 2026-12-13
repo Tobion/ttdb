@@ -117,16 +117,16 @@
                 {% endfor %}
             {% endfor %}
             {% set page_season = viewed_season() %}
-            {% set current = page_season and not page_season.current ? current_season() : null %}
+            {% set current = page_season and not page_season.current ? current_season(page_season.region) : null %}
             {% if current %}
                 {# A page of another season (the navigation shows that season's competitions). #}
                 <p class="season-notice" role="note">
                     {{
                         (
                             page_season.startsOn < current.startsOn ? 'season.notice_past' : 'season.notice_upcoming'
-                        )|trans({'%season%': page_season.name})
+                        )|trans({'%season%': page_season|season_name})
                     }}
-                    <a href="{{ path('app_home') }}">{{ 'season.to_current'|trans({'%season%': current.name}) }}</a>
+                    <a href="{{ path('app_season_show', {season: current.slug}) }}">{{ 'season.to_current'|trans({'%season%': current|season_name}) }}</a>
                 </p>
             {% endif %}
             {% block body %}{% endblock %}

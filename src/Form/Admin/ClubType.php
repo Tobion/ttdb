@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Form\Admin;
 
+use App\Entity\Region;
 use App\Form\Club\ClubProfileType;
 use Override;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -17,7 +19,11 @@ final class ClubType extends AbstractType
     #[Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('name', TextType::class, [
+        $builder->add('region', EntityType::class, [
+            'label' => 'club.region',
+            'class' => Region::class,
+            'choice_label' => 'name',
+        ])->add('name', TextType::class, [
             'label' => 'club.name',
             'help' => 'club.name_help',
         ])->add('shortName', TextType::class, [

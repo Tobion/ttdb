@@ -4,10 +4,10 @@
     Season overview: key figures, one card per competition (like the start page) with its figures, the schedule
     and the other seasons. Figures: SeasonOverviewQuery ("overview").
 #}
-{% block title %}{{ 'season.title'|trans({'%season%': season.name}) }} – {{ parent() }}{% endblock %}
+{% block title %}{{ 'season.title'|trans({'%season%': season|season_name}) }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'season.title'|trans({'%season%': season.name}) }}{% if season.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</h1>
+    <h1>{{ 'season.title'|trans({'%season%': season|season_name}) }}{% if season.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</h1>
     <p class="hint">{{ season.startsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }} – {{ season.endsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}</p>
 
     <dl class="stat-cards">

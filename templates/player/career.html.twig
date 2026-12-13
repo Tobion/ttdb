@@ -40,7 +40,7 @@
                 <tbody>
                     {% for row in career %}
                         <tr>
-                            <td><a href="{{ path('app_player_show', {id: player.id, season: row.season.slug}) }}">{{ row.season.name }}</a></td>
+                            <td><a href="{{ path('app_player_show', {id: player.id, season: row.season.slug}) }}">{{ row.season|season_name }}</a></td>
                             <td class="num">
                                 {%- if row.classificationChanged() -%}
                                     <span title="{{ 'player.classification_changed'|trans }}">{{ row.classificationStart }} → {{ row.classificationEnd }}</span>

@@ -30,7 +30,7 @@ final class CompetitionType extends AbstractType
             ->add('season', EntityType::class, [
                 'label' => 'competition.season',
                 'class' => Season::class,
-                'choice_label' => 'name',
+                'choice_label' => 'label',
                 'query_builder' =>
                     static fn(EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder(
                         's',

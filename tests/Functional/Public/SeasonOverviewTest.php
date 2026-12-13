@@ -109,7 +109,7 @@ final class SeasonOverviewTest extends WebTestCase
         $entityManager->flush();
 
         $client->enableProfiler();
-        $client->request('GET', '/season/2026-27');
+        $client->request('GET', '/season/zh-2026-27');
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($client);
@@ -125,7 +125,7 @@ final class SeasonOverviewTest extends WebTestCase
         // Once all matches of the group are finished, its winner (Beta 1 forfeits both)
         $open->forfeit(Forfeit::Home);
         $entityManager->flush();
-        $client->request('GET', '/season/2026-27');
+        $client->request('GET', '/season/zh-2026-27');
         self::assertSelectorTextContains('.season-cards', 'Kategorie A – Gruppe A1 · Sieger: Alpha 1');
     }
 }

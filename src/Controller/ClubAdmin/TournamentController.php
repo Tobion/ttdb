@@ -47,6 +47,7 @@ final class TournamentController extends AbstractController
     {
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
         $season = ClubAdminController::registrationSeason(
+            $club,
             $request,
             $this->seasons,
             $this->clock,
@@ -90,6 +91,11 @@ final class TournamentController extends AbstractController
         Request $request,
     ): Response {
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
+
+        if ($tournament->season->region !== $club->region) {
+            throw $this->createNotFoundException('A tournament of another region.');
+        }
+
         $this->assertToken($request);
         $chosen = $request->request->all('players');
         $players = array_values(array_filter(

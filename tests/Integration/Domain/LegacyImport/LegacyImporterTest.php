@@ -31,6 +31,7 @@ use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupEntry;
 use App\Entity\TournamentRound;
 use App\Entity\Venue;
+use App\Factory\RegionFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -77,10 +78,10 @@ final class LegacyImporterTest extends KernelTestCase
         self::assertSame(3, $report->counts['RLT games'] ?? 0);
         self::assertSame(1, $report->counts['club admins'] ?? 0);
 
-        $season = self::repositoryCount(Season::class, ['slug' => '2024-25']);
+        $season = self::repositoryCount(Season::class, ['slug' => 'zh-2024-25']);
         self::assertSame(1, $season);
         // A fresh database has no current season: the imported one becomes current.
-        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => '2024-25', 'current' => true]));
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => 'zh-2024-25', 'current' => true]));
         self::assertSame(7, self::repositoryCount(Player::class), 'guest player imported too');
         self::assertSame(7, self::repositoryCount(Person::class), 'the official Anna is the player Anna');
 
@@ -155,23 +156,32 @@ final class LegacyImporterTest extends KernelTestCase
         $report = self::importer()->import(2025, self::source());
 
         self::assertContains('2025/26 marked as the current season.', $report->notes);
-        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => '2025-26', 'current' => true]));
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => 'zh-2025-26', 'current' => true]));
 
         $report = self::importer()->import(2024, self::source());
-        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => '2025-26', 'current' => true]), 'not back');
+        self::assertSame(
+            1,
+            self::repositoryCount(Season::class, ['slug' => 'zh-2025-26', 'current' => true]),
+            'not back',
+        );
     }
 
     #[Test]
     public function aCurrentSeasonCreatedInTheAppStaysCurrent(): void
     {
-        $season = new Season(2030, new \DateTimeImmutable('2030-08-01'), new \DateTimeImmutable('2031-05-31'));
+        $season = new Season(
+            RegionFactory::zurich(),
+            2030,
+            new \DateTimeImmutable('2030-08-01'),
+            new \DateTimeImmutable('2031-05-31'),
+        );
         $season->markCurrent(true);
         self::entityManager()->persist($season);
         self::entityManager()->flush();
 
         $report = self::importer()->import(2024, self::source());
 
-        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => '2030-31', 'current' => true]));
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => 'zh-2030-31', 'current' => true]));
         self::assertNotContains('2024/25 marked as the current season.', $report->notes);
     }
 
@@ -545,7 +555,12 @@ final class LegacyImporterTest extends KernelTestCase
     #[Test]
     public function aSeasonNotCreatedByTheImportIsNotTouched(): void
     {
-        $season = new Season(2024, new \DateTimeImmutable('2024-08-01'), new \DateTimeImmutable('2025-05-31'));
+        $season = new Season(
+            RegionFactory::zurich(),
+            2024,
+            new \DateTimeImmutable('2024-08-01'),
+            new \DateTimeImmutable('2025-05-31'),
+        );
         self::entityManager()->persist($season);
         self::entityManager()->flush();
 

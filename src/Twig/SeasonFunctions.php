@@ -7,16 +7,20 @@ namespace App\Twig;
 use App\Domain\Competition\CompetitionType;
 use App\Domain\Season\ViewedSeason;
 use App\Entity\Competition;
+use App\Entity\Region;
 use App\Entity\Season;
 use App\Repository\CompetitionRepository;
+use App\Repository\RegionRepository;
 use App\Repository\SeasonRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Service\ResetInterface;
+use Twig\Attribute\AsTwigFilter;
 use Twig\Attribute\AsTwigFunction;
 
 /**
  * The seasons for the navigation and the season switcher: the navigation shows the competitions of the season
- * the page belongs to ({@see ViewedSeason}), else of the current season.
+ * the page belongs to ({@see ViewedSeason}), else of the current season if there is only one (SPEC §2.9: one per
+ * region).
  */
 final class SeasonFunctions implements ResetInterface
 {
@@ -25,6 +29,7 @@ final class SeasonFunctions implements ResetInterface
 
     public function __construct(
         private readonly SeasonRepository $seasons,
+        private readonly RegionRepository $regions,
         private readonly CompetitionRepository $competitions,
         private readonly UrlGeneratorInterface $urls,
         private readonly ViewedSeason $viewed,
@@ -35,10 +40,22 @@ final class SeasonFunctions implements ResetInterface
         $this->current = null;
     }
 
+    /**
+     * The current season of the region; without a region the only current season (null with several).
+     */
     #[AsTwigFunction('current_season')]
-    public function currentSeason(): ?Season
+    public function currentSeason(?Region $region = null): ?Season
     {
-        return $this->seasons->findCurrent();
+        return null === $region ? $this->seasons->findSoleCurrent() : $this->seasons->findCurrentOf($region);
+    }
+
+    /**
+     * "2027/28", with several regions "Zürich 2027/28" (SPEC §2.9).
+     */
+    #[AsTwigFilter('season_name')]
+    public function seasonName(Season $season): string
+    {
+        return $this->regions->hasSeveral() ? $season->label : $season->name;
     }
 
     /**
@@ -54,7 +71,7 @@ final class SeasonFunctions implements ResetInterface
     }
 
     /**
-     * The season the navigation shows: the page's, else the current one.
+     * The season the navigation shows: the page's, else the only current one.
      */
     #[AsTwigFunction('nav_season')]
     public function navSeason(): ?Season
@@ -64,18 +81,19 @@ final class SeasonFunctions implements ResetInterface
             $this->currentCompetition(CompetitionType::League);
         }
 
-        return $this->viewedSeason() ?? $this->seasons->findCurrent();
+        return $this->viewedSeason() ?? $this->seasons->findSoleCurrent();
     }
 
     /**
-     * All seasons, newest first (season switcher) – loaded once per request, together with the current season.
+     * The seasons of a region (season switcher), without a region all seasons, newest first – loaded once per
+     * request, together with the current seasons.
      *
      * @return list<Season>
      */
     #[AsTwigFunction('seasons')]
-    public function seasons(): array
+    public function seasons(?Region $region = null): array
     {
-        return $this->seasons->findAllNewestFirst();
+        return null === $region ? $this->seasons->findAllNewestFirst() : $this->seasons->findOfRegion($region);
     }
 
     /**

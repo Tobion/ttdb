@@ -6,6 +6,7 @@ namespace App\Factory;
 
 use App\Entity\Season;
 use Override;
+use Zenstruck\Foundry\LazyValue;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -32,7 +33,10 @@ final class SeasonFactory extends PersistentObjectFactory
     #[Override]
     protected function defaults(): array
     {
-        return self::attributesForYear(self::faker()->unique()->numberBetween(2030, 2990));
+        return [
+            'region' => LazyValue::new(RegionFactory::zurich(...)),
+            ...self::attributesForYear(self::faker()->unique()->numberBetween(2030, 2990)),
+        ];
     }
 
     /**

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\LegacyImport;
 
 use App\Domain\Season\CurrentSeason;
+use App\Entity\Region;
 use App\Entity\Season;
 use App\Repository\LegacyImportKeyRepository;
+use App\Repository\RegionRepository;
 use App\Repository\SeasonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -16,8 +18,12 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class LegacySeason
 {
+    /** The slug of the region the legacy seasons belong to (SPEC §2.9). */
+    public const string REGION = 'zh';
+
     public function __construct(
         private SeasonRepository $seasons,
+        private RegionRepository $regions,
         private LegacyImportKeyRepository $keys,
         private SeasonDataRemover $remover,
         private EntityManagerInterface $entityManager,
@@ -32,11 +38,13 @@ final readonly class LegacySeason
     public function prepare(int $startYear, ImportReport $report): Season
     {
         $key = sprintf('season:%d', $startYear);
-        $slug = sprintf('%d-%02d', $startYear, ($startYear + 1) % 100);
+        $region = $this->region();
+        $slug = Season::slugOf($region, $startYear);
         $existing = $this->seasons->findOneBy(['slug' => $slug]);
 
         if (null === $existing) {
             $season = new Season(
+                $region,
                 $startYear,
                 new \DateTimeImmutable(sprintf('%d-08-01', $startYear)),
                 new \DateTimeImmutable(sprintf('%d-05-31', $startYear + 1)),
@@ -68,9 +76,9 @@ final readonly class LegacySeason
      */
     public function updateCurrent(Season $imported, ImportReport $report): void
     {
-        $current = $this->seasons->findCurrent();
+        $current = $this->seasons->findCurrentOf($imported->region);
         $target = match (true) {
-            null === $current => $this->seasons->findAllNewestFirst()[0] ?? null,
+            null === $current => $this->seasons->findOneBy(['region' => $imported->region], ['startsOn' => 'DESC']),
             $imported->startsOn > $current->startsOn && $this->createdByImport($current) => $imported,
             default => null,
         };
@@ -79,6 +87,21 @@ final readonly class LegacySeason
             $this->currentSeason->switchTo($target);
             $report->note(sprintf('%s marked as the current season.', $target->name));
         }
+    }
+
+    /**
+     * The legacy app is the one of the region Zürich (created by the migration).
+     *
+     * @throws LegacyDataProblem
+     */
+    private function region(): Region
+    {
+        return (
+            $this->regions->findOneBySlug(self::REGION) ?? throw new LegacyDataProblem(sprintf(
+                'The region "%s" does not exist.',
+                self::REGION,
+            ))
+        );
     }
 
     private function createdByImport(Season $season): bool

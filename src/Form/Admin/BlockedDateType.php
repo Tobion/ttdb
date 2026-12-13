@@ -25,7 +25,7 @@ final class BlockedDateType extends AbstractType
         $builder->add('season', EntityType::class, [
             'label' => 'blocked_date.season',
             'class' => Season::class,
-            'choice_label' => 'name',
+            'choice_label' => 'label',
             'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder(
                 's',
             )->orderBy('s.startsOn', 'DESC'),

@@ -25,7 +25,7 @@ final class ClassificationType extends AbstractType
         $builder->add('season', EntityType::class, [
             'label' => 'classification.season',
             'class' => Season::class,
-            'choice_label' => 'name',
+            'choice_label' => 'label',
             'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder(
                 's',
             )->orderBy('s.startsOn', 'DESC'),

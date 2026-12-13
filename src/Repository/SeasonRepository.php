@@ -8,6 +8,7 @@ use App\Entity\Club;
 use App\Entity\GamePlayer;
 use App\Entity\Player;
 use App\Entity\PlayerRegistration;
+use App\Entity\Region;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TournamentEntry;
@@ -43,34 +44,96 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
 
         // Reloaded after the entity manager was cleared (the cached entities are detached then).
         if (null === $this->all || [] !== $this->all && !$entityManager->contains($this->all[0])) {
-            $this->all = $this->findBy([], ['startsOn' => 'DESC']);
+            // With their regions (asked for by the current seasons and the switchers): no query per region.
+            $query = $this
+                ->createQueryBuilder('s')
+                ->addSelect('r')
+                ->join('s.region', 'r')
+                ->orderBy('s.startsOn', 'DESC')
+                ->addOrderBy('r.name', 'ASC')
+                ->getQuery();
+            $this->all = self::resultsOf($query->getResult(), Season::class);
         }
 
         return $this->all;
     }
 
     /**
-     * The current season, taken from {@see findAllNewestFirst()} – the list is needed on most pages anyway, so
-     * this costs no query of its own.
+     * The seasons of a region, newest first (season switchers), taken from {@see findAllNewestFirst()}.
+     *
+     * @return list<Season>
      */
-    public function findCurrent(): ?Season
+    public function findOfRegion(Region $region): array
     {
-        foreach ($this->findAllNewestFirst() as $season) {
-            if ($season->current) {
-                return $season;
-            }
-        }
+        return array_values(array_filter(
+            $this->findAllNewestFirst(),
+            static fn(Season $season): bool => $season->region === $region,
+        ));
+    }
 
-        // Created or switched after the list was loaded (e.g. in tests or the admin): look again.
-        $this->all = null;
-
-        foreach ($this->findAllNewestFirst() as $season) {
-            if ($season->current) {
+    /**
+     * The current season of a region (SPEC §2.9: one per region), taken from {@see findAllNewestFirst()}.
+     */
+    public function findCurrentOf(Region $region): ?Season
+    {
+        foreach ($this->findAllCurrent() as $season) {
+            if ($season->region === $region) {
                 return $season;
             }
         }
 
         return null;
+    }
+
+    /**
+     * The current seasons of all regions, by region name – taken from {@see findAllNewestFirst()}, so it costs no
+     * query of its own.
+     *
+     * @return list<Season>
+     */
+    public function findAllCurrent(): array
+    {
+        $current = self::currentOf($this->findAllNewestFirst());
+
+        if ([] === $current) {
+            // Created or switched after the list was loaded (e.g. in tests or the admin): look again.
+            $this->all = null;
+            $current = self::currentOf($this->findAllNewestFirst());
+        }
+
+        usort($current, static fn(Season $a, Season $b): int => $a->region->name <=> $b->region->name);
+
+        return $current;
+    }
+
+    /**
+     * The only current season – null if there is none or several (several regions): used where a single season
+     * is preselected (admin forms) or shown without a region (navigation of pages without a season).
+     */
+    public function findSoleCurrent(): ?Season
+    {
+        $current = $this->findAllCurrent();
+
+        return 1 === count($current) ? $current[0] : null;
+    }
+
+    /**
+     * The newest current season (else the newest season): whose Elo range table applies where no season is given
+     * (Elo ranking, rating graph, Elo help page).
+     */
+    public function findNewestCurrent(): ?Season
+    {
+        $newest = null;
+
+        foreach ($this->findAllCurrent() as $season) {
+            if (!(null === $newest || $season->startsOn > $newest->startsOn)) {
+                continue;
+            }
+
+            $newest = $season;
+        }
+
+        return $newest ?? $this->findAllNewestFirst()[0] ?? null;
     }
 
     public function reset(): void
@@ -79,13 +142,13 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
     }
 
     /**
-     * Seasons a club may register players for at the given time, newest first.
+     * Seasons of the region a club may register players for at the given time, newest first.
      *
      * @return list<Season>
      */
-    public function findOpenForRegistration(\DateTimeImmutable $now): array
+    public function findOpenForRegistration(Region $region, \DateTimeImmutable $now): array
     {
-        $seasons = $this->findBy([], ['startsOn' => 'DESC']);
+        $seasons = $this->findBy(['region' => $region], ['startsOn' => 'DESC']);
 
         return array_values(array_filter($seasons, static fn(Season $season): bool => $season->isRegistrationOpen(
             $now,
@@ -93,13 +156,15 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
     }
 
     /**
-     * The season before the given one (by start date), e.g. to carry over last season's players.
+     * The season of the same region before the given one (by start date), e.g. to carry over last season's players.
      */
     public function findPrevious(Season $season): ?Season
     {
         $query = $this
             ->createQueryBuilder('s')
+            ->andWhere('s.region = :region')
             ->andWhere('s.startsOn < :startsOn')
+            ->setParameter('region', $season->region)
             ->setParameter('startsOn', $season->startsOn, Types::DATE_IMMUTABLE)
             ->orderBy('s.startsOn', 'DESC')
             ->setMaxResults(1)
@@ -109,13 +174,15 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
     }
 
     /**
-     * The season after the given one (by start date).
+     * The season of the same region after the given one (by start date).
      */
     public function findNext(Season $season): ?Season
     {
         $query = $this
             ->createQueryBuilder('s')
+            ->andWhere('s.region = :region')
             ->andWhere('s.startsOn > :startsOn')
+            ->setParameter('region', $season->region)
             ->setParameter('startsOn', $season->startsOn, Types::DATE_IMMUTABLE)
             ->orderBy('s.startsOn', 'ASC')
             ->setMaxResults(1)
@@ -137,6 +204,16 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Season::class)[0] ?? null;
+    }
+
+    /**
+     * @param list<Season> $seasons
+     *
+     * @return list<Season>
+     */
+    private static function currentOf(array $seasons): array
+    {
+        return array_values(array_filter($seasons, static fn(Season $season): bool => $season->current));
     }
 
     public function findOneBySlug(string $slug): ?Season

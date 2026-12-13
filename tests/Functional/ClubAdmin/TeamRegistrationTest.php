@@ -102,7 +102,7 @@ final class TeamRegistrationTest extends WebTestCase
         self::assertInputValueSame('team[number]', '1');
         $this->client->submitForm('Speichern', $this->leagueFields(2, [3, 4, 5]));
 
-        self::assertResponseRedirects('/club-admin/muster/teams?season=2027-28');
+        self::assertResponseRedirects('/club-admin/muster/teams?season=zh-2027-28');
         $second = $this->team('muster-2');
         self::assertSame('Muster 2', $second->name);
         self::assertSame($this->ids([3, 4, 5]), self::playerIds($second));

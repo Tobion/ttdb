@@ -65,7 +65,7 @@ final class CupPagesTest extends WebTestCase
         $this->client->request('GET', '/match/' . $match->id->toRfc4122() . '/edit');
         self::assertResponseStatusCodeSame(404, 'No report entry before the bracket is published');
 
-        $this->client->request('GET', '/season/2027-28');
+        $this->client->request('GET', '/season/zh-2027-28');
         self::assertSelectorTextContains('main', 'Der Cup wird hier angezeigt, sobald die Auslosung erfolgt ist.');
 
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
@@ -113,9 +113,12 @@ final class CupPagesTest extends WebTestCase
         self::assertSelectorTextContains('.seeding tbody tr:first-child', '20');
         // The players link to their page of the cup's season (not the current one).
         $player = $this->fixture->teams[2]->players()[0];
-        self::assertSelectorExists(sprintf('.seeding a[href="/player/%s?season=2027-28"]', $player->id->toRfc4122()));
+        self::assertSelectorExists(sprintf(
+            '.seeding a[href="/player/%s?season=zh-2027-28"]',
+            $player->id->toRfc4122(),
+        ));
 
-        $this->client->request('GET', '/season/2027-28');
+        $this->client->request('GET', '/season/zh-2027-28');
         self::assertSelectorExists(sprintf('main a[href="%s"]', $this->cupUrl()));
 
         $this->client->request('GET', '/match/' . $this->match(1, 1)->id->toRfc4122());
@@ -149,7 +152,7 @@ final class CupPagesTest extends WebTestCase
         $match = $this->match(1, 1);
         $this->entityManager()->flush();
 
-        $this->client->request('GET', '/season/2027-28/schedule');
+        $this->client->request('GET', '/season/zh-2027-28/schedule');
 
         self::assertResponseIsSuccessful();
         $row = sprintf('table.match-list tr:has(a[href="/match/%s"])', $match->id->toRfc4122());

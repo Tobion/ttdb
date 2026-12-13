@@ -72,7 +72,7 @@ final class PlayerRegistrationTest extends WebTestCase
             'player_choice[players]' => [$anna->id->toRfc4122(), $ben->id->toRfc4122()],
         ]);
 
-        self::assertResponseRedirects('/club-admin/muster/players?season=2027-28');
+        self::assertResponseRedirects('/club-admin/muster/players?season=zh-2027-28');
         $registration = $this->registration($anna);
         self::assertFalse($registration->confirmed);
         self::assertSame(5, $this->classification($anna)->value);
@@ -155,11 +155,11 @@ final class PlayerRegistrationTest extends WebTestCase
             '.deadline-info',
             'Die Anmeldefrist ist abgelaufen (Nachmeldungen bis 31.01.2028).',
         );
-        $this->client->request('GET', '/club-admin/muster/players/new?season=2027-28');
+        $this->client->request('GET', '/club-admin/muster/players/new?season=zh-2027-28');
         self::assertResponseStatusCodeSame(403);
 
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
-        $this->client->request('GET', '/club-admin/muster/players/new?season=2027-28');
+        $this->client->request('GET', '/club-admin/muster/players/new?season=zh-2027-28');
         self::assertResponseIsSuccessful();
     }
 

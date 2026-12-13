@@ -23,6 +23,7 @@ use App\Factory\ClassificationFactory;
 use App\Factory\ClubFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\VenueFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -42,6 +43,8 @@ use Zenstruck\Foundry\Story;
 final class AppStory extends Story
 {
     private const int CLUBS = 10;
+    private const int SECOND_REGION_CLUBS = 2;
+    private const int SECOND_REGION_PLAYERS = 6;
     private const int PLAYERS_PER_CLUB = 14;
     private const int UNREGISTERED_PLAYERS = 3;
     /** Clubs 1–3 have this many players from last season who are not registered for the current one. */
@@ -123,6 +126,29 @@ final class AppStory extends Story
         $this->leagueSchedule->create();
         $this->cupDraw->create(...$cupCategories);
         $this->tournament->create($current, array_values($clubs));
+        $this->createSecondRegion($playersByClub[self::CLUBS][0]);
+    }
+
+    /**
+     * A second region (SPEC §2.9) with its own current season, two clubs and their players, so the pages show
+     * several current seasons. The player switched from a Zürich club to a Bern club during the season.
+     */
+    private function createSecondRegion(Player $switched): void
+    {
+        $region = RegionFactory::createOne(['name' => 'Region Bern (Beispiel)', 'shortName' => 'Bern', 'slug' => 'be']);
+        $season = SeasonFactory::new(['region' => $region])->forYear(2027)->current()->create();
+
+        foreach (ClubFactory::createMany(self::SECOND_REGION_CLUBS, ['region' => $region]) as $index => $club) {
+            VenueFactory::new()->withHallTimes()->create(['club' => $club, 'weekday' => Weekday::cases()[$index]]);
+
+            for ($i = 0; $i < self::SECOND_REGION_PLAYERS; ++$i) {
+                $this->register(PlayerFactory::createOne(), $season, $club);
+            }
+
+            if (0 === $index) {
+                $this->register($switched, $season, $club);
+            }
+        }
     }
 
     /**

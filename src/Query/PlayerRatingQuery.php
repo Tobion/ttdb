@@ -71,7 +71,7 @@ final readonly class PlayerRatingQuery
             return null;
         }
 
-        $latest = $this->seasons->findCurrent() ?? $this->seasons->findAllNewestFirst()[0] ?? null;
+        $latest = $this->seasons->findNewestCurrent();
 
         return new RatingGraph(
             $points,

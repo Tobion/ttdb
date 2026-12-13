@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Domain\Player\RegistrationStatus;
+use App\Entity\Season;
 use App\Query\ScoresheetUsageQuery;
 use App\Repository\ClubRepository;
 use App\Repository\PlayerRegistrationRepository;
@@ -45,20 +46,21 @@ final class DashboardController extends AbstractDashboardController
     #[Override]
     public function index(): Response
     {
-        $season = $this->seasons->findCurrent();
-        $pending = null === $season
-            ? 0
-            : $this->registrations->count([
+        // The current season of every region (SPEC §2.9) with its registrations to confirm.
+        $current = array_map(fn(Season $season): array => [
+            'season' => $season,
+            'pending_registrations' => $this->registrations->count([
                 'season' => $season,
                 'status' => RegistrationStatus::Pending,
-            ]);
+            ]),
+            'pending_registrations_url' => PlayerRegistrationCrudController::pendingUrl(
+                $this->adminUrlGenerator->unsetAll(),
+                $season,
+            ),
+        ], $this->seasons->findAllCurrent());
 
         return $this->render('admin/dashboard.html.twig', [
-            'season' => $season,
-            'pending_registrations' => $pending,
-            'pending_registrations_url' => null === $season
-                ? null
-                : PlayerRegistrationCrudController::pendingUrl($this->adminUrlGenerator->unsetAll(), $season),
+            'current_seasons' => $current,
             'clubs' => $this->clubs->count(),
             'scoresheets' => [
                 'recent' => $this->scoresheetUsage->since($this->clock->now()->modify('-30 days')),
@@ -98,6 +100,7 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkToRoute('menu.guide', 'fa fa-book', 'admin_guide_index');
 
         yield MenuItem::section('menu.section.season');
+        yield MenuItem::linkTo(RegionCrudController::class, 'menu.regions', 'fa fa-map');
         yield MenuItem::linkTo(SeasonCrudController::class, 'menu.seasons', 'fa fa-calendar');
         yield MenuItem::linkTo(BlockedDateCrudController::class, 'menu.blocked_dates', 'fa fa-calendar-xmark');
 

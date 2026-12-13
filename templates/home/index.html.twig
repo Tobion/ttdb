@@ -7,9 +7,11 @@
         <section class="content-text" aria-label="{{ 'home.announcements'|trans }}">{{ text|markdown }}</section>
     {% endif %}
 
-    {% if season %}
-        <section class="season-links" aria-labelledby="season-links-title">
-            <h2 id="season-links-title">{{ 'home.season'|trans({'%season%': season.name}) }}</h2>
+    {% for entry in current_seasons %}
+        {% set season = entry.season %}
+        {% set competitions = entry.competitions %}
+        <section class="season-links" aria-labelledby="season-links-title-{{ loop.index }}">
+            <h2 id="season-links-title-{{ loop.index }}">{{ 'home.season'|trans({'%season%': season|season_name}) }}</h2>
             <div class="season-cards">
                 {% for competition in competitions %}
                     <article class="season-card">
@@ -62,12 +64,15 @@
             </div>
         </section>
 
-        <h2>{{ 'home.latest_results'|trans }}</h2>
-        {% include 'competition/_match_list.html.twig' with {matches: latest_results, show_group: true} %}
+        {# With several regions the matches belong to their season's section (one level below its heading). #}
+        {% set heading = current_seasons|length > 1 ? 'h3' : 'h2' %}
+        <{{ heading }}>{{ 'home.latest_results'|trans }}</{{ heading }}>
+        {% include 'competition/_match_list.html.twig' with {matches: entry.latest_results, show_group: true} %}
 
-        <h2>{{ 'home.upcoming'|trans }}</h2>
-        {% include 'competition/_match_list.html.twig' with {matches: upcoming, show_group: true} %}
-    {% elseif seasons is not empty %}
+        <{{ heading }}>{{ 'home.upcoming'|trans }}</{{ heading }}>
+        {% include 'competition/_match_list.html.twig' with {matches: entry.upcoming, show_group: true} %}
+    {% else %}
+        {% if seasons is not empty %}
         {# No current season set (e.g. right after an import): the seasons there are, and where the TK sets it. #}
         <p class="hint">
             {{ 'home.no_current_season'|trans }}
@@ -75,8 +80,9 @@
         </p>
         <ul class="club-teams">
             {% for other in seasons %}
-                <li><a href="{{ path('app_season_show', {season: other.slug}) }}">{{ 'season.title'|trans({'%season%': other.name}) }}</a></li>
+                <li><a href="{{ path('app_season_show', {season: other.slug}) }}">{{ 'season.title'|trans({'%season%': other|season_name}) }}</a></li>
             {% endfor %}
         </ul>
-    {% endif %}
+        {% endif %}
+    {% endfor %}
 {% endblock %}

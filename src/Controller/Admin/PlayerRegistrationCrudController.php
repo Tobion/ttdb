@@ -113,7 +113,7 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
         yield TextField::new('player.person.sortName', 'registration.player')->setSortable(false);
         yield IntegerField::new('player.licenceNumber', 'registration.licence_number')->setSortable(false);
         yield TextField::new('club.name', 'registration.club')->setSortable(false);
-        yield TextField::new('season.name', 'registration.season')->setSortable(false);
+        yield TextField::new('season.label', 'registration.season')->setSortable(false);
         yield ChoiceField::new('status', 'registration.status')->setChoices([
             'registration.status_pending' => RegistrationStatus::Pending,
             'registration.status_confirmed' => RegistrationStatus::Confirmed,

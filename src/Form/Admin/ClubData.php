@@ -6,6 +6,7 @@ namespace App\Form\Admin;
 
 use App\Domain\Club\ClubLogoStorage;
 use App\Entity\Club;
+use App\Entity\Region;
 use App\Form\Club\ClubProfileData;
 use App\Validator\UniqueField;
 use Symfony\Component\Uid\Uuid;
@@ -20,6 +21,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class ClubData
 {
     public ?Uuid $id = null;
+
+    #[Assert\NotNull]
+    public ?Region $region = null;
 
     /** Club number in the legacy system, optional */
     #[Assert\Positive]
@@ -45,6 +49,7 @@ final class ClubData
     {
         $data = new self();
         $data->id = $club->id;
+        $data->region = $club->region;
         $data->legacyId = $club->legacyId;
         $data->name = $club->name;
         $data->shortName = $club->shortName;
@@ -55,6 +60,7 @@ final class ClubData
 
     public function applyTo(Club $club, ClubLogoStorage $logos): void
     {
+        $club->moveToRegion($this->region ?? throw new \LogicException('Validated form data is incomplete.'));
         $club->rename((string) $this->name, (string) $this->shortName);
         $club->changeLegacyId($this->legacyId);
         $this->profile->applyTo($club, $logos);

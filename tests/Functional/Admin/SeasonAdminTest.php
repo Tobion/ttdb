@@ -50,7 +50,7 @@ final class SeasonAdminTest extends WebTestCase
         self::assertResponseRedirects();
         $season = SeasonFactory::repository()->findOneBy(['name' => '2028/29']);
         self::assertInstanceOf(Season::class, $season);
-        self::assertSame('2028-29', $season->slug);
+        self::assertSame('zh-2028-29', $season->slug);
         self::assertSame(2, $season->substituteLimit);
         self::assertSame('2029-01-31', $season->lateRegistrationDeadline?->format('Y-m-d'));
         self::assertFalse($season->current);
@@ -69,7 +69,7 @@ final class SeasonAdminTest extends WebTestCase
         ]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('body', 'Diese Saison existiert bereits.');
+        self::assertSelectorTextContains('body', 'Diese Saison existiert in der Region bereits.');
         self::assertSelectorTextContains('body', 'Das Ende muss nach dem Beginn liegen.');
     }
 

@@ -9,6 +9,7 @@ use App\Entity\Club;
 use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\PlayerRegistration;
+use App\Entity\Region;
 use App\Entity\Season;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -67,9 +68,19 @@ final class PlayerRegistrationTest extends TestCase
     {
         return new PlayerRegistration(
             $player,
-            new Season(2027, new \DateTimeImmutable('2027-08-01'), new \DateTimeImmutable('2028-05-31')),
-            new Club('TTC Muster', 'Muster', 'muster'),
+            new Season(
+                self::region(),
+                2027,
+                new \DateTimeImmutable('2027-08-01'),
+                new \DateTimeImmutable('2028-05-31'),
+            ),
+            new Club(self::region(), 'TTC Muster', 'Muster', 'muster'),
             new \DateTimeImmutable('2027-06-15'),
         );
+    }
+
+    private static function region(): Region
+    {
+        return new Region('SFFS Tischtennis Region Zürich', 'Zürich', 'zh');
     }
 }

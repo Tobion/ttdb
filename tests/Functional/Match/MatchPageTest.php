@@ -52,13 +52,13 @@ final class MatchPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextSame('h1', 'Heim 1 –:– gegen Gast 1');
-        self::assertSelectorExists('h1 a[href="/season/2027-28/team/heim-1"]');
-        self::assertSelectorExists('h1 a[href="/season/2027-28/team/gast-1"]');
+        self::assertSelectorExists('h1 a[href="/season/zh-2027-28/team/heim-1"]');
+        self::assertSelectorExists('h1 a[href="/season/zh-2027-28/team/gast-1"]');
         self::assertSelectorTextSame(
             'nav.breadcrumb',
             'Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1',
         );
-        self::assertSelectorExists('nav.breadcrumb a[href="/season/2027-28"]');
+        self::assertSelectorExists('nav.breadcrumb a[href="/season/zh-2027-28"]');
         self::assertSelectorExists(sprintf(
             'nav.breadcrumb a[href="/group/%s"]',
             $this->fixture->match->group?->id->toRfc4122(),

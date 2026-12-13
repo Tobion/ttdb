@@ -51,7 +51,7 @@ final class CalendarController extends AbstractController
     #[Route('/calendar/club/{slug}.ics', name: 'app_calendar_club', methods: ['GET'])]
     public function club(#[MapEntity(mapping: ['slug' => 'slug'])] Club $club): Response
     {
-        $season = $this->seasons->findCurrent();
+        $season = $this->seasons->findCurrentOf($club->region);
         $filter = new ScheduleFilter();
         $filter->club = $club;
 

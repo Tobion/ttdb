@@ -27,8 +27,9 @@ final class PageQueryCountTest extends WebTestCase
 
     private const int MAX_QUERIES = 15;
 
-    /** Pages with several forms and choice lists. */
+    /** Pages with several forms and choice lists, the start page with a block per region's current season. */
     private const array MAX_QUERIES_OF = [
+        'home' => 20,
         'match edit' => 30,
         'tournament draw' => 25,
     ];

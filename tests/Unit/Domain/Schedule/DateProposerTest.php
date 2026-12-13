@@ -10,6 +10,7 @@ use App\Domain\Schedule\VenueOccupancy;
 use App\Domain\Venue\Weekday;
 use App\Entity\BlockedDate;
 use App\Entity\Club;
+use App\Entity\Region;
 use App\Entity\Season;
 use App\Entity\Venue;
 use PHPUnit\Framework\Attributes\Test;
@@ -24,13 +25,18 @@ final class DateProposerTest extends TestCase
     protected function setUp(): void
     {
         $this->tuesday = new Venue(
-            new Club('TTC Muster', 'Muster', 'muster'),
+            new Club(self::region(), 'TTC Muster', 'Muster', 'muster'),
             'Halle',
             'halle',
             Weekday::Tuesday,
             new \DateTimeImmutable('20:00'),
         );
-        $this->season = new Season(2027, new \DateTimeImmutable('2027-08-01'), new \DateTimeImmutable('2028-05-31'));
+        $this->season = new Season(
+            self::region(),
+            2027,
+            new \DateTimeImmutable('2027-08-01'),
+            new \DateTimeImmutable('2028-05-31'),
+        );
     }
 
     #[Test]
@@ -141,5 +147,10 @@ final class DateProposerTest extends TestCase
         return array_map(static fn(?\DateTimeImmutable $date): ?string => $date?->format(
             'Y-m-d H:i',
         ), array_merge(...$dates));
+    }
+
+    private static function region(): Region
+    {
+        return new Region('SFFS Tischtennis Region Zürich', 'Zürich', 'zh');
     }
 }

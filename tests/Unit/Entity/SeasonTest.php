@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Entity;
 
+use App\Entity\Region;
 use App\Entity\Season;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -16,7 +17,7 @@ final class SeasonTest extends TestCase
         $season = self::season(2027);
 
         self::assertSame('2027/28', $season->name);
-        self::assertSame('2027-28', $season->slug);
+        self::assertSame('zh-2027-28', $season->slug);
         self::assertFalse($season->current);
         self::assertSame(Season::DEFAULT_SUBSTITUTE_LIMIT, $season->substituteLimit);
     }
@@ -82,7 +83,7 @@ final class SeasonTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        new Season(2027, new \DateTimeImmutable('2027-08-01'), new \DateTimeImmutable('2027-08-01'));
+        new Season(self::region(), 2027, new \DateTimeImmutable('2027-08-01'), new \DateTimeImmutable('2027-08-01'));
     }
 
     #[Test]
@@ -125,9 +126,15 @@ final class SeasonTest extends TestCase
     private static function season(int $startYear): Season
     {
         return new Season(
+            self::region(),
             $startYear,
             new \DateTimeImmutable(sprintf('%d-08-01', $startYear)),
             new \DateTimeImmutable(sprintf('%d-05-31', $startYear + 1)),
         );
+    }
+
+    private static function region(): Region
+    {
+        return new Region('SFFS Tischtennis Region Zürich', 'Zürich', 'zh');
     }
 }

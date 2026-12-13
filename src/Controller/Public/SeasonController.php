@@ -45,7 +45,7 @@ final class SeasonController extends AbstractController
         return $this->render('season/show.html.twig', [
             'season' => $season,
             'competitions' => $competitions,
-            'seasons' => $this->seasons->findAllNewestFirst(),
+            'seasons' => $this->seasons->findOfRegion($season->region),
             'overview' => $this->overview->forSeason($season),
             'winners' => $this->winners->of($competitions),
         ]);

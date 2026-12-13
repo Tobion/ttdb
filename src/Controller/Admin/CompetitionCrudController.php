@@ -66,7 +66,7 @@ final class CompetitionCrudController extends DtoCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
-        yield TextField::new('season.name', 'competition.season')->setSortable(false);
+        yield TextField::new('season.label', 'competition.season')->setSortable(false);
         yield TextField::new('name', 'competition.name');
         yield ChoiceField::new('type', 'competition.type')->setChoices([
             'competition.type_league' => CompetitionType::League,
@@ -212,7 +212,7 @@ final class CompetitionCrudController extends DtoCrudController
     protected function newFormData(): object
     {
         $data = new CompetitionData();
-        $data->season = $this->seasons->findCurrent();
+        $data->season = $this->seasons->findSoleCurrent();
         $data->type = CompetitionType::League;
         $data->name = 'Mannschaftsmeisterschaft';
 

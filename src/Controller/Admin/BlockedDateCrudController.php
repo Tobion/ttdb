@@ -46,7 +46,7 @@ final class BlockedDateCrudController extends DtoCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
-        yield TextField::new('season.name', 'blocked_date.season');
+        yield TextField::new('season.label', 'blocked_date.season');
         yield DateField::new('dateFrom', 'blocked_date.date_from');
         yield DateField::new('dateTo', 'blocked_date.date_to');
         yield TextField::new('reason', 'blocked_date.reason');
@@ -74,7 +74,7 @@ final class BlockedDateCrudController extends DtoCrudController
     protected function newFormData(): object
     {
         $data = new BlockedDateData();
-        $data->season = $this->seasons->findCurrent();
+        $data->season = $this->seasons->findSoleCurrent();
 
         return $data;
     }

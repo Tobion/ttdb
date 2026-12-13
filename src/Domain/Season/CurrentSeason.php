@@ -9,8 +9,8 @@ use App\Repository\SeasonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Switches the current season. Two flushes in one transaction are needed because the partial unique
- * index "season_single_current" allows only one current season at any time.
+ * Switches the current season of a region (SPEC §2.9: one per region). Two flushes in one transaction are needed
+ * because the partial unique index "season_single_current" allows only one current season per region at any time.
  */
 final readonly class CurrentSeason
 {
@@ -22,7 +22,7 @@ final readonly class CurrentSeason
     public function switchTo(Season $season): void
     {
         $this->entityManager->wrapInTransaction(function () use ($season): void {
-            $previous = $this->seasons->findCurrent();
+            $previous = $this->seasons->findCurrentOf($season->region);
 
             if ($previous === $season) {
                 return;

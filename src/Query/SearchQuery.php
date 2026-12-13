@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Query;
 
 use App\Domain\Club\ClubLogoStorage;
+use App\Repository\RegionRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
@@ -21,6 +22,7 @@ final readonly class SearchQuery
 
     public function __construct(
         private Connection $connection,
+        private RegionRepository $regions,
     ) {}
 
     public function search(string $query, int $clubLimit, int $playerLimit): SearchResults
@@ -98,13 +100,15 @@ final readonly class SearchQuery
     {
         [$condition, $parameters] = self::condition("pe.first_name || ' ' || pe.last_name", $words);
         $rows = $this->connection->fetchAllAssociative(<<<SQL
-            SELECT pl.id, pe.first_name || ' ' || pe.last_name AS name, latest.club, latest.season, latest.is_current
+            SELECT pl.id, pe.first_name || ' ' || pe.last_name AS name, latest.club, latest.season, latest.region,
+                latest.is_current
             FROM person pe
             JOIN player pl ON pl.person_id = pe.id
             JOIN LATERAL (
-                SELECT c.short_name AS club, s.name AS season, s.is_current
+                SELECT c.short_name AS club, s.name AS season, rg.short_name AS region, s.is_current
                 FROM player_registration r
                 JOIN season s ON s.id = r.season_id
+                JOIN region rg ON rg.id = s.region_id
                 JOIN club c ON c.id = r.club_id
                 WHERE r.player_id = pl.id
                 ORDER BY s.starts_on DESC
@@ -115,12 +119,15 @@ final readonly class SearchQuery
             LIMIT {$limit}
             SQL, $parameters);
 
+        // "Zürich 2027/28" with several regions (SPEC §2.9).
+        $withRegion = $this->regions->hasSeveral();
+
         return array_map(
             static fn(array $row): PlayerSearchHit => new PlayerSearchHit(
                 (string) $row['id'],
                 (string) $row['name'],
                 (string) $row['club'],
-                (string) $row['season'],
+                ($withRegion ? (string) $row['region'] . ' ' : '') . (string) $row['season'],
                 true === $row['is_current'],
             ),
             $rows,

@@ -12,16 +12,22 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The Elo ranking across seasons (SPEC §2.5): every player's latest rating, active players (played in the current
- * or the previous season) ranked; club and classification of the latest season, trend over 12 months, highest
+ * or the previous season of any region, SPEC §2.9) ranked; club and classification of the latest season, trend over 12 months, highest
  * rating, singles and last game. One query.
  */
 final readonly class PlayerRankingQuery
 {
     private const string RANKING = <<<'SQL'
         WITH recent AS (
-            SELECT id FROM season
-            WHERE starts_on <= COALESCE((SELECT starts_on FROM season WHERE is_current), (SELECT MAX(starts_on) FROM season))
-            ORDER BY starts_on DESC LIMIT 2
+            SELECT id FROM (
+                SELECT s.id, row_number() OVER (PARTITION BY s.region_id ORDER BY s.starts_on DESC) AS n
+                FROM season s
+                WHERE s.starts_on <= COALESCE(
+                    (SELECT c.starts_on FROM season c WHERE c.region_id = s.region_id AND c.is_current),
+                    (SELECT MAX(m.starts_on) FROM season m WHERE m.region_id = s.region_id)
+                )
+            ) per_region
+            WHERE n <= 2
         ),
         latest AS (
             SELECT DISTINCT ON (player_id) player_id, rating, day, season_id
@@ -85,7 +91,7 @@ final readonly class PlayerRankingQuery
     public function all(): array
     {
         $today = $this->clock->now();
-        $current = $this->seasons->findCurrent();
+        $current = $this->seasons->findNewestCurrent();
         $ranges = null === $current ? EloRangeTable::stt() : $this->rangeTables->forSeason($current);
         $rank = 0;
         $rows = [];

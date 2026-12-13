@@ -94,7 +94,7 @@ final class HomeControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('main', 'Es ist noch keine aktuelle Saison festgelegt.');
         self::assertSelectorTextSame('main ul li:first-child a', 'Saison 2026/27');
-        self::assertSelectorExists('main a[href="/season/2025-26"]');
+        self::assertSelectorExists('main a[href="/season/zh-2025-26"]');
         self::assertSelectorNotExists('main a[href="/admin/season"]', 'the admin link only for the TK');
 
         $client->loginUser(AppUserFactory::new()->tk()->create());

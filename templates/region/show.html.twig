@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{# A region (SPEC §2.9): its current season, all its seasons and its clubs. #}
+{% block title %}{{ region.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1>{{ region.name }}</h1>
+
+    {% if active_season %}
+        <p><a class="button" href="{{ path('app_season_show', {season: active_season.slug}) }}">{{ 'region.to_current'|trans({'%season%': active_season.name}) }}</a></p>
+    {% endif %}
+
+    <h2>{{ 'region.seasons'|trans }}</h2>
+    {% if seasons is empty %}
+        <p class="hint">{{ 'region.no_seasons'|trans }}</p>
+    {% else %}
+        <ul class="club-teams">
+            {% for season in seasons %}
+                <li><a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a>{% if season.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <h2>{{ 'club.title'|trans }}</h2>
+    {% if clubs is empty %}
+        <p class="hint">{{ 'club.none'|trans }}</p>
+    {% else %}
+        <ul class="club-list">
+            {% for club in clubs %}
+                <li>
+                    <a href="{{ path('app_club_show', {slug: club.slug}) }}">
+                        {%- if club.logo %}<img class="club-logo" src="{{ club_logo_url(club) }}" alt="" loading="lazy">{% else %}<span class="club-logo club-logo--placeholder" data-initial="{{ club.shortName|first }}"></span>{% endif -%}
+                        {{ club.name }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

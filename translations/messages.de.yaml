@@ -599,6 +599,11 @@ calendar:
     scope_club: Alle Spiele der Mannschaften dieses Vereins in der aktuellen Saison (Meisterschaft und Cup).
     help: Als Abonnement hinzugefügt, übernimmt der Kalender Verschiebungen und Resultate automatisch.
 
+region:
+    to_current: 'Zur aktuellen Saison %season%'
+    seasons: Saisons
+    no_seasons: Noch keine Saisons erfasst.
+
 club:
     history: Geschichte
     titles: Erfolge

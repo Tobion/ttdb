@@ -68,7 +68,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/match/' . $fixture->match->id->toRfc4122());
         $link = $crawler->filter('table.lineup')->selectLink('Spieler, Heim1')->link();
         self::assertSame(
-            sprintf('http://localhost/player/%s?season=2026-27', $player->id->toRfc4122()),
+            sprintf('http://localhost/player/%s?season=zh-2026-27', $player->id->toRfc4122()),
             $link->getUri(),
         );
 
@@ -99,7 +99,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         // The doubles partner below the result: "won with …".
         self::assertSelectorTextContains('tr[data-game="Doppel"] .player-game__result', 'mit');
         self::assertSelectorTextSame('.player-game__match a', '07.09.27 · gegen Gast 1 (7:3)');
-        $this->client->request('GET', sprintf('/player/%s?season=2026-27', $fixture->away[0]->id->toRfc4122()));
+        $this->client->request('GET', sprintf('/player/%s?season=zh-2026-27', $fixture->away[0]->id->toRfc4122()));
         self::assertSelectorTextSame(
             '.player-game__match a',
             '07.09.27 · gegen Heim 1 (3:7)',
@@ -117,7 +117,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
             $fixture->match->id->toRfc4122(),
         ));
         self::assertSelectorExists(
-            'table.player-games a[href$="?season=2026-27"]',
+            'table.player-games a[href$="?season=zh-2026-27"]',
             'Opponents link to the same season',
         );
 
@@ -202,9 +202,9 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextNotContains('main', 'clara@example.com');
         self::assertSelectorTextContains('main', 'Kontaktdaten sind nach dem Anmelden sichtbar.');
         self::assertSelectorTextContains('#venue-' . ($fixture->match->venue->slug ?? ''), 'Halle Heim');
-        self::assertSelectorExists('main a[href="/season/2027-28/team/heim-1"]');
+        self::assertSelectorExists('main a[href="/season/zh-2027-28/team/heim-1"]');
         self::assertSelectorExists(sprintf(
-            'main a[href="/player/%s?season=2027-28"]',
+            'main a[href="/player/%s?season=zh-2027-28"]',
             $fixture->home[0]->id->toRfc4122(),
         ));
 
@@ -251,11 +251,11 @@ final class PlayerAndClubPagesTest extends WebTestCase
         $groups = $crawler->filter('.club-season-part h4 + .season-cards');
         self::assertCount(2, $groups);
         self::assertCount(1, $groups->eq(0)->filter('.season-card'));
-        self::assertCount(1, $groups->eq(0)->filter('a[href="/season/2027-28/team/heim-1"]'));
+        self::assertCount(1, $groups->eq(0)->filter('a[href="/season/zh-2027-28/team/heim-1"]'));
         // "1. Mannschaft" (the club is the page's); no placement before the first match.
         self::assertSame(
             '1. Mannschaft',
-            trim($groups->eq(0)->filter('a[href="/season/2027-28/team/heim-1"]')->text()),
+            trim($groups->eq(0)->filter('a[href="/season/zh-2027-28/team/heim-1"]')->text()),
         );
         self::assertCount(0, $crawler->filter('.team-card__placement'));
         // The group link leads to the team's row in the standings (highlighted as :target).
@@ -422,7 +422,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         \assert($club instanceof Club, description: 'home team with club');
         SeasonFactory::new()->forYear(2026)->create();
 
-        $this->client->request('GET', '/club/' . $club->slug . '?season=2026-27');
+        $this->client->request('GET', '/club/' . $club->slug . '?season=zh-2026-27');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Saison 2026/27');
         self::assertSelectorTextContains('main', 'Keine Mannschaften gemeldet.');

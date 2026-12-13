@@ -11,6 +11,7 @@ use App\Domain\Venue\Weekday;
 use App\Entity\Club;
 use App\Entity\Embeddable\Address;
 use App\Entity\Person;
+use App\Entity\Region;
 use App\Entity\Venue;
 use App\Repository\ClubRepository;
 use App\Repository\LegacyImportKeyRepository;
@@ -53,7 +54,7 @@ final readonly class ClubImport
                 continue;
             }
 
-            $import->clubs[$row->int('ClNr')] = $this->club($row);
+            $import->clubs[$row->int('ClNr')] = $this->club($row, $import->season->region);
             $import->report->count('clubs');
         }
 
@@ -133,12 +134,12 @@ final readonly class ClubImport
         $this->entityManager->flush();
     }
 
-    private function club(LegacyRow $row): Club
+    private function club(LegacyRow $row, Region $region): Club
     {
-        $club = $this->clubs->findOneBy(['legacyId' => $row->int('ClNr')]);
+        $club = $this->clubs->findOneBy(['region' => $region, 'legacyId' => $row->int('ClNr')]);
 
         if (null === $club) {
-            $club = $this->clubCreator->create($row->string('ClBez'), $row->string('ClKBez'));
+            $club = $this->clubCreator->create($region, $row->string('ClBez'), $row->string('ClKBez'));
             $club->changeLegacyId($row->int('ClNr'));
 
             return $club;

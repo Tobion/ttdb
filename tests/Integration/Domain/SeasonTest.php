@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Domain;
 
 use App\Domain\Season\CurrentSeason;
-use App\Domain\Season\NoCurrentSeason;
-use App\Domain\Season\SeasonResolver;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use App\Repository\SeasonRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -22,33 +21,50 @@ final class SeasonTest extends KernelTestCase
     use ResetDatabase;
 
     #[Test]
-    public function resolvesCurrentOrRequestedSeason(): void
+    public function slugContainsTheRegion(): void
     {
-        $previous = SeasonFactory::new()->forYear(2026)->create();
+        $season = SeasonFactory::new()->forYear(2027)->create();
+
+        self::assertSame('zh-2027-28', $season->slug);
+        self::assertSame('2027/28', $season->name);
+        self::assertSame('Zürich 2027/28', $season->label);
+    }
+
+    #[Test]
+    public function findsTheCurrentSeasonOfEachRegion(): void
+    {
+        $bern = RegionFactory::createOne(['name' => 'Region Bern', 'shortName' => 'Bern', 'slug' => 'be']);
+        SeasonFactory::new()->forYear(2026)->create();
+        $zurich = SeasonFactory::new()->forYear(2027)->current()->create();
+        $bernSeason = SeasonFactory::new(['region' => $bern])->forYear(2027)->current()->create();
+        $bernOld = SeasonFactory::new(['region' => $bern])->forYear(2026)->create();
+        $repository = self::repository();
+
+        self::assertSame($zurich, $repository->findCurrentOf(RegionFactory::zurich()));
+        self::assertSame($bernSeason, $repository->findCurrentOf($bern));
+        self::assertSame([$bernSeason, $zurich], $repository->findAllCurrent(), 'by region name');
+        self::assertNull($repository->findSoleCurrent(), 'several current seasons');
+        self::assertSame([$bernSeason, $bernOld], $repository->findOfRegion($bern));
+        self::assertSame($bernOld, $repository->findPrevious($bernSeason), 'previous of the same region');
+        self::assertNull($repository->findNext($bernSeason));
+    }
+
+    #[Test]
+    public function soleCurrentSeasonWithOneRegion(): void
+    {
         $current = SeasonFactory::new()->forYear(2027)->current()->create();
-        $resolver = self::resolver();
 
-        self::assertSame($current, $resolver->current());
-        self::assertSame($current, $resolver->resolve(null));
-        self::assertSame($previous, $resolver->resolve('2026-27'));
-        self::assertNull($resolver->resolve('1999-00'));
+        self::assertSame($current, self::repository()->findSoleCurrent());
+        self::assertSame($current, self::repository()->findNewestCurrent());
     }
 
     #[Test]
-    public function failsWithoutCurrentSeason(): void
+    public function switchesTheCurrentSeasonOfItsRegionOnly(): void
     {
-        SeasonFactory::createOne();
-
-        $this->expectException(NoCurrentSeason::class);
-
-        self::resolver()->resolve(null);
-    }
-
-    #[Test]
-    public function switchesCurrentSeason(): void
-    {
+        $bern = RegionFactory::createOne(['slug' => 'be']);
         $previous = SeasonFactory::new()->forYear(2026)->current()->create();
         $next = SeasonFactory::new()->forYear(2027)->create();
+        $bernSeason = SeasonFactory::new(['region' => $bern])->forYear(2026)->current()->create();
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
 
@@ -56,22 +72,31 @@ final class SeasonTest extends KernelTestCase
 
         self::assertFalse($previous->current);
         self::assertTrue($next->current);
-        self::assertSame($next, self::resolver()->current());
+        self::assertTrue($bernSeason->current, 'the other region keeps its current season');
     }
 
     #[Test]
-    public function databaseAllowsOnlyOneCurrentSeason(): void
+    public function databaseAllowsOnlyOneCurrentSeasonPerRegion(): void
     {
         SeasonFactory::new()->current()->create();
+        SeasonFactory::new(['region' => RegionFactory::createOne()])->current()->create();
 
         $this->expectException(UniqueConstraintViolationException::class);
 
         SeasonFactory::new()->current()->create();
     }
 
-    private static function resolver(): SeasonResolver
+    #[Test]
+    public function seasonNameIsUniquePerRegion(): void
     {
-        return new SeasonResolver(self::repository());
+        SeasonFactory::new()->forYear(2027)->create();
+        $other = SeasonFactory::new(['region' => RegionFactory::createOne(['slug' => 'be'])])->forYear(2027)->create();
+
+        self::assertSame('be-2027-28', $other->slug);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        SeasonFactory::new()->forYear(2027)->create();
     }
 
     private static function repository(): SeasonRepository

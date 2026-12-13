@@ -79,7 +79,7 @@ final class PublicPageActionTest extends WebTestCase
         $this->client->request('GET', '/admin/team');
 
         self::assertSelectorExists(sprintf(
-            'tr[data-id="%s"] a.action-publicPage[href="/season/2027-28/team/muster-1"]',
+            'tr[data-id="%s"] a.action-publicPage[href="/season/zh-2027-28/team/muster-1"]',
             $league->id->toRfc4122(),
         ));
         self::assertSelectorNotExists(sprintf('tr[data-id="%s"] a.action-publicPage', $cup->id->toRfc4122()));

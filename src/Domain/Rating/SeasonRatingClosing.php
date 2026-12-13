@@ -45,7 +45,7 @@ final readonly class SeasonRatingClosing
     public function canClassify(Season $season): bool
     {
         $next = $this->seasons->findNext($season);
-        $current = $this->seasons->findCurrent();
+        $current = $this->seasons->findCurrentOf($season->region);
 
         return null !== $next && (null === $current || $next->startsOn >= $current->startsOn);
     }

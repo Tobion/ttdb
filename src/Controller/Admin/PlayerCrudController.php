@@ -141,7 +141,7 @@ final class PlayerCrudController extends AbstractCrudController
     public function changeClassification(#[MapEntity(id: 'id')] Player $player, Request $request): Response
     {
         $data = new ClassificationData();
-        $data->season = $this->seasons->findCurrent();
+        $data->season = $this->seasons->findSoleCurrent();
         $data->validFrom = new \DateTimeImmutable('today');
         $data->value = null === $data->season ? null : $this->currentClassification->of($player, $data->season)?->value;
 
@@ -194,8 +194,12 @@ final class PlayerCrudController extends AbstractCrudController
     {
         // One query for the whole list instead of one per row.
         if (null === $this->currentClassifications) {
-            $season = $this->seasons->findCurrent();
-            $this->currentClassifications = null === $season ? [] : $this->currentClassification->ofSeason($season);
+            // From the current season of every region (SPEC §2.9).
+            $this->currentClassifications = [];
+
+            foreach ($this->seasons->findAllCurrent() as $season) {
+                $this->currentClassifications += $this->currentClassification->ofSeason($season);
+            }
         }
 
         $classification = $this->currentClassifications[$player->id->toRfc4122()] ?? null;

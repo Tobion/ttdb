@@ -761,8 +761,8 @@ classifications; at the end of 2027/28 the TK closes it in the admin, which clas
 
 SPEC §2.9. One app and database for several regions; at first only `zh`. Two steps:
 
-**M18a – Regions in the model and the URLs (before go-live)** – cheap now, but it changes the season
-URLs, so it should not wait until after go-live.
+**M18a – Regions in the model and the URLs (before go-live)** ✅ (done 2026-12-13) – cheap now, but it
+changes the season URLs, so it should not wait until after go-live.
 - Entity `Region` (name, short name, slug), admin CRUD (TK). Migration: create `zh`, set `region_id`
   on all seasons and clubs (NOT NULL), season slugs `2026-27` → `zh-2026-27`, season name unique per
   region, `season_single_current` partial unique index per region, club `legacy_id` unique per region.
@@ -774,12 +774,20 @@ URLs, so it should not wait until after go-live.
   registration's region; Elo ranking "active" over all regions; search ranks players of any current
   season first and shows the region with the season (only where seasons of several regions can mix).
 - Club admin: registrations only for seasons of the club's region; player search stays global.
-- Admin: region filter on seasons, competitions, clubs, teams, matches; season labels with the region
-  ("Zürich 2027/28"); the season preselection picks among the current seasons.
+- Admin: regions CRUD (slug fixed after creation); region field and filter on seasons and clubs; season
+  choices, filters and columns elsewhere show the region ("Zürich 2027/28"); forms preselect a season or
+  region only when there is a single one; the dashboard lists every current season with its pending
+  registrations.
 - Legacy import (M16): imports into region `zh`. `app:rating:close` takes the new slugs.
 - Factories/`AppStory`: a region for every season and club; fixtures with a second (fake) region;
   tests for several current seasons (start page, club page, iCal, selectors).
 - Existing season URLs on the deployed instance change (no redirect from the old slugs planned).
+- Done as: `Region` entity + migration (`zh` created, slugs prefixed, reversible); `SeasonRepository`
+  `findCurrentOf()` / `findAllCurrent()` / `findSoleCurrent()` (navigation and admin preselection with a
+  single current season) / `findNewestCurrent()` (Elo table where no season is given, until M18b);
+  `SeasonResolver` removed (unused). Twig `season_name` filter adds the region only when there are several.
+  The "page of another season" notice links to the current season of the same region. Dev data: a second
+  fake region "Region Bern (Beispiel)" with a current season, two clubs and a player who switched regions.
 
 **M18b – Global classifications and Elo by date (before a second region plays)** – with one region
 this changes no results.

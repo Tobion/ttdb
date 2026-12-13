@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Entity\Player;
+use App\Entity\Season;
 use App\Query\PlayerRatingQuery;
 use App\Query\PlayerSeasonQuery;
 use App\Repository\SeasonRepository;
@@ -36,18 +37,13 @@ final class PlayerController extends AbstractController
     ): Response {
         $seasons = $this->query->seasonsOf($player);
 
-        if (null === $season) {
-            // Active in the current season: that season; otherwise the career across all seasons.
-            $current = $this->seasonRepository->findCurrent();
+        // Without a season: the newest current season the player is active in (any region, SPEC §2.9); not active
+        // in a current season: the career across all seasons.
+        $selected = null === $season ? self::newestCurrent($seasons) : $this->seasonRepository->findOneBySlug($season);
 
-            if (null === $current || !in_array($current, $seasons, strict: true)) {
-                return $this->redirectToRoute('app_player_career', ['id' => $player->id]);
-            }
+        if (null === $season && null === $selected) {
+            return $this->redirectToRoute('app_player_career', ['id' => $player->id]);
         }
-
-        $selected = null === $season
-            ? $this->seasonRepository->findCurrent()
-            : $this->seasonRepository->findOneBySlug($season);
 
         if (null === $selected) {
             throw $this->createNotFoundException('No such season.');
@@ -57,5 +53,19 @@ final class PlayerController extends AbstractController
             'stats' => $this->query->forSeason($player, $selected, $seasons),
             'rating' => $this->ratings->inSeason($player, $selected),
         ]);
+    }
+
+    /**
+     * @param list<Season> $seasons the player's seasons, newest first
+     */
+    private static function newestCurrent(array $seasons): ?Season
+    {
+        foreach ($seasons as $season) {
+            if ($season->current) {
+                return $season;
+            }
+        }
+
+        return null;
     }
 }

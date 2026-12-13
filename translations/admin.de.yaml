@@ -7,6 +7,7 @@ menu:
         players: Spieler
         clubs: Vereine und Personen
         website: Website
+    regions: Regionen
     seasons: Saisons
     competitions: Wettbewerbe
     categories: Kategorien
@@ -57,6 +58,7 @@ flash:
 season:
     singular: Saison
     plural: Saisons
+    region: Region
     name: Saison
     current: Aktuell
     start_year: Startjahr
@@ -84,9 +86,19 @@ blocked_date:
     date_to: Bis
     reason: Grund
 
+region:
+    singular: Region
+    plural: Regionen
+    name: Name
+    name_help: 'Vollständiger Name, z. B. «SFFS Tischtennis Region Zürich».'
+    short_name: Kurzname
+    short_name_help: 'Wo Saisons mehrerer Regionen zusammen stehen, z. B. «Zürich 2027/28».'
+    slug: Kürzel
+    slug_help: 'Teil der Saison-Adressen (zh-2027-28); kann später nicht geändert werden.'
 club:
     singular: Verein
     plural: Vereine
+    region: Region
     legacy_id: Legacy-ID
     legacy_id_help: Vereinsnummer im bisherigen System («ClNr»), für die spätere Übernahme alter Saisons. Optional.
     name: Name
