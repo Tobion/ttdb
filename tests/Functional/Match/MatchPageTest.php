@@ -81,6 +81,23 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function aMatchWithoutResultOfAPastSeasonIsOnlyCorrectedByTheTk(): void
+    {
+        // The season (2027/28) is over: e.g. an old season imported without all results.
+        self::mockTime('2028-07-01 12:00');
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists('a:contains("Resultat erfassen")');
+        $this->client->request('GET', $this->url() . '/edit');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $this->url() . '/edit');
+        self::assertResponseIsSuccessful();
+    }
+
+    #[Test]
     public function loggedInUserEntersReport(): void
     {
         $this->client->loginUser(AppUserFactory::createOne(['person' => PersonFactory::new([
