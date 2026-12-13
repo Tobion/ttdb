@@ -15,8 +15,8 @@ final class DefaultText
      * checked and completed by the association.
      */
     public const string PRIVACY = <<<'MARKDOWN'
-        Diese Website ist der Resultatdienst der Firmensport-Tischtennismeisterschaft der Region Zürich
-        (Meisterschaft, Cup und Ranglistenturnier). Hier steht, welche Personendaten wir dabei bearbeiten,
+        Diese Website ist der Resultatdienst des SFFS-Firmensport-Tischtennis (Meisterschaft, Cup und
+        Ranglistenturnier). Hier steht, welche Personendaten wir dabei bearbeiten,
         wozu und wer sie erhält. Massgebend ist das schweizerische Datenschutzgesetz (DSG).
 
         ## Verantwortlich

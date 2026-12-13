@@ -23,7 +23,7 @@ final class HomeControllerTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Firmensport Tischtennis Zürich');
+        self::assertSelectorTextSame('h1', 'Firmensport Tischtennis');
         self::assertSelectorExists('html[lang="de-CH"]');
     }
 
@@ -37,8 +37,8 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorExists('head link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]');
         self::assertSelectorExists('head link[rel="manifest"][href="/site.webmanifest"]');
         // Description and link preview (Open Graph) with the icon as image.
-        self::assertSelectorExists('head meta[name="description"][content*="Region Zürich"]');
-        self::assertSelectorExists('head meta[property="og:title"][content="Firmensport Tischtennis Zürich"]');
+        self::assertSelectorExists('head meta[name="description"][content*="SFFS-Firmensport-Tischtennis"]');
+        self::assertSelectorExists('head meta[property="og:title"][content="Firmensport Tischtennis"]');
         self::assertSelectorExists('head meta[property="og:image"][content$="/icon-512.png"]');
 
         $public = dirname(__DIR__, 3) . '/public/';
