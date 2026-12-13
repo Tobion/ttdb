@@ -92,9 +92,9 @@ region:
     name: Name
     name_help: 'Vollständiger Name, z. B. «SFFS Tischtennis Region Zürich».'
     short_name: Kurzname
-    short_name_help: 'Wo Saisons mehrerer Regionen zusammen stehen, z. B. «Zürich 2027/28».'
+    short_name_help: 'Kurzform des Namens, z. B. «Zürich» (Listen der Verwaltung).'
     slug: Kürzel
-    slug_help: 'Teil der Saison-Adressen (zh-2027-28); kann später nicht geändert werden.'
+    slug_help: 'Teil der Saison-Adressen (zh-2027-28) und, gross geschrieben, der Saisonbezeichnung, wo Saisons mehrerer Regionen zusammen stehen («ZH 2027/28»); kann später nicht geändert werden.'
 club:
     singular: Verein
     plural: Vereine

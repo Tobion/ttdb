@@ -97,9 +97,9 @@ final class Season
         get => (int) substr($this->name, offset: 0, length: 4);
     }
 
-    /** "Zürich 2027/28": the name with the region, where seasons of several regions are listed together. */
+    /** "ZH 2027/28": the name with the region's slug, where seasons of several regions are listed together. */
     public string $label {
-        get => $this->region->shortName . ' ' . $this->name;
+        get => strtoupper($this->region->slug) . ' ' . $this->name;
     }
 
     /**

@@ -105,7 +105,7 @@ final readonly class SearchQuery
             FROM person pe
             JOIN player pl ON pl.person_id = pe.id
             JOIN LATERAL (
-                SELECT c.short_name AS club, s.name AS season, rg.short_name AS region, s.is_current
+                SELECT c.short_name AS club, s.name AS season, upper(rg.slug) AS region, s.is_current
                 FROM player_registration r
                 JOIN season s ON s.id = r.season_id
                 JOIN region rg ON rg.id = s.region_id
@@ -119,7 +119,7 @@ final readonly class SearchQuery
             LIMIT {$limit}
             SQL, $parameters);
 
-        // "Zürich 2027/28" with several regions (SPEC §2.9).
+        // "ZH 2027/28" with several regions (SPEC §2.9).
         $withRegion = $this->regions->hasSeveral();
 
         return array_map(

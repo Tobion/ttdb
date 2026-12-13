@@ -27,7 +27,7 @@ final class SeasonTest extends KernelTestCase
 
         self::assertSame('zh-2027-28', $season->slug);
         self::assertSame('2027/28', $season->name);
-        self::assertSame('Zürich 2027/28', $season->label);
+        self::assertSame('ZH 2027/28', $season->label);
     }
 
     #[Test]

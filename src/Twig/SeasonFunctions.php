@@ -50,7 +50,7 @@ final class SeasonFunctions implements ResetInterface
     }
 
     /**
-     * "2027/28", with several regions "Zürich 2027/28" (SPEC §2.9).
+     * "2027/28", with several regions "ZH 2027/28" (SPEC §2.9).
      */
     #[AsTwigFilter('season_name')]
     public function seasonName(Season $season): string

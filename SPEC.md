@@ -715,7 +715,7 @@ players stay one record across regions and joint tournaments are possible later.
   region. **One current season per region**, so several seasons can be current at once; "Als aktuelle
   Saison setzen" only unsets the previous current season of the same region. Wherever seasons of
   several regions appear together (admin, career page, search results), the region's short name is
-  shown with the name ("Zürich 2027/28").
+  shown with the name ("ZH 2027/28": the region's slug in capitals).
 - **Players across regions**: registrations stay unique per player and season (WR 27.2: one club per
   season). A player can be registered in seasons of several regions at the same time – e.g. after
   switching to a club of another region during the season; **no check**. Club admins register players
@@ -732,7 +732,7 @@ players stay one record across regions and joint tournaments are possible later.
   - `/players` (Elo ranking): "active" = played in a current season or the previous season of any
     region; the club column comes from the latest registration (any region).
   - Search: players registered in any current season rank first; results show the region with the
-    season ("Muster AG, Zürich 2027/28").
+    season ("Muster AG, ZH 2027/28").
 - **Elo and classifications are global**:
   - The replay covers the games of **all regions** in date order (a player's games in two regions
     count in one rating).

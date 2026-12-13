@@ -810,7 +810,7 @@ changes the season URLs, so it should not wait until after go-live.
   season first and shows the region with the season (only where seasons of several regions can mix).
 - Club admin: registrations only for seasons of the club's region; player search stays global.
 - Admin: regions CRUD (slug fixed after creation); region field and filter on seasons and clubs; season
-  choices, filters and columns elsewhere show the region ("Zürich 2027/28"); forms preselect a season or
+  choices, filters and columns elsewhere show the region ("ZH 2027/28"); forms preselect a season or
   region only when there is a single one; the dashboard lists every current season with its pending
   registrations.
 - Legacy import (M16): imports into region `zh`. `app:rating:close` takes the new slugs.

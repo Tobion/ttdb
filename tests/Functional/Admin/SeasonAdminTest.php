@@ -151,7 +151,7 @@ final class SeasonAdminTest extends WebTestCase
         $this->client->submitForm('Speichern');
         $this->client->followRedirect();
 
-        self::assertSelectorTextContains('body', 'Zürich 2026/27 abgeschlossen, 0 Klassierungen berechnet.');
+        self::assertSelectorTextContains('body', 'ZH 2026/27 abgeschlossen, 0 Klassierungen berechnet.');
         self::assertNotNull(refresh($season)->ratingsClosedAt);
         self::assertSame(1, repository(RatingFreeze::class)->count([]));
     }

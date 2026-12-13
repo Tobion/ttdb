@@ -65,8 +65,8 @@ final class RegionsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextSame('#season-links-title-1', 'Saison Bern 2027/28');
-        self::assertSelectorTextSame('#season-links-title-2', 'Saison Zürich 2027/28');
+        self::assertSelectorTextSame('#season-links-title-1', 'Saison BE 2027/28');
+        self::assertSelectorTextSame('#season-links-title-2', 'Saison ZH 2027/28');
         self::assertSelectorExists('.season-links a[href="/season/be-2027-28"]');
         self::assertSelectorExists('.season-links a[href="/season/zh-2027-28"]');
         // Several current seasons: the navigation has no season of its own.
@@ -128,12 +128,12 @@ final class RegionsTest extends WebTestCase
         $this->client->request('GET', '/season/zh-2026-27');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Saison Zürich 2026/27');
+        self::assertSelectorTextContains('h1', 'Saison ZH 2026/27');
         self::assertSelectorExists('.season-switcher a[href="/season/zh-2027-28"]');
         self::assertSelectorNotExists('.season-switcher a[href="/season/be-2027-28"]');
         // The notice leads to the current season of the same region.
         self::assertSelectorExists('.season-notice a[href="/season/zh-2027-28"]');
-        self::assertSelectorTextContains('.season-notice a', 'Zur aktuellen Saison Zürich 2027/28');
+        self::assertSelectorTextContains('.season-notice a', 'Zur aktuellen Saison ZH 2027/28');
     }
 
     #[Test]
@@ -143,8 +143,8 @@ final class RegionsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('a[href="/club/aare?season=be-2027-28"]');
-        self::assertSelectorTextContains('main', 'Bern 2027/28');
-        self::assertSelectorTextContains('main', 'Zürich 2026/27');
+        self::assertSelectorTextContains('main', 'BE 2027/28');
+        self::assertSelectorTextContains('main', 'ZH 2026/27');
     }
 
     #[Test]
@@ -153,6 +153,6 @@ final class RegionsTest extends WebTestCase
         $this->client->request('GET', '/search?q=erika');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('main', 'Aare, Bern 2027/28');
+        self::assertSelectorTextContains('main', 'Aare, BE 2027/28');
     }
 }
