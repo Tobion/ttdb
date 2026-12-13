@@ -203,7 +203,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Clara Chef');
         self::assertSelectorTextNotContains('main', 'clara@example.com');
         self::assertSelectorTextContains('main', 'Kontaktdaten sind nach dem Anmelden sichtbar.');
-        self::assertSelectorTextContains('#venue-' . ($fixture->match->venue->slug ?? ''), 'Halle Heim');
+        self::assertSelectorTextContains('#venue-' . ($fixture->match->venue?->id->toRfc4122() ?? ''), 'Halle Heim');
         self::assertSelectorExists(sprintf('main a[href="/team/%s"]', self::leagueTeamId('Heim', 1)));
         self::assertSelectorExists(sprintf(
             'main a[href="/player/%s?season=zh-2027-28"]',
@@ -220,7 +220,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorExists(sprintf(
             '.match-meta a[href="/club/%s#venue-%s"]',
             $club->slug,
-            $fixture->match->venue?->slug,
+            $fixture->match->venue?->id->toRfc4122(),
         ));
     }
 

@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 
 use function Symfony\Component\Translation\t;
 
@@ -72,17 +73,22 @@ final class VenueController extends AbstractController
         );
     }
 
-    #[Route('/{venueSlug}/edit', name: 'club_admin_venues_edit', methods: ['GET', 'POST'])]
+    #[Route(
+        '/{venueId}/edit',
+        name: 'club_admin_venues_edit',
+        requirements: ['venueId' => Requirement::UUID],
+        methods: ['GET', 'POST'],
+    )]
     public function edit(
         #[MapEntity(mapping: ['clubSlug' => 'slug'])]
         Club $club,
-        string $venueSlug,
+        string $venueId,
         Request $request,
     ): Response {
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
         $venue = $this->venues->findOneBy([
             'club' => $club,
-            'slug' => $venueSlug,
+            'id' => $venueId,
         ]) ?? throw $this->createNotFoundException('No such venue.');
         $data = VenueData::fromEntity($venue);
         $form = $this->createForm(VenueType::class, $data);

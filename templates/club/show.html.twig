@@ -48,7 +48,7 @@
             {% else %}
                 <div class="season-cards season-cards--fill">
                     {% for venue in venues %}
-                        <article class="season-card venue" id="venue-{{ venue.slug }}">
+                        <article class="season-card venue" id="venue-{{ venue.id }}">
                             <h3>{{ venue.name }}</h3>
                             {% if venue.address.street %}<p>{{ venue.address.street }}, {{ venue.address.zip }} {{ venue.address.city }}<br>{{ venue_macros.map_link(venue) }}</p>{% endif %}
                             <p>{{ ('weekday.' ~ venue.weekday.value)|trans }}, {{ 'club.start'|trans }} {{ venue.defaultStartTime|date('H:i') }} {{ 'team.oclock'|trans }}</p>

@@ -42,7 +42,6 @@ final class VenueTest extends WebTestCase
         self::assertResponseRedirects('/club-admin/muster/venues');
         $venue = VenueFactory::repository()->findOneBy(['club' => $club]);
         self::assertInstanceOf(Venue::class, $venue);
-        self::assertSame('schulanlage-buhn', $venue->slug);
         self::assertSame(Weekday::Tuesday, $venue->weekday);
         self::assertSame('19:45', $venue->defaultStartTime->format('H:i'));
         self::assertSame(2, $venue->maxParallelMatches);
@@ -51,7 +50,7 @@ final class VenueTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('table', 'Dienstag');
 
-        $client->request('GET', '/club-admin/muster/venues/schulanlage-buhn/edit');
+        $client->request('GET', sprintf('/club-admin/muster/venues/%s/edit', $venue->id->toRfc4122()));
         $client->submitForm('Speichern', ['venue[active]' => false]);
         self::assertResponseRedirects();
         self::assertFalse(refresh($venue)->active);
@@ -81,10 +80,10 @@ final class VenueTest extends WebTestCase
     {
         $client = static::createClient();
         $club = ClubFactory::createOne(['slug' => 'muster']);
-        VenueFactory::createOne(['slug' => 'fremd']);
+        $foreign = VenueFactory::createOne();
         $client->loginUser(AppUserFactory::new()->adminOf($club)->create());
 
-        $client->request('GET', '/club-admin/muster/venues/fremd/edit');
+        $client->request('GET', sprintf('/club-admin/muster/venues/%s/edit', $foreign->id->toRfc4122()));
 
         self::assertResponseStatusCodeSame(404);
     }

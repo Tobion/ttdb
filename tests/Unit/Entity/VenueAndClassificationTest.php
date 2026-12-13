@@ -70,7 +70,6 @@ final class VenueAndClassificationTest extends TestCase
         return new Venue(
             new Club(self::region(), 'TTC Muster', 'Muster', 'muster'),
             'Schulanlage Buhn',
-            'schulanlage-buhn',
             Weekday::Tuesday,
             new \DateTimeImmutable('20:00'),
         );

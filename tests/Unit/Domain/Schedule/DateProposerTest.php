@@ -27,7 +27,6 @@ final class DateProposerTest extends TestCase
         $this->tuesday = new Venue(
             new Club(self::region(), 'TTC Muster', 'Muster', 'muster'),
             'Halle',
-            'halle',
             Weekday::Tuesday,
             new \DateTimeImmutable('20:00'),
         );

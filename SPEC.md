@@ -671,7 +671,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `elo_range` | start_year, classification, min_elo, starting_elo | per season year, all regions (§2.5, §2.9) |
 | `rating_freeze` / `starting_rating` | frozen_on, frozen_at / freeze_id, player_id, rating | ratings frozen up to a day; the replay starts at the latest (§2.9) |
 | `rating_day` | player_id, day (unique together), season_id, games, wins, rating_before, rating, reset | rating history; season_id = the season the player's day belongs to (§2.9) |
-| `venue` | club_id, name, slug, address_street/zip/city (embedded `Address`), phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
+| `venue` | club_id, name, address_street/zip/city (embedded `Address`), phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
 | `competition` | season_id, type (`League`/`Cup`), name, match_format, first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
 | `category` | competition_id, name (displayed label, e.g. "Kategorie A"), sort (1 = strongest), classification_min?, classification_max? | names need not be unique; the classification range only for tournaments (§2.3) |
@@ -856,7 +856,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
 | `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs, grouped by region – not season-scoped |
-| `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |
+| `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{id}` used by match pages – venues have no slug, decided 2026-12-13), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
 | `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |

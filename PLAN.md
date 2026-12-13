@@ -307,11 +307,11 @@ not counted), teams (Stammspieler / Ersatzspieler with match count), games group
 won/lost icon, partner, opponents with their classification at the match date and set scores. Every
 player name on match reports, team and club pages links to the player page of that season.
 `/clubs`, `/club/{club-slug}?season=…` (`Query/ClubSeasonQuery`): club admins (contact data only when
-logged in), active venues with `#venue-{slug}` anchors (linked from the match page) and map link,
+logged in), active venues with `#venue-{id}` anchors (slugs until 2026-12-13) (linked from the match page) and map link,
 teams and registered players of the season. Captain contact data on the team page when logged in.
 Postponed: the per-season player list `/season/{season}/players` (search, club filter).
 
-- `/clubs`, `/club/{club-slug}` (club admins, venues inline with `#venue-{slug}` anchors and map link,
+- `/clubs`, `/club/{club-slug}` (club admins, venues inline with `#venue-{id}` anchors (slugs until 2026-12-13) and map link,
   teams & players with `?season=` selector, contacts only when logged in).
 - `/player/{uuid}` (season selector, teams, games count per competition, simple games list;
   unknown-player games excluded).

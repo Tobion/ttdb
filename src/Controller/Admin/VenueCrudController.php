@@ -102,7 +102,9 @@ final class VenueCrudController extends DtoCrudController
     {
         $publicPage = Action::new('publicPage', 'action.public_page', 'fa fa-arrow-up-right-from-square')->linkToUrl(
             fn(Venue $venue): string => (
-                $this->generateUrl('app_club_show', ['slug' => $venue->club->slug]) . '#venue-' . $venue->slug
+                $this->generateUrl('app_club_show', ['slug' => $venue->club->slug])
+                . '#venue-'
+                . $venue->id->toRfc4122()
             ),
         )->setHtmlAttributes(['target' => '_blank', 'rel' => 'noopener']);
 
