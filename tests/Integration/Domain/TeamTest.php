@@ -41,8 +41,8 @@ final class TeamTest extends KernelTestCase
         $first = $creator->create($league, $club, 1);
         self::flush();
 
-        self::assertSame(['Swiss Life 2', 'swiss-life-2'], [$second->name, $second->slug]);
-        self::assertSame(['Swiss Life 1', 'swiss-life-1'], [$first->name, $first->slug]);
+        self::assertSame('Swiss Life 2', $second->name);
+        self::assertSame('Swiss Life 1', $first->name);
         self::assertSame(1, $creator->nextNumber(CompetitionFactory::new()->cup()->create(), $club), 'Per competition');
     }
 
@@ -60,10 +60,10 @@ final class TeamTest extends KernelTestCase
     }
 
     #[Test]
-    public function renumberingMovesTheSlug(): void
+    public function renumberingChangesTheName(): void
     {
         $league = CompetitionFactory::createOne();
-        $club = ClubFactory::createOne(['slug' => 'muster']);
+        $club = ClubFactory::createOne(['shortName' => 'Muster']);
         $creator = self::creator();
         $team = $creator->create($league, $club, 1);
         $other = $creator->create($league, $club, 2);
@@ -71,7 +71,7 @@ final class TeamTest extends KernelTestCase
 
         $creator->renumber($team, 3);
         self::flush();
-        self::assertSame(['muster-3', 3], [$team->slug, $team->number]);
+        self::assertSame(['Muster 3', 3], [$team->name, $team->number]);
 
         $this->expectException(TeamNumberTaken::class);
         $creator->renumber($other, 3);

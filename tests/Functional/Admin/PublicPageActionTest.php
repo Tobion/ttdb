@@ -12,6 +12,7 @@ use App\Factory\MatchGroupFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
+use App\Tests\Support\LeagueTeamTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -26,6 +27,7 @@ use function Zenstruck\Foundry\Persistence\save;
  */
 final class PublicPageActionTest extends WebTestCase
 {
+    use LeagueTeamTrait;
     use Factories;
     use ResetDatabase;
 
@@ -63,11 +65,9 @@ final class PublicPageActionTest extends WebTestCase
         $season = SeasonFactory::new()->forYear(2027)->current()->create();
         $league = TeamFactory::createOne([
             'competition' => CompetitionFactory::new(['season' => $season]),
-            'slug' => 'muster-1',
         ]);
         $cup = TeamFactory::createOne([
             'competition' => CompetitionFactory::new(['season' => $season])->cup(),
-            'slug' => 'muster-cup-1',
         ]);
         // Assigned, so both are in the regular list (with its actions).
         $category = CategoryFactory::createOne(['competition' => $league->competition]);
@@ -79,7 +79,7 @@ final class PublicPageActionTest extends WebTestCase
         $this->client->request('GET', '/admin/team');
 
         self::assertSelectorExists(sprintf(
-            'tr[data-id="%s"] a.action-publicPage[href="/season/zh-2027-28/team/muster-1"]',
+            'tr[data-id="%1$s"] a.action-publicPage[href="/team/%1$s"]',
             $league->id->toRfc4122(),
         ));
         self::assertSelectorNotExists(sprintf('tr[data-id="%s"] a.action-publicPage', $cup->id->toRfc4122()));

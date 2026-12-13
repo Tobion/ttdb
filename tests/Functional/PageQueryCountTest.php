@@ -122,12 +122,10 @@ final class PageQueryCountTest extends WebTestCase
                 'ranking' => '/players',
                 'elo help' => '/elo',
                 'team' =>
-                    '/season/'
-                        . $season
-                        . '/team/'
+                    '/team/'
                         . $one(
-                            'SELECT t.slug FROM team t JOIN competition c ON c.id = t.competition_id'
-                            . " JOIN season s ON s.id = c.season_id WHERE s.is_current AND c.type = 'league' ORDER BY t.slug LIMIT 1",
+                            'SELECT t.id FROM team t JOIN competition c ON c.id = t.competition_id'
+                            . " JOIN season s ON s.id = c.season_id WHERE s.is_current AND c.type = 'league' ORDER BY t.id LIMIT 1",
                         ),
                 'league match' => '/match/' . $mostGames('league'),
                 'cup match' => '/match/' . $mostGames('cup'),

@@ -54,13 +54,11 @@ final class SeasonSwitchTest extends WebTestCase
             'competition' => $this->oldLeague,
             'club' => $club,
             'number' => 1,
-            'slug' => 'muster-1',
         ]);
         TeamFactory::createOne([
             'competition' => $this->currentLeague,
             'club' => $club,
             'number' => 1,
-            'slug' => 'muster-1',
         ]);
     }
 
@@ -97,12 +95,32 @@ final class SeasonSwitchTest extends WebTestCase
     #[Test]
     public function theTeamPageSwitchesToTheSameTeam(): void
     {
-        $this->client->request('GET', '/season/zh-2025-26/team/muster-1');
+        $old = $this->teamOf($this->oldLeague);
+        $this->client->request('GET', '/team/' . $old);
 
-        self::assertSelectorExists('.season-switch a[href="/season/zh-2026-27/go/league?team=muster-1"]');
+        self::assertSelectorExists(sprintf('.season-switch a[href="/season/zh-2026-27/go/league?team=%s"]', $old));
 
-        $this->client->request('GET', '/season/zh-2026-27/go/league?team=muster-1');
-        self::assertResponseRedirects('/season/zh-2026-27/team/muster-1');
+        $this->client->request('GET', '/season/zh-2026-27/go/league?team=' . $old);
+        self::assertResponseRedirects('/team/' . $this->teamOf($this->currentLeague));
+    }
+
+    #[Test]
+    public function aSeniorsTeamSwitchesToTheSeniorsTeam(): void
+    {
+        // A second league with team prefix "S" in both seasons: "Muster S1" is another team than "Muster 1".
+        $club = TeamFactory::repository()->findOneBy(['competition' => $this->oldLeague])?->club;
+        $oldSeniors = CompetitionFactory::createOne(['season' => $this->old, 'name' => 'Senioren']);
+        $oldSeniors->changeTeamPrefix('S');
+        $currentSeniors = CompetitionFactory::createOne(['season' => $this->current, 'name' => 'Senioren']);
+        $currentSeniors->changeTeamPrefix('S');
+        $old = TeamFactory::createOne(['competition' => $oldSeniors, 'club' => $club, 'number' => 1]);
+        $current = TeamFactory::createOne(['competition' => $currentSeniors, 'club' => $club, 'number' => 1]);
+
+        $this->client->request('GET', '/team/' . $old->id->toRfc4122());
+        self::assertSelectorTextContains('h1', 'S1');
+
+        $this->client->request('GET', '/season/zh-2026-27/go/league?team=' . $old->id->toRfc4122());
+        self::assertResponseRedirects('/team/' . $current->id->toRfc4122());
     }
 
     #[Test]
@@ -135,5 +153,13 @@ final class SeasonSwitchTest extends WebTestCase
 
         $this->client->request('GET', '/season/zh-2026-27/go/nonsense');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    private function teamOf(Competition $league): string
+    {
+        $team = TeamFactory::repository()->findOneBy(['competition' => $league, 'number' => 1]);
+        self::assertNotNull($team);
+
+        return $team->id->toRfc4122();
     }
 }

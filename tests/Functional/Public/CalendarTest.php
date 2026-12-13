@@ -8,6 +8,7 @@ use App\Domain\Cup\CupDraw;
 use App\Entity\TeamMatch;
 use App\Tests\Functional\Match\MatchFixture;
 use App\Tests\Support\CupFixture;
+use App\Tests\Support\LeagueTeamTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -19,6 +20,7 @@ use function Zenstruck\Foundry\Persistence\save;
 
 final class CalendarTest extends WebTestCase
 {
+    use LeagueTeamTrait;
     use Factories;
     use ResetDatabase;
 
@@ -37,7 +39,7 @@ final class CalendarTest extends WebTestCase
         $fixture->match->cancel();
         save($fixture->match);
 
-        $this->client->request('GET', '/calendar/team/zh-2027-28/heim-1.ics');
+        $this->client->request('GET', sprintf('/calendar/team/%s.ics', self::leagueTeamId('Heim', 1)));
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/calendar; charset=utf-8');
@@ -56,11 +58,12 @@ final class CalendarTest extends WebTestCase
         self::assertStringContainsString('URL:http://localhost/match/' . $fixture->match->id->toRfc4122(), $ics);
         self::assertStringContainsString('STATUS:CANCELLED', $ics);
 
-        $this->client->request('GET', '/season/zh-2027-28/team/heim-1');
-        self::assertSelectorExists('.calendar-links a[href="webcal://localhost/calendar/team/zh-2027-28/heim-1.ics"]');
-        self::assertSelectorExists('.calendar-links a[href="http://localhost/calendar/team/zh-2027-28/heim-1.ics"]');
+        $this->client->request('GET', '/team/' . self::leagueTeamId('Heim', 1));
+        $feed = sprintf('localhost/calendar/team/%s.ics', self::leagueTeamId('Heim', 1));
+        self::assertSelectorExists(sprintf('.calendar-links a[href="webcal://%s"]', $feed));
+        self::assertSelectorExists(sprintf('.calendar-links a[href="http://%s"]', $feed));
 
-        $this->client->request('GET', '/calendar/team/zh-2027-28/unbekannt-1.ics');
+        $this->client->request('GET', '/calendar/team/01a00000-0000-7000-8000-000000000000.ics');
         self::assertResponseStatusCodeSame(404);
     }
 

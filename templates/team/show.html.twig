@@ -12,7 +12,7 @@
         include 'competition/_breadcrumb.html.twig' with {
             competition: competition,
             group: team.group,
-            switch_query: {team: team.slug}
+            switch_query: {team: team.id}
         } only
     %}
     <h1>{{ team.name }}{% if team.withdrawnAt %} <span class="badge">{{ 'standings.withdrawn'|trans }}</span>{% endif %}</h1>
@@ -43,7 +43,7 @@
 
     <h2>{{ 'schedule.results'|trans }}</h2>
     {% include 'calendar/_subscribe.html.twig' with {
-        feed: url('app_calendar_team', {season: team.competition.season.slug, slug: team.slug}),
+        feed: url('app_calendar_team', {id: team.id}),
         scope: 'calendar.scope_team'|trans
     } only %}
     {% include 'competition/_match_list.html.twig' with {matches: matches} %}

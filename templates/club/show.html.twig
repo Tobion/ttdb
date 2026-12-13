@@ -88,9 +88,7 @@
                             {# The club is the page's: "1. Mannschaft"; the badge shows where the team stands (rank, cup round). #}
                             {% set placement = placements[team.id.toRfc4122()] ?? null %}
                             {%
-                                set team_url = is_league
-                                    ? path('app_team_show', {season: competition.season.slug, slug: team.slug})
-                                    : m.cup_team_path(team)
+                                set team_url = is_league ? path('app_team_show', {id: team.id}) : m.cup_team_path(team)
                             %}
                             <article class="season-card team-card">
                                 {% if placement %}

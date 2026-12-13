@@ -36,6 +36,10 @@ final class CompetitionData
     #[Assert\Length(max: 5000)]
     public ?string $notes = null;
 
+    /** Before the team numbers of a second league of the season, e.g. "S": "RUAG Thun S1". */
+    #[Assert\Regex(pattern: '/^[A-Z]{1,5}$/', message: 'competition.team_prefix_format')]
+    public ?string $teamPrefix = null;
+
     /** Tournament: ranking rule (SPEC §2.3). */
     public ?TournamentRule $tournamentRule = TournamentRule::SffsRanking;
 
@@ -53,6 +57,7 @@ final class CompetitionData
         $data->secondHalfFrom = $competition->secondHalfFrom;
         $data->secondHalfTo = $competition->secondHalfTo;
         $data->notes = $competition->notes;
+        $data->teamPrefix = $competition->teamPrefix;
         $data->tournamentFromEntity($competition);
 
         return $data;
@@ -86,6 +91,9 @@ final class CompetitionData
             $this->secondHalfTo,
         );
         $competition->changeNotes($this->notes);
+        $competition->changeTeamPrefix(
+            '' === trim((string) $this->teamPrefix) ? null : trim((string) $this->teamPrefix),
+        );
 
         if (CompetitionType::Tournament === $competition->type) {
             $competition->changeTournamentSettings(

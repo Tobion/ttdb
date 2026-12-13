@@ -11,6 +11,7 @@ use App\Entity\Competition;
 use App\Entity\MatchGroup;
 use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
+use App\Factory\ClubFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\MatchGroupFactory;
 use App\Factory\SeasonFactory;
@@ -57,6 +58,28 @@ final class CompetitionAdminTest extends WebTestCase
         self::assertSame(CompetitionType::League, $competition->type);
         self::assertSame(MatchFormat::League3v3, $competition->format);
         self::assertSame('2028-01-10', $competition->secondHalfFrom?->format('Y-m-d'));
+    }
+
+    #[Test]
+    public function aSecondLeagueGetsATeamPrefix(): void
+    {
+        $season = SeasonFactory::createOne();
+        $seniors = CompetitionFactory::createOne(['season' => $season, 'name' => 'Seniorenmeisterschaft']);
+        $team = TeamFactory::createOne([
+            'competition' => $seniors,
+            'club' => ClubFactory::createOne(['shortName' => 'Muster']),
+            'number' => 1,
+        ]);
+        self::assertSame('Muster 1', $team->name);
+
+        $this->client->request('GET', sprintf('/admin/competition/%s/edit', $seniors->id));
+        $this->client->submitForm('Speichern', ['competition[teamPrefix]' => 's']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Der Zusatz besteht aus 1–5 Grossbuchstaben');
+
+        $this->client->submitForm('Speichern', ['competition[teamPrefix]' => 'S']);
+        self::assertResponseRedirects();
+        self::assertSame('Muster S1', refresh($team)->name, 'the team names follow');
     }
 
     #[Test]

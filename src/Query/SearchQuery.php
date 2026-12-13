@@ -137,7 +137,7 @@ final readonly class SearchQuery
     /**
      * @param list<string> $clubIds
      *
-     * @return array<string, list<array{name: string, slug: string, season: string}>> by club id
+     * @return array<string, list<array{name: string, id: string}>> by club id
      */
     private function currentLeagueTeams(array $clubIds): array
     {
@@ -146,7 +146,7 @@ final readonly class SearchQuery
         }
 
         $rows = $this->connection->fetchAllAssociative(<<<'SQL'
-            SELECT t.club_id, c.short_name || ' ' || COALESCE(co.team_prefix, '') || t.number AS name, t.slug, s.slug AS season
+            SELECT t.club_id, t.id, c.short_name || ' ' || COALESCE(co.team_prefix, '') || t.number AS name
             FROM team t
             JOIN club c ON c.id = t.club_id
             JOIN competition co ON co.id = t.competition_id
@@ -159,8 +159,7 @@ final readonly class SearchQuery
         foreach ($rows as $row) {
             $teams[(string) $row['club_id']][] = [
                 'name' => (string) $row['name'],
-                'slug' => (string) $row['slug'],
-                'season' => (string) $row['season'],
+                'id' => (string) $row['id'],
             ];
         }
 

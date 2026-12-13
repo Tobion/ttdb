@@ -653,8 +653,8 @@ doubles entries to be added then).
 ### 2.8 Persistence model (draft proposal)
 
 PostgreSQL, snake_case, primary keys **UUIDv7** (Symfony Uid, PostgreSQL `uuid` type), timestamps
-`timestamptz`. Additionally **slugs** (unique columns) for season (`zh-2027-28`), club (`swiss-life`)
-and team (`swiss-life-1`, unique per competition).
+`timestamptz`. Additionally **slugs** (unique columns) for season (`zh-2027-28`) and club (`swiss-life`); teams
+have none (decided 2026-12-13, see `team`).
 Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 
 | Table | Key columns | Notes |
@@ -676,7 +676,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
 | `category` | competition_id, name (displayed label, e.g. "Kategorie A"), sort (1 = strongest), classification_min?, classification_max? | names need not be unique; the classification range only for tournaments (§2.3) |
 | `match_group` | category_id, name (displayed label, e.g. "Gruppe A1"), rule_set (`Firmensport`/`Stt`) | league only; identified by UUID in URLs, so names need not be unique |
-| `team` | competition_id, club_id, number (chosen by the club, strongest team = 1; unique per club and competition; may be changed), slug (`{club-slug}-{number}`, follows the number, unique per competition), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered and changed by the clubs until the regular registration deadline (not during the late registration period, which is for players only) and only while not yet assigned – all players required, venue and captain for league teams (cup teams have no captain) –; category/group assigned by the TK, after which only the TK changes the team |
+| `team` | competition_id, club_id, number (chosen by the club, strongest team = 1; unique per club and competition; may be changed), no slug (decided 2026-12-13: pages by id; the name is club short name + the league's team prefix + number, e.g. «Swiss Life 1», «RUAG Thun S1»), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered and changed by the clubs until the regular registration deadline (not during the late registration period, which is for players only) and only while not yet assigned – all players required, venue and captain for league teams (cup teams have no captain) –; category/group assigned by the TK, after which only the TK changes the team |
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
@@ -838,12 +838,11 @@ scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
 
 **URL paths are in English** (route segments, anchors, query parameters); only the UI text is German.
 Slugs are derived from names/years and may therefore look German (e.g. `zueri-nord`), which is fine.
-**Readable slugs** for seasons, clubs and teams; **UUIDv7** for players, matches and competitions
+**Readable slugs** for seasons and clubs; **UUIDv7** for teams, players, matches and competitions
 (leagues, cups, later tournaments). No season-less redirect URLs (a redirect would only put the
 season-specific URL into bookmarks); the home page, navigation and season selectors lead to the current
 season, and the club iCal feed always serves it. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
-Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`, season `zh-2027-28`, club `swiss-life`,
-team `swiss-life-1`.
+Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`, season `zh-2027-28`, club `swiss-life`.
 
 | URL | Page |
 |---|---|
@@ -855,7 +854,7 @@ team `swiss-life-1`.
 | `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |
 | `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten" (TK) |
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
-| `/season/{season}/team/{team-slug}` | League team (e.g. `swiss-life-1`): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
+| `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs, grouped by region – not season-scoped |
 | `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{slug}` used by match pages), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
@@ -869,7 +868,7 @@ team `swiss-life-1`.
 | `/players` | **Elo ranking** across seasons ("Spieler" in the main navigation, after "Vereine"): every player's latest rating; by default only active players (played in the current or the previous season), ranked; "inklusive inaktive" adds the others greyed out without rank. Columns: rank, player (→ career page), club and classification of the latest season (the classification the Elo maps to in brackets when it differs), Elo, trend (change over the last 12 months), highest Elo (date on hover), singles, last game. Filters club and name; sortable by Elo, trend or singles (column headers). |
 | `/elo` | **How the Elo works** (linked from the career page and the ranking): what counts, the formula with an example table (difference → win chance, points for the stronger/weaker winner), starting values, classification by the Elo ranges (the current season's table). |
 | `/club/{club-slug}/history` | Club history ("Geschichte" tab after the season tabs): **titles** per competition and category and the **number of promotions and relegations** (the ▲/▼ below) (league: group won with all matches finished, category A = Regionalmeister; cup: final won; one line per category with its seasons) and a **league table with one row per season and one column per team number** – category (shaded by level) and final rank, ▲/▼ when the same team number plays a category higher/lower the next season (compared by the category letter – the sort only orders one competition; a season with a second league phase, as 2009/10, shows both: "C 6. → D 8.", the last one is compared), linked to the group table. Cup teams only count as titles (several per season and category, no continuity). |
-| `/calendar/team/{season}/{team-slug}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
+| `/calendar/team/{uuid}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
 | `/login` | Magic-link request; `/login/check` link target; `/logout` |
 | `/club-admin/...` (club admins) | Player registrations, teams, cup teams, venues of own club |
 | `/admin/...` (TK) | Seasons (incl. blocked dates), competitions, categories/groups, schedule generation, registrations & classifications, cup bracket, report corrections, unknown players, accounts, start page text |

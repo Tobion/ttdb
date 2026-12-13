@@ -238,6 +238,8 @@ competition:
     registration_deadline: Anmeldeschluss (Turnier)
     registration_deadline_help: 'Nur für Turniere: bis und mit diesem Tag melden die Club-Admins ihre Spieler an. Leer: Anmeldungen bis Saisonende.'
     notes_help: 'Öffentlich auf der Cup-Seite, z. B. bis wann die Runden gespielt sein müssen.'
+    team_prefix: Mannschaftszusatz (Meisterschaft)
+    team_prefix_help: 'Nur für eine zweite Meisterschaft der Saison mit Mannschaften derselben Vereine, z. B. «S» für Senioren: die Mannschaften heissen dann «RUAG Thun S1». Leer: «RUAG Thun 1».'
 
 category:
     singular: Kategorie

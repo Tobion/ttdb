@@ -16,7 +16,7 @@ Project conventions (in addition to the Symfony ones below):
   the domain it serves or create a new purpose-named domain.
 - **URL paths are English**, UI text is German (`translations/messages.de.yaml`, locale `de_CH`).
   Never start a route with a wildcard segment: use a static prefix (`/season/{season}/…`).
-- Primary keys are UUIDv7; seasons, clubs and teams additionally have slugs.
+- Primary keys are UUIDv7; seasons and clubs additionally have slugs (teams don't: their pages go by id).
 - Dev/test data must be fake – never copy personal data from the legacy site.
 - Entities: `final`, UUIDv7 id set in the constructor, properties `public private(set)`, changes only
   through intention-revealing methods (`rename()`, `confirm…()`); invariants are checked there and,

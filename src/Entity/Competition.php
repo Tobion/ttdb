@@ -68,7 +68,7 @@ final class Competition
 
     /**
      * League: put before the team numbers where a second league of the season has the same clubs' teams – e.g. "S"
-     * for Bern's seniors (teams "RUAG Thun S1", slug "ruag-thun-s1", as in the old app).
+     * for Bern's seniors (teams "RUAG Thun S1", as in the old app).
      */
     #[ORM\Column(length: 5, nullable: true)]
     public private(set) ?string $teamPrefix = null;
@@ -123,7 +123,7 @@ final class Competition
     }
 
     /**
-     * Only before teams exist (their names and slugs contain it).
+     * The teams' names follow (they are composed of club, prefix and number).
      */
     public function changeTeamPrefix(?string $prefix): void
     {

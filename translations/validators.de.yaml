@@ -35,6 +35,7 @@ category:
 
 competition:
     period_order: Vorrunde und Rückrunde müssen aufeinanderfolgende Zeiträume sein.
+    team_prefix_format: 'Der Zusatz besteht aus 1–5 Grossbuchstaben (A–Z), z. B. «S».'
 
 team:
     group_not_in_category: Die Gruppe gehört nicht zur gewählten Kategorie.

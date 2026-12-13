@@ -34,7 +34,7 @@ final class LeagueGroupFixture
     public Competition $league;
     public MatchGroup $group;
 
-    /** @var array<string, Team> by team slug */
+    /** @var array<string, Team> by key ("chur-1": club and number) */
     public array $teams = [];
 
     /** @var array<string, Club> */
@@ -44,7 +44,7 @@ final class LeagueGroupFixture
     private array $venues = [];
 
     /**
-     * @param array<string, array{string, int, Weekday}> $teams slug => [club short name, classification sum, venue weekday]
+     * @param array<string, array{string, int, Weekday}> $teams key ("chur-1": club, number) => [club short name, classification sum, venue weekday]
      */
     public function __construct(array $teams)
     {
@@ -60,12 +60,12 @@ final class LeagueGroupFixture
         $category = CategoryFactory::createOne(['competition' => $this->league, 'name' => 'Kategorie A']);
         $this->group = MatchGroupFactory::new()->draft()->create(['category' => $category, 'name' => 'Gruppe A1']);
 
-        foreach ($teams as $slug => [$clubName, $sum, $weekday]) {
-            $this->teams[$slug] = $this->team($slug, $clubName, $sum, $weekday);
+        foreach ($teams as $key => [$clubName, $sum, $weekday]) {
+            $this->teams[$key] = $this->team($key, $clubName, $sum, $weekday);
         }
     }
 
-    private function team(string $slug, string $clubName, int $sum, Weekday $weekday): Team
+    private function team(string $key, string $clubName, int $sum, Weekday $weekday): Team
     {
         $this->clubs[$clubName] ??= ClubFactory::createOne(['shortName' => $clubName, 'slug' => strtolower($clubName)]);
         $club = $this->clubs[$clubName];
@@ -79,7 +79,7 @@ final class LeagueGroupFixture
 
         foreach ([intdiv($sum, 3), intdiv($sum, 3), $sum - (2 * intdiv($sum, 3))] as $index => $value) {
             $player = PlayerFactory::createOne(['person' => PersonFactory::new([
-                'firstName' => $slug,
+                'firstName' => $key,
                 'lastName' => 'Spieler' . ($index + 1),
             ])]);
             ClassificationFactory::createOne([
@@ -94,8 +94,7 @@ final class LeagueGroupFixture
         $team = TeamFactory::createOne([
             'competition' => $this->league,
             'club' => $club,
-            'number' => (int) substr($slug, -1),
-            'slug' => $slug,
+            'number' => (int) substr($key, -1),
         ]);
         $team->replacePlayers($players);
         $team->changeContact(null, $venue);

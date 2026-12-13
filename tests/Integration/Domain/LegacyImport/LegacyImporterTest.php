@@ -250,8 +250,7 @@ final class LegacyImporterTest extends KernelTestCase
             ]),
         ]));
 
-        $team = self::entityManager()->getRepository(Team::class)->findOneBy(['slug' => 'alpha-1']);
-        self::assertInstanceOf(Team::class, $team);
+        $team = self::leagueTeam('Alpha 1');
         self::assertNull($team->venue, "another club's hall is no venue of the team");
         self::assertContains("Alpha 1 plays in another club's hall: no venue of its own.", $report->notes);
         self::assertCount(3, $team->players());
@@ -292,7 +291,7 @@ final class LegacyImporterTest extends KernelTestCase
         );
         $match = self::entityManager()->getRepository(TeamMatch::class)->findOneBy(['cupRound' => 1]);
         self::assertInstanceOf(TeamMatch::class, $match);
-        self::assertSame('beta-1', $match->awayTeam?->slug);
+        self::assertSame('Beta 1', $match->awayTeam?->name);
         self::assertSame(MatchStatus::Played, $match->status);
     }
 
@@ -493,12 +492,12 @@ final class LegacyImporterTest extends KernelTestCase
     }
 
     #[Test]
-    public function aClubRenamedInANewerSeasonGetsTheNewSlugWithItsTeams(): void
+    public function aClubRenamedInANewerSeasonGetsTheNewSlugAndItsTeamsTheNewName(): void
     {
         $renamed = self::source(['Clubs' => self::changeRows([0 => ['ClBez' => 'Gamma AG', 'ClKBez' => 'Gamma']])]);
-        $teamSlugs = static fn(): array => array_map(
-            static fn(Team $team): string => $team->slug,
-            self::entityManager()->getRepository(Team::class)->findBy([], ['slug' => 'ASC']),
+        $teamNames = static fn(): array => array_map(
+            static fn(Team $team): string => $team->name,
+            self::entityManager()->getRepository(Team::class)->findAll(),
         );
 
         self::importer()->import(RegionFactory::zurich(), 2024, self::source());
@@ -509,8 +508,8 @@ final class LegacyImporterTest extends KernelTestCase
         $club = self::entityManager()->getRepository(Club::class)->findOneBy(['legacyId' => 1]);
         self::assertInstanceOf(Club::class, $club);
         self::assertSame('gamma', $club->slug);
-        self::assertNotContains('alpha-1', $teamSlugs(), 'the 2024/25 teams follow');
-        self::assertContains('gamma-1', $teamSlugs());
+        self::assertNotContains('Alpha 1', $teamNames(), 'the 2024/25 teams follow');
+        self::assertContains('Gamma 1', $teamNames());
 
         // An older season imported again leaves the newest season's slugs alone.
         self::importer()->import(RegionFactory::zurich(), 2024, self::source());
@@ -629,7 +628,6 @@ final class LegacyImporterTest extends KernelTestCase
                 'club' => self::entityManager()->getRepository(Club::class)->findOneBy(['shortName' => 'Alpha']),
             ]);
         self::assertSame('Alpha S1', $seniorsTeam?->name);
-        self::assertSame('alpha-s1', $seniorsTeam->slug);
         self::assertSame(
             ['Gruppe S1'],
             array_map(static fn(MatchGroup $group): string => $group->name, self::entityManager()
@@ -639,10 +637,7 @@ final class LegacyImporterTest extends KernelTestCase
         );
         $league = self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie A']);
         self::assertSame('Mannschaftsmeisterschaft', $league?->competition->name);
-        self::assertSame(1, self::repositoryCount(Team::class, [
-            'slug' => 'alpha-1',
-            'competition' => $league->competition,
-        ]));
+        self::assertSame('Alpha 1', self::leagueTeam('Alpha 1')->name);
     }
 
     #[Test]
@@ -689,6 +684,20 @@ final class LegacyImporterTest extends KernelTestCase
             self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie B']),
         );
         self::assertSame(1, self::repositoryCount(Competition::class, ['type' => CompetitionType::Cup]));
+    }
+
+    /**
+     * The league team of that name (of the championship, not the seniors' league or the cup).
+     */
+    private static function leagueTeam(string $name): Team
+    {
+        foreach (self::entityManager()->getRepository(Team::class)->findAll() as $team) {
+            if ($name === $team->name && 'Mannschaftsmeisterschaft' === $team->competition->name) {
+                return $team;
+            }
+        }
+
+        self::fail(sprintf('No league team %s.', $name));
     }
 
     private static function player(int $licence): Player

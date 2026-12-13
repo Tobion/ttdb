@@ -10,6 +10,7 @@ use App\Domain\Schedule\ScheduleConflict;
 use App\Domain\Schedule\ScheduleImpossible;
 use App\Domain\Schedule\ScheduleReview;
 use App\Domain\Venue\Weekday;
+use App\Entity\Team;
 use App\Entity\TeamMatch;
 use App\Repository\TeamMatchRepository;
 use App\Tests\Support\LeagueGroupFixture;
@@ -139,13 +140,13 @@ final class GroupScheduleTest extends KernelTestCase
         $this->generate();
         $match = array_values(array_filter(
             $this->groupMatches(),
-            static fn(TeamMatch $match): bool => 'chur-1' === $match->awayTeam?->slug,
+            fn(TeamMatch $match): bool => 'chur-1' === $this->key($match->awayTeam),
         ))[0];
         $week = $match->scheduledAt?->modify('monday this week')->format('Y-m-d');
 
         $this->service(GroupSchedule::class)->swapHomeAndAway($match);
 
-        self::assertSame('chur-1', $match->homeTeam?->slug);
+        self::assertSame('chur-1', $this->key($match->homeTeam));
         self::assertSame($this->fixture->teams['chur-1']->venue, $match->venue);
         self::assertSame('4', $match->scheduledAt?->format('N'), 'Thursday');
         self::assertSame($week, $match->scheduledAt?->modify('monday this week')->format('Y-m-d'));
@@ -187,15 +188,15 @@ final class GroupScheduleTest extends KernelTestCase
     }
 
     /**
-     * @return array<int, list<array{string, string}>> round => team slugs per match (by seed, or home first)
+     * @return array<int, list<array{string, string}>> round => team keys per match (by seed, or home first)
      */
     private function rounds(bool $oriented = false): array
     {
         $rounds = [];
 
         foreach ($this->groupMatches() as $match) {
-            $home = (string) $match->homeTeam?->slug;
-            $away = (string) $match->awayTeam?->slug;
+            $home = $this->key($match->homeTeam);
+            $away = $this->key($match->awayTeam);
             $pair = $oriented || ($match->homeTeam->seed ?? 0) < ($match->awayTeam->seed ?? 0)
                 ? [$home, $away]
                 : [$away, $home];
@@ -219,14 +220,14 @@ final class GroupScheduleTest extends KernelTestCase
     }
 
     /**
-     * @return array<int, string> seed => slug
+     * @return array<int, string> seed => team key
      */
     private function bySeed(): array
     {
         $seeds = [];
 
-        foreach ($this->fixture->teams as $slug => $team) {
-            $seeds[(int) $team->seed] = $slug;
+        foreach ($this->fixture->teams as $key => $team) {
+            $seeds[(int) $team->seed] = $key;
         }
 
         ksort($seeds);
@@ -247,5 +248,13 @@ final class GroupScheduleTest extends KernelTestCase
         self::assertInstanceOf($id, $service);
 
         return $service;
+    }
+
+    /**
+     * The fixture's key of the team ("chur-1").
+     */
+    private function key(?Team $team): string
+    {
+        return (string) array_search($team, $this->fixture->teams, strict: true);
     }
 }

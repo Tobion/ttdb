@@ -100,7 +100,6 @@ final class MatchFixture
             'competition' => $competition,
             'club' => $club,
             'number' => 1,
-            'slug' => strtolower($name) . '-1',
         ]);
         $team->replacePlayers($players);
         $team->changeContact(null, VenueFactory::createOne(['club' => $club, 'name' => 'Halle ' . $name]));

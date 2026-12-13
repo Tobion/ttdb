@@ -13,6 +13,7 @@ use App\Factory\AppUserFactory;
 use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
+use App\Tests\Support\LeagueTeamTrait;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -27,6 +28,7 @@ use function Zenstruck\Foundry\Persistence\save;
 
 final class MatchPageTest extends WebTestCase
 {
+    use LeagueTeamTrait;
     use ClockSensitiveTrait;
     use Factories;
     use NoMissingTranslationsTrait;
@@ -52,8 +54,8 @@ final class MatchPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextSame('h1', 'Heim 1 –:– gegen Gast 1');
-        self::assertSelectorExists('h1 a[href="/season/zh-2027-28/team/heim-1"]');
-        self::assertSelectorExists('h1 a[href="/season/zh-2027-28/team/gast-1"]');
+        self::assertSelectorExists(sprintf('h1 a[href="/team/%s"]', self::leagueTeamId('Heim', 1)));
+        self::assertSelectorExists(sprintf('h1 a[href="/team/%s"]', self::leagueTeamId('Gast', 1)));
         self::assertSelectorTextSame(
             'nav.breadcrumb',
             'Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1',

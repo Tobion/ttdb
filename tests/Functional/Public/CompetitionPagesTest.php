@@ -15,6 +15,7 @@ use App\Factory\PersonFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Tests\Functional\Match\MatchFixture;
+use App\Tests\Support\LeagueTeamTrait;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,6 +32,7 @@ use function Zenstruck\Foundry\Persistence\flush_after;
  */
 final class CompetitionPagesTest extends WebTestCase
 {
+    use LeagueTeamTrait;
     use ClockSensitiveTrait;
     use Factories;
     use NoMissingTranslationsTrait;
@@ -133,7 +135,7 @@ final class CompetitionPagesTest extends WebTestCase
         $this->enterResult(homeGames: 10);
 
         $this->client->enableProfiler();
-        $crawler = $this->client->request('GET', '/season/zh-2027-28/team/heim-1');
+        $crawler = $this->client->request('GET', '/team/' . self::leagueTeamId('Heim', 1));
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
@@ -163,13 +165,13 @@ final class CompetitionPagesTest extends WebTestCase
         $captain->changeContact('clara@example.com', '079 123 45 67');
         flush_after(static fn() => $team->changeContact($captain, $team->venue));
 
-        $this->client->request('GET', '/season/zh-2027-28/team/heim-1');
+        $this->client->request('GET', '/team/' . self::leagueTeamId('Heim', 1));
         self::assertSelectorTextContains('main dl', 'Clara Captain');
         self::assertSelectorTextContains('main dl', 'Kontaktdaten sind nach dem Anmelden sichtbar.');
         self::assertSelectorNotExists('main a[href="mailto:clara@example.com"]');
 
         $this->client->loginUser(AppUserFactory::createOne());
-        $this->client->request('GET', '/season/zh-2027-28/team/heim-1');
+        $this->client->request('GET', '/team/' . self::leagueTeamId('Heim', 1));
         self::assertSelectorExists('main a[href="mailto:clara@example.com"]');
         self::assertSelectorTextNotContains('main dl', 'Kontaktdaten sind nach dem Anmelden sichtbar.');
     }
@@ -221,12 +223,12 @@ final class CompetitionPagesTest extends WebTestCase
     {
         $season = $this->fixture->match->competition->season;
         $cup = CompetitionFactory::new()->cup()->create(['season' => $season]);
-        TeamFactory::createOne(['competition' => $cup, 'slug' => 'nur-cup-1']);
+        $cupTeam = TeamFactory::createOne(['competition' => $cup]);
 
         foreach ([
             '/season/1999-00',
-            '/season/zh-2027-28/team/unbekannt-1',
-            '/season/zh-2027-28/team/nur-cup-1',
+            '/team/01a00000-0000-7000-8000-000000000000',
+            '/team/' . $cupTeam->id->toRfc4122(),
             '/league/' . $cup->id->toRfc4122(),
         ] as $url) {
             $this->client->request('GET', $url);

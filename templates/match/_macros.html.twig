@@ -40,7 +40,7 @@
 #}
 {% macro team_link(team) -%}
     {%- if team and team.competition.type.value == 'league' -%}
-        <a href="{{ path('app_team_show', {season: team.competition.season.slug, slug: team.slug}) }}">{{ team.name }}</a>
+        <a href="{{ path('app_team_show', {id: team.id}) }}">{{ team.name }}</a>
     {%- elseif team and team.competition.type.value == 'cup' -%}
         <a href="{{ _self.cup_team_path(team) }}">{{ team.name }}</a>
     {%- else -%}

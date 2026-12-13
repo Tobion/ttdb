@@ -45,18 +45,18 @@ final class TeamAdminTest extends WebTestCase
         $cupCategory = CategoryFactory::createOne(['competition' => $cup, 'name' => 'Kategorie A']);
         $club = ClubFactory::createOne(['shortName' => 'Muster', 'slug' => 'muster']);
 
-        $assigned = self::team($club, ['competition' => $league, 'number' => 1, 'slug' => 'muster-1']);
+        $assigned = self::team($club, ['competition' => $league, 'number' => 1]);
         $assigned->assignTo($category, $group);
         save($assigned);
         // League team with category but without group: still to be assigned.
-        $withoutGroup = self::team($club, ['competition' => $league, 'number' => 2, 'slug' => 'muster-2']);
+        $withoutGroup = self::team($club, ['competition' => $league, 'number' => 2]);
         $withoutGroup->assignTo($category, null);
         save($withoutGroup);
-        $withdrawn = self::team($club, ['competition' => $league, 'number' => 3, 'slug' => 'muster-3']);
+        $withdrawn = self::team($club, ['competition' => $league, 'number' => 3]);
         $withdrawn->withdraw(new \DateTimeImmutable('2027-09-01'));
         save($withdrawn);
-        $newCupTeam = self::team($club, ['competition' => $cup, 'number' => 1, 'slug' => 'muster-1']);
-        $assignedCupTeam = self::team($club, ['competition' => $cup, 'number' => 2, 'slug' => 'muster-2']);
+        $newCupTeam = self::team($club, ['competition' => $cup, 'number' => 1]);
+        $assignedCupTeam = self::team($club, ['competition' => $cup, 'number' => 2]);
         $assignedCupTeam->assignTo($cupCategory, null);
         $anna = PlayerFactory::createOne(['person' => PersonFactory::new([
             'firstName' => 'Anna',

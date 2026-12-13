@@ -730,6 +730,10 @@ Source: `reference/previous_data/bern<yy><yy>.sql` (git-ignored, real personal d
 - Clubs and venues per region (club `legacy_id` unique per region); the newest season of the region decides
   club slugs and active venues.
 - Imported on dev: all seven seasons; a repeated import creates no duplicates; Zürich's import unchanged.
+- Teams without slugs (decided 2026-12-13): team pages `/team/{uuid}`, feeds `/calendar/team/{uuid}.ics`
+  (stable when a team is renumbered or its club renamed); the name is club short name + the league's team prefix
+  (`Competition::teamPrefix`, "Mannschaftszusatz" in the competition form) + number. The season switcher finds
+  the same team by club, number and prefix. Zürich 2009/10's second league phase has its own team pages now.
 - A season that is over leaves out what never happened in it: groups without teams (Bern: C3 2013/14 and 2014/15,
   C1 2020/21, B1 and C1 2021/22) and a cup without any match stored (Bern 2018/19: 7 teams only). A running
   season keeps them (teams and the draw may still come). No Zürich season is affected.

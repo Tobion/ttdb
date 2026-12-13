@@ -70,7 +70,6 @@ final class CupFixture
             'competition' => $this->cup,
             'club' => $club,
             'number' => 1,
-            'slug' => strtolower($name) . '-1',
         ]);
         $team->replacePlayers($players);
         $team->assignTo($this->category, null);

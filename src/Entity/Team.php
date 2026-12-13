@@ -20,7 +20,6 @@ use Symfony\Component\Uid\Uuid;
  * group are assigned by the TK.
  */
 #[ORM\Entity(repositoryClass: TeamRepository::class)]
-#[ORM\UniqueConstraint(name: 'team_competition_slug', columns: ['competition_id', 'slug'])]
 #[ORM\UniqueConstraint(name: 'team_competition_club_number', columns: ['competition_id', 'club_id', 'number'])]
 #[Auditable]
 final class Team
@@ -39,9 +38,6 @@ final class Team
 
     #[ORM\Column(type: Types::SMALLINT)]
     public private(set) int $number;
-
-    #[ORM\Column(length: 70)]
-    public private(set) string $slug;
 
     #[ORM\ManyToOne]
     public private(set) ?Category $category = null;
@@ -76,9 +72,9 @@ final class Team
     public private(set) Collection $teamPlayers;
 
     /**
-     * @internal use {@see \App\Domain\Team\TeamCreator}, which checks the number and sets the slug
+     * @internal use {@see \App\Domain\Team\TeamCreator}, which checks the number
      */
-    public function __construct(Competition $competition, Club $club, int $number, string $slug)
+    public function __construct(Competition $competition, Club $club, int $number)
     {
         if (!$competition->type->hasTeams()) {
             throw new \InvalidArgumentException('A tournament has player entries, not teams.');
@@ -88,20 +84,19 @@ final class Team
         $this->competition = $competition;
         $this->club = $club;
         $this->teamPlayers = new ArrayCollection();
-        $this->renumber($number, $slug);
+        $this->renumber($number);
     }
 
     /**
      * @internal use {@see \App\Domain\Team\TeamCreator::renumber()}, which keeps numbers unique
      */
-    public function renumber(int $number, string $slug): void
+    public function renumber(int $number): void
     {
         if ($number < 1) {
             throw new \InvalidArgumentException('The team number must be positive.');
         }
 
         $this->number = $number;
-        $this->slug = $slug;
     }
 
     /** "Swiss Life 1"; with the competition's team prefix "RUAG Thun S1" */

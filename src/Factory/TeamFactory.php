@@ -28,7 +28,6 @@ final class TeamFactory extends PersistentObjectFactory
             'competition' => CompetitionFactory::new(),
             'club' => ClubFactory::new(),
             'number' => $number,
-            'slug' => 'team-' . $number,
         ];
     }
 }

@@ -72,11 +72,11 @@ final class GroupScheduleAdminTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Keine Spiele.');
 
         $match = $this->groupMatches()[0];
-        $home = $match->homeTeam?->slug;
+        $home = $match->homeTeam?->name;
         $this->client->request('GET', $this->url());
         $this->client->submit($this->client->getCrawler()->filter(sprintf('#match-%s form', $match->id))->form());
         self::assertResponseRedirects();
-        self::assertNotSame($home, refresh($match)->homeTeam?->slug, 'home and away swapped');
+        self::assertNotSame($home, refresh($match)->homeTeam?->name, 'home and away swapped');
 
         $this->client->request('GET', $this->url());
         $this->client->submitForm('Veröffentlichen');

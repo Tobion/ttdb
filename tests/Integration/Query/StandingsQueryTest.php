@@ -127,7 +127,6 @@ final class StandingsQueryTest extends KernelTestCase
             'competition' => $group->category->competition,
             'club' => ClubFactory::new(['shortName' => $name]),
             'number' => 1,
-            'slug' => strtolower($name) . '-1',
         ]);
         $team->assignTo($group->category, $group);
         save($team);
