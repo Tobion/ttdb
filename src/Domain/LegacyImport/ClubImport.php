@@ -77,14 +77,14 @@ final readonly class ClubImport
     }
 
     /**
-     * The newest season imported so far decides what lasts beyond seasons: club slugs and active venues
+     * The newest season of the region imported so far decides what lasts beyond seasons: club slugs and active venues
      * (seasons are imported oldest first, so each one is the newest when imported; an older one imported
      * again later leaves them alone).
      */
     private function isNewest(SeasonImport $import): bool
     {
         // Not findAllNewestFirst(): its list is kept for the request, the import adds seasons.
-        $newest = $this->seasons->findOneBy([], ['startsOn' => 'DESC']);
+        $newest = $this->seasons->findOneBy(['region' => $import->season->region], ['startsOn' => 'DESC']);
 
         return null === $newest || $newest->startsOn <= $import->season->startsOn;
     }
@@ -115,7 +115,7 @@ final readonly class ClubImport
         $used = array_map(static fn(Venue $venue): string => $venue->id->toRfc4122(), $import->venues);
         $inactive = 0;
 
-        foreach ($this->keys->entityIdsWithPrefix('venue:') as $id) {
+        foreach ($this->keys->entityIdsWithPrefix($import->key('venue:')) as $id) {
             $venue = $this->entityManager->find(Venue::class, $id);
 
             if (null === $venue) {
@@ -172,16 +172,26 @@ final readonly class ClubImport
                 continue;
             }
 
-            $import->venues[$slot->int('HtNr')] = $this->venue($club, $location, $slot, $weekday);
+            $import->venues[$slot->int('HtNr')] = $this->venue($import, $club, $location, $slot, $weekday);
             $import->report->count('venues');
             $this->entityManager->flush();
         }
     }
 
-    private function venue(Club $club, LegacyRow $location, LegacyRow $slot, Weekday $weekday): Venue
-    {
+    private function venue(
+        SeasonImport $import,
+        Club $club,
+        LegacyRow $location,
+        LegacyRow $slot,
+        Weekday $weekday,
+    ): Venue {
         // The same hall can be used by several clubs and on several weekdays: one venue each.
-        $key = sprintf('venue:%d:%d:%s', $slot->int('HtClNr'), $slot->int('HtSlNr'), $slot->string('HtTag'));
+        $key = $import->key(sprintf(
+            'venue:%d:%d:%s',
+            $slot->int('HtClNr'),
+            $slot->int('HtSlNr'),
+            $slot->string('HtTag'),
+        ));
         $id = $this->keys->entityId($key);
         $venue = null === $id ? null : $this->entityManager->find(Venue::class, $id);
         $opensAt = self::time($slot->string('HtBegin'));
@@ -221,7 +231,7 @@ final readonly class ClubImport
                 continue;
             }
 
-            $key = sprintf('official:%d', $row->int('Nummer'));
+            $key = $import->key(sprintf('official:%d', $row->int('Nummer')));
             $id = $this->keys->entityId($key);
             $person = null === $id ? null : $this->entityManager->find(Person::class, $id);
 

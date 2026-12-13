@@ -66,6 +66,13 @@ final class Competition
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $registrationDeadline = null;
 
+    /**
+     * League: put before the team numbers where a second league of the season has the same clubs' teams – e.g. "S"
+     * for Bern's seniors (teams "RUAG Thun S1", slug "ruag-thun-s1", as in the old app).
+     */
+    #[ORM\Column(length: 5, nullable: true)]
+    public private(set) ?string $teamPrefix = null;
+
     /** @var Collection<int, Category> */
     #[ORM\OneToMany(targetEntity: Category::class, mappedBy: 'competition')]
     #[ORM\OrderBy(['sort' => 'ASC', 'name' => 'ASC'])]
@@ -113,6 +120,18 @@ final class Competition
     {
         $notes = trim((string) $notes);
         $this->notes = '' === $notes ? null : $notes;
+    }
+
+    /**
+     * Only before teams exist (their names and slugs contain it).
+     */
+    public function changeTeamPrefix(?string $prefix): void
+    {
+        if (null !== $prefix && 1 !== preg_match('/^[A-Z]{1,5}$/', $prefix)) {
+            throw new \InvalidArgumentException('A team prefix consists of 1–5 capital letters.');
+        }
+
+        $this->teamPrefix = $prefix;
     }
 
     public function rename(string $name): void

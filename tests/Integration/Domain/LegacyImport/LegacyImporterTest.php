@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Domain\LegacyImport;
 
+use App\Domain\Competition\CompetitionType;
 use App\Domain\LegacyImport\LegacyDataProblem;
 use App\Domain\LegacyImport\LegacyImporter;
 use App\Domain\LegacyImport\LegacyRow;
@@ -19,7 +20,9 @@ use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
 use App\Entity\Category;
 use App\Entity\Club;
+use App\Entity\Competition;
 use App\Entity\Game;
+use App\Entity\MatchGroup;
 use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\PlayerRegistration;
@@ -59,7 +62,7 @@ final class LegacyImporterTest extends KernelTestCase
     #[Test]
     public function importsASeason(): void
     {
-        $report = self::importer()->import(2024, self::source());
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source());
 
         self::assertSame(
             [
@@ -127,8 +130,8 @@ final class LegacyImporterTest extends KernelTestCase
     #[Test]
     public function aRepeatedImportReplacesTheSeasonalData(): void
     {
-        self::importer()->import(2024, self::source());
-        $report = self::importer()->import(2024, self::source());
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source());
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source());
 
         self::assertContains('Season 2024/25 imported before: its seasonal data was replaced.', $report->notes);
         self::assertSame(2, self::repositoryCount(Club::class));
@@ -142,7 +145,7 @@ final class LegacyImporterTest extends KernelTestCase
     #[Test]
     public function aDryRunSavesNothing(): void
     {
-        $report = self::importer()->dryRun(2024, self::source());
+        $report = self::importer()->dryRun(RegionFactory::zurich(), 2024, self::source());
 
         self::assertSame(2, $report->counts['league matches'] ?? 0);
         self::assertSame(0, self::repositoryCount(Season::class));
@@ -152,13 +155,13 @@ final class LegacyImporterTest extends KernelTestCase
     #[Test]
     public function importingANewerSeasonMakesItCurrent(): void
     {
-        self::importer()->import(2024, self::source());
-        $report = self::importer()->import(2025, self::source());
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source());
+        $report = self::importer()->import(RegionFactory::zurich(), 2025, self::source());
 
         self::assertContains('2025/26 marked as the current season.', $report->notes);
         self::assertSame(1, self::repositoryCount(Season::class, ['slug' => 'zh-2025-26', 'current' => true]));
 
-        $report = self::importer()->import(2024, self::source());
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source());
         self::assertSame(
             1,
             self::repositoryCount(Season::class, ['slug' => 'zh-2025-26', 'current' => true]),
@@ -179,7 +182,7 @@ final class LegacyImporterTest extends KernelTestCase
         self::entityManager()->persist($season);
         self::entityManager()->flush();
 
-        $report = self::importer()->import(2024, self::source());
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source());
 
         self::assertSame(1, self::repositoryCount(Season::class, ['slug' => 'zh-2030-31', 'current' => true]));
         self::assertNotContains('2024/25 marked as the current season.', $report->notes);
@@ -188,15 +191,14 @@ final class LegacyImporterTest extends KernelTestCase
     #[Test]
     public function olderSeasonsResultsAreReadAsTheOldAppShowedThem(): void
     {
-        $report = self::importer()
-            ->import(2024, self::source([
-                // Match 1 entered but not confirmed by the TK; match 2 a walkover without the flag (no games stored).
-                'MMMatches' => self::changeRows([0 => ['MMStatus' => 1, 'MMwo' => 0], 1 => ['MMwo' => 0]]),
-                // Match 1 stored twice (the whole sequence of games again).
-                'Spielresultate' => self::repeatRows(5),
-                // "15.10.2024" stored as 2015-10-20.
-                'Events' => self::changeRows([0 => ['EvDate1' => '2015-10-20']]),
-            ]));
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source([
+            // Match 1 entered but not confirmed by the TK; match 2 a walkover without the flag (no games stored).
+            'MMMatches' => self::changeRows([0 => ['MMStatus' => 1, 'MMwo' => 0], 1 => ['MMwo' => 0]]),
+            // Match 1 stored twice (the whole sequence of games again).
+            'Spielresultate' => self::repeatRows(5),
+            // "15.10.2024" stored as 2015-10-20.
+            'Events' => self::changeRows([0 => ['EvDate1' => '2015-10-20']]),
+        ]));
 
         $matches = self::entityManager()->getRepository(TeamMatch::class)->findBy([], ['scheduledAt' => 'ASC']);
         self::assertSame(1, $report->counts['unconfirmed league results'] ?? 0);
@@ -210,14 +212,13 @@ final class LegacyImporterTest extends KernelTestCase
     public function aPlayerWithoutLicenceNumberIsAnUnknownPlayer(): void
     {
         // Match 1: Beta's second player played (both singles, the doubles), but was not recorded (licence 0).
-        $report = self::importer()
-            ->import(2024, self::source([
-                'Spielresultate' => self::changeRows([
-                    1 => ['SrLiz21' => 0],
-                    3 => ['SrLiz21' => 0],
-                    4 => ['SrLiz22' => 0],
-                ]),
-            ]));
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source([
+            'Spielresultate' => self::changeRows([
+                1 => ['SrLiz21' => 0],
+                3 => ['SrLiz21' => 0],
+                4 => ['SrLiz22' => 0],
+            ]),
+        ]));
 
         $match = self::entityManager()->getRepository(TeamMatch::class)->findBy([], ['scheduledAt' => 'ASC'])[0];
         self::assertSame(MatchStatus::Played, $match->status);
@@ -239,16 +240,15 @@ final class LegacyImporterTest extends KernelTestCase
     #[Test]
     public function olderSeasonsTeamsAreAdapted(): void
     {
-        $report = self::importer()
-            ->import(2024, self::source([
-                // Alpha 1 plays in Beta's hall and has 4 regular players.
-                'Mannschaften' => self::changeRows([0 => ['MaHtNr1' => 2]]),
-                'Spielerstatus' => self::addRows([
-                    ['LizNr' => 102, 'MaNr' => 1, 'Status' => 1],
-                    ['LizNr' => 103, 'MaNr' => 1, 'Status' => 1],
-                    ['LizNr' => 990, 'MaNr' => 1, 'Status' => 1],
-                ]),
-            ]));
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source([
+            // Alpha 1 plays in Beta's hall and has 4 regular players.
+            'Mannschaften' => self::changeRows([0 => ['MaHtNr1' => 2]]),
+            'Spielerstatus' => self::addRows([
+                ['LizNr' => 102, 'MaNr' => 1, 'Status' => 1],
+                ['LizNr' => 103, 'MaNr' => 1, 'Status' => 1],
+                ['LizNr' => 990, 'MaNr' => 1, 'Status' => 1],
+            ]),
+        ]));
 
         $team = self::entityManager()->getRepository(Team::class)->findOneBy(['slug' => 'alpha-1']);
         self::assertInstanceOf(Team::class, $team);
@@ -266,7 +266,9 @@ final class LegacyImporterTest extends KernelTestCase
     public function aCupMatchStoredInAnotherCategoryIsPutWhereItsTeamsAre(): void
     {
         $report = self::importer()
-            ->import(2024, self::source(['MCMatches' => self::changeRows([0 => ['MCKat' => 0]])]));
+            ->import(RegionFactory::zurich(), 2024, self::source(['MCMatches' => self::changeRows([0 => [
+                'MCKat' => 0,
+            ]])]));
 
         self::assertContains('Cup match 3: stored in category 0, its teams are in category 1.', $report->notes);
         $match = self::entityManager()->getRepository(TeamMatch::class)->findOneBy(['cupRound' => 1]);
@@ -280,7 +282,9 @@ final class LegacyImporterTest extends KernelTestCase
     {
         // Stored with a wrong team number: Beta 1's players played.
         $report = self::importer()
-            ->import(2024, self::source(['MCMatches' => self::changeRows([0 => ['MCMaNr2' => 2]])]));
+            ->import(RegionFactory::zurich(), 2024, self::source(['MCMatches' => self::changeRows([0 => [
+                'MCMaNr2' => 2,
+            ]])]));
 
         self::assertContains(
             'Cup match 3: team 2-2 stored, but the players of team 2-1 played – taken as theirs.',
@@ -297,7 +301,9 @@ final class LegacyImporterTest extends KernelTestCase
     {
         // Fritz (203) played the doubles but no single.
         $report = self::importer()
-            ->import(2024, self::source(['Spielresultate' => self::changeRows([7 => ['SrLiz22' => 203]])]));
+            ->import(RegionFactory::zurich(), 2024, self::source(['Spielresultate' => self::changeRows([7 => [
+                'SrLiz22' => 203,
+            ]])]));
 
         self::assertNotContains('Match 3: no result imported – No lineup fits the stored singles.', $report->notes);
         $match = self::entityManager()->getRepository(TeamMatch::class)->findOneBy(['cupRound' => 1]);
@@ -318,18 +324,17 @@ final class LegacyImporterTest extends KernelTestCase
     public function aCupMatchNotStoredIsAWalkoverForTheTeamThatPlayedOn(): void
     {
         // Alpha 2 (seed 3) – Beta 1 (seed 2) not stored, Beta 1 played the final (the stored match).
-        $report = self::importer()
-            ->import(2024, self::source(['MCMann' => self::addRows([
-                [
-                    'CMInd' => 3,
-                    'CMClNr' => 1,
-                    'CMMaNr' => 2,
-                    'CMLiz1' => 103,
-                    'CMLiz2' => 0,
-                    'CMKat' => 1,
-                    'CMSetz' => 3,
-                ],
-            ])]));
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source(['MCMann' => self::addRows([
+            [
+                'CMInd' => 3,
+                'CMClNr' => 1,
+                'CMMaNr' => 2,
+                'CMLiz1' => 103,
+                'CMLiz2' => 0,
+                'CMKat' => 1,
+                'CMSetz' => 3,
+            ],
+        ])]));
 
         self::assertContains(
             'Kategorie A, round 1: Alpha 2 – Beta 1 not stored, Beta 1 played the next round – walkover.',
@@ -345,19 +350,18 @@ final class LegacyImporterTest extends KernelTestCase
     public function aThirdRoundWithOneGroupPerCategoryWasTheFinal(): void
     {
         // Like until 2017/18: two rounds of group evenings, then one final.
-        $report = self::importer()
-            ->import(2024, self::source([
-                'Events' => self::addRows([
-                    ['EvNr' => 202, 'EvType' => 'RL', 'EvDate' => '2024-11-26', 'EvTime' => '19:30:00'],
-                    ['EvNr' => 203, 'EvType' => 'RL', 'EvDate' => '2025-03-04', 'EvTime' => '19:30:00'],
-                ]),
-                'Teilnehmer' => self::addRows([
-                    ['TlnEvNr' => 202, 'TlnPos' => 1, 'TlnLizNr' => 101],
-                    ['TlnEvNr' => 202, 'TlnPos' => 2, 'TlnLizNr' => 201],
-                    ['TlnEvNr' => 203, 'TlnPos' => 1, 'TlnLizNr' => 102],
-                    ['TlnEvNr' => 203, 'TlnPos' => 2, 'TlnLizNr' => 201],
-                ]),
-            ]));
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source([
+            'Events' => self::addRows([
+                ['EvNr' => 202, 'EvType' => 'RL', 'EvDate' => '2024-11-26', 'EvTime' => '19:30:00'],
+                ['EvNr' => 203, 'EvType' => 'RL', 'EvDate' => '2025-03-04', 'EvTime' => '19:30:00'],
+            ]),
+            'Teilnehmer' => self::addRows([
+                ['TlnEvNr' => 202, 'TlnPos' => 1, 'TlnLizNr' => 101],
+                ['TlnEvNr' => 202, 'TlnPos' => 2, 'TlnLizNr' => 201],
+                ['TlnEvNr' => 203, 'TlnPos' => 1, 'TlnLizNr' => 102],
+                ['TlnEvNr' => 203, 'TlnPos' => 2, 'TlnLizNr' => 201],
+            ]),
+        ]));
 
         self::assertContains('RLT: 3 rounds, the last one the final (evenings: 1).', $report->notes);
         self::assertNotContains('RLT round 4 not played yet: week estimated.', $report->notes);
@@ -380,12 +384,12 @@ final class LegacyImporterTest extends KernelTestCase
         ])(self::entityManager()->getRepository(Category::class)->findOneBy(['name' => $name]) ?? self::fail($name));
 
         // Running: today's ranges.
-        self::importer()->import(2024, self::twoCategorySource());
+        self::importer()->import(RegionFactory::zurich(), 2024, self::twoCategorySource());
         self::assertSame([5, null], $range('Kategorie 1'));
 
         // Finished: the weaker category from 1 to Bruno's 5, the stronger one from 6 – Dora (5) is outside.
         self::mockTime('2025-12-01 12:00');
-        self::importer()->import(2024, self::twoCategorySource());
+        self::importer()->import(RegionFactory::zurich(), 2024, self::twoCategorySource());
         self::entityManager()->clear();
 
         self::assertSame([6, null], $range('Kategorie 1'));
@@ -411,7 +415,7 @@ final class LegacyImporterTest extends KernelTestCase
     {
         // The evening's third game (Dora – Bruno, 3:0) stored as 0:0.
         $report = self::importer()
-            ->import(2024, self::source(['Spielresultate' => self::changeRows([
+            ->import(RegionFactory::zurich(), 2024, self::source(['Spielresultate' => self::changeRows([
                 10 => ['SrSatz1' => 0, 'SrSatz2' => 0],
             ])]));
 
@@ -441,21 +445,20 @@ final class LegacyImporterTest extends KernelTestCase
             'SrSatz1' => $homeSets,
             'SrSatz2' => $awaySets,
         ];
-        $report = self::importer()
-            ->import(2024, self::source([
-                'Events' => self::addRows([
-                    ['EvNr' => 202, 'EvType' => 'RL', 'EvDate' => '2024-11-26', 'EvTime' => '19:30:00'],
-                    ['EvNr' => 203, 'EvType' => 'RL', 'EvDate' => '2025-03-04', 'EvTime' => '19:30:00'],
-                ]),
-                'Teilnehmer' => self::addRows([
-                    ['TlnEvNr' => 202, 'TlnPos' => 1, 'TlnLizNr' => 101],
-                    ['TlnEvNr' => 202, 'TlnPos' => 2, 'TlnLizNr' => 201],
-                    ['TlnEvNr' => 203, 'TlnPos' => 1, 'TlnLizNr' => 101],
-                    ['TlnEvNr' => 203, 'TlnPos' => 2, 'TlnLizNr' => 102],
-                    ['TlnEvNr' => 203, 'TlnPos' => 3, 'TlnLizNr' => 201],
-                ]),
-                'Spielresultate' => self::addRows([$game(20, 101, 102, 3, 0), $game(21, 101, 201, 3, 1)]),
-            ]));
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source([
+            'Events' => self::addRows([
+                ['EvNr' => 202, 'EvType' => 'RL', 'EvDate' => '2024-11-26', 'EvTime' => '19:30:00'],
+                ['EvNr' => 203, 'EvType' => 'RL', 'EvDate' => '2025-03-04', 'EvTime' => '19:30:00'],
+            ]),
+            'Teilnehmer' => self::addRows([
+                ['TlnEvNr' => 202, 'TlnPos' => 1, 'TlnLizNr' => 101],
+                ['TlnEvNr' => 202, 'TlnPos' => 2, 'TlnLizNr' => 201],
+                ['TlnEvNr' => 203, 'TlnPos' => 1, 'TlnLizNr' => 101],
+                ['TlnEvNr' => 203, 'TlnPos' => 2, 'TlnLizNr' => 102],
+                ['TlnEvNr' => 203, 'TlnPos' => 3, 'TlnLizNr' => 201],
+            ]),
+            'Spielresultate' => self::addRows([$game(20, 101, 102, 3, 0), $game(21, 101, 201, 3, 1)]),
+        ]));
 
         self::assertContains(
             'RLT evening 203: final not played to the end, game 3 recorded as not played.',
@@ -472,7 +475,7 @@ final class LegacyImporterTest extends KernelTestCase
     {
         // Two finals start two categories: Anna and Dora (207), Emil, Carla and Bruno (208). Bruno played
         // round 1 with Anna and Dora (201), then twice with Emil and Carla (206, 208).
-        $report = self::importer()->import(2024, self::twoCategorySource());
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::twoCategorySource());
 
         self::assertContains(
             'RLT evening 201: player 102 skipped (played most evenings in another category).',
@@ -498,8 +501,8 @@ final class LegacyImporterTest extends KernelTestCase
             self::entityManager()->getRepository(Team::class)->findBy([], ['slug' => 'ASC']),
         );
 
-        self::importer()->import(2024, self::source());
-        $report = self::importer()->import(2025, $renamed);
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source());
+        $report = self::importer()->import(RegionFactory::zurich(), 2025, $renamed);
         self::entityManager()->clear();
 
         self::assertContains('Club Gamma: slug alpha → gamma (renamed).', $report->notes);
@@ -510,7 +513,7 @@ final class LegacyImporterTest extends KernelTestCase
         self::assertContains('gamma-1', $teamSlugs());
 
         // An older season imported again leaves the newest season's slugs alone.
-        self::importer()->import(2024, self::source());
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source());
         self::entityManager()->clear();
         self::assertSame(
             'gamma',
@@ -521,9 +524,10 @@ final class LegacyImporterTest extends KernelTestCase
     #[Test]
     public function venuesTheNewestSeasonDoesNotUseAreInactive(): void
     {
-        self::importer()->import(2024, self::source());
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source());
         // The newer season without Beta's hall slot.
-        $report = self::importer()->import(2025, self::source(['Hallentermine' => self::removeRows([1])]));
+        $report = self::importer()
+            ->import(RegionFactory::zurich(), 2025, self::source(['Hallentermine' => self::removeRows([1])]));
         self::entityManager()->clear();
 
         self::assertSame(1, $report->counts['venues inactive (not used any more)'] ?? 0);
@@ -543,7 +547,7 @@ final class LegacyImporterTest extends KernelTestCase
     {
         self::mockTime('2027-12-01 12:00');
 
-        $report = self::importer()->import(2024, self::source());
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source());
 
         self::assertSame(0, self::repositoryCount(AppUser::class));
         self::assertContains(
@@ -565,7 +569,134 @@ final class LegacyImporterTest extends KernelTestCase
         self::entityManager()->flush();
 
         $this->expectException(LegacyDataProblem::class);
-        self::importer()->import(2024, self::source());
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source());
+    }
+
+    #[Test]
+    public function anotherRegionsSeasonIsImportedIntoThatRegion(): void
+    {
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source());
+        $bern = RegionFactory::createOne(['slug' => 'be']);
+        // Bern's old app: Anna under the same number (one person), its 102 is another person than Zürich's Bruno.
+        $bernSource = self::source(['Spieler' => self::changeRows([1 => ['Name' => 'Zweiter', 'Vorname' => 'Xaver']])]);
+
+        $report = self::importer()->import($bern, 2024, $bernSource);
+
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => 'zh-2024-25']));
+        self::assertSame(1, self::repositoryCount(Season::class, ['slug' => 'be-2024-25']));
+        self::assertSame(2, self::repositoryCount(Club::class, ['region' => $bern]), 'Bern\'s clubs 1 and 2');
+        $anna = self::player(101);
+        self::assertSame(
+            2,
+            self::repositoryCount(PlayerRegistration::class, ['player' => $anna]),
+            'one player, both regions',
+        );
+        self::assertSame('Bruno', self::player(102)->person->firstName, 'Zürich keeps its number');
+        $xaver = self::entityManager()->getRepository(Person::class)->findOneBy(['firstName' => 'Xaver']);
+        self::assertInstanceOf(Person::class, $xaver);
+        $xaverPlayer = self::entityManager()->getRepository(Player::class)->findOneBy(['person' => $xaver]);
+        self::assertGreaterThanOrEqual(5000, $xaverPlayer?->licenceNumber, 'a new number from the sequence');
+        self::assertContains('Licence 102 belongs to a player of another region: a new number.', $report->notes);
+
+        // A repeated import finds Bern's players again (no new ones).
+        $players = self::repositoryCount(Player::class);
+        self::importer()->import($bern, 2024, $bernSource);
+        self::assertSame($players, self::repositoryCount(Player::class));
+    }
+
+    #[Test]
+    public function theSeniorsCategoryIsACompetitionOfItsOwn(): void
+    {
+        // Bern: category S (age category) alongside A with the same team numbers.
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source([
+            'Spielgruppen' => self::addRows([['SgNr' => 4, 'SgKat' => 'S', 'SgGruppe' => 4, 'SgAKat' => 1]]),
+            'Mannschaften' => self::addRows([
+                ['MaInd' => 3, 'MaClNr' => 1, 'MaNr' => 1, 'MaSgNr' => 4, 'MaCapt' => 0, 'MaHtNr1' => 1],
+                ['MaInd' => 4, 'MaClNr' => 2, 'MaNr' => 1, 'MaSgNr' => 4, 'MaCapt' => 0, 'MaHtNr1' => 2],
+            ]),
+        ]));
+
+        $seniors = self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie S']);
+        self::assertInstanceOf(Category::class, $seniors);
+        self::assertSame('Seniorenmeisterschaft', $seniors->competition->name);
+        self::assertSame(2, self::repositoryCount(Team::class, ['competition' => $seniors->competition]));
+        // Teams of their own, named as in the old app: "Alpha S1" next to the championship's "Alpha 1".
+        $seniorsTeam = self::entityManager()
+            ->getRepository(Team::class)
+            ->findOneBy([
+                'competition' => $seniors->competition,
+                'number' => 1,
+                'club' => self::entityManager()->getRepository(Club::class)->findOneBy(['shortName' => 'Alpha']),
+            ]);
+        self::assertSame('Alpha S1', $seniorsTeam?->name);
+        self::assertSame('alpha-s1', $seniorsTeam->slug);
+        self::assertSame(
+            ['Gruppe S1'],
+            array_map(static fn(MatchGroup $group): string => $group->name, self::entityManager()
+                ->getRepository(MatchGroup::class)
+                ->findBy(['category' => $seniors])),
+            'the category\'s only group is number 1 (stored as 4)',
+        );
+        $league = self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie A']);
+        self::assertSame('Mannschaftsmeisterschaft', $league?->competition->name);
+        self::assertSame(1, self::repositoryCount(Team::class, [
+            'slug' => 'alpha-1',
+            'competition' => $league->competition,
+        ]));
+    }
+
+    #[Test]
+    public function aSeasonThatIsOverDoesNotBecomeCurrent(): void
+    {
+        self::mockTime('2027-12-01 12:00');
+
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source());
+
+        self::assertSame(0, self::repositoryCount(Season::class, ['current' => true]));
+        self::assertContains('2024/25 is over: not marked as the current season.', $report->notes);
+    }
+
+    #[Test]
+    public function aPastSeasonLeavesOutWhatNeverHappened(): void
+    {
+        self::mockTime('2027-12-01 12:00');
+        $source = self::source([
+            // A group prepared without teams, a cup with teams but no match stored.
+            'Spielgruppen' => self::addRows([['SgNr' => 2, 'SgKat' => 'B', 'SgGruppe' => 1]]),
+            'MCMatches' => static fn(array $rows): array => [],
+        ]);
+
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, $source);
+
+        self::assertNull(self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie B']));
+        self::assertNotNull(
+            self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie A']),
+        );
+        self::assertSame(0, self::repositoryCount(Competition::class, ['type' => CompetitionType::Cup]));
+        self::assertContains('Group B1 without teams: not imported.', $report->notes);
+        self::assertContains('Cup without matches: not imported.', $report->notes);
+    }
+
+    #[Test]
+    public function aRunningSeasonKeepsItsEmptyGroupsAndItsCupBeforeTheDraw(): void
+    {
+        self::importer()->import(RegionFactory::zurich(), 2024, self::source([
+            'Spielgruppen' => self::addRows([['SgNr' => 2, 'SgKat' => 'B', 'SgGruppe' => 1]]),
+            'MCMatches' => static fn(array $rows): array => [],
+        ]));
+
+        self::assertNotNull(
+            self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie B']),
+        );
+        self::assertSame(1, self::repositoryCount(Competition::class, ['type' => CompetitionType::Cup]));
+    }
+
+    private static function player(int $licence): Player
+    {
+        $player = self::entityManager()->getRepository(Player::class)->findOneBy(['licenceNumber' => $licence]);
+        self::assertInstanceOf(Player::class, $player);
+
+        return $player;
     }
 
     /**

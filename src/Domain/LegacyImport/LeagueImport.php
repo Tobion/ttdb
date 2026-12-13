@@ -22,6 +22,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * captain, venue and regular players (Mannschaften, Spielerstatus) and the matches (MMMatches) with lineup
  * and games rebuilt from the stored games ({@see LineupReconstructor}).
  *
+ * Bern (SPEC §2.9): the seniors' category S (age category, Spielgruppen.SgAKat) runs alongside the others with
+ * the same team numbers – a competition of its own.
+ *
  * Older seasons: a category regrouped in the middle of the season (2009/10: C1/C2, then C/D with the same
  * teams) gets its second phase as a competition of its own; teams with more than 3 regular players (up to 9
  * in 2006/07) keep the 3 who played most; a team playing in another club's hall gets no venue of its own,
@@ -36,17 +39,26 @@ final readonly class LeagueImport
 
     private const int REGULAR_PLAYERS = 3;
 
+    /** The "phase" of the seniors' groups: their own competition. */
+    private const int SENIORS = 0;
+
     public function import(SeasonImport $import): void
     {
-        $phaseOf = self::phases($import);
+        $phaseOf = self::withoutEmptyGroups($import, self::phases($import));
         $competitions = [];
 
         foreach (array_unique([1, ...array_values($phaseOf)]) as $phase) {
-            $competitions[$phase] = new Competition(
-                $import->season,
-                CompetitionType::League,
-                1 === $phase ? 'Mannschaftsmeisterschaft' : sprintf('Mannschaftsmeisterschaft – %d. Phase', $phase),
-            );
+            $competitions[$phase] = new Competition($import->season, CompetitionType::League, match ($phase) {
+                self::SENIORS => 'Seniorenmeisterschaft',
+                1 => 'Mannschaftsmeisterschaft',
+                default => sprintf('Mannschaftsmeisterschaft – %d. Phase', $phase),
+            });
+
+            // The seniors' teams as in the old app ("RUAG Thun S1"): apart from the same clubs' teams in the
+            // championship (their own pages and slugs).
+            if (self::SENIORS === $phase) {
+                $competitions[$phase]->changeTeamPrefix('S');
+            }
             $this->entityManager->persist($competitions[$phase]);
         }
 
@@ -63,22 +75,68 @@ final readonly class LeagueImport
     }
 
     /**
+     * A past season's groups without any team are left out (e.g. Bern 2021/22: categories B and C prepared, nobody
+     * played); a running season keeps them (teams may still be added).
+     *
+     * @param array<int, int> $phaseOf
+     *
+     * @return array<int, int> phase by legacy group number (SgNr) of the groups to import
+     */
+    private static function withoutEmptyGroups(SeasonImport $import, array $phaseOf): array
+    {
+        $withTeams = [];
+
+        foreach ($import->source->rows(LegacyTable::Teams) as $row) {
+            $withTeams[$row->int('MaSgNr')] = true;
+        }
+
+        foreach ($import->source->rows(LegacyTable::Groups) as $row) {
+            $group = $row->int('SgNr');
+            $phaseOf[$group] ??= 1;
+
+            if ($import->over && !array_key_exists($group, $withTeams)) {
+                unset($phaseOf[$group]);
+                $import->report->note(sprintf(
+                    'Group %s%d without teams: not imported.',
+                    $row->string('SgKat'),
+                    max(1, $row->int('SgGruppe')),
+                ));
+            }
+        }
+
+        return $phaseOf;
+    }
+
+    /**
      * The phase of each group: a group whose teams all played in an earlier group already is a later phase of
-     * the season (the old app duplicated the teams for it).
+     * the season (the old app duplicated the teams for it); the seniors' groups are {@see SENIORS}.
      *
      * @return array<int, int> phase by legacy group number (SgNr)
      */
     private static function phases(SeasonImport $import): array
     {
+        $phaseOf = [];
+
+        foreach ($import->source->rows(LegacyTable::Groups) as $row) {
+            if (!('S' === $row->string('SgKat') || 1 === $row->int('SgAKat'))) {
+                continue;
+            }
+
+            $phaseOf[$row->int('SgNr')] = self::SENIORS;
+        }
+
         $teamsOf = [];
 
         foreach ($import->source->rows(LegacyTable::Teams) as $row) {
+            if (array_key_exists($row->int('MaSgNr'), $phaseOf)) {
+                continue;
+            }
+
             $teamsOf[$row->int('MaSgNr')][] = $row->int('MaClNr') . '-' . $row->int('MaNr');
         }
 
         ksort($teamsOf);
         $seen = [];
-        $phaseOf = [];
 
         foreach ($teamsOf as $group => $keys) {
             $later = [] === array_diff($keys, array_keys($seen));
@@ -102,9 +160,24 @@ final readonly class LeagueImport
     {
         $categories = [];
         $groups = [];
+        // Groups per category: a category's only group is number 1 (Bern numbered them like the groups' ids).
+        $groupsOf = [];
 
         foreach ($import->source->rows(LegacyTable::Groups) as $row) {
-            $phase = $phaseOf[$row->int('SgNr')] ?? 1;
+            if (!array_key_exists($row->int('SgNr'), $phaseOf)) {
+                continue;
+            }
+
+            $key = $phaseOf[$row->int('SgNr')] . ':' . $row->string('SgKat');
+            $groupsOf[$key] = ($groupsOf[$key] ?? 0) + 1;
+        }
+
+        foreach ($import->source->rows(LegacyTable::Groups) as $row) {
+            if (!array_key_exists($row->int('SgNr'), $phaseOf)) {
+                continue;
+            }
+
+            $phase = $phaseOf[$row->int('SgNr')];
             $name = $row->string('SgKat');
             $key = $phase . ':' . $name;
 
@@ -113,15 +186,20 @@ final readonly class LeagueImport
                 $this->entityManager->persist($categories[$key]);
             }
 
-            $group = new MatchGroup($categories[$key], sprintf('Gruppe %s%d', $name, max(1, $row->int('SgGruppe'))));
+            $number = 1 === $groupsOf[$key] ? 1 : max(1, $row->int('SgGruppe'));
+            $group = new MatchGroup($categories[$key], sprintf('Gruppe %s%d', $name, $number));
             $group->publishSchedule($import->season->startsOn);
             $this->entityManager->persist($group);
             $groups[$row->int('SgNr')] = $group;
             $import->report->count('league groups');
         }
 
-        if (count($competitions) > 1) {
+        if (array_key_exists(2, $competitions)) {
             $import->report->note('League regrouped during the season: a competition per phase.');
+        }
+
+        if (array_key_exists(self::SENIORS, $competitions)) {
+            $import->report->note('Seniors\' category: a competition of its own.');
         }
 
         return $groups;

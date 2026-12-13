@@ -569,7 +569,7 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     anyway (WR 28.2), and the difference to the exact STT Elo evens out after a few games.
   - **Introduction** (decided 2026-12-11): warm up from the **earliest imported season (2006/07)** –
     the legacy seasons are replayed in order, then frozen with "only freeze"
-    (`app:rating:close 2026-27 --freeze-only`), so their classifications stay as they were.
+    (`app:rating:close zh-2026-27 --freeze-only`, after all regions' legacy seasons are imported), so their classifications stay as they were.
   - **TK override stays** (decided 2026-12-11): the TK can still change a single player's
     classification at any time as today (new history entry with "set by"); the computed
     classifications at season end are only the default.

@@ -146,7 +146,7 @@ final readonly class SearchQuery
         }
 
         $rows = $this->connection->fetchAllAssociative(<<<'SQL'
-            SELECT t.club_id, c.short_name || ' ' || t.number AS name, t.slug, s.slug AS season
+            SELECT t.club_id, c.short_name || ' ' || COALESCE(co.team_prefix, '') || t.number AS name, t.slug, s.slug AS season
             FROM team t
             JOIN club c ON c.id = t.club_id
             JOIN competition co ON co.id = t.competition_id

@@ -8,9 +8,9 @@ use App\Domain\Season\CurrentSeason;
 use App\Entity\Region;
 use App\Entity\Season;
 use App\Repository\LegacyImportKeyRepository;
-use App\Repository\RegionRepository;
 use App\Repository\SeasonRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 
 /**
  * The season a legacy import writes into (PLAN M16): created on the first import, emptied of its seasonal data
@@ -18,16 +18,13 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class LegacySeason
 {
-    /** The slug of the region the legacy seasons belong to (SPEC §2.9). */
-    public const string REGION = 'zh';
-
     public function __construct(
         private SeasonRepository $seasons,
-        private RegionRepository $regions,
         private LegacyImportKeyRepository $keys,
         private SeasonDataRemover $remover,
         private EntityManagerInterface $entityManager,
         private CurrentSeason $currentSeason,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -35,10 +32,9 @@ final readonly class LegacySeason
      *
      * @throws LegacyDataProblem if the season exists but was not created by the import
      */
-    public function prepare(int $startYear, ImportReport $report): Season
+    public function prepare(Region $region, int $startYear, ImportReport $report): Season
     {
-        $key = sprintf('season:%d', $startYear);
-        $region = $this->region();
+        $key = SeasonImport::regionKey($region, sprintf('season:%d', $startYear));
         $slug = Season::slugOf($region, $startYear);
         $existing = $this->seasons->findOneBy(['slug' => $slug]);
 
@@ -70,9 +66,10 @@ final readonly class LegacySeason
     }
 
     /**
-     * The current season after importing a season: without a current season (a fresh database) the newest one;
-     * a current season the import created moves on to a newer imported one (importing 2024, 2025, 2026 in a row
-     * ends with 2026 current). A current season created in the app is never changed by the import.
+     * The current season of the region after importing a season: without a current season (a fresh database) the
+     * newest one; a current season the import created moves on to a newer imported one (importing 2024, 2025, 2026
+     * in a row ends with 2026 current). A current season created in the app is never changed by the import, and a
+     * season that is over never becomes current (e.g. the old seasons of a region no longer playing).
      */
     public function updateCurrent(Season $imported, ImportReport $report): void
     {
@@ -83,29 +80,23 @@ final readonly class LegacySeason
             default => null,
         };
 
+        if (null !== $target && $target->endsOn < $this->clock->now()->setTime(hour: 0, minute: 0)) {
+            $report->note(sprintf('%s is over: not marked as the current season.', $target->name));
+
+            return;
+        }
+
         if (null !== $target && $target !== $current) {
             $this->currentSeason->switchTo($target);
             $report->note(sprintf('%s marked as the current season.', $target->name));
         }
     }
 
-    /**
-     * The legacy app is the one of the region Zürich (created by the migration).
-     *
-     * @throws LegacyDataProblem
-     */
-    private function region(): Region
-    {
-        return (
-            $this->regions->findOneBySlug(self::REGION) ?? throw new LegacyDataProblem(sprintf(
-                'The region "%s" does not exist.',
-                self::REGION,
-            ))
-        );
-    }
-
     private function createdByImport(Season $season): bool
     {
-        return $season->id->equals($this->keys->entityId(sprintf('season:%s', $season->startsOn->format('Y'))));
+        return $season->id->equals($this->keys->entityId(SeasonImport::regionKey(
+            $season->region,
+            sprintf('season:%d', $season->startYear),
+        )));
     }
 }

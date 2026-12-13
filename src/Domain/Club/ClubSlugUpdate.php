@@ -43,7 +43,7 @@ final readonly class ClubSlugUpdate
         $club->changeSlug($this->slugGenerator->uniqueSlug($club->shortName, $this->clubs->isSlugTaken(...)));
 
         foreach ($this->teams->findBy(['club' => $club]) as $team) {
-            $team->renumber($team->number, TeamCreator::slugFor($club, $team->number));
+            $team->renumber($team->number, TeamCreator::slugFor($club, $team->number, $team->competition->teamPrefix));
         }
 
         return $old;

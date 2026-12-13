@@ -104,9 +104,9 @@ final class Team
         $this->slug = $slug;
     }
 
-    /** "Swiss Life 1" */
+    /** "Swiss Life 1"; with the competition's team prefix "RUAG Thun S1" */
     public string $name {
-        get => $this->club->shortName . ' ' . $this->number;
+        get => $this->club->shortName . ' ' . ($this->competition->teamPrefix ?? '') . $this->number;
     }
 
     public function changeContact(?Person $captain, ?Venue $venue): void

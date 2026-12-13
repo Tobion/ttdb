@@ -37,7 +37,7 @@ final readonly class TeamCreator
     public function create(Competition $competition, Club $club, int $number): Team
     {
         $this->ensureFree($competition, $club, $number, null);
-        $team = new Team($competition, $club, $number, self::slugFor($club, $number));
+        $team = new Team($competition, $club, $number, self::slugFor($club, $number, $competition->teamPrefix));
         $this->entityManager->persist($team);
 
         return $team;
@@ -53,7 +53,7 @@ final readonly class TeamCreator
         }
 
         $this->ensureFree($team->competition, $team->club, $number, $team);
-        $team->renumber($number, self::slugFor($team->club, $number));
+        $team->renumber($number, self::slugFor($team->club, $number, $team->competition->teamPrefix));
     }
 
     private function ensureFree(Competition $competition, Club $club, int $number, ?Team $except): void
@@ -66,10 +66,10 @@ final readonly class TeamCreator
     }
 
     /**
-     * "{club slug}-{number}", e.g. "swiss-life-2".
+     * "{club slug}-{number}", e.g. "swiss-life-2"; with the competition's team prefix "ruag-thun-s1".
      */
-    public static function slugFor(Club $club, int $number): string
+    public static function slugFor(Club $club, int $number, ?string $prefix = null): string
     {
-        return $club->slug . '-' . $number;
+        return $club->slug . '-' . strtolower((string) $prefix) . $number;
     }
 }
