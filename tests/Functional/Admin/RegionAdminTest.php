@@ -62,6 +62,24 @@ final class RegionAdminTest extends WebTestCase
     }
 
     #[Test]
+    public function seasonAndClubListsShowTheRegionByName(): void
+    {
+        $region = RegionFactory::zurich();
+        SeasonFactory::new()->forYear(2027)->create();
+        ClubFactory::createOne();
+
+        foreach (['/admin/season', '/admin/club'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('table tbody', 'Zürich');
+            self::assertSelectorTextNotContains('table tbody', $region->id->toRfc4122());
+
+            $this->client->request('GET', $url . '/render-filters?filters[region][comparison]=%3D');
+            self::assertSelectorTextContains('select[name="filters[region][value]"]', 'SFFS Tischtennis Region Zürich');
+        }
+    }
+
+    #[Test]
     public function seasonsAndClubsAreCreatedInARegion(): void
     {
         SeasonFactory::new()->forYear(2027)->current()->create();

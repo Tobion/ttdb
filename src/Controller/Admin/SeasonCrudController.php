@@ -24,7 +24,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
-use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
@@ -78,7 +77,7 @@ final class SeasonCrudController extends DtoCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
-        yield AssociationField::new('region', 'season.region')->setSortProperty('name');
+        yield TextField::new('region.shortName', 'season.region')->setSortable(false);
         yield TextField::new('name', 'season.name');
         yield BooleanField::new('current', 'season.current')->renderAsSwitch(false);
         yield DateField::new('startsOn', 'season.starts_on');
@@ -91,7 +90,10 @@ final class SeasonCrudController extends DtoCrudController
     #[Override]
     public function configureFilters(Filters $filters): Filters
     {
-        return $filters->add(EntityFilter::new('region', 'season.region'));
+        return $filters->add(EntityFilter::new('region', 'season.region')->setFormTypeOption(
+            'value_type_options.choice_label',
+            'name',
+        ));
     }
 
     #[Override]

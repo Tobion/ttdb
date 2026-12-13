@@ -110,12 +110,16 @@ final class RegionsTest extends WebTestCase
         $this->client->request('GET', '/club/aare');
 
         self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('.breadcrumb a[href="/region/be"]', 'Region Bern');
         // The current season of the club's region, and only its seasons in the tabs.
         self::assertSelectorExists('.pills a[href="/club/aare?season=be-2027-28"][aria-current="page"]');
         self::assertSelectorNotExists('.pills a[href*="season=zh-"]');
 
         $this->client->request('GET', '/club/aare?season=zh-2027-28');
         self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/club/aare/history');
+        self::assertSelectorExists('.breadcrumb a[href="/region/be"]');
     }
 
     #[Test]

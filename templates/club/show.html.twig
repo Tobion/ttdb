@@ -6,7 +6,7 @@
 {% block title %}{{ club.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}"><a href="{{ path('app_club_index') }}">{{ 'club.title'|trans }}</a></nav>
+    <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}"><a href="{{ path('app_club_index') }}">{{ 'club.title'|trans }}</a> › <a href="{{ path('app_region_show', {slug: club.region.slug}) }}">{{ club.region.name }}</a></nav>
     <header class="club-header">
         {% if club.logo %}<img class="club-logo club-logo--large" src="{{ club_logo_url(club) }}" alt="{{ 'club_profile.logo_alt'|trans({'%club%': club.name}) }}">{% endif %}
         <div>

@@ -14,7 +14,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
-use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -52,7 +51,7 @@ final class ClubCrudController extends DtoCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
-        yield AssociationField::new('region', 'club.region')->setSortProperty('name');
+        yield TextField::new('region.shortName', 'club.region')->setSortable(false);
         yield TextField::new('name', 'club.name');
         yield TextField::new('shortName', 'club.short_name');
         yield TextField::new('slug', 'club.slug');
@@ -95,7 +94,10 @@ final class ClubCrudController extends DtoCrudController
     #[Override]
     public function configureFilters(Filters $filters): Filters
     {
-        return $filters->add(EntityFilter::new('region', 'club.region'));
+        return $filters->add(EntityFilter::new('region', 'club.region')->setFormTypeOption(
+            'value_type_options.choice_label',
+            'name',
+        ));
     }
 
     #[Override]
