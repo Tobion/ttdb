@@ -9,6 +9,7 @@ use App\Entity\Region;
 use App\Entity\Season;
 use App\Factory\AppUserFactory;
 use App\Factory\ClubFactory;
+use App\Factory\CompetitionFactory;
 use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
@@ -77,6 +78,25 @@ final class RegionAdminTest extends WebTestCase
             $this->client->request('GET', $url . '/render-filters?filters[region][comparison]=%3D');
             self::assertSelectorTextContains('select[name="filters[region][value]"]', 'SFFS Tischtennis Region Zürich');
         }
+    }
+
+    #[Test]
+    public function competitionsOfSeveralRegionsAreDistinguishable(): void
+    {
+        $bern = RegionFactory::createOne(['slug' => 'be']);
+        CompetitionFactory::createOne(['season' => SeasonFactory::new()->forYear(2027)]);
+        CompetitionFactory::createOne(['season' => SeasonFactory::new(['region' => $bern])->forYear(2027)]);
+
+        // Choice lists and filters: "Mannschaftsmeisterschaft ZH 2027/28" next to "… BE 2027/28".
+        $this->client->request('GET', '/admin/category/new');
+        self::assertSelectorTextContains('select[name="category[competition]"]', 'Mannschaftsmeisterschaft ZH 2027/28');
+        self::assertSelectorTextContains('select[name="category[competition]"]', 'Mannschaftsmeisterschaft BE 2027/28');
+
+        $this->client->request('GET', '/admin/team/render-filters?filters[competition][comparison]=%3D');
+        self::assertSelectorTextContains(
+            'select[name="filters[competition][value]"]',
+            'Mannschaftsmeisterschaft BE 2027/28',
+        );
     }
 
     #[Test]

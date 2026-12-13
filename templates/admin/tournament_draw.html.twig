@@ -1,6 +1,6 @@
 {% extends '@EasyAdmin/page/content.html.twig' %}
 
-{% block content_title %}{{ 'tournament_round.draw_of'|trans({'%round%': round.name, '%tournament%': round.competition.name ~ ' ' ~ round.competition.season.name}, 'admin') }}{% endblock %}
+{% block content_title %}{{ 'tournament_round.draw_of'|trans({'%round%': round.name, '%tournament%': round.competition.name ~ ' ' ~ round.competition.season.label}, 'admin') }}{% endblock %}
 
 {% macro post(step, round, category, csrf_token_id, label, fields = {}, class = 'btn btn-secondary btn-sm') %}
     <form method="post" action="{{ path('admin_tournament_round_draw_step', {id: round.id, step: step}) }}" class="d-inline">

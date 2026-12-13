@@ -228,7 +228,7 @@ final class SeasonCrudController extends DtoCrudController
         }
 
         $this->currentSeason->switchTo($season);
-        $this->addFlash('success', t('season.made_current', ['%season%' => $season->name], domain: 'admin'));
+        $this->addFlash('success', t('season.made_current', ['%season%' => $season->label], domain: 'admin'));
 
         return $this->redirect($this->indexUrl());
     }

@@ -2,7 +2,7 @@
 
 {% form_theme form '@EasyAdmin/crud/form_theme.html.twig' %}
 
-{% block content_title %}{{ 'cup.draw_of'|trans({'%category%': category.name, '%competition%': category.competition.name ~ ' ' ~ category.competition.season.name}, 'admin') }}{% endblock %}
+{% block content_title %}{{ 'cup.draw_of'|trans({'%category%': category.name, '%competition%': category.competition.name ~ ' ' ~ category.competition.season.label}, 'admin') }}{% endblock %}
 
 {% block head_stylesheets %}
     {{ parent() }}

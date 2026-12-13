@@ -22,7 +22,7 @@
                 <tbody>
                     {% for team in unassigned %}
                         <tr data-unassigned-team="{{ team.id }}">
-                            <td>{{ team.competition.name }} {{ team.competition.season.name }}</td>
+                            <td>{{ team.competition.name }} {{ team.competition.season.label }}</td>
                             <td>{{ team.name }}</td>
                             <td>{{ team.category ? team.category.name : '–' }}</td>
                             <td>{{ team.players()|map(player => player.person.fullName)|join(', ') }}</td>

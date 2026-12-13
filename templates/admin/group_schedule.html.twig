@@ -2,7 +2,7 @@
 
 {% form_theme form '@EasyAdmin/crud/form_theme.html.twig' %}
 
-{% block content_title %}{{ 'schedule.title_of'|trans({'%group%': group.category.name ~ ' – ' ~ group.name, '%competition%': group.category.competition.name ~ ' ' ~ group.category.competition.season.name}, 'admin') }}{% endblock %}
+{% block content_title %}{{ 'schedule.title_of'|trans({'%group%': group.category.name ~ ' – ' ~ group.name, '%competition%': group.category.competition.name ~ ' ' ~ group.category.competition.season.label}, 'admin') }}{% endblock %}
 
 {% block main %}
     <div class="ea-not-prose">
