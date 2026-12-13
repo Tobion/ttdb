@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Domain\Rating\ClosingMode;
 use App\Domain\Rating\RatingImpossible;
 use App\Domain\Rating\SeasonRatingClosing;
-use App\Entity\Season;
 use App\Repository\SeasonRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\MapInput;
@@ -36,39 +36,34 @@ final readonly class RatingCloseCommand
             return Command::FAILURE;
         }
 
-        if ($until->areRatingsFrozen()) {
-            $io->note(sprintf('%s is already closed.', $until->name));
+        if ($until->areRatingsClosed()) {
+            $io->note(sprintf('%s is already closed.', $until->label));
 
             return Command::SUCCESS;
         }
 
+        // The seasons of the season's region, oldest first (SPEC §2.9).
         while (
-            null !== ($season = $this->seasons->findOldestWithOpenRatings())
+            null !== ($season = $this->seasons->findOldestUnclosedOf($until->region))
             && $season->startsOn <= $until->startsOn
         ) {
             try {
-                $classified = $input->freezeOnly ? $this->freeze($season) : $this->closing->close($season, null);
+                $classified = $this->closing->close(
+                    $season,
+                    null,
+                    $input->freezeOnly ? ClosingMode::FreezeOnly : ClosingMode::ClassifyAndFreeze,
+                );
             } catch (RatingImpossible $exception) {
-                $io->error(sprintf('%s: %s', $season->name, $exception->getMessage()));
+                $io->error(sprintf('%s: %s', $season->label, $exception->getMessage()));
 
                 return Command::FAILURE;
             }
 
-            $io->writeln(sprintf('%s closed, %d classification(s) computed.', $season->name, $classified));
+            $io->writeln(sprintf('%s closed, %d classification(s) computed.', $season->label, $classified));
         }
 
-        $io->success(sprintf('Closed up to %s.', $until->name));
+        $io->success(sprintf('Closed up to %s.', $until->label));
 
         return Command::SUCCESS;
-    }
-
-    /**
-     * @return int no classifications computed
-     */
-    private function freeze(Season $season): int
-    {
-        $this->closing->freeze($season);
-
-        return 0;
     }
 }

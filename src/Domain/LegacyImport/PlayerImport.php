@@ -58,7 +58,7 @@ final readonly class PlayerImport
 
             if ($row->int('SFSClass') > 0) {
                 $this->entityManager->persist(
-                    new Classification($player, $import->season, $row->int('SFSClass'), false, $start, $start),
+                    new Classification($player, $row->int('SFSClass'), false, $start, $start),
                 );
                 $import->report->count('classifications');
             }

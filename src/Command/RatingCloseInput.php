@@ -12,7 +12,7 @@ use Symfony\Component\Console\Attribute\Option;
  */
 final class RatingCloseInput
 {
-    #[Argument(description: 'Slug of the last season to close, e.g. 2025-26')]
+    #[Argument(description: 'Slug of the last season to close (its region), e.g. zh-2025-26')]
     public string $until;
 
     #[Option(description: 'Only freeze the ratings, do not compute classifications for the next season')]

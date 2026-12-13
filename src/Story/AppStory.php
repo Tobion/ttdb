@@ -306,7 +306,7 @@ final class AppStory extends Story
     private function createUnregisteredPlayers(Season $previous): void
     {
         // Former players who paused: licence number (from the sequence) and a classification from 2026/27,
-        // which is carried over when a club registers them again.
+        // which applies again when a club registers them (global, SPEC §2.9).
         for ($i = 0; $i < self::UNREGISTERED_PLAYERS; ++$i) {
             $player = PlayerFactory::createOne();
             $player->assignLicenceNumber($this->licenceNumbers->next());

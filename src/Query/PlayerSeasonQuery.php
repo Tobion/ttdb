@@ -81,7 +81,7 @@ final readonly class PlayerSeasonQuery
             }
         }
 
-        $classifications = $this->classifications->findForPlayers(array_values($opponents), $season);
+        $classifications = $this->classifications->findForPlayers(array_values($opponents), $season->endsOn);
         $rows = [];
 
         foreach ($games as $game) {

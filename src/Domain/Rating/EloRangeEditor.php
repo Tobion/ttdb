@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Domain\Rating;
 
 use App\Entity\EloRange;
-use App\Entity\Season;
 use App\Repository\EloRangeRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Saves a season's own Elo range table (SPEC §2.5); later seasons without a table of their own inherit it.
+ * Saves a season year's own Elo range table (SPEC §2.5, §2.9: for all regions); later years without a table of
+ * their own inherit it.
  */
 final readonly class EloRangeEditor
 {
@@ -19,11 +19,14 @@ final readonly class EloRangeEditor
         private EntityManagerInterface $entityManager,
     ) {}
 
-    public function save(Season $season, EloRangeTable $table): void
+    /**
+     * Saves the table of a season year (all regions' seasons starting in it, SPEC §2.9).
+     */
+    public function save(int $startYear, EloRangeTable $table): void
     {
         $existing = [];
 
-        foreach ($this->ranges->findOfSeason($season) as $range) {
+        foreach ($this->ranges->findOfYear($startYear) as $range) {
             $existing[$range->classification] = $range;
         }
 
@@ -35,7 +38,7 @@ final readonly class EloRangeEditor
                 continue;
             }
 
-            $this->entityManager->persist(new EloRange($season, $classification, $min, $starting));
+            $this->entityManager->persist(new EloRange($startYear, $classification, $min, $starting));
         }
 
         foreach ($existing as $range) {

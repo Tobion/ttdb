@@ -660,14 +660,17 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | Table | Key columns | Notes |
 |---|---|---|
 | `region` | name, short_name, slug (`zh`) | §2.9 |
-| `season` | region_id, name (`2027/28`, unique per region), slug (`zh-2027-28`), starts_on, ends_on, registration_deadline, late_registration_deadline (31.1.), substitute_limit, is_current | |
+| `season` | region_id, name (`2027/28`, unique per region), slug (`zh-2027-28`), starts_on, ends_on, registration_deadline, late_registration_deadline (31.1.), substitute_limit, is_current, ratings_closed_at | |
 | `club` | region_id, name, short_name, slug, homepage?, logo?, legacy_id? (legacy club number `ClNr`, unique, editable in the admin) | identified by the slug; no own club number |
 | `person` | last_name, first_name, email, phone_mobile, phone_business, phone_private, company, department, address_street/zip/city (embedded `Address`), gender?, birth_year? | contact data private |
 | `app_user` | person_id (unique), email (unique, login), is_tk, last_login_at | account; magic-link login |
 | `club_admin` | user_id, club_id | club admin rights (`ROLE_CLUB_ADMIN` voter); several per club |
 | `player` | person_id (unique), licence_number (unique, nullable until confirmed) | licence number sequence starts at 5000 |
 | `player_registration` | player_id, season_id, club_id, status (`Pending`/`Confirmed`), registered_by/at, confirmed_by/at | unique (player, season) – one club per season |
-| `classification` | player_id, season_id, value (smallint), provisional, valid_from, set_by, set_at | history; current = latest valid |
+| `classification` | player_id, value (smallint), provisional, valid_from, set_by, set_at, resets_rating | history, global (§2.9); in effect on a day = newest decision already valid |
+| `elo_range` | start_year, classification, min_elo, starting_elo | per season year, all regions (§2.5, §2.9) |
+| `rating_freeze` / `starting_rating` | frozen_on, frozen_at / freeze_id, player_id, rating | ratings frozen up to a day; the replay starts at the latest (§2.9) |
+| `rating_day` | player_id, day (unique together), season_id, games, wins, rating_before, rating, reset | rating history; season_id = the season the player's day belongs to (§2.9) |
 | `venue` | club_id, name, slug, address_street/zip/city (embedded `Address`), phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
 | `competition` | season_id, type (`League`/`Cup`), name, match_format, first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
@@ -739,7 +742,12 @@ players stay one record across regions and joint tournaments are possible later.
     entry simply applies.
   - **Elo ranges** are global per season year (start year, e.g. 2027 for all 2027/28 seasons); a year
     without its own table uses the newest earlier year's, else the built-in STT table.
-  - **Closing a season stays a TK action per season** – there is no global cut date. *Classifying*
+  - **Each day of the rating history belongs to a season** (for the per-season figures): the season of the
+    player's first game that day, else a season containing the day in which they play (a reset day between
+    seasons moves to the next season's first day).
+  - **Closing a season stays a TK action per season** – there is no global cut date; the seasons of a region
+    are closed oldest first, the regions independently, each season once (classify and freeze, only one of
+    them, or – when there is nothing left to do – neither). *Classifying*
     computes the new classifications of the season's players from their rating **on the season's last
     day** (from the rating history), valid from the next season. *Freezing* (optional) fixes **all**
     ratings up to the season's end date (all regions): the replay then starts from that snapshot and

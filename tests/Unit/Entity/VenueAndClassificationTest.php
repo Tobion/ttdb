@@ -10,7 +10,6 @@ use App\Entity\Club;
 use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\Region;
-use App\Entity\Season;
 use App\Entity\Venue;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -58,18 +57,12 @@ final class VenueAndClassificationTest extends TestCase
     public function classificationMustBeInRange(): void
     {
         $player = new Player(new Person('Anna', 'Muster'));
-        $season = new Season(
-            self::region(),
-            2027,
-            new \DateTimeImmutable('2027-08-01'),
-            new \DateTimeImmutable('2028-05-31'),
-        );
         $now = new \DateTimeImmutable();
 
-        self::assertSame(12, new Classification($player, $season, 12, false, $now, $now)->value);
+        self::assertSame(12, new Classification($player, 12, false, $now, $now)->value);
 
         $this->expectException(\InvalidArgumentException::class);
-        new Classification($player, $season, 0, true, $now, $now);
+        new Classification($player, 0, true, $now, $now);
     }
 
     private static function venue(): Venue

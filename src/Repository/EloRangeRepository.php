@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\EloRange;
-use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -20,10 +19,10 @@ final class EloRangeRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return list<EloRange> the season's own table, by classification
+     * @return list<EloRange> the season year's own table, by classification
      */
-    public function findOfSeason(Season $season): array
+    public function findOfYear(int $startYear): array
     {
-        return array_values($this->findBy(['season' => $season], ['classification' => 'ASC']));
+        return array_values($this->findBy(['startYear' => $startYear], ['classification' => 'ASC']));
     }
 }

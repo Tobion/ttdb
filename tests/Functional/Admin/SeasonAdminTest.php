@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Admin;
 
 use App\Entity\EloRange;
+use App\Entity\RatingFreeze;
 use App\Entity\Season;
 use App\Factory\AppUserFactory;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -126,27 +128,31 @@ final class SeasonAdminTest extends WebTestCase
             'elo_ranges[rows][5][startingElo]' => '970',
         ]);
         self::assertResponseRedirects();
-        $ranges = repository(EloRange::class)->findBy(['season' => $season], ['classification' => 'ASC']);
+        $ranges = repository(EloRange::class)->findBy(['startYear' => $season->startYear], ['classification' => 'ASC']);
         self::assertCount(22, $ranges);
         self::assertSame(970, $ranges[5]->startingElo);
     }
 
     #[Test]
-    public function closesTheRatingsOfTheOldestOpenSeason(): void
+    public function closesTheRatingsOfTheOldestOpenSeasonOfEachRegion(): void
     {
         $season = SeasonFactory::new()->forYear(2026)->current()->create();
         $next = SeasonFactory::new()->forYear(2027)->create();
+        $bern = SeasonFactory::new(['region' => RegionFactory::createOne(['slug' => 'be'])])->forYear(2027)->create();
 
         $this->client->request('GET', '/admin/season');
         self::assertSelectorCount(1, sprintf('a[href*="/admin/season/%s/close-ratings"]', $season->id));
         self::assertSelectorNotExists(sprintf('a[href*="/admin/season/%s/close-ratings"]', $next->id));
+        self::assertSelectorCount(1, sprintf('a[href*="/admin/season/%s/close-ratings"]', $bern->id), 'other region');
 
         $this->client->request('GET', sprintf('/admin/season/%s/close-ratings', $season->id));
         self::assertSelectorTextContains('body', 'Klassierungen für 2027/28 aus den Elo-Bereichen berechnen');
+        self::assertSelectorTextContains('body', 'Elo-Werte bis Ende 2026/27 einfrieren');
         $this->client->submitForm('Speichern');
         $this->client->followRedirect();
 
-        self::assertSelectorTextContains('body', '2026/27 abgeschlossen, 0 Klassierungen berechnet.');
-        self::assertNotNull(refresh($season)->ratingsFrozenAt);
+        self::assertSelectorTextContains('body', 'Zürich 2026/27 abgeschlossen, 0 Klassierungen berechnet.');
+        self::assertNotNull(refresh($season)->ratingsClosedAt);
+        self::assertSame(1, repository(RatingFreeze::class)->count([]));
     }
 }

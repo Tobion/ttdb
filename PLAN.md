@@ -789,8 +789,9 @@ changes the season URLs, so it should not wait until after go-live.
   The "page of another season" notice links to the current season of the same region. Dev data: a second
   fake region "Region Bern (Beispiel)" with a current season, two clubs and a player who switched regions.
 
-**M18b – Global classifications and Elo by date (before a second region plays)** – with one region
-this changes no results.
+**M18b – Global classifications and Elo by date (before a second region plays)** ✅ (done 2026-12-13) – with
+one region this changes almost no results (a player without a classification entry in a season now starts from
+their latest classification instead of the lowest one).
 - `classification` without `season_id` (history per player with valid-from date); lookups "in a
   season" use the season's clamped date (seeding, standings, match reports, cup seeding, tournaments,
   career page, player lists). No carry-over entry on registration any more.
@@ -801,6 +802,15 @@ this changes no results.
   freeze date (+ per season "classified at"); the `FOR UPDATE` lock on open seasons becomes a global
   lock (`symfony/lock` or a lock row). `rating_day`: unique per player and day across regions – the
   season figures (Shootingstar etc.) use the season's date range and players instead of `season_id`.
+- Done as: `RatingFreeze` (frozen_on, frozen_at) + `StartingRating` per freeze; `Season::ratingsClosedAt`
+  (closed once, oldest first per region); the replay (`RatingReplay` with `ReplayCalendar` and
+  `ReplayClassifications`) covers all regions' open seasons (ending after the latest freeze) as one timeline and
+  still locks those season rows `FOR UPDATE`; `rating_day.season_id` stays – each day is attributed to a season,
+  so the season figures are unchanged. `SeasonRatingClosing::close()` with a `ClosingMode` (classify and freeze,
+  only one, or neither); the close dialog warns about matches without a result up to the freeze day. Migration:
+  each closed season becomes a freeze up to its end with the starting ratings of the next season; Elo ranges get
+  the season's start year; classifications lose the season. The factory's `season` attribute on
+  classifications means "valid from the season's first day".
 - `SeasonRatingClosing`: classify from the rating on the season's last day; optional freeze up to the
   season end (only forward; no "oldest first" rule); warning about matches without results before the
   freeze date. Tests with a player playing in two regions in the same season.

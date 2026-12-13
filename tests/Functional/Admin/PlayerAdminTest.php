@@ -60,13 +60,13 @@ final class PlayerAdminTest extends WebTestCase
     #[Test]
     public function changesClassificationWithRatingReset(): void
     {
-        $season = SeasonFactory::new()->current()->create();
         $player = PlayerFactory::new()->create();
 
         $this->client->request('GET', sprintf('/admin/player/%s/classification', $player->id));
         self::assertSelectorTextContains('body', 'Elo-Wert zurücksetzen');
+        // Global (SPEC §2.9): no season to choose, only from when it is valid.
+        self::assertSelectorNotExists('[name="classification[season]"]');
         $this->client->submitForm('Speichern', [
-            'classification[season]' => $season->id->toRfc4122(),
             'classification[value]' => '8',
             'classification[resetsRating]' => '1',
         ]);

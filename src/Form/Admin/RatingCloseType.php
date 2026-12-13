@@ -21,6 +21,12 @@ final class RatingCloseType extends AbstractType
             'help' => $options['can_classify'] ? 'rating_close.classify_help' : 'rating_close.classify_past',
             'required' => false,
             'disabled' => !$options['can_classify'],
+        ])->add('freeze', CheckboxType::class, [
+            'label' => 'rating_close.freeze',
+            'label_translation_parameters' => ['%season%' => $options['season']],
+            'help' => $options['can_freeze'] ? 'rating_close.freeze_help' : 'rating_close.freeze_done',
+            'required' => false,
+            'disabled' => !$options['can_freeze'],
         ]);
     }
 
@@ -31,9 +37,13 @@ final class RatingCloseType extends AbstractType
             'data_class' => RatingCloseData::class,
             'translation_domain' => 'admin',
             'can_classify' => true,
+            'can_freeze' => true,
             'next_season' => '',
+            'season' => '',
         ]);
         $resolver->setAllowedTypes('can_classify', 'bool');
+        $resolver->setAllowedTypes('can_freeze', 'bool');
+        $resolver->setAllowedTypes('season', 'string');
         $resolver->setAllowedTypes('next_season', 'string');
     }
 }

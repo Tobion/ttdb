@@ -63,11 +63,11 @@ final class Season
     public private(set) bool $current = false;
 
     /**
-     * When the season's Elo ratings were frozen (SPEC §2.5): a closed season is never recalculated; its
-     * final ratings are the starting ratings of the next season.
+     * When the TK closed the season's Elo ratings (SPEC §2.5, §2.9): classified the next season and/or froze the
+     * ratings up to its end. Each season is closed once, the seasons of a region oldest first.
      */
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
-    public private(set) ?\DateTimeImmutable $ratingsFrozenAt = null;
+    public private(set) ?\DateTimeImmutable $ratingsClosedAt = null;
 
     /** @var Collection<int, BlockedDate> */
     #[ORM\OneToMany(targetEntity: BlockedDate::class, mappedBy: 'season', cascade: ['persist'], orphanRemoval: true)]
@@ -212,14 +212,14 @@ final class Season
      *
      * @internal
      */
-    public function freezeRatings(\DateTimeImmutable $at): void
+    public function closeRatings(\DateTimeImmutable $at): void
     {
-        $this->ratingsFrozenAt ??= $at;
+        $this->ratingsClosedAt ??= $at;
     }
 
-    public function areRatingsFrozen(): bool
+    public function areRatingsClosed(): bool
     {
-        return null !== $this->ratingsFrozenAt;
+        return null !== $this->ratingsClosedAt;
     }
 
     /**

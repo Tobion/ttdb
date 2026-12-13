@@ -9,6 +9,9 @@ namespace App\Form\Admin;
  */
 final class RatingCloseData
 {
-    /** Compute the next season's classifications from the Elo ranges (otherwise only freeze the ratings). */
+    /** Compute the next season's classifications from the Elo ranges. */
     public bool $classify = true;
+
+    /** Freeze the ratings (all regions) up to the season's last day. */
+    public bool $freeze = true;
 }

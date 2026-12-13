@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\ClubAdmin;
 
+use App\Domain\Player\CurrentClassification;
 use App\Entity\Classification;
 use App\Entity\Club;
 use App\Entity\Player;
@@ -55,7 +56,7 @@ final class PlayerRegistrationTest extends WebTestCase
     }
 
     #[Test]
-    public function carriesOverLastSeasonsPlayersWithTheirClassification(): void
+    public function carriesOverLastSeasonsPlayersWhoKeepTheirClassification(): void
     {
         $anna = $this->previousPlayer('Anna', 5);
         $ben = $this->previousPlayer('Ben', 8);
@@ -77,7 +78,7 @@ final class PlayerRegistrationTest extends WebTestCase
         self::assertFalse($registration->confirmed);
         self::assertSame(5, $this->classification($anna)->value);
         self::assertFalse($this->classification($anna)->provisional);
-        self::assertSame('2027-08-01', $this->classification($anna)->validFrom->format('Y-m-d'));
+        self::assertSame(1, ClassificationFactory::repository()->count(['player' => $anna]), 'nothing carried over');
         self::assertSame(8, $this->classification($ben)->value);
 
         $this->client->followRedirect();
@@ -213,12 +214,14 @@ final class PlayerRegistrationTest extends WebTestCase
         return refresh($registration);
     }
 
+    /**
+     * The classification in effect in the season (global history, SPEC §2.9).
+     */
     private function classification(Player $player): Classification
     {
-        $classification = ClassificationFactory::repository()->findOneBy([
-            'player' => $player,
-            'season' => $this->season,
-        ]);
+        $current = self::getContainer()->get(CurrentClassification::class);
+        self::assertInstanceOf(CurrentClassification::class, $current);
+        $classification = $current->of($player, $this->season);
         self::assertInstanceOf(Classification::class, $classification);
 
         return $classification;

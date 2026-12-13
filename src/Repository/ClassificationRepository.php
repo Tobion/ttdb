@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Classification;
 use App\Entity\Player;
+use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\Criteria;
@@ -26,37 +27,13 @@ final class ClassificationRepository extends ServiceEntityRepository
     }
 
     /**
-     * The final classification of the latest earlier season in which the player was classified
-     * (carried over when the player is registered again, SPEC §2.5).
-     */
-    public function findFinalBefore(Player $player, Season $season): ?Classification
-    {
-        $query = $this
-            ->createQueryBuilder('c')
-            ->join('c.season', 's')
-            ->andWhere('c.player = :player')
-            ->andWhere('s.startsOn < :startsOn')
-            ->andWhere('c.validFrom <= s.endsOn')
-            ->setParameter('player', $player)
-            ->setParameter('startsOn', $season->startsOn, Types::DATE_IMMUTABLE)
-            ->orderBy('s.startsOn', 'DESC')
-            ->addOrderBy('c.setAt', 'DESC')
-            ->addOrderBy('c.id', 'DESC')
-            ->setMaxResults(1)
-            ->getQuery();
-
-        return self::resultsOf($query->getResult(), Classification::class)[0] ?? null;
-    }
-
-    /**
      * The classification in effect on the given day: the newest decision (latest setAt) among those
      * already valid on that day. A later decision replaces earlier ones from its validFrom on.
      */
-    public function findEffective(Player $player, Season $season, \DateTimeImmutable $on): ?Classification
+    public function findEffective(Player $player, \DateTimeImmutable $on): ?Classification
     {
         $criteria = Criteria::create()
             ->where(Criteria::expr()->eq('player', $player))
-            ->andWhere(Criteria::expr()->eq('season', $season))
             ->andWhere(Criteria::expr()->lte('validFrom', $on->setTime(hour: 0, minute: 0)))
             ->orderBy(['setAt' => Order::Descending, 'id' => Order::Descending])
             ->setMaxResults(1);
@@ -67,24 +44,51 @@ final class ClassificationRepository extends ServiceEntityRepository
     }
 
     /**
-     * All classifications of the given players in a season (to find the one in effect on a day in PHP,
-     * see {@see findEffective()} for the rule).
+     * All classifications of the given players valid by the day (to find the one in effect on it in PHP, see
+     * {@see findEffective()} for the rule).
      *
      * @param list<Player> $players
      *
      * @return list<Classification>
      */
-    public function findForPlayers(array $players, Season $season): array
+    public function findForPlayers(array $players, ?\DateTimeImmutable $validBy = null): array
     {
         if ([] === $players) {
             return [];
         }
 
-        $query = $this
+        $builder = $this
             ->createQueryBuilder('c')
             ->andWhere('c.player IN (:players)')
-            ->andWhere('c.season = :season')
-            ->setParameter('players', $players)
+            ->setParameter('players', $players);
+
+        if (null !== $validBy) {
+            $builder->andWhere('c.validFrom <= :validBy')->setParameter(
+                'validBy',
+                $validBy->setTime(hour: 0, minute: 0),
+                Types::DATE_IMMUTABLE,
+            );
+        }
+
+        return self::resultsOf($builder->getQuery()->getResult(), Classification::class);
+    }
+
+    /**
+     * All classifications valid by the day of the players registered in the season (lists over a season).
+     *
+     * @return list<Classification>
+     */
+    public function findForPlayersOfSeason(Season $season, \DateTimeImmutable $validBy): array
+    {
+        $query = $this
+            ->createQueryBuilder('c')
+            ->andWhere('c.validFrom <= :validBy')
+            ->andWhere(
+                'EXISTS (SELECT 1 FROM '
+                . PlayerRegistration::class
+                . ' r WHERE r.player = c.player AND r.season = :season)',
+            )
+            ->setParameter('validBy', $validBy->setTime(hour: 0, minute: 0), Types::DATE_IMMUTABLE)
             ->setParameter('season', $season)
             ->getQuery();
 

@@ -12,7 +12,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The Elo ranking across seasons (SPEC §2.5): every player's latest rating, active players (played in the current
- * or the previous season of any region, SPEC §2.9) ranked; club and classification of the latest season, trend over 12 months, highest
+ * or the previous season of any region, SPEC §2.9) ranked; club of the latest season, classification today, trend over 12 months, highest
  * rating, singles and last game. One query.
  */
 final readonly class PlayerRankingQuery
@@ -57,9 +57,9 @@ final readonly class PlayerRankingQuery
         ),
         classification AS (
             SELECT DISTINCT ON (c.player_id) c.player_id, c.value
-            FROM classification c JOIN season s ON s.id = c.season_id
-            WHERE c.valid_from <= LEAST(CAST(:today AS DATE), s.ends_on)
-            ORDER BY c.player_id, s.starts_on DESC, c.set_at DESC, c.id DESC
+            FROM classification c
+            WHERE c.valid_from <= CAST(:today AS DATE)
+            ORDER BY c.player_id, c.set_at DESC, c.id DESC
         )
         SELECT l.player_id, p.first_name, p.last_name, l.rating, l.day AS last_played,
             l.season_id IN (SELECT id FROM recent) AS active,

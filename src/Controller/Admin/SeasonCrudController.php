@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Domain\Rating\ClosingMode;
 use App\Domain\Rating\EloRangeEditor;
 use App\Domain\Rating\EloRangeTables;
 use App\Domain\Rating\RatingImpossible;
@@ -19,6 +20,7 @@ use App\Form\Admin\SeasonData;
 use App\Form\Admin\SeasonType;
 use App\Repository\RegionRepository;
 use App\Repository\SeasonRepository;
+use App\Repository\TeamMatchRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -42,12 +44,10 @@ use function Symfony\Component\Translation\t;
  */
 final class SeasonCrudController extends DtoCrudController
 {
-    /** @var string|false|null id of the season whose ratings can be closed (false: not looked up yet) */
-    private string|false|null $closable = false;
-
     public function __construct(
         private readonly SeasonRepository $seasons,
         private readonly RegionRepository $regions,
+        private readonly TeamMatchRepository $matches,
         private readonly CurrentSeason $currentSeason,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly EloRangeTables $rangeTables,
@@ -120,7 +120,7 @@ final class SeasonCrudController extends DtoCrudController
             'fa fa-lock',
         )->linkToRoute('admin_season_close_ratings', static fn(Season $season): array => [
             'id' => $season->id->toRfc4122(),
-        ])->displayIf(fn(Season $season): bool => $this->closableId() === $season->id->toRfc4122());
+        ])->displayIf(fn(Season $season): bool => !$season->areRatingsClosed() && $this->closing->isClosable($season));
 
         return $actions->disable(Action::DELETE, Action::BATCH_DELETE)->add(Crud::PAGE_INDEX, $makeCurrent)->add(
             Crud::PAGE_INDEX,
@@ -141,7 +141,7 @@ final class SeasonCrudController extends DtoCrudController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->rangeEditor->save($season, $data->toTable());
+            $this->rangeEditor->save($season->startYear, $data->toTable());
             $this->addFlash('success', t('elo_range.saved', ['%season%' => $season->name], domain: 'admin'));
 
             return $this->redirect($this->indexUrl());
@@ -160,19 +160,23 @@ final class SeasonCrudController extends DtoCrudController
     }
 
     /**
-     * Closes the season's Elo ratings (SPEC §2.5): only the oldest open season.
+     * Closes the season's Elo ratings (SPEC §2.5, §2.9): only the oldest not closed season of its region.
      */
     #[AdminRoute('/{id}/close-ratings', name: 'close_ratings', options: ['methods' => ['GET', 'POST']])]
     public function closeRatings(#[MapEntity(id: 'id')] Season $season, Request $request): Response
     {
         $next = $this->seasons->findNext($season);
         $canClassify = $this->closing->canClassify($season);
+        $canFreeze = $this->closing->canFreeze($season);
         $data = new RatingCloseData();
         $data->classify = $canClassify;
+        $data->freeze = $canFreeze;
         $form = $this->createForm(RatingCloseType::class, $data, [
             'csrf_token_id' => DtoCrudController::CSRF_TOKEN_ID,
             'can_classify' => $canClassify,
+            'can_freeze' => $canFreeze,
             'next_season' => $next->name ?? '–',
+            'season' => $season->name,
         ]);
         $form->handleRequest($request);
 
@@ -180,12 +184,17 @@ final class SeasonCrudController extends DtoCrudController
             $user = $this->getUser();
 
             try {
-                $count = $canClassify && $data->classify
-                    ? $this->closing->close($season, $user instanceof AppUser ? $user : null)
-                    : $this->freeze($season);
+                $classify = $canClassify && $data->classify;
+                $freeze = $canFreeze && $data->freeze;
+                $count = $this->closing->close($season, $user instanceof AppUser ? $user : null, match (true) {
+                    $classify && $freeze => ClosingMode::ClassifyAndFreeze,
+                    $classify => ClosingMode::ClassifyOnly,
+                    $freeze => ClosingMode::FreezeOnly,
+                    default => ClosingMode::MarkOnly,
+                });
                 $this->addFlash('success', t(
                     'rating_close.done',
-                    ['%season%' => $season->name, '%count%' => $count],
+                    ['%season%' => $season->label, '%count%' => $count],
                     domain: 'admin',
                 ));
             } catch (RatingImpossible $exception) {
@@ -195,35 +204,18 @@ final class SeasonCrudController extends DtoCrudController
             return $this->redirect($this->indexUrl());
         }
 
+        $open = $canFreeze ? $this->matches->countOpenUntil($season->endsOn) : 0;
+
         return $this->render('admin/form.html.twig', [
             'form' => $form,
-            'title' => t('rating_close.title', ['%season%' => $season->name], domain: 'admin'),
+            'title' => t('rating_close.title', ['%season%' => $season->label], domain: 'admin'),
             'help' => t(
-                'rating_close.help',
-                ['%season%' => $season->name, '%next%' => $next->name ?? '–'],
+                0 === $open ? 'rating_close.help' : 'rating_close.help_open_matches',
+                ['%season%' => $season->name, '%next%' => $next->name ?? '–', '%count%' => $open],
                 domain: 'admin',
             ),
             'back_url' => $this->indexUrl(),
         ]);
-    }
-
-    /**
-     * @return int no classifications computed
-     */
-    private function freeze(Season $season): int
-    {
-        $this->closing->freeze($season);
-
-        return 0;
-    }
-
-    private function closableId(): ?string
-    {
-        if (false === $this->closable) {
-            $this->closable = $this->seasons->findOldestWithOpenRatings()?->id->toRfc4122();
-        }
-
-        return $this->closable;
     }
 
     #[AdminRoute('/{id}/make-current', name: 'make_current', options: ['methods' => ['POST']])]

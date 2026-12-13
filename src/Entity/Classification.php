@@ -12,13 +12,14 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * A player's classification (Klassierung) in a season; higher = stronger. Every change creates a new
- * row so the history is kept; on a given day the newest decision (latest setAt) that is already valid applies, see
+ * A player's classification (Klassierung); higher = stronger. Global, not tied to a season or region (SPEC §2.9):
+ * every change creates a new row so the history is kept; on a given day the newest decision (latest setAt) that is
+ * already valid applies, see
  * {@see \App\Domain\Player\CurrentClassification}.
  * New players are classified provisionally by their club until the TK confirms (WR 28.2).
  */
 #[ORM\Entity(repositoryClass: ClassificationRepository::class)]
-#[ORM\Index(name: 'classification_player_season_idx', columns: ['player_id', 'season_id'])]
+#[ORM\Index(name: 'classification_player_valid_from_idx', columns: ['player_id', 'valid_from'])]
 #[Auditable]
 final class Classification
 {
@@ -33,10 +34,6 @@ final class Classification
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     public private(set) Player $player;
-
-    #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false)]
-    public private(set) Season $season;
 
     #[ORM\Column(type: Types::SMALLINT)]
     public private(set) int $value;
@@ -63,7 +60,6 @@ final class Classification
 
     public function __construct(
         Player $player,
-        Season $season,
         int $value,
         bool $provisional,
         \DateTimeImmutable $validFrom,
@@ -82,7 +78,6 @@ final class Classification
 
         $this->id = Uuid::v7();
         $this->player = $player;
-        $this->season = $season;
         $this->value = $value;
         $this->provisional = $provisional;
         $this->validFrom = $validFrom;

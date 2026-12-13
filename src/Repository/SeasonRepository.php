@@ -192,13 +192,16 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
     }
 
     /**
-     * The oldest season whose Elo ratings are not frozen yet (the only one that can be closed, SPEC §2.5).
+     * The oldest season of the region whose Elo ratings are not closed yet (the only one of the region that can be
+     * closed, SPEC §2.5).
      */
-    public function findOldestWithOpenRatings(): ?Season
+    public function findOldestUnclosedOf(Region $region): ?Season
     {
         $query = $this
             ->createQueryBuilder('s')
-            ->andWhere('s.ratingsFrozenAt IS NULL')
+            ->andWhere('s.region = :region')
+            ->andWhere('s.ratingsClosedAt IS NULL')
+            ->setParameter('region', $region)
             ->orderBy('s.startsOn', 'ASC')
             ->setMaxResults(1)
             ->getQuery();

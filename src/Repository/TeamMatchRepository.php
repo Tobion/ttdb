@@ -178,6 +178,28 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * Published matches of all regions scheduled up to the end of the day that still have no result (warning before
+     * freezing the ratings up to that day, SPEC §2.9).
+     */
+    public function countOpenUntil(\DateTimeImmutable $day): int
+    {
+        return (int) $this
+            ->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->leftJoin('m.group', 'g')
+            ->leftJoin('m.category', 'bracket')
+            ->andWhere('m.category IS NULL OR bracket.bracketPublishedAt IS NOT NULL')
+            ->andWhere('m.group IS NULL OR g.schedulePublishedAt IS NOT NULL')
+            ->andWhere('m.homeTeam IS NOT NULL AND m.awayTeam IS NOT NULL')
+            ->andWhere('m.status IN (:open)')
+            ->andWhere('m.scheduledAt < :end')
+            ->setParameter('open', [MatchStatus::Scheduled, MatchStatus::Postponed])
+            ->setParameter('end', $day->setTime(hour: 0, minute: 0)->modify('+1 day'))
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
      * Matches with everything a match list shows (teams, clubs, venue, group), by date. Drafts – cup
      * matches of an unpublished bracket (SPEC §2.4), league matches of an unpublished group schedule
      * (SPEC §4) – are left out.
