@@ -115,13 +115,12 @@
     {% endif %}
 
     {% if seasons|length > 1 %}
-        <nav class="season-switcher" aria-label="{{ 'season.other_seasons'|trans }}">
-            <h2>{{ 'season.other_seasons'|trans }}</h2>
-            <ul>
-                {% for other in seasons %}
-                    <li><a href="{{ path('app_season_show', {season: other.slug}) }}" {{ other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}</a>{% if other.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</li>
-                {% endfor %}
-            </ul>
+        {% set seasons_title = 'season.other_seasons'|trans({'%region%': season.region.shortName}) %}
+        <h2>{{ seasons_title }}</h2>
+        <nav class="pills season-switcher" aria-label="{{ seasons_title }}">
+            {% for other in seasons %}
+                <a href="{{ path('app_season_show', {season: other.slug}) }}" {{ other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}{% if other.current %} · {{ 'season.current'|trans }}{% endif %}</a>
+            {% endfor %}
         </nav>
     {% endif %}
 {% endblock %}

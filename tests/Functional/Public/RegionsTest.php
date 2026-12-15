@@ -127,6 +127,7 @@ final class RegionsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Saison ZH 2026/27');
+        self::assertAnySelectorTextContains('h2', 'Saisons in Zürich');
         self::assertSelectorExists('.season-switcher a[href="/season/zh-2027-28"]');
         self::assertSelectorNotExists('.season-switcher a[href="/season/be-2027-28"]');
         // The notice leads to the current season of the same region.

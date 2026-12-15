@@ -1,6 +1,7 @@
 app:
     name: Firmensport Tischtennis
-    organisation: SFFS Tischtennis
+    organisation: '%sffs% Tischtennis'
+    sffs: Schweizerischer Firmen- und Freizeitsportverband
     description: Resultate, Tabellen, Cup und Ranglistenturnier des SFFS-Firmensport-Tischtennis.
 
 meta:
@@ -315,7 +316,7 @@ season:
     rounds_count: '{1} 1 Runde|]1,Inf[ %count% Runden'
     winner: 'Sieger: %team%'
     current: aktuell
-    other_seasons: Saisons
+    other_seasons: 'Saisons in %region%'
     no_competitions: Für diese Saison sind noch keine Wettbewerbe erfasst.
     no_categories: Noch keine Kategorien erfasst.
     no_groups: noch keine Gruppen
