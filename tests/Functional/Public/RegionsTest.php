@@ -81,6 +81,7 @@ final class RegionsTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextSame('h1', 'Region Bern');
         self::assertSelectorExists('a.button[href="/season/be-2027-28"]');
+        self::assertSelectorExists('.season-switcher a[href="/season/be-2027-28"]');
         self::assertSelectorExists('.club-list a[href="/club/aare"]');
         self::assertSelectorNotExists('a[href="/club/muster"]');
         self::assertSelectorNotExists('a[href="/season/zh-2026-27"]');

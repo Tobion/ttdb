@@ -14,11 +14,7 @@
     {% if seasons is empty %}
         <p class="hint">{{ 'region.no_seasons'|trans }}</p>
     {% else %}
-        <ul class="club-teams">
-            {% for season in seasons %}
-                <li><a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a>{% if season.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</li>
-            {% endfor %}
-        </ul>
+        {{ include('season/_pills.html.twig', {seasons: seasons, season: null, label: 'region.seasons'|trans}) }}
     {% endif %}
 
     <h2>{{ 'club.title'|trans }}</h2>

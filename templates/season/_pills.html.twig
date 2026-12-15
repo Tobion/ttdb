@@ -1,0 +1,6 @@
+{# The seasons of a region as pill links to their overview; the viewed season (if any) is highlighted. #}
+<nav class="pills season-switcher" aria-label="{{ label }}">
+    {% for other in seasons %}
+        <a href="{{ path('app_season_show', {season: other.slug}) }}" {{ season and other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}{% if other.current %} · {{ 'season.current'|trans }}{% endif %}</a>
+    {% endfor %}
+</nav>

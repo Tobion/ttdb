@@ -117,10 +117,6 @@
     {% if seasons|length > 1 %}
         {% set seasons_title = 'season.other_seasons'|trans({'%region%': season.region.shortName}) %}
         <h2>{{ seasons_title }}</h2>
-        <nav class="pills season-switcher" aria-label="{{ seasons_title }}">
-            {% for other in seasons %}
-                <a href="{{ path('app_season_show', {season: other.slug}) }}" {{ other.id == season.id ? 'aria-current="page"' }}>{{ other.name }}{% if other.current %} · {{ 'season.current'|trans }}{% endif %}</a>
-            {% endfor %}
-        </nav>
+        {{ include('season/_pills.html.twig', {seasons: seasons, season: season, label: seasons_title}) }}
     {% endif %}
 {% endblock %}
