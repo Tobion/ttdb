@@ -42,6 +42,9 @@
     </head>
     <body>
         <a class="skip-link" href="#main">{{ 'layout.skip_to_content'|trans }}</a>
+        {% if test_site %}
+            <p class="test-site-banner" role="note">{{ 'layout.test_site'|trans }}</p>
+        {% endif %}
         <header class="site-header">
             <div class="container site-header__inner">
                 <a class="site-header__brand" href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>{{ 'app.name'|trans }}</a>

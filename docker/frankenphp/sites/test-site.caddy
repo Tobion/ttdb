@@ -1,0 +1,9 @@
+# Reverse proxy to the test instance on the same server (compose.test.yaml, docs/operations.md): this
+# Caddy owns ports 80/443 and gets the certificate for the test domain too. The test container is reached
+# over the shared network (ttdb-shared); while it is down, the test domain answers 502.
+# Enabled in production's prod.env: CADDY_EXTRA_SITE=test-site and TEST_SITE_NAME=test.example.ch.
+{$TEST_SITE_NAME} {
+	# Search engines must not index the test data (also uploaded files, which don't go through Symfony).
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy test-php:80
+}

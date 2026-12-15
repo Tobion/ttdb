@@ -20,6 +20,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Override;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -35,6 +36,8 @@ final class DashboardController extends AbstractDashboardController
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
         private readonly ScoresheetUsageQuery $scoresheetUsage,
         private readonly ClockInterface $clock,
+        #[Autowire(env: 'bool:TEST_SITE')]
+        private readonly bool $testSite,
     ) {}
 
     #[Override]
@@ -78,7 +81,7 @@ final class DashboardController extends AbstractDashboardController
     public function configureDashboard(): Dashboard
     {
         return Dashboard::new()
-            ->setTitle('Firmensport TT')
+            ->setTitle($this->testSite ? 'Firmensport TT (Test)' : 'Firmensport TT')
             ->setFaviconPath('favicon.svg')
             ->setTranslationDomain('admin');
     }

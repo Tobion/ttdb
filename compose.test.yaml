@@ -1,0 +1,42 @@
+# Public test instance on the production server (docs/operations.md, "Test instance"):
+# `docker compose -f compose.test.yaml up -d --build` from its own checkout (/opt/ttdb-test).
+# Own settings (test.env, template: docker/test.env.dist), uploads and image, but its database `app_test`
+# lives in production's PostgreSQL and it has no ports of its own: production's Caddy terminates HTTPS
+# for the test domain and proxies it here (docker/frankenphp/sites/test-site.caddy) over the network
+# shared with compose.prod.yaml – production must be running.
+name: ttdb-test
+
+services:
+  php:
+    build:
+      context: .
+      dockerfile: docker/frankenphp/Dockerfile
+      target: frankenphp_prod
+    restart: unless-stopped
+    env_file: test.env
+    environment:
+      # Plain HTTP behind production's Caddy, which forwards scheme and client address (X-Forwarded-*):
+      # trusted only from private addresses, the container is not reachable from outside.
+      SERVER_NAME: ':80'
+      SYMFONY_TRUSTED_PROXIES: private_ranges
+      SYMFONY_TRUSTED_HEADERS: x-forwarded-for,x-forwarded-proto
+    volumes:
+      - uploads:/app/public/uploads
+      - storage:/app/var/storage
+    networks:
+      shared:
+        aliases: [test-php]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+
+networks:
+  shared:
+    name: ttdb-shared
+    external: true
+
+volumes:
+  uploads:
+  storage:

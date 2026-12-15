@@ -18,6 +18,7 @@ RUN install-php-extensions intl mbstring opcache pdo_pgsql zip
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --link docker/frankenphp/conf.d/10-app.ini $PHP_INI_DIR/app.conf.d/
 COPY --link docker/frankenphp/Caddyfile /etc/frankenphp/Caddyfile
+COPY --link docker/frankenphp/sites /etc/frankenphp/sites/
 
 ENV PHP_INI_SCAN_DIR=":$PHP_INI_DIR/app.conf.d"
 

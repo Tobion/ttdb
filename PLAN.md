@@ -588,7 +588,8 @@ regenerated on demand with `make screenshots` (`tools/screenshots/`, Playwright 
    per hour, `Domain/Monitoring/ErrorMailHandler`), first `docker/deploy.sh`, backup timer.
 2. Texts: organiser's name and address on «Kontakt & Impressum»; check and complete the default privacy
    statement.
-3. Staging test run with the TK: the planned 2027/28 setup on the server, worked through with the guides.
+3. Staging test run with the TK: the planned 2027/28 setup on the server's test instance
+   (`compose.test.yaml`, own database in production's PostgreSQL, `docs/operations.md`), worked through with the guides.
 4. Elo: after the last legacy import of every region (Zürich and Bern, in any order), `bin/console app:rating:close zh-2026-27 --freeze-only` and `bin/console app:rating:close be-2021-22 --freeze-only` (M17, M18b; the later freeze wins, the other one only marks its seasons closed).
 
 **After go-live:** enforce the Content Security Policy once the `csp` log is clean (move the directives

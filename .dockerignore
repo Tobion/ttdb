@@ -19,3 +19,6 @@
 /tools/
 /var/
 /vendor/
+# Server settings with secrets (compose passes them as environment variables)
+/prod.env
+/test.env

@@ -22,6 +22,7 @@ layout:
     main_navigation: Hauptnavigation
     footer_navigation: Fusszeile
     breadcrumb: Navigationspfad
+    test_site: 'Testumgebung: Die Daten sind nicht echt und können jederzeit geändert oder gelöscht werden.'
 
 nav:
     standings: Meisterschaft

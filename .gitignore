@@ -24,8 +24,9 @@
 /public/uploads/
 # Reference documents (rules, sample match report) – local only, not committed
 /reference/
-# Production settings and secrets on the server (template: docker/prod.env.dist)
+# Production and test instance settings and secrets on the server (templates: docker/prod.env.dist, docker/test.env.dist)
 /prod.env
+/test.env
 # Guide screenshot tool (make screenshots): dependencies and the generated page addresses
 /tools/screenshots/node_modules/
 /tools/screenshots/urls.json
