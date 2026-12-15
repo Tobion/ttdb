@@ -5661,7 +5661,8 @@
                                 "default": "%kernel.secret%"
                             },
                             "hash_algo": {
-                                "$ref": "#/$defs/types/scalar"
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "sha256"
                             },
                             "legacy_hash_algo": {
                                 "$ref": "#/$defs/types/scalar",
@@ -5671,6 +5672,11 @@
                             "separator": {
                                 "$ref": "#/$defs/types/scalar",
                                 "default": "."
+                            },
+                            "accept_legacy_signatures": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": false,
+                                "description": "Still accept the cookies signed before signatures were bound to the cookie name and computed with a derived key. Use as a temporary measure: such a signed value is accepted for any signed cookie."
                             }
                         },
                         "patternProperties": {
