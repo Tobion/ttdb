@@ -32,6 +32,7 @@ final class TestSiteTest extends WebTestCase
 
         $client->request('GET', '/');
         self::assertSelectorTextContains('.test-site-banner[role="note"]', 'Testumgebung');
+        self::assertSelectorTextContains('.test-site-banner', 'am 1. jedes Monats automatisch');
 
         $client->loginUser(AppUserFactory::new()->tk()->create());
         $client->request('GET', '/admin');
