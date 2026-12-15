@@ -110,12 +110,22 @@ final class AuditLogCrudController extends AbstractCrudController
     #[Override]
     public function configureFilters(Filters $filters): Filters
     {
-        return $filters
-            ->add(AuditSubjectFilter::new('entityId', 'audit.record_history', $this->history->relatedIds(...)))
-            ->add(ChoiceFilter::new('entityClass', 'audit.type')->setChoices($this->typeChoices()))
-            ->add(ChoiceFilter::new('action', 'audit.action')->setChoices($this->actionChoices()))
-            ->add(ChoiceFilter::new('actorId', 'audit.actor')->setChoices($this->labels->actorChoices()))
-            ->add(DateTimeFilter::new('occurredAt', 'audit.occurred_at'));
+        $filters->add(AuditSubjectFilter::new(
+            'entityId',
+            'audit.record_history',
+            $this->history->relatedIds(...),
+        ))->add(ChoiceFilter::new('entityClass', 'audit.type')->setChoices($this->typeChoices()))->add(
+            ChoiceFilter::new('action', 'audit.action')->setChoices($this->actionChoices()),
+        );
+
+        // EasyAdmin rejects a choice filter without choices: no user has changed anything yet (e.g. right after
+        // the test instance's reset, which empties the log).
+        $actors = $this->labels->actorChoices();
+        if ([] !== $actors) {
+            $filters->add(ChoiceFilter::new('actorId', 'audit.actor')->setChoices($actors));
+        }
+
+        return $filters->add(DateTimeFilter::new('occurredAt', 'audit.occurred_at'));
     }
 
     #[Override]

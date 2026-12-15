@@ -16,6 +16,7 @@ use App\Factory\ClubFactory;
 use App\Factory\PersonFactory;
 use App\Tests\Functional\Match\MatchFixture;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
@@ -218,6 +219,20 @@ final class AuditLogAdminTest extends WebTestCase
     }
 
     #[Test]
+    public function anEmptyLogCanBeOpened(): void
+    {
+        // As on the test instance right after its monthly reset: no entries, so no users for the filter.
+        $this->connection()->executeStatement('DELETE FROM audit_log');
+
+        $crawler = $this->client->request('GET', '/admin/audit-log');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('table.datagrid tbody tr td.field-datetime'));
+        $this->client->request('GET', '/admin/audit-log/render-filters');
+        self::assertResponseIsSuccessful();
+    }
+
+    #[Test]
     public function theLogIsReadOnlyAndForTheTkOnly(): void
     {
         $this->client->request('GET', sprintf('/admin/audit-log/%s/edit', $this->venueChange->id->toRfc4122()));
@@ -234,6 +249,12 @@ final class AuditLogAdminTest extends WebTestCase
         . http_build_query([
             'filters' => ['entityId' => ['comparison' => '=', 'value' => $id->toRfc4122()]],
         ]);
+    }
+
+    private function connection(): Connection
+    {
+        /** @var Connection */
+        return static::getContainer()->get(Connection::class);
     }
 
     private function entityManager(): EntityManagerInterface
