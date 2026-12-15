@@ -16,18 +16,16 @@ use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The season switcher in the breadcrumb leads to the same kind of page in another season, and the navigation
  * follows the season of the page.
  */
+#[ResetDatabase]
 final class SeasonSwitchTest extends WebTestCase
 {
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     private KernelBrowser $client;
     private Season $old;

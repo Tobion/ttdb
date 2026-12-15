@@ -29,8 +29,8 @@ Project conventions (in addition to the Symfony ones below):
   `DtoCrudController`: the form binds a DTO from `src/Form/Admin`, the controller applies it via entity
   methods or domain services. Labels are keys of the `admin` translation domain.
 - Schema changes: `bin/console doctrine:migrations:diff`, then review/extend the generated migration.
-- Tests touching the database use Foundry's `ResetDatabase` + `Factories` traits (DAMA wraps each test
-  in a rolled-back transaction). Dev data: `make fixtures` (`src/Story/AppStory.php`).
+- Tests touching the database carry Foundry's `#[ResetDatabase]` attribute (the Foundry PHPUnit extension
+  in `phpunit.dist.xml` replaces the deprecated traits; DAMA wraps each test in a rolled-back transaction). Dev data: `make fixtures` (`src/Story/AppStory.php`).
 
 ## Symfony basics
 

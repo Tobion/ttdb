@@ -17,16 +17,14 @@ use App\Tests\Functional\Match\MatchFixture;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
+#[ResetDatabase]
 final class PlayerSeasonQueryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
-    use ResetDatabase;
 
     #[Test]
     public function listsGamesFromThePlayersPointOfViewAndCountsTheRecord(): void

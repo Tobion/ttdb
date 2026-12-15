@@ -7,6 +7,7 @@ namespace App\Controller\Admin;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
+use SortDirection;
 
 /**
  * Entity filter for a season association: labelled by name ("2027/28"), newest season first.
@@ -21,6 +22,6 @@ final class SeasonFilter
             'label',
         )->setFormTypeOption('value_type_options.query_builder', static fn(
             EntityRepository $repository,
-        ): QueryBuilder => $repository->createQueryBuilder('s')->orderBy('s.startsOn', 'DESC'));
+        ): QueryBuilder => $repository->createQueryBuilder('s')->orderBy('s.startsOn', SortDirection::Descending));
     }
 }

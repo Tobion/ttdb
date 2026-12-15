@@ -33,8 +33,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 use function Zenstruck\Foundry\Persistence\save;
@@ -42,13 +41,12 @@ use function Zenstruck\Foundry\Persistence\save;
 /**
  * Player page (SPEC §2.5) and club pages (SPEC §4.1).
  */
+#[ResetDatabase]
 final class PlayerAndClubPagesTest extends WebTestCase
 {
     use LeagueTeamTrait;
     use ClockSensitiveTrait;
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     private KernelBrowser $client;
 

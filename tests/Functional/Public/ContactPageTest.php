@@ -11,18 +11,16 @@ use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 use function Zenstruck\Foundry\Persistence\save;
 
+#[ResetDatabase]
 final class ContactPageTest extends WebTestCase
 {
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     private KernelBrowser $client;
     private ContentBlock $text;

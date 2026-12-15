@@ -12,6 +12,7 @@ use App\Entity\TournamentGroupEntry;
 use App\Entity\TournamentRound;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<TournamentGroup>
@@ -59,8 +60,8 @@ final class TournamentGroupRepository extends ServiceEntityRepository
                 ->addSelect('r', 'ge', 'e', 'p', 'person', 'leader', 'venue')
                 ->andWhere('g.category = :category')
                 ->setParameter('category', $category)
-                ->orderBy('r.number', 'ASC')
-                ->addOrderBy('g.name', 'ASC')
+                ->orderBy('r.number', SortDirection::Ascending)
+                ->addOrderBy('g.name', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult(),
             TournamentGroup::class,
@@ -90,7 +91,7 @@ final class TournamentGroupRepository extends ServiceEntityRepository
                 ->andWhere('g.round = :round')
                 ->andWhere('g.publishedAt IS NOT NULL')
                 ->setParameter('round', $round)
-                ->orderBy('g.name', 'ASC')
+                ->orderBy('g.name', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult(),
             TournamentGroup::class,
@@ -162,7 +163,7 @@ final class TournamentGroupRepository extends ServiceEntityRepository
                 ->andWhere('g.category = :category')
                 ->setParameter('round', $round)
                 ->setParameter('category', $category)
-                ->orderBy('g.name', 'ASC')
+                ->orderBy('g.name', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult(),
             TournamentGroup::class,

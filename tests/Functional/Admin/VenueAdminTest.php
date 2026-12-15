@@ -14,17 +14,15 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 
+#[ResetDatabase]
 final class VenueAdminTest extends WebTestCase
 {
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     private KernelBrowser $client;
 

@@ -8,6 +8,7 @@ use App\Entity\Competition;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Override;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -36,8 +37,8 @@ final class CompetitionChoiceType extends AbstractType
                 ->join('c.season', 's')
                 ->join('s.region', 'r')
                 ->addSelect('s', 'r')
-                ->orderBy('s.startsOn', 'DESC')
-                ->addOrderBy('c.type', 'DESC'),
+                ->orderBy('s.startsOn', SortDirection::Descending)
+                ->addOrderBy('c.type', SortDirection::Descending),
         ]);
     }
 

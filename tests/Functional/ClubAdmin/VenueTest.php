@@ -11,16 +11,13 @@ use App\Factory\ClubFactory;
 use App\Factory\VenueFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 
+#[ResetDatabase]
 final class VenueTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function createsAndEditsVenue(): void
     {

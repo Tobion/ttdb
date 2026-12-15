@@ -18,8 +18,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\Filesystem\Filesystem;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
@@ -28,12 +27,11 @@ use function Zenstruck\Foundry\Persistence\repository;
  * Scoresheet photo upload on the match page (SPEC §2.2.4), with a fake reader instead of Claude. The
  * photo stays pending until the report is saved.
  */
+#[ResetDatabase]
 final class MatchScoresheetTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 

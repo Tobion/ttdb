@@ -8,18 +8,15 @@ use App\Factory\AppUserFactory;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The public test instance (TEST_SITE=1, compose.test.yaml) can't be mistaken for the real site: a banner on
  * every public page and "(Test)" in the admin's title.
  */
+#[ResetDatabase]
 final class TestSiteTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Override]
     protected function tearDown(): void
     {

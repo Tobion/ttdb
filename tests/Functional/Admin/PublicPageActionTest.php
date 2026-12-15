@@ -16,8 +16,7 @@ use App\Tests\Support\LeagueTeamTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\save;
 
@@ -25,11 +24,10 @@ use function Zenstruck\Foundry\Persistence\save;
  * The admin lists of players, clubs, teams and groups link to the public pages (in a new tab); the names of
  * accounts and players to their person in the admin.
  */
+#[ResetDatabase]
 final class PublicPageActionTest extends WebTestCase
 {
     use LeagueTeamTrait;
-    use Factories;
-    use ResetDatabase;
 
     private KernelBrowser $client;
 

@@ -14,14 +14,11 @@ use App\Tests\Support\ScoresheetReadings;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+#[ResetDatabase]
 final class ScoresheetPrefillTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     private MatchFixture $fixture;
 
     #[\Override]

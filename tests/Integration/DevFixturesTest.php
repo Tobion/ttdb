@@ -23,19 +23,16 @@ use App\Repository\PlayerRepository;
 use App\Story\AppStory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
  * Keeps the development fixtures (`bin/console foundry:load-fixtures main`) working.
  */
+#[ResetDatabase]
 final class DevFixturesTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function loadsDevelopmentData(): void
     {

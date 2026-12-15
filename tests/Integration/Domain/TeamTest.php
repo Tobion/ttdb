@@ -17,16 +17,13 @@ use App\Factory\TeamFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
+#[ResetDatabase]
 final class TeamTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function clubChoosesTheTeamNumber(): void
     {

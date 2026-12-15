@@ -11,14 +11,11 @@ use App\Factory\SeasonFactory;
 use App\Repository\CompetitionRepository;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+#[ResetDatabase]
 final class CompetitionRepositoryTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function seasonCompetitionsAreLeagueCupThenTournaments(): void
     {

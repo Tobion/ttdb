@@ -18,14 +18,11 @@ use App\Query\SearchResults;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+#[ResetDatabase]
 final class SearchQueryTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     private Season $current;
     private Season $previous;
     private Club $club;

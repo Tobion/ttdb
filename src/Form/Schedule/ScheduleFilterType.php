@@ -11,6 +11,7 @@ use App\Entity\Team;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Override;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -58,7 +59,7 @@ final class ScheduleFilterType extends AbstractType
                 ->addSelect('c', 'club')
                 ->andWhere('c.season = :season')
                 ->setParameter('season', $season)
-                ->orderBy('c.type', 'DESC')
+                ->orderBy('c.type', SortDirection::Descending)
                 ->addOrderBy('club.shortName')
                 ->addOrderBy('t.number'),
         ])->add('category', EntityType::class, [
@@ -75,7 +76,7 @@ final class ScheduleFilterType extends AbstractType
                 ->addSelect('c')
                 ->andWhere('c.season = :season')
                 ->setParameter('season', $season)
-                ->orderBy('c.type', 'DESC')
+                ->orderBy('c.type', SortDirection::Descending)
                 ->addOrderBy('cat.sort')
                 ->addOrderBy('cat.name'),
         ])->add('from', DateType::class, [

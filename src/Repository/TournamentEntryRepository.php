@@ -12,6 +12,7 @@ use App\Entity\Season;
 use App\Entity\TournamentEntry;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<TournamentEntry>
@@ -149,7 +150,7 @@ final class TournamentEntryRepository extends ServiceEntityRepository
                 ->andWhere('e.player IN (:players)')
                 ->setParameter('season', $season)
                 ->setParameter('players', $players)
-                ->orderBy('c.name', 'ASC')
+                ->orderBy('c.name', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult(),
             TournamentEntry::class,

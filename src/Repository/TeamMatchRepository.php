@@ -15,6 +15,7 @@ use App\Form\Schedule\ScheduleFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<TeamMatch>
@@ -133,8 +134,8 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->addSelect('home', 'homeClub', 'away', 'awayClub', 'v')
             ->andWhere('m.category = :category')
             ->setParameter('category', $category)
-            ->orderBy('m.cupRound', 'ASC')
-            ->addOrderBy('m.bracketSlot', 'ASC')
+            ->orderBy('m.cupRound', SortDirection::Ascending)
+            ->addOrderBy('m.bracketSlot', SortDirection::Ascending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), TeamMatch::class);
@@ -151,7 +152,7 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->andWhere('m.status IN (:finished)')
             ->setParameter('season', $season)
             ->setParameter('finished', [MatchStatus::Played, MatchStatus::Forfeit])
-            ->orderBy('m.scheduledAt', 'DESC')
+            ->orderBy('m.scheduledAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery();
 
@@ -221,9 +222,9 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->andWhere('m.group IS NULL OR g.schedulePublishedAt IS NOT NULL')
             ->addSelect('c', 'home', 'homeClub', 'away', 'awayClub', 'v', 'g', 'cat')
             ->addSelect('CASE WHEN m.scheduledAt IS NULL THEN 1 ELSE 0 END AS HIDDEN undated')
-            ->orderBy('undated', 'ASC')
-            ->addOrderBy('m.scheduledAt', 'ASC')
-            ->addOrderBy('m.id', 'ASC');
+            ->orderBy('undated', SortDirection::Ascending)
+            ->addOrderBy('m.scheduledAt', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending);
     }
 
     /**

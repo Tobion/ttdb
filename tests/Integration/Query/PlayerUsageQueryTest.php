@@ -20,17 +20,14 @@ use App\Query\PlayerUsageRow;
 use App\Tests\Functional\Match\MatchFixture;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 use function Zenstruck\Foundry\Persistence\save;
 
+#[ResetDatabase]
 final class PlayerUsageQueryTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function listsRegularPlayersSubstitutesAndDoublesPairs(): void
     {

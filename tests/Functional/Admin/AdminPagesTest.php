@@ -10,17 +10,15 @@ use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * Every admin page renders with realistic data, and only the TK has access.
  */
+#[ResetDatabase]
 final class AdminPagesTest extends WebTestCase
 {
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     /**
      * @return iterable<string, array{string}>

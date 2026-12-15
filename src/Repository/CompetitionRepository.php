@@ -9,6 +9,7 @@ use App\Entity\Competition;
 use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 
 /**
@@ -35,8 +36,8 @@ final class CompetitionRepository extends ServiceEntityRepository
             ->setParameter('season', $season)
             ->setParameter('league', CompetitionType::League->value)
             ->setParameter('cup', CompetitionType::Cup->value)
-            ->orderBy('typeOrder', 'ASC')
-            ->addOrderBy('c.name', 'ASC')
+            ->orderBy('typeOrder', SortDirection::Ascending)
+            ->addOrderBy('c.name', SortDirection::Ascending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Competition::class);
@@ -60,11 +61,11 @@ final class CompetitionRepository extends ServiceEntityRepository
             ->setParameter('league', CompetitionType::League->value)
             ->setParameter('cup', CompetitionType::Cup->value)
             // The collections' own order (sort, name) applies only when they are loaded on their own.
-            ->orderBy('typeOrder', 'ASC')
-            ->addOrderBy('c.name', 'ASC')
-            ->addOrderBy('cat.sort', 'ASC')
-            ->addOrderBy('cat.name', 'ASC')
-            ->addOrderBy('g.name', 'ASC')
+            ->orderBy('typeOrder', SortDirection::Ascending)
+            ->addOrderBy('c.name', SortDirection::Ascending)
+            ->addOrderBy('cat.sort', SortDirection::Ascending)
+            ->addOrderBy('cat.name', SortDirection::Ascending)
+            ->addOrderBy('g.name', SortDirection::Ascending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Competition::class);

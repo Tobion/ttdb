@@ -27,18 +27,16 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 
+#[ResetDatabase]
 final class TournamentPagesTest extends WebTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     private KernelBrowser $client;
     private TournamentFixture $fixture;

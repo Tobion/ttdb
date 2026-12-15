@@ -9,14 +9,11 @@ use App\Factory\ClubFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+#[ResetDatabase]
 final class ClubAdminAccessTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function clubAdminIsSentToOwnClubAndSeesNavigation(): void
     {

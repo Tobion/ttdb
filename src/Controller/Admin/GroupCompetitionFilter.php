@@ -16,6 +16,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\FilterDataDto;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\FilterTrait;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Filter\Type\EntityFilterType;
+use SortDirection;
 
 /**
  * Filter of the league groups by competition ("ist" / "ist nicht"); a group belongs to it through its
@@ -41,7 +42,7 @@ final class GroupCompetitionFilter implements FilterInterface
                     ->addSelect('s')
                     ->andWhere('c.type = :league')
                     ->setParameter('league', CompetitionType::League)
-                    ->orderBy('s.startsOn', 'DESC'),
+                    ->orderBy('s.startsOn', SortDirection::Descending),
                 'choice_label' => CompetitionChoiceType::label(...),
             ]);
     }

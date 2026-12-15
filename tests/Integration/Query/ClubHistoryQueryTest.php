@@ -19,17 +19,14 @@ use App\Query\ClubHistoryQuery;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The club history: league teams per season with rank and promotion, titles of league and cup.
  */
+#[ResetDatabase]
 final class ClubHistoryQueryTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function seasonsWithRanksMovesAndTitles(): void
     {

@@ -10,6 +10,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
@@ -71,7 +72,7 @@ final class Season
 
     /** @var Collection<int, BlockedDate> */
     #[ORM\OneToMany(targetEntity: BlockedDate::class, mappedBy: 'season', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['dateFrom' => 'ASC'])]
+    #[ORM\OrderBy(['dateFrom' => SortDirection::Ascending])]
     public private(set) Collection $blockedDates;
 
     public function __construct(

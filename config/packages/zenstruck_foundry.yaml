@@ -3,6 +3,9 @@ when@dev: &dev
     zenstruck_foundry:
         faker:
             locale: de_CH
+        # Explicitly off (the deprecation asks for a value): on, five tests fail – forced on by Foundry 3,
+        # so they need adapting with that upgrade.
+        enable_auto_refresh_with_lazy_objects: false
         persistence:
             # Flush only once per call of `PersistentObjectFactory::create()`
             flush_once: true

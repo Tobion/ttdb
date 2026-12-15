@@ -18,17 +18,14 @@ use App\Factory\TeamFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The format-agnostic match storage (SPEC §2.2): lineup, games with their players and sets.
  */
+#[ResetDatabase]
 final class TeamMatchStorageTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function storesCompleteLeagueMatch(): void
     {

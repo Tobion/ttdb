@@ -21,17 +21,15 @@ use App\Tests\Support\NoMissingTranslationsTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The season overview: key figures and one card per competition with its figures.
  */
+#[ResetDatabase]
 final class SeasonOverviewTest extends WebTestCase
 {
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     #[Test]
     public function showsTheSeasonsFiguresPerCompetition(): void

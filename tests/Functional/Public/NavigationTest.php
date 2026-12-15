@@ -13,16 +13,13 @@ use App\Factory\PlayerFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\save;
 
+#[ResetDatabase]
 final class NavigationTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function standingsLinkToTheSeasonWhileItHasNoLeague(): void
     {

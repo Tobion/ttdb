@@ -17,14 +17,11 @@ use App\Tests\Support\LeagueGroupFixture;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+#[ResetDatabase]
 final class GroupScheduleTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     private LeagueGroupFixture $fixture;
 
     #[\Override]

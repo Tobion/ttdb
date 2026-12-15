@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\Club;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Club>
@@ -31,8 +32,8 @@ final class ClubRepository extends ServiceEntityRepository
             ->createQueryBuilder('c')
             ->addSelect('r')
             ->join('c.region', 'r')
-            ->orderBy('r.name', 'ASC')
-            ->addOrderBy('c.name', 'ASC')
+            ->orderBy('r.name', SortDirection::Ascending)
+            ->addOrderBy('c.name', SortDirection::Ascending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Club::class);

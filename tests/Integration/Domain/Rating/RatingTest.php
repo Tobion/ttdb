@@ -33,8 +33,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\repository;
 
@@ -42,11 +41,9 @@ use function Zenstruck\Foundry\Persistence\repository;
  * The Elo rating with the database (SPEC §2.5): recalculated when results and classifications are saved, and
  * frozen when a season is closed.
  */
+#[ResetDatabase]
 final class RatingTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function savingAMatchRatesItsPlayedSingles(): void
     {

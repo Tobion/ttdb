@@ -15,6 +15,7 @@ use App\Entity\TournamentEntry;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -49,8 +50,8 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
                 ->createQueryBuilder('s')
                 ->addSelect('r')
                 ->join('s.region', 'r')
-                ->orderBy('s.startsOn', 'DESC')
-                ->addOrderBy('r.name', 'ASC')
+                ->orderBy('s.startsOn', SortDirection::Descending)
+                ->addOrderBy('r.name', SortDirection::Ascending)
                 ->getQuery();
             $this->all = self::resultsOf($query->getResult(), Season::class);
         }
@@ -166,7 +167,7 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
             ->andWhere('s.startsOn < :startsOn')
             ->setParameter('region', $season->region)
             ->setParameter('startsOn', $season->startsOn, Types::DATE_IMMUTABLE)
-            ->orderBy('s.startsOn', 'DESC')
+            ->orderBy('s.startsOn', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery();
 
@@ -184,7 +185,7 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
             ->andWhere('s.startsOn > :startsOn')
             ->setParameter('region', $season->region)
             ->setParameter('startsOn', $season->startsOn, Types::DATE_IMMUTABLE)
-            ->orderBy('s.startsOn', 'ASC')
+            ->orderBy('s.startsOn', SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery();
 
@@ -202,7 +203,7 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
             ->andWhere('s.region = :region')
             ->andWhere('s.ratingsClosedAt IS NULL')
             ->setParameter('region', $region)
-            ->orderBy('s.startsOn', 'ASC')
+            ->orderBy('s.startsOn', SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery();
 
@@ -246,7 +247,7 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
                 . ' te JOIN te.competition tc WHERE tc.season = s AND te.player = :player)',
             )
             ->setParameter('player', $player)
-            ->orderBy('s.startsOn', 'DESC')
+            ->orderBy('s.startsOn', SortDirection::Descending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Season::class);
@@ -270,7 +271,7 @@ final class SeasonRepository extends ServiceEntityRepository implements ResetInt
                 . ' t JOIN t.competition c WHERE c.season = s AND t.club = :club)',
             )
             ->setParameter('club', $club)
-            ->orderBy('s.startsOn', 'DESC')
+            ->orderBy('s.startsOn', SortDirection::Descending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Season::class);

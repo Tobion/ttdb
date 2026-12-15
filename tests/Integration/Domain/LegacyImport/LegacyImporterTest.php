@@ -39,18 +39,16 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * A small fake legacy season (two clubs, the guest club, one league group, one ranking tournament evening)
  * imported through the domain (PLAN M16).
  */
+#[ResetDatabase]
 final class LegacyImporterTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
-    use ResetDatabase;
 
     #[\Override]
     protected function setUp(): void

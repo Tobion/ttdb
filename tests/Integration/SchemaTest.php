@@ -8,15 +8,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaValidator;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The test database is built by the migrations (Foundry reset mode "auto"); it must match the entity mapping.
  */
+#[ResetDatabase]
 final class SchemaTest extends KernelTestCase
 {
-    use ResetDatabase;
-
     #[Test]
     public function migrationsMatchEntityMapping(): void
     {

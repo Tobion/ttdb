@@ -33,7 +33,7 @@ final class AuditLog
         public private(set) Uuid $entityId,
         #[ORM\Column(length: 10, enumType: AuditAction::class)]
         public private(set) AuditAction $action,
-        #[ORM\Column(type: Types::JSON, options: ['jsonb' => true])]
+        #[ORM\Column(type: Types::JSONB)]
         public private(set) array $changes,
         #[ORM\Column(type: UuidType::NAME, nullable: true)]
         public private(set) ?Uuid $actorId,

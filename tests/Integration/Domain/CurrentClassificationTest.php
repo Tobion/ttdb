@@ -15,17 +15,15 @@ use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The newest decision applies from its "valid from" day on (SPEC §2.5).
  */
+#[ResetDatabase]
 final class CurrentClassificationTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
-    use Factories;
-    use ResetDatabase;
 
     #[Test]
     public function laterDecisionReplacesSeasonClassificationEvenIfValidEarlier(): void

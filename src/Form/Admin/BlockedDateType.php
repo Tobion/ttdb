@@ -8,6 +8,7 @@ use App\Entity\Season;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Override;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -28,7 +29,7 @@ final class BlockedDateType extends AbstractType
             'choice_label' => 'label',
             'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder(
                 's',
-            )->orderBy('s.startsOn', 'DESC'),
+            )->orderBy('s.startsOn', SortDirection::Descending),
             'disabled' => $options['edit'],
         ])->add('dateFrom', DateType::class, [
             'label' => 'blocked_date.date_from',

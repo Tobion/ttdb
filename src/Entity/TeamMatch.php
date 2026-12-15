@@ -15,6 +15,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
@@ -114,7 +115,7 @@ final class TeamMatch
 
     /** @var Collection<int, Game> */
     #[ORM\OneToMany(targetEntity: Game::class, mappedBy: 'match', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['number' => 'ASC'])]
+    #[ORM\OrderBy(['number' => SortDirection::Ascending])]
     public private(set) Collection $games;
 
     public function __construct(

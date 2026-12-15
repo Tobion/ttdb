@@ -22,21 +22,19 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 
 /**
  * Public season, league, group, team and schedule pages (SPEC §4.1) for anonymous visitors.
  */
+#[ResetDatabase]
 final class CompetitionPagesTest extends WebTestCase
 {
     use LeagueTeamTrait;
     use ClockSensitiveTrait;
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     private KernelBrowser $client;
     private MatchFixture $fixture;

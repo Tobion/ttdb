@@ -23,8 +23,7 @@ use App\Query\StandingsEntry;
 use App\Query\StandingsQuery;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
 use function Zenstruck\Foundry\Persistence\save;
@@ -32,11 +31,9 @@ use function Zenstruck\Foundry\Persistence\save;
 /**
  * Standings from stored matches (totals per match computed in SQL), hand-calculated expectations.
  */
+#[ResetDatabase]
 final class StandingsQueryTest extends KernelTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function sumsGamesSetsAndBallsOfFinishedMatches(): void
     {

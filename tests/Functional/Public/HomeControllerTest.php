@@ -8,14 +8,11 @@ use App\Factory\AppUserFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+#[ResetDatabase]
 final class HomeControllerTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function homePageRendersInGerman(): void
     {

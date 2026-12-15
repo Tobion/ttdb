@@ -7,17 +7,14 @@ namespace App\Tests\Functional\Admin;
 use App\Factory\AppUserFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * The TK guide (docs/tk-anleitung.md) is shown in the administration, linked in the menu.
  */
+#[ResetDatabase]
 final class GuideTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function tkReadsTheGuideInTheAdministration(): void
     {

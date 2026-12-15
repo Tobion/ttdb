@@ -7,18 +7,15 @@ namespace App\Tests\Functional\Public;
 use App\Factory\AppUserFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * Security headers (M12): enforced framing/sniffing/referrer rules, the Content Security Policy as
  * report-only with the nonce of the page's inline scripts, and the endpoint receiving violation reports.
  */
+#[ResetDatabase]
 final class SecurityHeadersTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     #[Test]
     public function publicPagesSendTheSecurityHeaders(): void
     {

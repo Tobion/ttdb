@@ -11,8 +11,7 @@ use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
@@ -21,11 +20,10 @@ use function Zenstruck\Foundry\Persistence\repository;
  * Privacy statement (SPEC §2.7): the default text until the TK saves their own, linked in the footer,
  * on the login page and at the scoresheet upload.
  */
+#[ResetDatabase]
 final class PrivacyPageTest extends WebTestCase
 {
-    use Factories;
     use NoMissingTranslationsTrait;
-    use ResetDatabase;
 
     private KernelBrowser $client;
 

@@ -8,6 +8,7 @@ use App\Domain\Competition\CompetitionType;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Override;
+use SortDirection;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -31,7 +32,7 @@ final class TournamentRoundType extends AbstractType
                 ->addSelect('s')
                 ->andWhere('c.type = :tournament')
                 ->setParameter('tournament', CompetitionType::Tournament)
-                ->orderBy('s.startsOn', 'DESC'),
+                ->orderBy('s.startsOn', SortDirection::Descending),
         ])->add('number', IntegerType::class, [
             'label' => 'tournament_round.number',
             'help' => 'tournament_round.number_help',

@@ -12,6 +12,7 @@ use App\Entity\Player;
 use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Game>
@@ -56,9 +57,9 @@ final class GameRepository extends ServiceEntityRepository
             ->setParameter('finished', [MatchStatus::Played, MatchStatus::Forfeit])
             ->setParameter('notPlayed', GameStatus::NotPlayed)
             ->setParameter('player', $player)
-            ->orderBy('m.scheduledAt', 'DESC')
-            ->addOrderBy('m.id', 'DESC')
-            ->addOrderBy('g.number', 'ASC')
+            ->orderBy('m.scheduledAt', SortDirection::Descending)
+            ->addOrderBy('m.id', SortDirection::Descending)
+            ->addOrderBy('g.number', SortDirection::Ascending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Game::class);
@@ -92,9 +93,9 @@ final class GameRepository extends ServiceEntityRepository
             ->setParameter('season', $season)
             ->setParameter('notPlayed', GameStatus::NotPlayed)
             ->setParameter('player', $player)
-            ->orderBy('r.number', 'DESC')
-            ->addOrderBy('tg.id', 'ASC')
-            ->addOrderBy('g.number', 'ASC')
+            ->orderBy('r.number', SortDirection::Descending)
+            ->addOrderBy('tg.id', SortDirection::Ascending)
+            ->addOrderBy('g.number', SortDirection::Ascending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Game::class);

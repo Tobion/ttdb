@@ -13,16 +13,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\save;
 
+#[ResetDatabase]
 final class CalendarTest extends WebTestCase
 {
     use LeagueTeamTrait;
-    use Factories;
-    use ResetDatabase;
 
     private KernelBrowser $client;
 

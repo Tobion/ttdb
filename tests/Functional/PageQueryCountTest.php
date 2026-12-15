@@ -13,18 +13,15 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpKernel\Profiler\Profile;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * Pages load their data in batches: with the dev data (realistic volume) no page needs a query per row
  * (team, player, game). The dev data is loaded once for all pages.
  */
+#[ResetDatabase]
 final class PageQueryCountTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     private const int MAX_QUERIES = 15;
 
     /** Pages with several forms and choice lists, the start page with a block per region's current season. */

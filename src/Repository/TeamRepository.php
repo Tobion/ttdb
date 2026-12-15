@@ -14,6 +14,7 @@ use App\Entity\Season;
 use App\Entity\Team;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -66,10 +67,10 @@ final class TeamRepository extends ServiceEntityRepository
             ->andWhere(self::UNASSIGNED)
             ->setParameter('leagueType', CompetitionType::League)
             ->setParameter('cupType', CompetitionType::Cup)
-            ->orderBy('season.startsOn', 'DESC')
-            ->addOrderBy('competition.type', 'ASC')
-            ->addOrderBy('club.name', 'ASC')
-            ->addOrderBy('entity.number', 'ASC')
+            ->orderBy('season.startsOn', SortDirection::Descending)
+            ->addOrderBy('competition.type', SortDirection::Ascending)
+            ->addOrderBy('club.name', SortDirection::Ascending)
+            ->addOrderBy('entity.number', SortDirection::Ascending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class);
@@ -106,8 +107,8 @@ final class TeamRepository extends ServiceEntityRepository
             ->andWhere('c.season = :season')
             ->setParameter('club', $club)
             ->setParameter('season', $season)
-            ->orderBy('c.type', 'DESC')
-            ->addOrderBy('t.number', 'ASC')
+            ->orderBy('c.type', SortDirection::Descending)
+            ->addOrderBy('t.number', SortDirection::Ascending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class);
@@ -177,7 +178,7 @@ final class TeamRepository extends ServiceEntityRepository
             ->andWhere('c.season = :season')
             ->setParameter('player', $player)
             ->setParameter('season', $season)
-            ->orderBy('c.type', 'DESC')
+            ->orderBy('c.type', SortDirection::Descending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class);

@@ -9,6 +9,7 @@ use App\Repository\ClubRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
@@ -53,7 +54,7 @@ final class Club
 
     /** @var Collection<int, Venue> */
     #[ORM\OneToMany(targetEntity: Venue::class, mappedBy: 'club')]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     public private(set) Collection $venues;
 
     public function __construct(Region $region, string $name, string $shortName, string $slug)

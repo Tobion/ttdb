@@ -10,6 +10,7 @@ use App\Entity\Category;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Override;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -37,7 +38,7 @@ final class MatchGroupType extends AbstractType
                 ->join('competition.season', 's')
                 ->andWhere('competition.type = :league')
                 ->setParameter('league', Type::League->value)
-                ->orderBy('s.startsOn', 'DESC')
+                ->orderBy('s.startsOn', SortDirection::Descending)
                 ->addOrderBy('c.sort'),
             'disabled' => $options['edit'],
         ])->add('name', TextType::class, [

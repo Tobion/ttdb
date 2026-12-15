@@ -9,8 +9,7 @@ use App\Factory\ClubFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Zenstruck\Foundry\Test\Factories;
-use Zenstruck\Foundry\Test\ResetDatabase;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 
@@ -18,11 +17,9 @@ use function Zenstruck\Foundry\Persistence\refresh;
  * Admin forms and the admin logout work without the app's csrf-protection JavaScript (EasyAdmin pages
  * don't load it), also after the session used the stateless double-submit on the public site.
  */
+#[ResetDatabase]
 final class AdminCsrfTest extends WebTestCase
 {
-    use Factories;
-    use ResetDatabase;
-
     private KernelBrowser $client;
 
     #[\Override]

@@ -11,6 +11,7 @@ use App\Entity\Venue;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Override;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
@@ -36,7 +37,7 @@ final class PairingType extends AbstractType
                 ->join('g.category', 'c')
                 ->join('c.competition', 'competition')
                 ->join('competition.season', 's')
-                ->orderBy('s.startsOn', 'DESC')
+                ->orderBy('s.startsOn', SortDirection::Descending)
                 ->addOrderBy('c.sort')
                 ->addOrderBy('g.name'),
             'disabled' => $edit,
@@ -90,7 +91,7 @@ final class PairingType extends AbstractType
                 ->andWhere('competition.type = :league')
                 ->andWhere('t.group IS NOT NULL')
                 ->setParameter('league', Type::League->value)
-                ->orderBy('s.startsOn', 'DESC')
+                ->orderBy('s.startsOn', SortDirection::Descending)
                 ->addOrderBy('club.shortName')
                 ->addOrderBy('t.number'),
             'disabled' => $disabled,

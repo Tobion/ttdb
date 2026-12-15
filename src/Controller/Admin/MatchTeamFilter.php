@@ -14,6 +14,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\FilterDataDto;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\FilterTrait;
 use EasyCorp\Bundle\EasyAdminBundle\Form\Filter\Type\EntityFilterType;
+use SortDirection;
 
 /**
  * Filter of the match list by a team playing at home or away ("ist" / "ist nicht").
@@ -40,10 +41,10 @@ final class MatchTeamFilter implements FilterInterface
                     ->join('competition.season', 'season')
                     ->join('season.region', 'region')
                     ->addSelect('club', 'competition', 'season', 'region')
-                    ->orderBy('season.startsOn', 'DESC')
-                    ->addOrderBy('competition.type', 'DESC')
-                    ->addOrderBy('club.shortName', 'ASC')
-                    ->addOrderBy('t.number', 'ASC'),
+                    ->orderBy('season.startsOn', SortDirection::Descending)
+                    ->addOrderBy('competition.type', SortDirection::Descending)
+                    ->addOrderBy('club.shortName', SortDirection::Ascending)
+                    ->addOrderBy('t.number', SortDirection::Ascending),
                 'choice_label' => static fn(Team $team): string => (
                     $team->name . ' · ' . CompetitionChoiceType::label($team->competition)
                 ),
