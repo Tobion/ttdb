@@ -26,7 +26,7 @@
                             {{ h.club(hit, results.words, false) }}
                             {% if hit.teams is not empty %}
                                 <span class="search-results__teams">
-                                    {% for team in hit.teams %}<a href="{{ path('app_team_show', {season: team.season, slug: team.slug}) }}">{{ team.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+                                    {% for team in hit.teams %}<a href="{{ path('app_team_show', {id: team.id}) }}">{{ team.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
                                 </span>
                             {% endif %}
                         </li>

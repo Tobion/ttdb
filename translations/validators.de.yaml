@@ -2,9 +2,13 @@ validation:
     unique: Dieser Wert ist bereits vergeben.
 
 season:
-    unique: Diese Saison existiert bereits.
+    unique: Diese Saison existiert in der Region bereits.
     ends_after_start: Das Ende muss nach dem Beginn liegen.
     late_deadline_after_deadline: Der Nachmeldeschluss darf nicht vor dem Meldeschluss liegen.
+
+region:
+    slug_unique: Dieses Kürzel ist bereits vergeben.
+    slug_format: 'Das Kürzel besteht aus 2–20 Kleinbuchstaben (a–z), z. B. «zh».'
 
 blocked_date:
     ends_after_start: Das Enddatum darf nicht vor dem Startdatum liegen.
@@ -31,6 +35,7 @@ category:
 
 competition:
     period_order: Vorrunde und Rückrunde müssen aufeinanderfolgende Zeiträume sein.
+    team_prefix_format: 'Der Zusatz besteht aus 1–5 Grossbuchstaben (A–Z), z. B. «S».'
 
 team:
     group_not_in_category: Die Gruppe gehört nicht zur gewählten Kategorie.

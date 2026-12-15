@@ -21,7 +21,7 @@ final class IcsWriter
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//SFFS Tischtennis Region Zürich//Resultatdienst//DE',
+            'PRODID:-//SFFS Tischtennis//Resultatdienst//DE',
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
             'X-WR-CALNAME:' . self::escape($name),

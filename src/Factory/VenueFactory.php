@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Factory;
 
-use App\Domain\Slug\SlugGenerator;
 use App\Domain\Venue\Weekday;
 use App\Entity\Embeddable\Address;
 use App\Entity\Venue;
@@ -45,7 +44,6 @@ final class VenueFactory extends PersistentObjectFactory
         return [
             'club' => ClubFactory::new(),
             'name' => $name,
-            'slug' => new SlugGenerator()->slugify($name),
             'weekday' => Weekday::cases()[self::faker()->numberBetween(0, 3)],
             'defaultStartTime' => new \DateTimeImmutable(
                 ['19:30', '19:45', '20:00'][self::faker()->numberBetween(0, 2)],

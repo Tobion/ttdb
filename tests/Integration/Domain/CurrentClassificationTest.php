@@ -9,6 +9,8 @@ use App\Entity\Player;
 use App\Entity\Season;
 use App\Factory\ClassificationFactory;
 use App\Factory\PlayerFactory;
+use App\Factory\PlayerRegistrationFactory;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -75,6 +77,22 @@ final class CurrentClassificationTest extends KernelTestCase
         self::mockTime('2027-09-01');
 
         self::assertNull(self::service()->of($player, $season));
+    }
+
+    #[Test]
+    public function theHistoryIsGlobalAcrossSeasonsAndRegions(): void
+    {
+        // Classified in Zürich 2026/27, registered in Bern 2027/28 without a new entry: the Zürich one applies.
+        [$player, $zurich] = self::playerAndSeason(2026);
+        $bern = SeasonFactory::new(['region' => RegionFactory::createOne(['slug' => 'be'])])->forYear(2027)->create();
+        PlayerRegistrationFactory::createOne(['player' => $player, 'season' => $bern]);
+        self::classify($player, $zurich, 9, validFrom: '2026-08-01', setAt: '2026-07-01');
+
+        self::mockTime('2027-10-01');
+
+        self::assertSame(9, self::current($player, $bern));
+        self::assertSame(9, self::service()->ofSeason($bern)[$player->id->toRfc4122()]->value ?? null);
+        self::assertSame(9, self::service()->ofPlayers([$player], $bern)[$player->id->toRfc4122()]->value ?? null);
     }
 
     /**

@@ -53,8 +53,8 @@ final class ClubHistoryQueryTest extends KernelTestCase
         $cupCategory = CategoryFactory::createOne(['competition' => $cup, 'name' => 'Kategorie A']);
         $final = new TeamMatch(
             $cup,
-            TeamFactory::createOne(['competition' => $cup, 'club' => $alpha, 'number' => 5, 'slug' => 'alpha-5']),
-            TeamFactory::createOne(['competition' => $cup, 'club' => $beta, 'number' => 5, 'slug' => 'beta-5']),
+            TeamFactory::createOne(['competition' => $cup, 'club' => $alpha, 'number' => 5]),
+            TeamFactory::createOne(['competition' => $cup, 'club' => $beta, 'number' => 5]),
         );
         $final->placeInBracket($cupCategory, 1, 0);
         $final->forfeit(Forfeit::Away);
@@ -96,7 +96,6 @@ final class ClubHistoryQueryTest extends KernelTestCase
             'competition' => $league,
             'club' => $club,
             'number' => $number,
-            'slug' => sprintf('%s-%d-%s', $club->slug, $number, $league->season->slug),
         ]);
 
         if (null !== $groupOf) {

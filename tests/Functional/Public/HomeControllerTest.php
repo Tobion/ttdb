@@ -23,7 +23,7 @@ final class HomeControllerTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Firmensport Tischtennis Zürich');
+        self::assertSelectorTextSame('h1', 'Firmensport Tischtennis');
         self::assertSelectorExists('html[lang="de-CH"]');
     }
 
@@ -37,8 +37,8 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorExists('head link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]');
         self::assertSelectorExists('head link[rel="manifest"][href="/site.webmanifest"]');
         // Description and link preview (Open Graph) with the icon as image.
-        self::assertSelectorExists('head meta[name="description"][content*="Region Zürich"]');
-        self::assertSelectorExists('head meta[property="og:title"][content="Firmensport Tischtennis Zürich"]');
+        self::assertSelectorExists('head meta[name="description"][content*="SFFS-Firmensport-Tischtennis"]');
+        self::assertSelectorExists('head meta[property="og:title"][content="Firmensport Tischtennis"]');
         self::assertSelectorExists('head meta[property="og:image"][content$="/icon-512.png"]');
 
         $public = dirname(__DIR__, 3) . '/public/';
@@ -94,7 +94,7 @@ final class HomeControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('main', 'Es ist noch keine aktuelle Saison festgelegt.');
         self::assertSelectorTextSame('main ul li:first-child a', 'Saison 2026/27');
-        self::assertSelectorExists('main a[href="/season/2025-26"]');
+        self::assertSelectorExists('main a[href="/season/zh-2025-26"]');
         self::assertSelectorNotExists('main a[href="/admin/season"]', 'the admin link only for the TK');
 
         $client->loginUser(AppUserFactory::new()->tk()->create());

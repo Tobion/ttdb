@@ -5,7 +5,7 @@
 <form method="get" class="inline-form" data-controller="auto-submit">
     <label for="season">{{ 'club_admin.season'|trans }}</label>
     <select id="season" name="season" data-action="auto-submit#submit">
-        {% for s in seasons() %}
+        {% for s in seasons(season.region) %}
             <option value="{{ s.slug }}" {{ s.id == season.id ? 'selected' }}>{{ s.name }}</option>
         {% endfor %}
     </select>

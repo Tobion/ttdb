@@ -6,7 +6,6 @@ namespace App\Controller\Public;
 
 use App\Domain\Calendar\MatchCalendar;
 use App\Entity\Club;
-use App\Entity\Season;
 use App\Entity\TeamMatch;
 use App\Form\Schedule\ScheduleFilter;
 use App\Repository\SeasonRepository;
@@ -17,6 +16,7 @@ use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -34,24 +34,25 @@ final class CalendarController extends AbstractController
         private readonly ClockInterface $clock,
     ) {}
 
-    #[Route('/calendar/team/{season}/{slug}.ics', name: 'app_calendar_team', methods: ['GET'])]
-    public function team(#[MapEntity(mapping: ['season' => 'slug'])] Season $season, string $slug): Response
+    #[Route(
+        '/calendar/team/{id}.ics',
+        name: 'app_calendar_team',
+        requirements: ['id' => Requirement::UUID],
+        methods: ['GET'],
+    )]
+    public function team(string $id): Response
     {
-        $team = $this->teams->findLeagueTeam($season, $slug) ?? throw $this->createNotFoundException(sprintf(
-            'No league team "%s" in season %s.',
-            $slug,
-            $season->name,
-        ));
+        $team = $this->teams->findLeagueTeam($id) ?? throw $this->createNotFoundException('No such league team.');
 
         return $this->ics($this->translator->trans('calendar.name', [
-            '%name%' => $team->name . ' ' . $season->name,
+            '%name%' => $team->name . ' ' . $team->competition->season->name,
         ]), $this->matches->findByTeam($team));
     }
 
     #[Route('/calendar/club/{slug}.ics', name: 'app_calendar_club', methods: ['GET'])]
     public function club(#[MapEntity(mapping: ['slug' => 'slug'])] Club $club): Response
     {
-        $season = $this->seasons->findCurrent();
+        $season = $this->seasons->findCurrentOf($club->region);
         $filter = new ScheduleFilter();
         $filter->club = $club;
 

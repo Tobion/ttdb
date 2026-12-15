@@ -8,7 +8,7 @@
 #}
 {% set season = competition is defined and competition ? competition.season : season %}
 {% set switch_to = switch_to|default(competition is defined and competition ? competition.type.value : 'season') %}
-{% set all_seasons = seasons() %}
+{% set all_seasons = seasons(season.region) %}
 <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}">
     <span class="season-switch">
         {%- if all_seasons|length > 1 %}
@@ -28,7 +28,7 @@
                 </ul>
             </details>
         {% endif -%}
-        <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season.name}) }}</a>
+        <a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'season.title'|trans({'%season%': season|season_name}) }}</a>
     </span>
     {%- if competition is defined and competition %}
         › <a href="{{ competition_path(competition) }}">{{ competition.name }}</a>

@@ -8,6 +8,7 @@ use App\Domain\Player\CurrentClassification;
 use App\Entity\AppUser;
 use App\Entity\Classification;
 use App\Entity\Player;
+use App\Entity\RatingFreeze;
 use App\Entity\Season;
 use App\Entity\StartingRating;
 use App\Repository\ClassificationRepository;
@@ -15,16 +16,18 @@ use App\Repository\SeasonRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
- * Closes a season's Elo ratings (SPEC §2.5): replays the open seasons once more, freezes every player's final
- * rating as their starting rating of the next season and – unless only freezing – classifies the season's
- * players for the next season purely by the Elo ranges (a new history entry valid from its first day; the TK
- * can override it).
+ * Closes a season's Elo ratings (SPEC §2.5, §2.9) – once per season, the seasons of a region oldest first, the
+ * regions independently:
  *
- * Seasons are closed oldest first. Classifications are only computed for a next season that is not in the
- * past (the current one or later): closing old seasons, e.g. after warming up the ratings over the legacy
- * seasons, never changes their classifications.
+ * - Classifying computes the season's players' classifications for the next season of the region purely by the
+ *   Elo ranges, from their rating on the season's last day (all regions' games up to then): a new history entry
+ *   valid from the next season's first day, only where it changes (the TK can override it). Never for a next season
+ *   in the past (warming up the ratings over the legacy seasons never changes their classifications).
+ * - Freezing fixes all ratings (all regions) up to the season's last day: the replay starts there from then on.
+ *   Freezes only move forward – freezing a season that ends by the latest freeze does nothing.
  */
 final readonly class SeasonRatingClosing
 {
@@ -33,6 +36,7 @@ final readonly class SeasonRatingClosing
         private ClassificationRepository $classifications,
         private RatingRecalculator $recalculator,
         private RatingTrigger $trigger,
+        private RatingReplayLoader $loader,
         private EloRangeTables $rangeTables,
         private EntityManagerInterface $entityManager,
         private Connection $connection,
@@ -45,23 +49,55 @@ final readonly class SeasonRatingClosing
     public function canClassify(Season $season): bool
     {
         $next = $this->seasons->findNext($season);
-        $current = $this->seasons->findCurrent();
+        $current = $this->seasons->findCurrentOf($season->region);
 
         return null !== $next && (null === $current || $next->startsOn >= $current->startsOn);
     }
 
     /**
-     * Freezes the ratings and computes the next season's classifications.
+     * Whether freezing the season would move the freeze forward (its last day is after the latest freeze).
+     */
+    public function canFreeze(Season $season): bool
+    {
+        $latest = $this->loader->latestFreeze();
+
+        return null === $latest || $season->endsOn > $latest['freeze']->frozenOn;
+    }
+
+    /**
+     * Whether the season is the one of its region that can be closed now (the oldest not closed).
+     */
+    public function isClosable(Season $season): bool
+    {
+        return $this->seasons->findOldestUnclosedOf($season->region)?->id->equals($season->id) === true;
+    }
+
+    /**
+     * Classifies the next season and/or freezes the ratings, and marks the season closed.
      *
      * @return int the number of classifications computed
      *
      * @throws RatingImpossible
      */
-    public function close(Season $season, ?AppUser $by): int
+    public function close(Season $season, ?AppUser $by, ClosingMode $mode = ClosingMode::ClassifyAndFreeze): int
     {
-        $next = $this->nextOfClosable($season);
+        $classify = $mode->classifies();
 
-        if (!$this->canClassify($season)) {
+        if ($season->areRatingsClosed()) {
+            throw new RatingImpossible('closed', 'The season is already closed.');
+        }
+
+        if (!$this->isClosable($season)) {
+            throw new RatingImpossible('earlier_open', 'Earlier seasons of the region must be closed first.');
+        }
+
+        $next = $this->seasons->findNext($season);
+
+        if ($classify && null === $next) {
+            throw new RatingImpossible('no_next_season', 'The next season must exist.');
+        }
+
+        if ($classify && !$this->canClassify($season)) {
             throw new RatingImpossible('past_classifications', 'The classifications of a past season are not changed.');
         }
 
@@ -69,8 +105,17 @@ final readonly class SeasonRatingClosing
             $season,
             $next,
             $by,
+            $classify,
+            $mode,
         ): int {
-            $count = $this->classify($season, $next, $this->freezeRatings($season, $next), $by);
+            $replay = $this->recalculator->recalculate();
+            $count = $classify && null !== $next ? $this->classify($season, $next, $by) : 0;
+
+            if ($mode->freezes() && $this->canFreeze($season)) {
+                $this->freeze($season, $replay->endRatings[$season->id->toRfc4122()] ?? []);
+            }
+
+            $season->closeRatings($this->clock->now());
             $this->entityManager->flush();
 
             return $count;
@@ -78,106 +123,77 @@ final readonly class SeasonRatingClosing
     }
 
     /**
-     * Only freezes the ratings, no classifications (e.g. the legacy seasons after warming up the ratings).
+     * Keeps every rated player's rating at the end of the season's last day as the starting point of the replay.
      *
-     * @throws RatingImpossible
+     * @param array<string, float> $ratings player id => rating at the end of the season's last day
      */
-    public function freeze(Season $season): void
+    private function freeze(Season $season, array $ratings): void
     {
-        $next = $this->nextOfClosable($season);
+        $freeze = new RatingFreeze($season->endsOn, $this->clock->now());
+        $this->entityManager->persist($freeze);
 
-        $this->trigger->deferred(fn() => $this->entityManager->wrapInTransaction(function () use (
-            $season,
-            $next,
-        ): void {
-            $this->freezeRatings($season, $next);
-            $this->entityManager->flush();
-        }));
+        foreach ($ratings as $player => $rating) {
+            $this->entityManager->persist(new StartingRating($freeze, $this->player($player), (int) round($rating)));
+        }
     }
 
-    /**
-     * @throws RatingImpossible
-     */
-    private function nextOfClosable(Season $season): Season
-    {
-        if ($season->areRatingsFrozen()) {
-            throw new RatingImpossible('closed', 'The season is already closed.');
-        }
-
-        if ($this->seasons->findOldestWithOpenRatings()?->id->equals($season->id) !== true) {
-            throw new RatingImpossible('earlier_open', 'Earlier seasons must be closed first.');
-        }
-
-        return (
-            $this->seasons->findNext($season) ?? throw new RatingImpossible(
-                'no_next_season',
-                'The next season must exist.',
-            )
-        );
-    }
-
-    /**
-     * Replays once more and stores the final ratings as the next season's starting ratings.
-     *
-     * @return array<string, float> player id => final rating
-     */
-    private function freezeRatings(Season $season, Season $next): array
-    {
-        $final = $this->recalculator->recalculate()->endRatings[$season->id->toRfc4122()] ?? [];
-        $this->connection->executeStatement('DELETE FROM starting_rating WHERE season_id = ?', [
-            $next->id->toRfc4122(),
-        ]);
-
-        foreach ($final as $player => $rating) {
-            $this->entityManager->persist(new StartingRating($next, $this->player($player), (int) round($rating)));
-        }
-
-        $season->freezeRatings($this->clock->now());
-
-        return $final;
-    }
-
-    /**
-     * @param array<string, float> $final player id => final rating
-     */
-    private function classify(Season $season, Season $next, array $final, ?AppUser $by): int
+    private function classify(Season $season, Season $next, ?AppUser $by): int
     {
         $now = $this->clock->now();
         $ranges = $this->rangeTables->forSeason($next);
-        $active = $this->connection->fetchFirstColumn(
-            'SELECT player_id FROM classification WHERE season_id = :season
-            UNION SELECT player_id FROM rating_day WHERE season_id = :season',
-            ['season' => $season->id->toRfc4122()],
-        );
         $count = 0;
 
-        foreach (array_map(strval(...), $active) as $id) {
-            if (!array_key_exists($id, $final)) {
-                continue;
-            }
-
+        foreach ($this->finalRatings($season) as $id => $rating) {
             $player = $this->player($id);
-            $value = $ranges->classificationOf((int) round($final[$id]));
-            $existing = CurrentClassification::effectiveOn($next->startsOn, $this->classifications->findBy([
-                'player' => $player,
-                'season' => $next,
-            ]));
+            $value = $ranges->classificationOf($rating);
+            $existing = CurrentClassification::effectiveOn(
+                $next->startsOn,
+                $this->classifications->findForPlayers([$player], $next->startsOn),
+            );
 
             if (null !== $existing && $existing->value === $value && !$existing->provisional) {
                 continue;
             }
 
-            $this->entityManager->persist(
-                new Classification($player, $next, $value, false, $next->startsOn, $now, $by),
-            );
+            $this->entityManager->persist(new Classification($player, $value, false, $next->startsOn, $now, $by));
             ++$count;
         }
 
         return $count;
     }
 
+    /**
+     * The (rounded) rating at the end of the season's last day of the season's players – registered in it or with
+     * rated games in it – from the rating history (all regions).
+     *
+     * @return array<string, int> player id => rating
+     */
+    private function finalRatings(Season $season): array
+    {
+        $ratings = [];
+
+        foreach ($this->connection->fetchAllAssociative('SELECT DISTINCT ON (player_id) player_id, rating FROM rating_day
+            WHERE day <= :end AND player_id IN (
+                SELECT player_id FROM player_registration WHERE season_id = :season
+                UNION SELECT player_id FROM rating_day WHERE season_id = :season
+            )
+            ORDER BY player_id, day DESC', [
+            'end' => $season->endsOn->format('Y-m-d'),
+            'season' => $season->id->toRfc4122(),
+        ]) as $row) {
+            $ratings[(string) $row['player_id']] = (int) $row['rating'];
+        }
+
+        return $ratings;
+    }
+
     private function player(string $id): Player
     {
-        return $this->entityManager->getReference(Player::class, $id) ?? throw new \LogicException('No player.');
+        // As a Uuid: a reference to a player not loaded yet gets the id as is (a string would not fit the property).
+        return (
+            $this->entityManager->getReference(Player::class, Uuid::fromString($id)) ?? throw new \LogicException(
+                'No player.',
+            )
+        );
     }
 }

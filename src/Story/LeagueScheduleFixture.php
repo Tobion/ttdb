@@ -51,7 +51,10 @@ final readonly class LeagueScheduleFixture
             }
 
             $group->publishSchedule(new \DateTimeImmutable('2027-07-01'));
-            $teams = $this->entityManager->getRepository(Team::class)->findBy(['group' => $group], ['slug' => 'ASC']);
+            $teams = $this->entityManager->getRepository(Team::class)->findBy(['group' => $group], [
+                'club' => 'ASC',
+                'number' => 'ASC',
+            ]);
 
             foreach (self::roundRobin($teams) as $round => $pairings) {
                 foreach ($pairings as [$home, $away]) {

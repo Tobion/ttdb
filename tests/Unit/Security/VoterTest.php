@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Security;
 use App\Entity\AppUser;
 use App\Entity\Club;
 use App\Entity\Person;
+use App\Entity\Region;
 use App\Security\Voter\ClubVoter;
 use App\Security\Voter\ContactDataVoter;
 use PHPUnit\Framework\Attributes\Test;
@@ -20,8 +21,8 @@ final class VoterTest extends TestCase
     #[Test]
     public function clubAdminMayManageOnlyOwnClub(): void
     {
-        $own = new Club('TTC Eins', 'Eins', 'eins');
-        $other = new Club('TTC Zwei', 'Zwei', 'zwei');
+        $own = new Club(self::region(), 'TTC Eins', 'Eins', 'eins');
+        $other = new Club(self::region(), 'TTC Zwei', 'Zwei', 'zwei');
         $user = self::user();
         $user->makeAdminOf($own);
         $voter = new ClubVoter();
@@ -37,7 +38,11 @@ final class VoterTest extends TestCase
         $user = self::user();
         $user->grantTk();
 
-        $vote = new ClubVoter()->vote(self::token($user), new Club('TTC Eins', 'Eins', 'eins'), [ClubVoter::MANAGE]);
+        $vote = new ClubVoter()->vote(
+            self::token($user),
+            new Club(self::region(), 'TTC Eins', 'Eins', 'eins'),
+            [ClubVoter::MANAGE],
+        );
 
         self::assertSame(VoterInterface::ACCESS_GRANTED, $vote);
         self::assertSame([AppUser::ROLE_USER, AppUser::ROLE_TK], $user->getRoles());
@@ -48,7 +53,7 @@ final class VoterTest extends TestCase
     {
         $vote = new ClubVoter()->vote(
             self::token(self::user()),
-            new Club('TTC Eins', 'Eins', 'eins'),
+            new Club(self::region(), 'TTC Eins', 'Eins', 'eins'),
             [
                 ClubVoter::MANAGE,
             ],
@@ -80,5 +85,10 @@ final class VoterTest extends TestCase
     private static function token(AppUser $user): UsernamePasswordToken
     {
         return new UsernamePasswordToken($user, 'main', $user->getRoles());
+    }
+
+    private static function region(): Region
+    {
+        return new Region('SFFS Tischtennis Region Zürich', 'Zürich', 'zh');
     }
 }

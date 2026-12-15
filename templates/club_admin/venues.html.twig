@@ -28,7 +28,7 @@
                             <td>{{ venue.defaultStartTime|date('H:i') }}</td>
                             <td class="numeric">{{ venue.maxParallelMatches }}</td>
                             <td>{{ (venue.active ? 'club_admin.venue.active' : 'club_admin.venue.inactive')|trans }}</td>
-                            <td><a href="{{ path('club_admin_venues_edit', {clubSlug: club.slug, venueSlug: venue.slug}) }}">{{ 'club_admin.edit'|trans }}</a></td>
+                            <td><a href="{{ path('club_admin_venues_edit', {clubSlug: club.slug, venueId: venue.id}) }}">{{ 'club_admin.edit'|trans }}</a></td>
                         </tr>
                     {% endfor %}
                 </tbody>

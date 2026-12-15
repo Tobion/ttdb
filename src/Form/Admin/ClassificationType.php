@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace App\Form\Admin;
 
 use App\Entity\Classification;
-use App\Entity\Season;
-use Doctrine\ORM\EntityRepository;
-use Doctrine\ORM\QueryBuilder;
 use Override;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -22,14 +18,7 @@ final class ClassificationType extends AbstractType
     #[Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('season', EntityType::class, [
-            'label' => 'classification.season',
-            'class' => Season::class,
-            'choice_label' => 'name',
-            'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder(
-                's',
-            )->orderBy('s.startsOn', 'DESC'),
-        ])->add('value', IntegerType::class, [
+        $builder->add('value', IntegerType::class, [
             'label' => 'classification.value',
             'attr' => ['min' => Classification::MIN_VALUE, 'max' => Classification::MAX_VALUE],
         ])->add('provisional', CheckboxType::class, [

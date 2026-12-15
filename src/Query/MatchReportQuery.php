@@ -70,13 +70,13 @@ final readonly class MatchReportQuery
             }
         }
 
-        $season = $match->competition->season;
+        $day = $match->competition->season->clampDate($match->scheduledAt ?? new \DateTimeImmutable());
 
         return array_map(
             static fn(Classification $classification): int => $classification->value,
             CurrentClassification::effectiveByPlayer(
-                $this->classifications->findForPlayers(array_values($players), $season),
-                $season->clampDate($match->scheduledAt ?? new \DateTimeImmutable()),
+                $this->classifications->findForPlayers(array_values($players), $day),
+                $day,
             ),
         );
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Query;
 
+use App\Entity\Region;
 use App\Entity\Season;
 use App\Query\ClubHistory;
 use App\Query\ClubHistoryCell;
@@ -41,6 +42,7 @@ final class ClubHistoryTest extends TestCase
     private static function season(int $year): Season
     {
         return new Season(
+            self::region(),
             $year,
             new \DateTimeImmutable($year . '-08-01'),
             new \DateTimeImmutable(($year + 1) . '-05-31'),
@@ -50,5 +52,10 @@ final class ClubHistoryTest extends TestCase
     private static function cell(string $category): ClubHistoryCell
     {
         return new ClubHistoryCell('team', null, $category, ClubHistoryQuery::level($category), null, false);
+    }
+
+    private static function region(): Region
+    {
+        return new Region('SFFS Tischtennis Region Zürich', 'Zürich', 'zh');
     }
 }

@@ -6,6 +6,7 @@ namespace App\Domain\Club;
 
 use App\Domain\Slug\SlugGenerator;
 use App\Entity\Club;
+use App\Entity\Region;
 use App\Repository\ClubRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -21,10 +22,10 @@ final readonly class ClubCreator
         private EntityManagerInterface $entityManager,
     ) {}
 
-    public function create(string $name, string $shortName): Club
+    public function create(Region $region, string $name, string $shortName): Club
     {
         $slug = $this->slugGenerator->uniqueSlug($shortName, $this->clubs->isSlugTaken(...));
-        $club = new Club($name, $shortName, $slug);
+        $club = new Club($region, $name, $shortName, $slug);
         $this->entityManager->persist($club);
 
         return $club;

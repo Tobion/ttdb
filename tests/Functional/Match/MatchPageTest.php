@@ -13,6 +13,7 @@ use App\Factory\AppUserFactory;
 use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
+use App\Tests\Support\LeagueTeamTrait;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -27,6 +28,7 @@ use function Zenstruck\Foundry\Persistence\save;
 
 final class MatchPageTest extends WebTestCase
 {
+    use LeagueTeamTrait;
     use ClockSensitiveTrait;
     use Factories;
     use NoMissingTranslationsTrait;
@@ -52,13 +54,13 @@ final class MatchPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextSame('h1', 'Heim 1 –:– gegen Gast 1');
-        self::assertSelectorExists('h1 a[href="/season/2027-28/team/heim-1"]');
-        self::assertSelectorExists('h1 a[href="/season/2027-28/team/gast-1"]');
+        self::assertSelectorExists(sprintf('h1 a[href="/team/%s"]', self::leagueTeamId('Heim', 1)));
+        self::assertSelectorExists(sprintf('h1 a[href="/team/%s"]', self::leagueTeamId('Gast', 1)));
         self::assertSelectorTextSame(
             'nav.breadcrumb',
             'Saison 2027/28 › Mannschaftsmeisterschaft › Kategorie A – Gruppe A1',
         );
-        self::assertSelectorExists('nav.breadcrumb a[href="/season/2027-28"]');
+        self::assertSelectorExists('nav.breadcrumb a[href="/season/zh-2027-28"]');
         self::assertSelectorExists(sprintf(
             'nav.breadcrumb a[href="/group/%s"]',
             $this->fixture->match->group?->id->toRfc4122(),
@@ -76,6 +78,23 @@ final class MatchPageTest extends WebTestCase
 
         $this->client->request('GET', $this->url('/edit'));
         self::assertResponseRedirects('/login');
+    }
+
+    #[Test]
+    public function aMatchWithoutResultOfAPastSeasonIsOnlyCorrectedByTheTk(): void
+    {
+        // The season (2027/28) is over: e.g. an old season imported without all results.
+        self::mockTime('2028-07-01 12:00');
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists('a:contains("Resultat erfassen")');
+        $this->client->request('GET', $this->url() . '/edit');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $this->url() . '/edit');
+        self::assertResponseIsSuccessful();
     }
 
     #[Test]

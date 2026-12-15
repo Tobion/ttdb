@@ -71,7 +71,7 @@ final readonly class PlayerRatingQuery
             return null;
         }
 
-        $latest = $this->seasons->findCurrent() ?? $this->seasons->findAllNewestFirst()[0] ?? null;
+        $latest = $this->seasons->findNewestCurrent();
 
         return new RatingGraph(
             $points,
@@ -96,11 +96,8 @@ final readonly class PlayerRatingQuery
                 SQL,
             [$player->id->toRfc4122()],
         );
-        $classifications = [];
-
-        foreach ($this->classifications->findBy(['player' => $player]) as $classification) {
-            $classifications[$classification->season->id->toRfc4122()][] = $classification;
-        }
+        // Global history (SPEC §2.9): in effect on the season's first game and on its last day.
+        $classifications = $this->classifications->findForPlayers([$player]);
 
         $tables = $this->rangeTables->all();
         $result = [];
@@ -113,7 +110,6 @@ final readonly class PlayerRatingQuery
                 continue;
             }
 
-            $ofSeason = $classifications[$id] ?? [];
             $rating = (int) $row['rating'];
             $table = $tables[$id] ?? EloRangeTable::stt();
             $eloClassification = $table->classificationOf($rating);
@@ -122,9 +118,9 @@ final readonly class PlayerRatingQuery
                 $season,
                 CurrentClassification::effectiveOn(
                     new \DateTimeImmutable((string) $row['first_day']),
-                    $ofSeason,
+                    $classifications,
                 )?->value,
-                CurrentClassification::effectiveOn($season->endsOn, $ofSeason)?->value,
+                CurrentClassification::effectiveOn($season->endsOn, $classifications)?->value,
                 (int) $row['rating_before'],
                 $rating,
                 (int) $row['games'],

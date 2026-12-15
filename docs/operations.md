@@ -2,7 +2,8 @@
 
 Production runs on an **Infomaniak VPS Lite** (SPEC §6) with Docker Compose: `compose.prod.yaml`
 starts FrankenPHP (web server + PHP, HTTPS via Let's Encrypt) and PostgreSQL; a `backup` service runs
-nightly. Everything below is done once when setting up the server, except "Deploying an update".
+nightly. Optionally a public test instance runs next to it ("Test instance" below). Everything below is
+done once when setting up the server, except "Deploying an update".
 
 ## 1. Server
 
@@ -115,17 +116,24 @@ Locally:
 
 ```sh
 make legacy-load        # the old dumps in MariaDB (once; later only start it:
-                        #   docker compose --profile legacy up -d --wait legacy-database)
+                        #   docker compose --profile legacy up -d --wait legacy-database):
+                        #   ttsfs<yy><yy>.sql → legacy_<yy><yy> (Zürich), bern<yy><yy>.sql → legacy_be<yy><yy>
 I='docker compose exec -T -e DATABASE_URL=postgresql://app:app@database:5432/prod_import?serverVersion=19&charset=utf8 php bin/console'
 $I doctrine:database:drop --force --if-exists
 $I doctrine:database:create
 $I doctrine:migrations:migrate --no-interaction
-# All seasons, oldest first (2007/08 is lost): a later season updates clubs and persons, so importing an
-# older one afterwards would bring back old names.
+# Zürich (region "zh", created by the migrations): all seasons, oldest first (2007/08 is lost) – a later
+# season updates clubs and persons, so importing an older one afterwards would bring back old names.
 for year in 2006 $(seq 2008 2026); do $I app:legacy:import $year --no-interaction || break; done
-# The import recalculates the Elo ratings (PLAN M17), so the dump contains the warmed-up history.
-# Optional: freeze the finished seasons (their classifications stay); 2026/27 only after its final import.
-$I app:rating:close 2025-26 --freeze-only
+# Bern (PLAN M16b): its region first, then its seasons, oldest first (2015/16 and 2019/20 are missing).
+$I app:region:create be 'SFFS Tischtennis Region Bern' Bern
+for year in 2013 2014 2016 2017 2018 2020 2021; do $I app:legacy:import $year --region=be --no-interaction || break; done
+# The import recalculates the Elo ratings of all regions together (PLAN M17, M18b), so the dump contains the
+# warmed-up history. Freeze the finished seasons (their classifications stay) only after all regions are
+# imported – games before a freeze are never rated again: Zürich up to 2025/26 (2026/27 only after its final
+# import), Bern all (its seasons end before Zürich's freeze, so this only marks them closed).
+$I app:rating:close zh-2025-26 --freeze-only
+$I app:rating:close be-2021-22 --freeze-only
 docker compose exec -T database pg_dump -U app -Fc prod_import > var/prod-import.dump
 scp var/prod-import.dump <server>:/tmp/
 ```
@@ -143,9 +151,9 @@ docker compose -f compose.prod.yaml exec php bin/console app:user:create <email>
 rm /tmp/prod-import.dump                      # and locally: rm var/prod-import.dump
 ```
 
-Then log in and check the pages. The import makes the newest imported season current (a season created
-in the app stays current) and created club admin accounts for the clubs' responsible persons (no email
-sent).
+Then log in and check the pages. The import makes the newest imported season of a region current if it is
+not over yet (Zürich 2026/27; Bern has no current season; a season created in the app stays current) and
+created club admin accounts for the running season's responsible persons (no email sent).
 
 **Before the club admins get their login links**, set the deadlines of the running season (Admin →
 Saisons): the import sets none, and without them clubs could still register and change teams until the
@@ -158,8 +166,19 @@ until when clubs may still register players (WR Art. 27 Abs. 3: 31 January).
 cd /opt/ttdb && ./docker/deploy.sh
 ```
 
-Takes a backup, pulls `main`, builds the image, runs the database migrations and restarts the app
-(a few seconds of downtime).
+Takes a backup, pulls the checked-out branch (normally `main`), builds the image, runs the database
+migrations and restarts the app (a few seconds of downtime).
+
+To try a branch before it is merged, preferably use the test instance (below). On production, check it
+out once and deploy as usual; back to `main` the same way:
+
+```sh
+cd /opt/ttdb && git fetch origin && git switch <branch> && ./docker/deploy.sh
+git switch main && ./docker/deploy.sh
+```
+
+Migrations of a branch that are not on `main` stay in the database – switching back to `main` needs a
+restore of the backup taken before (or a server that can be wiped).
 
 **Once, with the first deploy of the Elo rating (PLAN M17)** on a server that already has its data: the
 migration creates empty rating tables; calculate the history right away (otherwise it is filled in with
@@ -168,7 +187,7 @@ running one (2026/27 only after its final import):
 
 ```sh
 docker compose -f compose.prod.yaml exec php bin/console app:rating:recalculate
-docker compose -f compose.prod.yaml exec php bin/console app:rating:close 2025-26 --freeze-only
+docker compose -f compose.prod.yaml exec php bin/console app:rating:close zh-2025-26 --freeze-only
 ```
 
 A frozen season no longer changes ratings, also when it is imported again.
@@ -187,6 +206,68 @@ On a new server: steps 1–4 with the same `prod.env`, but instead of the first 
 the database (`docker compose -f compose.prod.yaml up -d database`), run the restore, then
 `./docker/deploy.sh`. **Test a restore** on a second VPS or locally once after go-live and then about
 once a year.
+
+## Test instance
+
+A public test site (e.g. `test.<domain>`) on the same server, for trying out a branch or rehearsing a
+season setup with the TK. It has its own checkout (`/opt/ttdb-test`), settings (`test.env`), uploads and
+image (`compose.test.yaml`), but **no database container of its own**: its database `app_test` lives in
+production's PostgreSQL. It has no ports of its own either: production's Caddy gets the certificate for
+the test domain and proxies it to the test container over the Docker network `ttdb-shared`. Every page
+shows a "Testumgebung" banner and search engines are told not to index it. It is not backed up.
+
+Consequences: production must be running for the test site to work, and a restart or upgrade of
+PostgreSQL affects both. A slow query on the test site slows production down too.
+
+**Data:** only fake data (or a season set up by hand). Never a copy of production's database – the test
+site is public and its admins are not production's.
+
+Set up once:
+
+1. DNS: an **A** (and **AAAA**) record for `test.<domain>` pointing to the server.
+2. Database and role in production's PostgreSQL – `app_test` is not a superuser and may not connect to
+   production's database:
+
+   ```sh
+   cd /opt/ttdb
+   docker compose -f compose.prod.yaml exec database psql -U app -d app
+   ```
+   ```sql
+   CREATE ROLE app_test LOGIN PASSWORD '<password>';   -- e.g. openssl rand -hex 24
+   CREATE DATABASE app_test OWNER app_test;
+   REVOKE CONNECT ON DATABASE app FROM PUBLIC;
+   ```
+
+3. Production's Caddy also serves the test domain: in `/opt/ttdb/prod.env` uncomment and fill in
+   `CADDY_EXTRA_SITE=test-site` and `TEST_SITE_NAME=test.<domain>`, then `./docker/deploy.sh` (or, if
+   the image is current, `docker compose -f compose.prod.yaml up -d php`). Until the test instance runs,
+   the test domain answers 502.
+4. The test instance:
+
+   ```sh
+   sudo mkdir -p /opt/ttdb-test && sudo chown "$USER": /opt/ttdb-test
+   git clone https://github.com/tobion/ttdb.git /opt/ttdb-test && cd /opt/ttdb-test
+   cp docker/test.env.dist test.env && chmod 600 test.env
+   # Fill in test.env: domain, its own APP_SECRET, app_test's password, mail (same mailbox, sender "(Test)").
+   ./docker/deploy.sh
+   docker compose -f compose.test.yaml exec php bin/console app:user:create <email> <first-name> <last-name> --tk
+   ```
+
+`./docker/deploy.sh` notices the test checkout (`test.env` instead of `prod.env`): it builds, migrates and
+restarts only the test instance, without a backup. To try a branch: `git switch <branch>` in
+`/opt/ttdb-test`, then `./docker/deploy.sh` – production stays on `main`.
+
+Starting over with an empty database (in `/opt/ttdb`):
+
+```sh
+docker compose -f /opt/ttdb-test/compose.test.yaml stop php
+docker compose -f compose.prod.yaml exec database psql -U app -d app \
+    -c 'DROP DATABASE app_test' -c 'CREATE DATABASE app_test OWNER app_test'
+cd /opt/ttdb-test && ./docker/deploy.sh   # migrations create the tables again; then app:user:create
+```
+
+Removing it: `docker compose -f compose.test.yaml down -v` in `/opt/ttdb-test`, comment out the two
+lines in `prod.env` again and restart production's `php`, then `DROP DATABASE app_test; DROP ROLE app_test;`.
 
 ## Error emails
 

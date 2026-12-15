@@ -31,7 +31,7 @@ final class NavigationTest extends WebTestCase
 
         $client->request('GET', '/');
 
-        self::assertSelectorTextSame('nav a[href="/season/2027-28"]', 'Meisterschaft');
+        self::assertSelectorTextSame('nav a[href="/season/zh-2027-28"]', 'Meisterschaft');
         self::assertSelectorNotExists('nav.site-nav a[href$="/schedule"]', 'The schedule is linked from the home page');
         self::assertSelectorTextNotContains('nav.site-nav', 'Cup');
     }
@@ -65,7 +65,7 @@ final class NavigationTest extends WebTestCase
             'Kategorie A: Tableau',
         );
         self::assertSelectorTextContains('.season-cards', 'Kategorie B: Auslosung folgt');
-        self::assertSelectorExists('.season-cards a[href="/season/2027-28/schedule"]');
+        self::assertSelectorExists('.season-cards a[href="/season/zh-2027-28/schedule"]');
 
         $client->request('GET', $cupUrl);
         self::assertSelectorExists(sprintf('nav.site-nav a[href="%s"][aria-current="page"]', $cupUrl));
@@ -119,7 +119,7 @@ final class NavigationTest extends WebTestCase
             'name' => 'Ranglistenturnier',
         ]);
 
-        $client->request('GET', '/season/2027-28');
+        $client->request('GET', '/season/zh-2027-28');
         self::assertSelectorNotExists('nav.site-nav [aria-current="page"]');
 
         $client->request('GET', '/league/' . $league->id->toRfc4122());

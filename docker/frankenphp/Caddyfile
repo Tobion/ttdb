@@ -29,3 +29,7 @@
 		hide *.php
 	}
 }
+
+# Additional site served by this Caddy: a file in docker/frankenphp/sites/ (name without ".caddy"), e.g.
+# CADDY_EXTRA_SITE=test-site for the test instance on the production server. Default: none.
+import /etc/frankenphp/sites/{$CADDY_EXTRA_SITE:none}.caddy

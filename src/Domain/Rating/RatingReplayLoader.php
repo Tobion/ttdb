@@ -8,8 +8,8 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
- * Loads what the replay of the open seasons needs (SPEC §2.5): the seasons (locked), the frozen starting
- * ratings, the singles that count and the classification history.
+ * Loads what the replay needs (SPEC §2.5, §2.9): the latest freeze with its ratings, the open seasons of all regions
+ * (locked), their singles after the freeze and the classification history.
  */
 final readonly class RatingReplayLoader
 {
@@ -19,18 +19,42 @@ final readonly class RatingReplayLoader
     ) {}
 
     /**
-     * The open seasons (ratings not frozen), oldest first, locked (SELECT … FOR UPDATE) until the end of the
-     * transaction so concurrent recalculations run one after the other.
+     * The latest freeze: the replay starts after its day.
+     *
+     * @return ?array{id: string, freeze: ReplayFreeze}
+     */
+    public function latestFreeze(): ?array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT id, frozen_on, frozen_at FROM rating_freeze ORDER BY frozen_on DESC LIMIT 1',
+        );
+
+        return (
+            false === $row
+                ? null
+                : [
+                    'id' => (string) $row['id'],
+                    'freeze' => new ReplayFreeze(
+                        new \DateTimeImmutable((string) $row['frozen_on']),
+                        new \DateTimeImmutable((string) $row['frozen_at']),
+                    ),
+                ]
+        );
+    }
+
+    /**
+     * The open seasons of all regions (with days after the freeze), oldest first, locked (SELECT … FOR UPDATE)
+     * until the end of the transaction so concurrent recalculations run one after the other.
      *
      * @return array<string, array{starts_on: string, ends_on: string}> by id
      */
-    public function lockOpenSeasons(): array
+    public function lockOpenSeasons(?ReplayFreeze $after): array
     {
         $seasons = [];
 
-        foreach ($this->connection->fetchAllAssociative(
-            'SELECT id, starts_on, ends_on FROM season WHERE ratings_frozen_at IS NULL ORDER BY starts_on FOR UPDATE',
-        ) as $row) {
+        foreach ($this->connection->fetchAllAssociative('SELECT id, starts_on, ends_on FROM season WHERE ends_on > ? ORDER BY starts_on, id FOR UPDATE', [
+            null === $after ? '0001-01-01' : $after->frozenOn->format('Y-m-d'),
+        ]) as $row) {
             $seasons[(string) $row['id']] = [
                 'starts_on' => (string) $row['starts_on'],
                 'ends_on' => (string) $row['ends_on'],
@@ -41,18 +65,18 @@ final readonly class RatingReplayLoader
     }
 
     /**
-     * @return array<string, int> player id => rating frozen for the season
+     * @return array<string, int> player id => rating frozen by the freeze
      */
-    public function startingRatings(?string $season): array
+    public function startingRatings(?string $freeze): array
     {
-        if (null === $season) {
+        if (null === $freeze) {
             return [];
         }
 
         $ratings = [];
 
-        foreach ($this->connection->fetchAllAssociative('SELECT player_id, rating FROM starting_rating WHERE season_id = ?', [
-            $season,
+        foreach ($this->connection->fetchAllAssociative('SELECT player_id, rating FROM starting_rating WHERE freeze_id = ?', [
+            $freeze,
         ]) as $row) {
             $ratings[(string) $row['player_id']] = (int) $row['rating'];
         }
@@ -61,11 +85,13 @@ final readonly class RatingReplayLoader
     }
 
     /**
+     * The seasons with their games after the freeze (each game's day within its season).
+     *
      * @param array<string, array{starts_on: string, ends_on: string}> $seasons
      *
      * @return list<ReplaySeason>
      */
-    public function replaySeasons(array $seasons): array
+    public function replaySeasons(array $seasons, ?ReplayFreeze $after): array
     {
         if ([] === $seasons) {
             return [];
@@ -73,7 +99,6 @@ final readonly class RatingReplayLoader
 
         $ids = array_keys($seasons);
         $games = $this->games($ids);
-        $classifications = $this->classifications($ids);
         $tables = $this->rangeTables->all();
         $result = [];
 
@@ -88,15 +113,12 @@ final readonly class RatingReplayLoader
                 ),
                 $games[$id] ?? [],
             );
-            usort($ofSeason, static fn(ReplayGame $a, ReplayGame $b): int => $a->day <=> $b->day);
-            $result[] = new ReplaySeason(
-                $id,
-                $startsOn,
-                $endsOn,
-                $tables[$id] ?? EloRangeTable::stt(),
+            $ofSeason = array_values(array_filter(
                 $ofSeason,
-                $classifications[$id] ?? [],
-            );
+                static fn(ReplayGame $game): bool => null === $after || $game->day > $after->frozenOn,
+            ));
+            usort($ofSeason, static fn(ReplayGame $a, ReplayGame $b): int => $a->day <=> $b->day);
+            $result[] = new ReplaySeason($id, $startsOn, $endsOn, $tables[$id] ?? EloRangeTable::stt(), $ofSeason);
         }
 
         return $result;
@@ -173,20 +195,18 @@ final readonly class RatingReplayLoader
     }
 
     /**
-     * @param list<string> $seasons
+     * The classification history (global, SPEC §2.9).
      *
-     * @return array<string, list<ReplayClassification>> by season id
+     * @return list<ReplayClassification>
      */
-    private function classifications(array $seasons): array
+    public function classifications(): array
     {
         $result = [];
 
         foreach ($this->connection->fetchAllAssociative(
-            'SELECT id, player_id, season_id, value, valid_from, set_at, resets_rating FROM classification WHERE season_id IN (?)',
-            [$seasons],
-            [ArrayParameterType::STRING],
+            'SELECT id, player_id, value, valid_from, set_at, resets_rating FROM classification',
         ) as $row) {
-            $result[(string) $row['season_id']][] = new ReplayClassification(
+            $result[] = new ReplayClassification(
                 (string) $row['id'],
                 (string) $row['player_id'],
                 (int) $row['value'],

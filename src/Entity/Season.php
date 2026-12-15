@@ -18,7 +18,8 @@ use Symfony\Component\Uid\Uuid;
  * Exactly one season is the current one (enforced by a partial unique index).
  */
 #[ORM\Entity(repositoryClass: SeasonRepository::class)]
-#[ORM\UniqueConstraint(name: 'season_single_current', columns: ['is_current'], options: ['where' => 'is_current'])]
+#[ORM\UniqueConstraint(name: 'season_region_name', columns: ['region_id', 'name'])]
+#[ORM\UniqueConstraint(name: 'season_single_current', columns: ['region_id'], options: ['where' => 'is_current'])]
 #[Auditable]
 final class Season
 {
@@ -28,10 +29,16 @@ final class Season
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
 
-    #[ORM\Column(length: 7, unique: true)]
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    public private(set) Region $region;
+
+    /** "2027/28" – unique per region. */
+    #[ORM\Column(length: 7)]
     public private(set) string $name;
 
-    #[ORM\Column(length: 7, unique: true)]
+    /** "zh-2027-28": the region's slug and the years (SPEC §2.9). */
+    #[ORM\Column(length: 30, unique: true)]
     public private(set) string $slug;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
@@ -56,27 +63,31 @@ final class Season
     public private(set) bool $current = false;
 
     /**
-     * When the season's Elo ratings were frozen (SPEC §2.5): a closed season is never recalculated; its
-     * final ratings are the starting ratings of the next season.
+     * When the TK closed the season's Elo ratings (SPEC §2.5, §2.9): classified the next season and/or froze the
+     * ratings up to its end. Each season is closed once, the seasons of a region oldest first.
      */
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
-    public private(set) ?\DateTimeImmutable $ratingsFrozenAt = null;
+    public private(set) ?\DateTimeImmutable $ratingsClosedAt = null;
 
     /** @var Collection<int, BlockedDate> */
     #[ORM\OneToMany(targetEntity: BlockedDate::class, mappedBy: 'season', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['dateFrom' => 'ASC'])]
     public private(set) Collection $blockedDates;
 
-    public function __construct(int $startYear, \DateTimeImmutable $startsOn, \DateTimeImmutable $endsOn)
-    {
+    public function __construct(
+        Region $region,
+        int $startYear,
+        \DateTimeImmutable $startsOn,
+        \DateTimeImmutable $endsOn,
+    ) {
         if ($startYear < 2000 || $startYear > 2998) {
             throw new \InvalidArgumentException(sprintf('Invalid season start year %d.', $startYear));
         }
 
         $this->id = Uuid::v7();
-        $endYear = sprintf('%02d', ($startYear + 1) % 100);
-        $this->name = $startYear . '/' . $endYear;
-        $this->slug = $startYear . '-' . $endYear;
+        $this->region = $region;
+        $this->name = self::nameOf($startYear);
+        $this->slug = self::slugOf($region, $startYear);
         $this->blockedDates = new ArrayCollection();
         $this->changeDates($startsOn, $endsOn);
     }
@@ -84,6 +95,27 @@ final class Season
     /** 2027 for the season "2027/28". */
     public int $startYear {
         get => (int) substr($this->name, offset: 0, length: 4);
+    }
+
+    /** "ZH 2027/28": the name with the region's slug, where seasons of several regions are listed together. */
+    public string $label {
+        get => strtoupper($this->region->slug) . ' ' . $this->name;
+    }
+
+    /**
+     * "2027/28" for the start year 2027.
+     */
+    public static function nameOf(int $startYear): string
+    {
+        return sprintf('%d/%02d', $startYear, ($startYear + 1) % 100);
+    }
+
+    /**
+     * "zh-2027-28" for the start year 2027 in the region "zh".
+     */
+    public static function slugOf(Region $region, int $startYear): string
+    {
+        return sprintf('%s-%d-%02d', $region->slug, $startYear, ($startYear + 1) % 100);
     }
 
     /**
@@ -180,14 +212,14 @@ final class Season
      *
      * @internal
      */
-    public function freezeRatings(\DateTimeImmutable $at): void
+    public function closeRatings(\DateTimeImmutable $at): void
     {
-        $this->ratingsFrozenAt ??= $at;
+        $this->ratingsClosedAt ??= $at;
     }
 
-    public function areRatingsFrozen(): bool
+    public function areRatingsClosed(): bool
     {
-        return null !== $this->ratingsFrozenAt;
+        return null !== $this->ratingsClosedAt;
     }
 
     /**

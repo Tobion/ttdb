@@ -3,22 +3,22 @@
 {% block content_title %}{{ 'dashboard.title'|trans({}, 'admin') }}{% endblock %}
 
 {% block main %}
-    {% if season %}
-        <p>{{ 'dashboard.current_season'|trans({'%season%': season.name}, 'admin') }}</p>
+    {% for entry in current_seasons %}
+        <p>{{ 'dashboard.current_season'|trans({'%season%': entry.season|season_name}, 'admin') }}</p>
         <ul>
             <li>
-                {% if pending_registrations > 0 %}
-                    <a href="{{ pending_registrations_url }}">{{ 'dashboard.pending_registrations'|trans({'%count%': pending_registrations}, 'admin') }}</a>
+                {% if entry.pending_registrations > 0 %}
+                    <a href="{{ entry.pending_registrations_url }}">{{ 'dashboard.pending_registrations'|trans({'%count%': entry.pending_registrations}, 'admin') }}</a>
                 {% else %}
                     {{ 'dashboard.no_pending_registrations'|trans({}, 'admin') }}
                 {% endif %}
             </li>
-            <li>{{ 'dashboard.clubs'|trans({'%count%': clubs}, 'admin') }}</li>
         </ul>
     {% else %}
         <p>{{ 'dashboard.no_season'|trans({}, 'admin') }}</p>
         <p><a href="{{ new_season_url }}">{{ 'dashboard.create_season'|trans({}, 'admin') }}</a></p>
-    {% endif %}
+    {% endfor %}
+    <p>{{ 'dashboard.clubs'|trans({'%count%': clubs}, 'admin') }}</p>
 
     <h2 class="mt-4">{{ 'dashboard.scoresheets.title'|trans({}, 'admin') }}</h2>
     {% if scoresheets.total.photos == 0 %}

@@ -9,7 +9,7 @@ use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Writes the rating history of the open seasons ({@see \App\Entity\RatingDay}): only what changed – deletes
+ * Writes the rating history after the latest freeze ({@see \App\Entity\RatingDay}): only what changed – deletes
  * rows no longer computed, updates changed ones, inserts new ones.
  */
 final readonly class RatingDayWriter
@@ -21,16 +21,13 @@ final readonly class RatingDayWriter
     ) {}
 
     /**
-     * @param list<string> $seasons
+     * Replaces the history after the frozen day (all of it without a freeze) by the replayed days.
+     *
      * @param list<RatingDayResult> $days
      */
-    public function write(array $seasons, array $days): void
+    public function write(?\DateTimeImmutable $frozenOn, array $days): void
     {
-        if ([] === $seasons) {
-            return;
-        }
-
-        $existing = $this->existing($seasons);
+        $existing = $this->existing($frozenOn);
         $inserts = [];
 
         foreach ($days as $day) {
@@ -60,19 +57,15 @@ final readonly class RatingDayWriter
     }
 
     /**
-     * @param list<string> $seasons
-     *
      * @return array<string, array{id: string, season_id: string, games: int, wins: int, rating_before: int, rating: int, reset: bool}> by player|day
      */
-    private function existing(array $seasons): array
+    private function existing(?\DateTimeImmutable $frozenOn): array
     {
         $existing = [];
 
-        foreach ($this->connection->fetchAllAssociative(
-            'SELECT id, player_id, season_id, day, games, wins, rating_before, rating, reset FROM rating_day WHERE season_id IN (?)',
-            [$seasons],
-            [ArrayParameterType::STRING],
-        ) as $row) {
+        foreach ($this->connection->fetchAllAssociative('SELECT id, player_id, season_id, day, games, wins, rating_before, rating, reset FROM rating_day WHERE day > ?', [
+            null === $frozenOn ? '0001-01-01' : $frozenOn->format('Y-m-d'),
+        ]) as $row) {
             $existing[(string) $row['player_id'] . '|' . (string) $row['day']] = [
                 'id' => (string) $row['id'],
                 'season_id' => (string) $row['season_id'],

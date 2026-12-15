@@ -7,6 +7,7 @@ namespace App\Domain\LegacyImport;
 use App\Entity\Club;
 use App\Entity\Person;
 use App\Entity\Player;
+use App\Entity\Region;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TournamentEntry;
@@ -58,7 +59,23 @@ final class SeasonImport
         public readonly LegacySource $source,
         public readonly Season $season,
         public readonly ImportReport $report,
+        /** Whether the season was over when imported: what never happened in it (no teams, no results) is left out. */
+        public readonly bool $over = false,
     ) {}
+
+    /**
+     * The mapping key of a legacy record in the season's region (SPEC §2.9): every region's old app numbered
+     * its records on its own, e.g. "be:official:12".
+     */
+    public function key(string $key): string
+    {
+        return self::regionKey($this->season->region, $key);
+    }
+
+    public static function regionKey(Region $region, string $key): string
+    {
+        return $region->slug . ':' . $key;
+    }
 
     /**
      * The stored games of an event in storage order (results without type or event are skipped).

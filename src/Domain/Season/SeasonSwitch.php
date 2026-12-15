@@ -28,7 +28,7 @@ final readonly class SeasonSwitch
 
     /**
      * @param string $target one of {@see TARGETS}
-     * @param ?string $team slug of a league team (team page)
+     * @param ?string $team id of a league team (team page): the same club's team with that number there
      * @param ?string $category name of a tournament category (category and group pages)
      *
      * @return array{string, array<string, string>} route name and parameters
@@ -49,8 +49,11 @@ final readonly class SeasonSwitch
 
         $league = CompetitionType::League === $competition->type;
 
-        if ($league && null !== $team && null !== $this->teams->findLeagueTeam($season, $team)) {
-            return ['app_team_show', ['season' => $season->slug, 'slug' => $team]];
+        $from = $league && null !== $team ? $this->teams->findLeagueTeam($team) : null;
+        $same = null === $from ? null : $this->teams->findSameLeagueTeam($from, $season);
+
+        if (null !== $same) {
+            return ['app_team_show', ['id' => $same->id->toRfc4122()]];
         }
 
         $tournament = CompetitionType::Tournament === $competition->type;

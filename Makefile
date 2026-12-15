@@ -52,10 +52,10 @@ screenshots: ## Regenerate the guide screenshots in assets/guide (dev stack with
 	docker run --rm --network host --user $$(id -u):$$(id -g) -e HOME=/tmp -e LANG=de_CH.UTF-8 -e LANGUAGE=de_CH:de -v $(CURDIR):/work -w /work/tools/screenshots \
 		mcr.microsoft.com/playwright:v1.58.0-noble sh -c 'npm install --no-audit --no-fund --silent && node screenshots.mjs'
 
-legacy-load: ## Load the old app's SQL exports (reference/previous_data/*.sql) into MariaDB: one database per season
+legacy-load: ## Load the old apps' SQL exports (reference/previous_data/*.sql) into MariaDB: one database per season (Bern: legacy_be…)
 	$(COMPOSE) --profile legacy up -d --wait legacy-database
 	@for file in reference/previous_data/*.sql; do \
-		season=$$(basename $$file .sql | sed -E 's/^ttsfs([0-9]{4}).*/\1/'); \
+		season=$$(basename $$file .sql | sed -E 's/^ttsfs([0-9]{4}).*/\1/; s/^bern([0-9]{4}).*/be\1/'); \
 		echo "legacy_$$season <- $$file"; \
 		$(COMPOSE) exec -T legacy-database mariadb -uroot -plegacy -e "DROP DATABASE IF EXISTS legacy_$$season; CREATE DATABASE legacy_$$season CHARACTER SET utf8mb4"; \
 		$(COMPOSE) exec -T legacy-database mariadb -uroot -plegacy legacy_$$season < $$file; \

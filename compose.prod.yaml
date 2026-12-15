@@ -19,6 +19,7 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
+    networks: [default, shared]
     depends_on:
       database:
         condition: service_healthy
@@ -39,6 +40,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    networks: [default, shared]
     logging: *logging
 
   # Nightly by a systemd timer on the server (docs/operations.md); not started by `up`.
@@ -53,6 +55,12 @@ services:
       database:
         condition: service_healthy
     logging: *logging
+
+# Shared with the test instance (compose.test.yaml): Caddy proxies the test domain to its container,
+# which uses its own database in this PostgreSQL.
+networks:
+  shared:
+    name: ttdb-shared
 
 volumes:
   database_data:

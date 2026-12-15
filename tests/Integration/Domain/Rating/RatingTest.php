@@ -7,6 +7,10 @@ namespace App\Tests\Integration\Domain\Rating;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\Side;
+use App\Domain\Rating\ClosingMode;
+use App\Domain\Rating\EloRangeEditor;
+use App\Domain\Rating\EloRangeTable;
+use App\Domain\Rating\EloRangeTables;
 use App\Domain\Rating\RatingImpossible;
 use App\Domain\Rating\SeasonRatingClosing;
 use App\Entity\Classification;
@@ -17,6 +21,7 @@ use App\Entity\TeamMatch;
 use App\Factory\ClassificationFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\PlayerFactory;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Query\CareerStats;
@@ -72,7 +77,6 @@ final class RatingTest extends KernelTestCase
         $this->entityManager()->persist(
             new Classification(
                 $home[0],
-                $season,
                 8,
                 false,
                 new \DateTimeImmutable('2031-11-01'),
@@ -117,6 +121,28 @@ final class RatingTest extends KernelTestCase
             (int) $stats->eloChange($third) + (int) $stats->eloChange($fourth),
             1,
         );
+    }
+
+    #[Test]
+    public function matchesOnTheSameDayInTwoRegionsEachShowTheirEloChange(): void
+    {
+        $zurich = SeasonFactory::new()->forYear(2031)->create();
+        $bern = SeasonFactory::new(['region' => RegionFactory::createOne(['slug' => 'be'])])->forYear(2031)->create();
+        [$first, $home] = $this->match($zurich, '2031-10-06 19:30');
+        [$second] = $this->match($bern, '2031-10-06 20:30', home: $home);
+        $query = self::getContainer()->get(PlayerSeasonQuery::class);
+        self::assertInstanceOf(PlayerSeasonQuery::class, $query);
+
+        // One history row for the day (3 + 3 singles), whichever season it belongs to.
+        $day = $this->day($home[0], '2031-10-06');
+        self::assertSame(6, $day['games']);
+        $inZurich = $query->forSeason($home[0], $zurich, [$zurich])->eloChange($first);
+        $inBern = $query->forSeason($home[0], $bern, [$bern])->eloChange($second);
+
+        // Each match its own singles from the start-of-day ratings – not the whole day's change twice.
+        self::assertNotNull($inZurich);
+        self::assertSame($inZurich, $inBern, 'the same games from the same ratings');
+        self::assertEqualsWithDelta($day['rating'] - $day['rating_before'], 2 * $inZurich, 1);
     }
 
     #[Test]
@@ -207,13 +233,12 @@ final class RatingTest extends KernelTestCase
 
         $count = $closing->close($season, null);
 
-        self::assertNotNull($season->ratingsFrozenAt);
-        self::assertSame(6, $count, 'no classification in the next season yet: all six players');
-        $starting = $this->connection()->fetchAllKeyValue('SELECT player_id, rating FROM starting_rating WHERE season_id = ?', [$next->id->toRfc4122()]);
-        self::assertSame(623, $starting[$home[0]->id->toRfc4122()]);
-        self::assertSame(578, $starting[$away[0]->id->toRfc4122()]);
-        $classified = repository(Classification::class)->findBy(['season' => $next]);
-        self::assertCount(6, $classified);
+        self::assertNotNull($season->ratingsClosedAt);
+        self::assertSame(5, $count, 'the classified player keeps class 1: no new entry for them');
+        self::assertSame(623, $this->frozen($home[0], '2032-05-31'));
+        self::assertSame(578, $this->frozen($away[0], '2032-05-31'));
+        $classified = repository(Classification::class)->findBy(['validFrom' => $next->startsOn]);
+        self::assertCount(5, $classified);
         self::assertSame(
             [1],
             array_values(array_unique(array_map(static fn(Classification $c): int => $c->value, $classified))),
@@ -222,6 +247,23 @@ final class RatingTest extends KernelTestCase
         // the next season starts from the frozen ratings
         $this->match($next, '2032-10-04 19:30', home: $home, away: $away);
         self::assertSame(623, $this->day($home[0], '2032-10-04')['rating_before']);
+    }
+
+    #[Test]
+    public function closingWorksWithThePlayersNotLoaded(): void
+    {
+        // As on the command line: a fresh entity manager, the players only referenced by id.
+        $season = SeasonFactory::new()->forYear(2031)->create();
+        SeasonFactory::new()->forYear(2032)->current()->create();
+        [, $home] = $this->match($season, '2031-10-06 19:30');
+        $this->entityManager()->clear();
+        $reloaded = $this->entityManager()->find(Season::class, $season->id);
+        self::assertInstanceOf(Season::class, $reloaded);
+
+        $this->closing()->close($reloaded, null);
+
+        self::assertNotNull($reloaded->ratingsClosedAt);
+        self::assertSame(623, $this->frozen($home[0], '2032-05-31'));
     }
 
     #[Test]
@@ -241,19 +283,78 @@ final class RatingTest extends KernelTestCase
             self::assertSame('past_classifications', $exception->reason);
         }
 
-        // only freezing: the starting ratings of 2032/33, but its classification stays
-        $closing->freeze($old);
-        self::assertNotNull($old->ratingsFrozenAt);
+        // only freezing: the ratings up to its end, but the classification of 2032/33 stays
+        $closing->close($old, null, ClosingMode::FreezeOnly);
+        self::assertNotNull($old->ratingsClosedAt);
         self::assertSame([3], array_map(static fn(Classification $c): int => $c->value, repository(
             Classification::class,
-        )->findBy(['season' => $past])));
-        self::assertSame(
-            6,
-            (int) $this->connection()->fetchOne('SELECT count(*) FROM starting_rating WHERE season_id = ?', [$past->id->toRfc4122()]),
-        );
+        )->findBy(['player' => $home[0]])));
+        self::assertSame(623, $this->frozen($home[0], '2032-05-31'));
 
         $this->expectExceptionObject(new RatingImpossible('closed', 'The season is already closed.'));
-        $closing->freeze($old);
+        $closing->close($old, null, ClosingMode::FreezeOnly);
+    }
+
+    #[Test]
+    public function regionsShareTheRatingsAndCloseIndependently(): void
+    {
+        // Zürich ends on 31 May, Bern on 30 June; the same players play in both.
+        $bern = RegionFactory::createOne(['slug' => 'be']);
+        $zurich = SeasonFactory::new()->forYear(2031)->create();
+        $bernSeason = SeasonFactory::new(['region' => $bern])->forYear(2031)->create([
+            'startsOn' => new \DateTimeImmutable('2031-09-01'),
+            'endsOn' => new \DateTimeImmutable('2032-06-30'),
+        ]);
+        SeasonFactory::new()->forYear(2032)->current()->create();
+        SeasonFactory::new(['region' => $bern])
+            ->forYear(2032)
+            ->current()
+            ->create([
+                'startsOn' => new \DateTimeImmutable('2032-09-01'),
+            ]);
+        [, $home, $away] = $this->match($zurich, '2031-10-06 19:30');
+        $this->match($bernSeason, '2032-06-15 19:30', home: $home, away: $away);
+        self::assertSame(623, $this->day($home[0], '2032-06-15')['rating_before'], 'one rating across regions');
+        $closing = $this->closing();
+
+        // Bern first: frozen up to 30 June, so closing Zürich (31 May) only classifies – from the rating on 31 May.
+        $closing->close($bernSeason, null);
+        self::assertFalse($closing->canFreeze($zurich));
+        $closing->close($zurich, null);
+
+        self::assertNotNull($zurich->ratingsClosedAt);
+        self::assertSame(
+            1,
+            (int) $this->connection()->fetchOne('SELECT count(*) FROM rating_freeze'),
+            'Zürich did not freeze again',
+        );
+        self::assertGreaterThan(623, $this->frozen($home[0], '2032-06-30'), 'the Bern match counts');
+        // 623 on 31 May (D1, < 630) in Zürich – Bern's later win does not change the Zürich classification
+        $zurichNext = repository(Classification::class)->findBy([
+            'player' => $home[0],
+            'validFrom' => new \DateTimeImmutable('2032-08-01'),
+        ]);
+        self::assertSame([1], array_map(static fn(Classification $c): int => $c->value, $zurichNext));
+    }
+
+    #[Test]
+    public function eloRangesApplyToTheSeasonsOfTheYearInAllRegions(): void
+    {
+        $zurich = SeasonFactory::new()->forYear(2031)->create();
+        $bern = SeasonFactory::new(['region' => RegionFactory::createOne(['slug' => 'be'])])->forYear(2031)->create();
+        $later = SeasonFactory::new()->forYear(2032)->create();
+        $editor = self::getContainer()->get(EloRangeEditor::class);
+        self::assertInstanceOf(EloRangeEditor::class, $editor);
+        $tables = self::getContainer()->get(EloRangeTables::class);
+        self::assertInstanceOf(EloRangeTables::class, $tables);
+
+        $editor->save(2031, new EloRangeTable([1 => [null, 500], 2 => [700, 750]]));
+
+        self::assertSame(750, $tables->forSeason($zurich)->startingElo(2));
+        self::assertSame(750, $tables->forSeason($bern)->startingElo(2));
+        self::assertTrue($tables->hasOwn($bern));
+        self::assertSame(750, $tables->forSeason($later)->startingElo(2), 'inherited by later years');
+        self::assertFalse($tables->hasOwn($later));
     }
 
     /**
@@ -336,6 +437,17 @@ final class RatingTest extends KernelTestCase
             'rating_before' => (int) $row['rating_before'],
             'rating' => (int) $row['rating'],
         ];
+    }
+
+    /**
+     * The player's rating frozen up to the day.
+     */
+    private function frozen(Player $player, string $day): ?int
+    {
+        $rating = $this->connection()->fetchOne('SELECT sr.rating FROM starting_rating sr JOIN rating_freeze f ON f.id = sr.freeze_id
+            WHERE sr.player_id = ? AND f.frozen_on = ?', [$player->id->toRfc4122(), $day]);
+
+        return false === $rating ? null : (int) $rating;
     }
 
     private function closing(): SeasonRatingClosing

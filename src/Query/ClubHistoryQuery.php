@@ -70,7 +70,8 @@ final readonly class ClubHistoryQuery
             }
         }
 
-        $all = $this->seasons->findAllNewestFirst();
+        // The club's region's seasons: a team moves up or down from one of them to the next (SPEC §2.9).
+        $all = $this->seasons->findOfRegion($club->region);
         $ordered = self::ordered($seasons, $all);
 
         return new ClubHistory(ClubHistory::withMoves($ordered), [

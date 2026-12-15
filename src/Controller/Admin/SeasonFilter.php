@@ -18,7 +18,7 @@ final class SeasonFilter
     {
         return EntityFilter::new($propertyName, $label)->setFormTypeOption(
             'value_type_options.choice_label',
-            'name',
+            'label',
         )->setFormTypeOption('value_type_options.query_builder', static fn(
             EntityRepository $repository,
         ): QueryBuilder => $repository->createQueryBuilder('s')->orderBy('s.startsOn', 'DESC'));

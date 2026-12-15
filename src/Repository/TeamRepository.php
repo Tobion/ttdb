@@ -14,6 +14,7 @@ use App\Entity\Season;
 use App\Entity\Team;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Team>
@@ -112,27 +113,51 @@ final class TeamRepository extends ServiceEntityRepository
         return self::resultsOf($query->getResult(), Team::class);
     }
 
-    public function findLeagueTeam(Season $season, string $slug): ?Team
+    /**
+     * A league team with its regular players and their names (team page, player usage, team feed); null for an
+     * unknown id or a cup team (cup teams have no page of their own).
+     */
+    public function findLeagueTeam(string $id): ?Team
     {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
         $query = $this
             ->createQueryBuilder('t')
             ->join('t.competition', 'c')
             ->join('t.club', 'club')
-            // Regular players with their names (team page, player usage); no row limit with a fetch-joined
-            // collection – the slug is unique per competition, there is one league per season.
+            // No row limit with a fetch-joined collection: the id is unique.
             ->leftJoin('t.teamPlayers', 'tp')
             ->leftJoin('tp.player', 'p')
             ->leftJoin('p.person', 'person')
             ->addSelect('c', 'club', 'tp', 'p', 'person')
-            ->andWhere('c.season = :season')
+            ->andWhere('t.id = :id')
             ->andWhere('c.type = :league')
-            ->andWhere('t.slug = :slug')
-            ->setParameter('season', $season)
+            ->setParameter('id', $id)
             ->setParameter('league', CompetitionType::League)
-            ->setParameter('slug', $slug)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class)[0] ?? null;
+    }
+
+    /**
+     * The same team in another season (season switcher): the league team of the club with the same number in a
+     * league with the same team prefix (e.g. the seniors' "S1" again).
+     */
+    public function findSameLeagueTeam(Team $team, Season $season): ?Team
+    {
+        foreach ($this->findBy(['club' => $team->club, 'number' => $team->number]) as $candidate) {
+            if (
+                $candidate->competition->season === $season
+                && CompetitionType::League === $candidate->competition->type
+                && $candidate->competition->teamPrefix === $team->competition->teamPrefix
+            ) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -56,7 +56,7 @@ final class ClubAdminController extends AbstractController
     public function club(#[MapEntity(mapping: ['clubSlug' => 'slug'])] Club $club, Request $request): Response
     {
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
-        $season = self::registrationSeason($request, $this->seasons, $this->clock);
+        $season = self::registrationSeason($club, $request, $this->seasons, $this->clock);
 
         return $this->render('club_admin/club.html.twig', [
             'club' => $club,
@@ -71,10 +71,12 @@ final class ClubAdminController extends AbstractController
     }
 
     /**
-     * The season a page refers to: "?season=" or, by default, the newest season open for registration
-     * (falling back to the current season).
+     * The season of the club's region a page refers to (SPEC §2.9): "?season=" or, by default, the newest season
+     * open for registration, else the current season, else the region's newest one (e.g. Bern with old seasons
+     * only: shown read-only). Null for a season of another region or a region without seasons.
      */
     public static function registrationSeason(
+        Club $club,
         Request $request,
         SeasonRepository $seasons,
         ClockInterface $clock,
@@ -82,9 +84,15 @@ final class ClubAdminController extends AbstractController
         $slug = $request->query->getString('season');
 
         if ('' !== $slug) {
-            return $seasons->findOneBySlug($slug);
+            $season = $seasons->findOneBySlug($slug);
+
+            return $season?->region === $club->region ? $season : null;
         }
 
-        return $seasons->findOpenForRegistration($clock->now())[0] ?? $seasons->findCurrent();
+        return (
+            $seasons->findOpenForRegistration($club->region, $clock->now())[0]
+            ?? $seasons->findCurrentOf($club->region)
+            ?? $seasons->findOneBy(['region' => $club->region], ['startsOn' => 'DESC'])
+        );
     }
 }

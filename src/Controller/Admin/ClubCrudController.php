@@ -9,13 +9,16 @@ use App\Domain\Club\ClubLogoStorage;
 use App\Entity\Club;
 use App\Form\Admin\ClubData;
 use App\Form\Admin\ClubType;
+use App\Repository\RegionRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\UrlField;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use Override;
 
 /**
@@ -26,6 +29,7 @@ final class ClubCrudController extends DtoCrudController
     public function __construct(
         private readonly ClubCreator $clubCreator,
         private readonly ClubLogoStorage $logos,
+        private readonly RegionRepository $regions,
     ) {}
 
     #[Override]
@@ -47,6 +51,7 @@ final class ClubCrudController extends DtoCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
+        yield TextField::new('region.shortName', 'club.region')->setSortable(false);
         yield TextField::new('name', 'club.name');
         yield TextField::new('shortName', 'club.short_name');
         yield TextField::new('slug', 'club.slug');
@@ -78,7 +83,21 @@ final class ClubCrudController extends DtoCrudController
     #[Override]
     protected function newFormData(): object
     {
-        return new ClubData();
+        $data = new ClubData();
+        // With a single region it is preselected.
+        $regions = $this->regions->findAllOrdered();
+        $data->region = 1 === count($regions) ? $regions[0] : null;
+
+        return $data;
+    }
+
+    #[Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters->add(EntityFilter::new('region', 'club.region')->setFormTypeOption(
+            'value_type_options.choice_label',
+            'name',
+        ));
     }
 
     #[Override]
@@ -96,7 +115,11 @@ final class ClubCrudController extends DtoCrudController
     #[Override]
     protected function createFromFormData(object $data): object
     {
-        $club = $this->clubCreator->create((string) $data->name, (string) $data->shortName);
+        $club = $this->clubCreator->create(
+            $data->region ?? throw new \LogicException('Validated form data is incomplete.'),
+            (string) $data->name,
+            (string) $data->shortName,
+        );
         $data->applyTo($club, $this->logos);
 
         return $club;

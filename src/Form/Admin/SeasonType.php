@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Form\Admin;
 
+use App\Entity\Region;
 use Override;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -19,6 +21,12 @@ final class SeasonType extends AbstractType
         $date = ['widget' => 'single_text', 'input' => 'datetime_immutable'];
 
         $builder
+            ->add('region', EntityType::class, [
+                'label' => 'season.region',
+                'class' => Region::class,
+                'choice_label' => 'name',
+                'disabled' => $options['edit'],
+            ])
             ->add('startYear', IntegerType::class, [
                 'label' => 'season.start_year',
                 'help' => 'season.start_year_help',

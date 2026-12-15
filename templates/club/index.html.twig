@@ -4,11 +4,12 @@
 
 {% block body %}
     <h1>{{ 'club.title'|trans }}</h1>
-    {% if clubs is empty %}
-        <p class="hint">{{ 'club.none'|trans }}</p>
-    {% else %}
+    {% for entry in regions %}
+        {% if regions|length > 1 %}
+            <h2><a href="{{ path('app_region_show', {slug: entry.region.slug}) }}">{{ entry.region.name }}</a></h2>
+        {% endif %}
         <ul class="club-list">
-            {% for club in clubs %}
+            {% for club in entry.clubs %}
                 <li>
                     <a href="{{ path('app_club_show', {slug: club.slug}) }}">
                         {%- if club.logo %}<img class="club-logo" src="{{ club_logo_url(club) }}" alt="" loading="lazy">{% else %}<span class="club-logo club-logo--placeholder" data-initial="{{ club.shortName|first }}"></span>{% endif -%}
@@ -17,5 +18,7 @@
                 </li>
             {% endfor %}
         </ul>
-    {% endif %}
+    {% else %}
+        <p class="hint">{{ 'club.none'|trans }}</p>
+    {% endfor %}
 {% endblock %}

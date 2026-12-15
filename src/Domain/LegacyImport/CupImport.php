@@ -36,6 +36,13 @@ final readonly class CupImport
             return;
         }
 
+        // A past season's cup without any match stored (Bern 2018/19: teams only) is left out.
+        if ($import->over && [] === $import->source->rows(LegacyTable::CupMatches)) {
+            $import->report->note('Cup without matches: not imported.');
+
+            return;
+        }
+
         $competition = new Competition($import->season, CompetitionType::Cup, 'Mannschaftscup');
         $this->entityManager->persist($competition);
         $categories = [];

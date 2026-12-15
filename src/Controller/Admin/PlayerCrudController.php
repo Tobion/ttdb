@@ -141,22 +141,20 @@ final class PlayerCrudController extends AbstractCrudController
     public function changeClassification(#[MapEntity(id: 'id')] Player $player, Request $request): Response
     {
         $data = new ClassificationData();
-        $data->season = $this->seasons->findCurrent();
-        $data->validFrom = new \DateTimeImmutable('today');
-        $data->value = null === $data->season ? null : $this->currentClassification->of($player, $data->season)?->value;
+        $data->validFrom = $this->clock->now()->setTime(hour: 0, minute: 0);
+        $data->value = $this->classifications->findEffective($player, $data->validFrom)?->value;
 
         $form = $this->createForm(ClassificationType::class, $data, [
             'csrf_token_id' => DtoCrudController::CSRF_TOKEN_ID,
         ]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid() && null !== $data->season && null !== $data->validFrom) {
+        if ($form->isSubmitted() && $form->isValid() && null !== $data->validFrom) {
             $user = $this->getUser();
             // Every change is a new history row; confirming means setting it again without "provisional".
             $this->entityManager->persist(
                 new Classification(
                     $player,
-                    $data->season,
                     (int) $data->value,
                     $data->provisional,
                     $data->validFrom,
@@ -194,8 +192,12 @@ final class PlayerCrudController extends AbstractCrudController
     {
         // One query for the whole list instead of one per row.
         if (null === $this->currentClassifications) {
-            $season = $this->seasons->findCurrent();
-            $this->currentClassifications = null === $season ? [] : $this->currentClassification->ofSeason($season);
+            // From the current season of every region (SPEC §2.9).
+            $this->currentClassifications = [];
+
+            foreach ($this->seasons->findAllCurrent() as $season) {
+                $this->currentClassifications += $this->currentClassification->ofSeason($season);
+            }
         }
 
         $classification = $this->currentClassifications[$player->id->toRfc4122()] ?? null;
@@ -212,8 +214,7 @@ final class PlayerCrudController extends AbstractCrudController
         }
 
         $items = array_map(static fn(Classification $classification): string => sprintf(
-            '<li>%s: %s (gültig ab %s, gesetzt %s)</li>',
-            htmlspecialchars($classification->season->name),
+            '<li>%s (gültig ab %s, gesetzt %s)</li>',
             htmlspecialchars(self::describe($classification)),
             $classification->validFrom->format('d.m.Y'),
             $classification->setAt->format('d.m.Y H:i'),

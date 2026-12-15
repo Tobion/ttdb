@@ -71,7 +71,6 @@ final class PagesStory extends Story
             'competition' => $cup,
             'club' => $club,
             'number' => 1,
-            'slug' => 'muster-1',
         ]));
         $group = MatchGroupFactory::createOne(['category' => CategoryFactory::new([
             'competition' => $league,
@@ -81,7 +80,6 @@ final class PagesStory extends Story
             'competition' => $league,
             'club' => $club,
             'number' => 1,
-            'slug' => 'muster-1',
         ]);
         $team->replacePlayers([$pending->player]);
         $team->assignTo($group->category, $group);

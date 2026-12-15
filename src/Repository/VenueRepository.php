@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
-use App\Entity\Club;
 use App\Entity\Venue;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -17,10 +16,5 @@ final class VenueRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Venue::class);
-    }
-
-    public function isSlugTaken(Club $club, string $slug): bool
-    {
-        return null !== $this->findOneBy(['club' => $club, 'slug' => $slug]);
     }
 }

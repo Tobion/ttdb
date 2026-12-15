@@ -30,7 +30,7 @@ final class CompetitionType extends AbstractType
             ->add('season', EntityType::class, [
                 'label' => 'competition.season',
                 'class' => Season::class,
-                'choice_label' => 'name',
+                'choice_label' => 'label',
                 'query_builder' =>
                     static fn(EntityRepository $repository): QueryBuilder => $repository->createQueryBuilder(
                         's',
@@ -48,6 +48,12 @@ final class CompetitionType extends AbstractType
             ->add('firstHalfTo', DateType::class, ['label' => 'competition.first_half_to', ...$date])
             ->add('secondHalfFrom', DateType::class, ['label' => 'competition.second_half_from', ...$date])
             ->add('secondHalfTo', DateType::class, ['label' => 'competition.second_half_to', ...$date])
+            ->add('teamPrefix', TextType::class, [
+                'label' => 'competition.team_prefix',
+                'help' => 'competition.team_prefix_help',
+                'required' => false,
+                'attr' => ['maxlength' => 5],
+            ])
             ->add('tournamentRule', EnumType::class, [
                 'label' => 'competition.tournament_rule',
                 'help' => 'competition.tournament_rule_help',

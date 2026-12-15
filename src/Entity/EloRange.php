@@ -12,13 +12,13 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * One row of a season's Elo range table (SPEC §2.5, modelled on the STT table): the lowest Elo of the
- * classification (none for the lowest one; the upper bound is the next classification's minimum − 1) and
- * the starting Elo of players entering with it. A season without a table uses the newest earlier one,
- * see {@see \App\Domain\Rating\EloRangeTables}.
+ * One row of a season year's Elo range table (SPEC §2.5, modelled on the STT table; global for all regions' seasons
+ * of that year, SPEC §2.9): the lowest Elo of the classification (none for the lowest one; the upper bound is the
+ * next classification's minimum − 1) and the starting Elo of players entering with it. A year without a table uses
+ * the newest earlier one, see {@see \App\Domain\Rating\EloRangeTables}.
  */
 #[ORM\Entity(repositoryClass: EloRangeRepository::class)]
-#[ORM\UniqueConstraint(name: 'elo_range_season_classification', columns: ['season_id', 'classification'])]
+#[ORM\UniqueConstraint(name: 'elo_range_year_classification', columns: ['start_year', 'classification'])]
 #[Auditable]
 final class EloRange
 {
@@ -27,9 +27,9 @@ final class EloRange
     public private(set) Uuid $id;
 
     public function __construct(
-        #[ORM\ManyToOne]
-        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-        public private(set) Season $season,
+        /** The season year: 2027 for the seasons 2027/28. */
+        #[ORM\Column(type: Types::SMALLINT)]
+        public private(set) int $startYear,
         #[ORM\Column(type: Types::SMALLINT)]
         public private(set) int $classification,
         #[ORM\Column(nullable: true)]

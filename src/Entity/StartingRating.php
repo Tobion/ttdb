@@ -9,11 +9,11 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * A player's Elo rating at the start of a season, frozen when the previous season was closed (SPEC §2.5).
+ * A player's Elo rating frozen at the end of the freeze's day (SPEC §2.5, §2.9): where the replay starts.
  * Written only by {@see \App\Domain\Rating\SeasonRatingClosing}.
  */
 #[ORM\Entity]
-#[ORM\UniqueConstraint(name: 'starting_rating_season_player', columns: ['season_id', 'player_id'])]
+#[ORM\UniqueConstraint(name: 'starting_rating_freeze_player', columns: ['freeze_id', 'player_id'])]
 final class StartingRating
 {
     #[ORM\Id]
@@ -23,7 +23,7 @@ final class StartingRating
     public function __construct(
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-        public private(set) Season $season,
+        public private(set) RatingFreeze $freeze,
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public private(set) Player $player,

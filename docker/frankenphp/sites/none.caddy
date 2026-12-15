@@ -1,0 +1,3 @@
+# No additional site (default of CADDY_EXTRA_SITE in the Caddyfile). Not empty, so Caddy doesn't warn.
+(no-extra-site) {
+}

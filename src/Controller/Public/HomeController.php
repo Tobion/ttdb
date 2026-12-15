@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Domain\Content\ContentKey;
+use App\Entity\Season;
 use App\Repository\CompetitionRepository;
 use App\Repository\ContentBlockRepository;
 use App\Repository\SeasonRepository;
@@ -32,18 +33,20 @@ final class HomeController extends AbstractController
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function __invoke(): Response
     {
-        $season = $this->seasons->findCurrent();
+        $current = $this->seasons->findAllCurrent();
+        $now = $this->clock->now();
 
         return $this->render('home/index.html.twig', [
             'text' => $this->contentBlocks->findOneBy(['key' => ContentKey::Home])?->body,
-            'season' => $season,
+            // The current season of every region (SPEC §2.9), each with its competitions and matches.
+            'current_seasons' => array_map(fn(Season $season): array => [
+                'season' => $season,
+                'competitions' => $this->competitions->findBySeason($season),
+                'latest_results' => $this->matches->findLatestResults($season, self::LIST_LENGTH),
+                'upcoming' => $this->matches->findUpcoming($season, $now, self::LIST_LENGTH),
+            ], $current),
             // Without a current season: the seasons there are (newest first).
-            'seasons' => null === $season ? $this->seasons->findAllNewestFirst() : [],
-            'competitions' => null === $season ? [] : $this->competitions->findBySeason($season),
-            'latest_results' => null === $season ? [] : $this->matches->findLatestResults($season, self::LIST_LENGTH),
-            'upcoming' => null === $season
-                ? []
-                : $this->matches->findUpcoming($season, $this->clock->now(), self::LIST_LENGTH),
+            'seasons' => [] === $current ? $this->seasons->findAllNewestFirst() : [],
         ]);
     }
 }

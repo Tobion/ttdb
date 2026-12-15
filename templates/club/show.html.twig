@@ -6,7 +6,7 @@
 {% block title %}{{ club.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}"><a href="{{ path('app_club_index') }}">{{ 'club.title'|trans }}</a></nav>
+    <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}"><a href="{{ path('app_club_index') }}">{{ 'club.title'|trans }}</a> › <a href="{{ path('app_region_show', {slug: club.region.slug}) }}">{{ club.region.name }}</a></nav>
     <header class="club-header">
         {% if club.logo %}<img class="club-logo club-logo--large" src="{{ club_logo_url(club) }}" alt="{{ 'club_profile.logo_alt'|trans({'%club%': club.name}) }}">{% endif %}
         <div>
@@ -48,7 +48,7 @@
             {% else %}
                 <div class="season-cards season-cards--fill">
                     {% for venue in venues %}
-                        <article class="season-card venue" id="venue-{{ venue.slug }}">
+                        <article class="season-card venue" id="venue-{{ venue.id }}">
                             <h3>{{ venue.name }}</h3>
                             {% if venue.address.street %}<p>{{ venue.address.street }}, {{ venue.address.zip }} {{ venue.address.city }}<br>{{ venue_macros.map_link(venue) }}</p>{% endif %}
                             <p>{{ ('weekday.' ~ venue.weekday.value)|trans }}, {{ 'club.start'|trans }} {{ venue.defaultStartTime|date('H:i') }} {{ 'team.oclock'|trans }}</p>
@@ -88,9 +88,7 @@
                             {# The club is the page's: "1. Mannschaft"; the badge shows where the team stands (rank, cup round). #}
                             {% set placement = placements[team.id.toRfc4122()] ?? null %}
                             {%
-                                set team_url = is_league
-                                    ? path('app_team_show', {season: competition.season.slug, slug: team.slug})
-                                    : m.cup_team_path(team)
+                                set team_url = is_league ? path('app_team_show', {id: team.id}) : m.cup_team_path(team)
                             %}
                             <article class="season-card team-card">
                                 {% if placement %}

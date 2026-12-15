@@ -11,7 +11,6 @@ use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\PlayerRegistration;
 use App\Entity\Season;
-use App\Repository\ClassificationRepository;
 use App\Repository\PlayerRegistrationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -25,38 +24,19 @@ final readonly class PlayerRegistrar
 {
     public function __construct(
         private PlayerRegistrationRepository $registrations,
-        private ClassificationRepository $classifications,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
     ) {}
 
     /**
-     * Registers a player who played before. The last classification is carried over (SPEC §2.5).
+     * Registers a player who played before. The classification is global (SPEC §2.9): the latest one simply
+     * applies, nothing is carried over.
      *
      * @throws AlreadyRegistered
      */
     public function registerExisting(Player $player, Club $club, Season $season, ?AppUser $by): PlayerRegistration
     {
-        $registration = $this->register($player, $club, $season, $by);
-
-        $hasClassification = [] !== $this->classifications->findBy(['player' => $player, 'season' => $season]);
-        $previous = $hasClassification ? null : $this->classifications->findFinalBefore($player, $season);
-
-        if (null !== $previous) {
-            $this->entityManager->persist(
-                new Classification(
-                    $player,
-                    $season,
-                    $previous->value,
-                    $previous->provisional,
-                    $season->startsOn,
-                    $this->clock->now(),
-                    $by,
-                ),
-            );
-        }
-
-        return $registration;
+        return $this->register($player, $club, $season, $by);
     }
 
     /**
@@ -78,7 +58,6 @@ final readonly class PlayerRegistrar
         $this->entityManager->persist(
             new Classification(
                 $player,
-                $season,
                 $provisionalClassification,
                 true,
                 $season->clampDate($this->clock->now()),

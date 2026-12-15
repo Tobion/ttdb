@@ -7,6 +7,7 @@ namespace App\Factory;
 use App\Domain\Slug\SlugGenerator;
 use App\Entity\Club;
 use Override;
+use Zenstruck\Foundry\LazyValue;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -27,6 +28,7 @@ final class ClubFactory extends PersistentObjectFactory
             self::faker()->unique()->lastName() . ' ' . ['AG', 'Bank', 'Group'][self::faker()->numberBetween(0, 2)];
 
         return [
+            'region' => LazyValue::new(RegionFactory::zurich(...)),
             'name' => 'TTC ' . $shortName,
             'shortName' => $shortName,
             'slug' => new SlugGenerator()->slugify($shortName),

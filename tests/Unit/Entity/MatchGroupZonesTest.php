@@ -8,6 +8,7 @@ use App\Domain\Competition\CompetitionType;
 use App\Entity\Category;
 use App\Entity\Competition;
 use App\Entity\MatchGroup;
+use App\Entity\Region;
 use App\Entity\Season;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -34,10 +35,20 @@ final class MatchGroupZonesTest extends TestCase
 
     private static function group(): MatchGroup
     {
-        $season = new Season(2027, new \DateTimeImmutable('2027-08-01'), new \DateTimeImmutable('2028-05-31'));
+        $season = new Season(
+            self::region(),
+            2027,
+            new \DateTimeImmutable('2027-08-01'),
+            new \DateTimeImmutable('2028-05-31'),
+        );
 
         $league = new Competition($season, CompetitionType::League, 'Mannschaftsmeisterschaft');
 
         return new MatchGroup(new Category($league, 'Kategorie B', 2), 'Gruppe B1');
+    }
+
+    private static function region(): Region
+    {
+        return new Region('SFFS Tischtennis Region Zürich', 'Zürich', 'zh');
     }
 }

@@ -58,9 +58,8 @@ final class SeasonOverviewTest extends WebTestCase
             'competition' => $league,
             'club' => $alpha,
             'number' => 1,
-            'slug' => 'alpha-1',
         ]);
-        $away = TeamFactory::createOne(['competition' => $league, 'club' => $beta, 'number' => 1, 'slug' => 'beta-1']);
+        $away = TeamFactory::createOne(['competition' => $league, 'club' => $beta, 'number' => 1]);
         $home->assignTo($category, $group);
         $away->assignTo($category, $group);
         $played = new TeamMatch($league, $home, $away, $season->startsOn->modify('+2 months'));
@@ -73,8 +72,8 @@ final class SeasonOverviewTest extends WebTestCase
         $cup = CompetitionFactory::new()->cup()->create(['season' => $season]);
         $cupCategory = CategoryFactory::createOne(['competition' => $cup, 'name' => 'Kategorie A']);
         $cupCategory->publishBracket($season->startsOn);
-        $alpha2 = TeamFactory::createOne(['competition' => $cup, 'club' => $alpha, 'number' => 2, 'slug' => 'alpha-2']);
-        $beta2 = TeamFactory::createOne(['competition' => $cup, 'club' => $beta, 'number' => 2, 'slug' => 'beta-2']);
+        $alpha2 = TeamFactory::createOne(['competition' => $cup, 'club' => $alpha, 'number' => 2]);
+        $beta2 = TeamFactory::createOne(['competition' => $cup, 'club' => $beta, 'number' => 2]);
         $alpha2->assignTo($cupCategory, null);
         $beta2->assignTo($cupCategory, null);
         $final = new TeamMatch($cup, $alpha2, $beta2);
@@ -109,7 +108,7 @@ final class SeasonOverviewTest extends WebTestCase
         $entityManager->flush();
 
         $client->enableProfiler();
-        $client->request('GET', '/season/2026-27');
+        $client->request('GET', '/season/zh-2026-27');
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($client);
@@ -125,7 +124,7 @@ final class SeasonOverviewTest extends WebTestCase
         // Once all matches of the group are finished, its winner (Beta 1 forfeits both)
         $open->forfeit(Forfeit::Home);
         $entityManager->flush();
-        $client->request('GET', '/season/2026-27');
+        $client->request('GET', '/season/zh-2026-27');
         self::assertSelectorTextContains('.season-cards', 'Kategorie A – Gruppe A1 · Sieger: Alpha 1');
     }
 }

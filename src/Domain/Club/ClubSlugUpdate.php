@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Club;
 
 use App\Domain\Slug\SlugGenerator;
-use App\Domain\Team\TeamCreator;
 use App\Entity\Club;
 use App\Repository\ClubRepository;
-use App\Repository\TeamRepository;
 
 /**
  * Gives a club the slug of its current short name if its slug comes from an earlier one, and its teams of
@@ -20,7 +18,6 @@ final readonly class ClubSlugUpdate
 {
     public function __construct(
         private ClubRepository $clubs,
-        private TeamRepository $teams,
         private SlugGenerator $slugGenerator,
     ) {}
 
@@ -41,10 +38,6 @@ final readonly class ClubSlugUpdate
 
         $old = $club->slug;
         $club->changeSlug($this->slugGenerator->uniqueSlug($club->shortName, $this->clubs->isSlugTaken(...)));
-
-        foreach ($this->teams->findBy(['club' => $club]) as $team) {
-            $team->renumber($team->number, TeamCreator::slugFor($club, $team->number));
-        }
 
         return $old;
     }

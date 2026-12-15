@@ -11,9 +11,9 @@ use App\Repository\ClassificationRepository;
 use Psr\Clock\ClockInterface;
 
 /**
- * Determines which classification applies (SPEC §2.5): the newest decision that is already valid.
- * Within a season the reference day is today; for a season that has not started yet its first day,
- * for a past season its last day (the final classification).
+ * Determines which classification applies (SPEC §2.5): the newest decision that is already valid. Classifications
+ * are global (SPEC §2.9); a season only gives the reference day: within the season today, for a season that has not
+ * started yet its first day, for a past season its last day (the final classification).
  */
 final readonly class CurrentClassification
 {
@@ -24,7 +24,7 @@ final readonly class CurrentClassification
 
     public function of(Player $player, Season $season): ?Classification
     {
-        return $this->classifications->findEffective($player, $season, $season->clampDate($this->clock->now()));
+        return $this->classifications->findEffective($player, $season->clampDate($this->clock->now()));
     }
 
     /**
@@ -36,26 +36,39 @@ final readonly class CurrentClassification
      */
     public function ofPlayers(array $players, Season $season): array
     {
-        return self::effectiveByPlayer(
-            $this->classifications->findForPlayers($players, $season),
-            $season->clampDate($this->clock->now()),
-        );
+        $day = $season->clampDate($this->clock->now());
+
+        return self::effectiveByPlayer($this->classifications->findForPlayers($players, $day), $day);
     }
 
     /**
-     * {@see of()} for all players of the season in one query (lists over many players).
+     * {@see of()} for all players registered in the season in one query (lists over many players).
      *
      * @return array<string, Classification> by player id (players without classification left out)
      */
     public function ofSeason(Season $season): array
     {
-        return self::effectiveByPlayer($this->classifications->findBy([
-            'season' => $season,
-        ]), $season->clampDate($this->clock->now()));
+        $day = $season->clampDate($this->clock->now());
+
+        return self::effectiveByPlayer($this->classifications->findForPlayersOfSeason($season, $day), $day);
     }
 
     /**
-     * The classification in effect on the day for each player of the given classifications (of one season).
+     * The classification in effect today for each of the given players.
+     *
+     * @param list<Player> $players
+     *
+     * @return array<string, Classification> by player id (players without classification left out)
+     */
+    public function today(array $players): array
+    {
+        $day = $this->clock->now();
+
+        return self::effectiveByPlayer($this->classifications->findForPlayers($players, $day), $day);
+    }
+
+    /**
+     * The classification in effect on the day for each player of the given classifications.
      *
      * @param array<Classification> $classifications
      *

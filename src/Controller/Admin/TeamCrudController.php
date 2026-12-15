@@ -51,10 +51,10 @@ final class TeamCrudController extends DtoCrudController
         return $crud
             ->setEntityLabelInSingular('team.singular')
             ->setEntityLabelInPlural('team.plural')
-            ->setDefaultSort(['competition' => 'DESC', 'category' => 'ASC', 'slug' => 'ASC'])
+            ->setDefaultSort(['competition' => 'DESC', 'category' => 'ASC', 'number' => 'ASC'])
             // Teams still to be assigned first, in a list of their own (see configureResponseParameters()).
             ->overrideTemplate('crud/index', 'admin/team_index.html.twig')
-            ->setSearchFields(['slug', 'club.name', 'club.shortName']);
+            ->setSearchFields(['club.name', 'club.shortName']);
     }
 
     #[Override]
@@ -154,8 +154,7 @@ final class TeamCrudController extends DtoCrudController
         // Only league teams have a public page (SPEC §4.1: no cup team pages).
         $publicPage = Action::new('publicPage', 'action.public_page', 'fa fa-arrow-up-right-from-square')
             ->linkToUrl(fn(Team $team): string => $this->generateUrl('app_team_show', [
-                'season' => $team->competition->season->slug,
-                'slug' => $team->slug,
+                'id' => $team->id->toRfc4122(),
             ]))
             ->setHtmlAttributes(['target' => '_blank', 'rel' => 'noopener'])
             ->displayIf(static fn(Team $team): bool => CompetitionType::League === $team->competition->type);

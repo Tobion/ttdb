@@ -7,7 +7,7 @@ namespace App\Query;
 final readonly class ClubSearchHit
 {
     /**
-     * @param list<array{name: string, slug: string, season: string}> $teams league teams of the current season
+     * @param list<array{name: string, id: string}> $teams league teams of the current season
      */
     public function __construct(
         public string $id,

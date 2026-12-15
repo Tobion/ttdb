@@ -102,8 +102,8 @@ final class TeamRegistrationTest extends WebTestCase
         self::assertInputValueSame('team[number]', '1');
         $this->client->submitForm('Speichern', $this->leagueFields(2, [3, 4, 5]));
 
-        self::assertResponseRedirects('/club-admin/muster/teams?season=2027-28');
-        $second = $this->team('muster-2');
+        self::assertResponseRedirects('/club-admin/muster/teams?season=zh-2027-28');
+        $second = $this->team(2);
         self::assertSame('Muster 2', $second->name);
         self::assertSame($this->ids([3, 4, 5]), self::playerIds($second));
         self::assertTrue($second->captain?->id->equals($this->captain->id));
@@ -113,7 +113,7 @@ final class TeamRegistrationTest extends WebTestCase
         self::assertInputValueSame('team[number]', '3');
         $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
         self::assertResponseRedirects();
-        self::assertSame($this->ids([0, 1, 2]), self::playerIds($this->team('muster-1')));
+        self::assertSame($this->ids([0, 1, 2]), self::playerIds($this->team(1)));
 
         // The list shows the players as "First Last, First Last".
         $this->client->request('GET', '/club-admin/muster/teams');
@@ -152,20 +152,19 @@ final class TeamRegistrationTest extends WebTestCase
     }
 
     #[Test]
-    public function renumberingMovesTheSlug(): void
+    public function renumberingChangesTheName(): void
     {
         $team = TeamFactory::createOne([
             'competition' => $this->league,
             'club' => $this->club,
             'number' => 2,
-            'slug' => 'muster-2',
         ]);
 
         $this->client->request('GET', sprintf('/club-admin/muster/teams/%s/edit', $team->id));
         $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
 
         self::assertResponseRedirects();
-        self::assertSame(['muster-1', 1], [refresh($team)->slug, $team->number]);
+        self::assertSame(['Muster 1', 1], [refresh($team)->name, $team->number]);
     }
 
     #[Test]
@@ -175,7 +174,6 @@ final class TeamRegistrationTest extends WebTestCase
             'competition' => $this->league,
             'club' => $this->club,
             'number' => 1,
-            'slug' => 'muster-1',
         ]);
         $existing->replacePlayers([$this->players[0]]);
         save($existing);
@@ -226,7 +224,7 @@ final class TeamRegistrationTest extends WebTestCase
             'team[player2]' => $this->players[1]->id->toRfc4122(),
         ]);
         self::assertResponseRedirects();
-        $team = $this->team('muster-1', $this->cup);
+        $team = $this->team(1, $this->cup);
         self::assertNull($team->captain);
 
         // Editing the cup team works without a captain.
@@ -264,7 +262,7 @@ final class TeamRegistrationTest extends WebTestCase
     #[Test]
     public function teamsAreFixedAfterTheRegularDeadlineWhilePlayersMayStillBeRegistered(): void
     {
-        $team = TeamFactory::createOne(['competition' => $this->league, 'club' => $this->club, 'slug' => 'muster-1']);
+        $team = TeamFactory::createOne(['competition' => $this->league, 'club' => $this->club]);
         // Today is 15 July: past the regular deadline, before the late one (Nachmeldungen).
         $this->league->season->changeRegistrationDeadlines(
             new \DateTimeImmutable('2027-07-10'),
@@ -292,11 +290,10 @@ final class TeamRegistrationTest extends WebTestCase
     #[Test]
     public function teamIsFixedOnceTheTkAssignedIt(): void
     {
-        $open = TeamFactory::createOne(['competition' => $this->cup, 'club' => $this->club, 'slug' => 'muster-1']);
+        $open = TeamFactory::createOne(['competition' => $this->cup, 'club' => $this->club]);
         $assigned = TeamFactory::createOne([
             'competition' => $this->league,
             'club' => $this->club,
-            'slug' => 'muster-1',
         ]);
         $assigned->assignTo(CategoryFactory::createOne(['competition' => $this->league]), null);
         save($assigned);
@@ -323,7 +320,7 @@ final class TeamRegistrationTest extends WebTestCase
     {
         $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
         $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
-        $team = $this->team('muster-1');
+        $team = $this->team(1);
         $team->assignTo(CategoryFactory::createOne(['competition' => $this->league]), null);
         save($team);
 
@@ -371,11 +368,12 @@ final class TeamRegistrationTest extends WebTestCase
         return array_map(static fn(Player $player): string => $player->id->toRfc4122(), $team->players());
     }
 
-    private function team(string $slug, ?Competition $competition = null): Team
+    private function team(int $number, ?Competition $competition = null): Team
     {
         $team = TeamFactory::repository()->findOneBy([
             'competition' => $competition ?? $this->league,
-            'slug' => $slug,
+            'club' => $this->club,
+            'number' => $number,
         ]);
         self::assertInstanceOf(Team::class, $team);
 

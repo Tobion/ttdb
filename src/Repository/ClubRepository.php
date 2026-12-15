@@ -13,9 +13,29 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class ClubRepository extends ServiceEntityRepository
 {
+    use TypedResultsTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Club::class);
+    }
+
+    /**
+     * All clubs with their regions, by region name and club name.
+     *
+     * @return list<Club>
+     */
+    public function findAllWithRegion(): array
+    {
+        $query = $this
+            ->createQueryBuilder('c')
+            ->addSelect('r')
+            ->join('c.region', 'r')
+            ->orderBy('r.name', 'ASC')
+            ->addOrderBy('c.name', 'ASC')
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Club::class);
     }
 
     public function findOneBySlug(string $slug): ?Club

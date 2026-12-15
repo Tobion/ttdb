@@ -17,9 +17,12 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class CompetitionChoiceType extends AbstractType
 {
+    /**
+     * "Mannschaftsmeisterschaft ZH 2027/28": with the region, as several regions' competitions share their names.
+     */
     public static function label(Competition $competition): string
     {
-        return $competition->name . ' ' . $competition->season->name;
+        return $competition->name . ' ' . $competition->season->label;
     }
 
     #[Override]
@@ -31,7 +34,8 @@ final class CompetitionChoiceType extends AbstractType
             'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository
                 ->createQueryBuilder('c')
                 ->join('c.season', 's')
-                ->addSelect('s')
+                ->join('s.region', 'r')
+                ->addSelect('s', 'r')
                 ->orderBy('s.startsOn', 'DESC')
                 ->addOrderBy('c.type', 'DESC'),
         ]);

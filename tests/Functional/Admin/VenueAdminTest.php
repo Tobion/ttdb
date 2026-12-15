@@ -78,7 +78,6 @@ final class VenueAdminTest extends WebTestCase
         $venue = repository(Venue::class)->findOneBy(['name' => 'Turnhalle Muster']);
         self::assertInstanceOf(Venue::class, $venue);
         self::assertTrue($club->id->equals($venue->club->id));
-        self::assertSame('turnhalle-muster', $venue->slug);
         self::assertSame([Weekday::Thursday, '19:30', 2], [
             $venue->weekday,
             $venue->defaultStartTime->format('H:i'),

@@ -50,7 +50,7 @@ final class PlayerController extends AbstractController
     public function list(#[MapEntity(mapping: ['clubSlug' => 'slug'])] Club $club, Request $request): Response
     {
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
-        $season = $this->season($request);
+        $season = $this->season($club, $request);
         $registrations = $this->registrations->findByClubAndSeason($club, $season);
 
         return $this->render('club_admin/players.html.twig', [
@@ -204,10 +204,11 @@ final class PlayerController extends AbstractController
         return $this->redirectToList($club, $registration->season);
     }
 
-    private function season(Request $request): Season
+    private function season(Club $club, Request $request): Season
     {
         return (
             ClubAdminController::registrationSeason(
+                $club,
                 $request,
                 $this->seasons,
                 $this->clock,
@@ -218,7 +219,7 @@ final class PlayerController extends AbstractController
     private function writableSeason(Club $club, Request $request): Season
     {
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
-        $season = $this->season($request);
+        $season = $this->season($club, $request);
         $this->denyAccessUnlessGranted(SeasonVoter::REGISTER_PLAYERS, $season);
 
         return $season;

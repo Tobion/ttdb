@@ -54,13 +54,11 @@ final class SeasonSwitchTest extends WebTestCase
             'competition' => $this->oldLeague,
             'club' => $club,
             'number' => 1,
-            'slug' => 'muster-1',
         ]);
         TeamFactory::createOne([
             'competition' => $this->currentLeague,
             'club' => $club,
             'number' => 1,
-            'slug' => 'muster-1',
         ]);
     }
 
@@ -73,12 +71,12 @@ final class SeasonSwitchTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('.season-notice', 'Saison 2025/26 (abgeschlossen).');
-        self::assertSelectorExists('.season-notice a[href="/"]');
+        self::assertSelectorExists('.season-notice a[href="/season/zh-2026-27"]');
         self::assertSelectorTextContains('.season-notice a', 'Zur aktuellen Saison 2026/27');
         // Newest first; each leads to the league of that season.
         self::assertSelectorTextSame('.season-switch li:first-child a', '2026/27');
-        self::assertSelectorExists('.season-switch a[href="/season/2026-27/go/league"]');
-        self::assertSelectorExists('.season-switch a[href="/season/2025-26/go/league"][aria-current]');
+        self::assertSelectorExists('.season-switch a[href="/season/zh-2026-27/go/league"]');
+        self::assertSelectorExists('.season-switch a[href="/season/zh-2025-26/go/league"][aria-current]');
         // The navigation shows the old season's competitions, the cup and RLT included.
         self::assertSelectorExists(sprintf('.site-nav a[href="/league/%s"]', $this->oldLeague->id->toRfc4122()));
         self::assertSelectorExists(sprintf(
@@ -97,12 +95,32 @@ final class SeasonSwitchTest extends WebTestCase
     #[Test]
     public function theTeamPageSwitchesToTheSameTeam(): void
     {
-        $this->client->request('GET', '/season/2025-26/team/muster-1');
+        $old = $this->teamOf($this->oldLeague);
+        $this->client->request('GET', '/team/' . $old);
 
-        self::assertSelectorExists('.season-switch a[href="/season/2026-27/go/league?team=muster-1"]');
+        self::assertSelectorExists(sprintf('.season-switch a[href="/season/zh-2026-27/go/league?team=%s"]', $old));
 
-        $this->client->request('GET', '/season/2026-27/go/league?team=muster-1');
-        self::assertResponseRedirects('/season/2026-27/team/muster-1');
+        $this->client->request('GET', '/season/zh-2026-27/go/league?team=' . $old);
+        self::assertResponseRedirects('/team/' . $this->teamOf($this->currentLeague));
+    }
+
+    #[Test]
+    public function aSeniorsTeamSwitchesToTheSeniorsTeam(): void
+    {
+        // A second league with team prefix "S" in both seasons: "Muster S1" is another team than "Muster 1".
+        $club = TeamFactory::repository()->findOneBy(['competition' => $this->oldLeague])?->club;
+        $oldSeniors = CompetitionFactory::createOne(['season' => $this->old, 'name' => 'Senioren']);
+        $oldSeniors->changeTeamPrefix('S');
+        $currentSeniors = CompetitionFactory::createOne(['season' => $this->current, 'name' => 'Senioren']);
+        $currentSeniors->changeTeamPrefix('S');
+        $old = TeamFactory::createOne(['competition' => $oldSeniors, 'club' => $club, 'number' => 1]);
+        $current = TeamFactory::createOne(['competition' => $currentSeniors, 'club' => $club, 'number' => 1]);
+
+        $this->client->request('GET', '/team/' . $old->id->toRfc4122());
+        self::assertSelectorTextContains('h1', 'S1');
+
+        $this->client->request('GET', '/season/zh-2026-27/go/league?team=' . $old->id->toRfc4122());
+        self::assertResponseRedirects('/team/' . $current->id->toRfc4122());
     }
 
     #[Test]
@@ -111,29 +129,37 @@ final class SeasonSwitchTest extends WebTestCase
         $oldLeague = '/league/' . $this->oldLeague->id->toRfc4122();
         $currentLeague = '/league/' . $this->currentLeague->id->toRfc4122();
 
-        $this->client->request('GET', '/season/2025-26/go/league?team=gone-1');
+        $this->client->request('GET', '/season/zh-2025-26/go/league?team=gone-1');
         self::assertResponseRedirects($oldLeague, message: 'team missing: the league');
 
-        $this->client->request('GET', '/season/2026-27/go/cup');
-        self::assertResponseRedirects('/season/2026-27', message: 'no cup: the season overview');
+        $this->client->request('GET', '/season/zh-2026-27/go/cup');
+        self::assertResponseRedirects('/season/zh-2026-27', message: 'no cup: the season overview');
 
-        $this->client->request('GET', '/season/2026-27/go/tournament?category=Kategorie%201');
-        self::assertResponseRedirects('/season/2026-27', message: 'no tournament: the season overview');
+        $this->client->request('GET', '/season/zh-2026-27/go/tournament?category=Kategorie%201');
+        self::assertResponseRedirects('/season/zh-2026-27', message: 'no tournament: the season overview');
 
-        $this->client->request('GET', '/season/2025-26/go/tournament?category=Kategorie%201');
+        $this->client->request('GET', '/season/zh-2025-26/go/tournament?category=Kategorie%201');
         self::assertResponseRedirects(sprintf(
             '/tournament/%s/category/%s',
             $this->oldTournament->id->toRfc4122(),
             $this->category->id->toRfc4122(),
         ));
 
-        $this->client->request('GET', '/season/2026-27/go/schedule');
-        self::assertResponseRedirects('/season/2026-27/schedule');
+        $this->client->request('GET', '/season/zh-2026-27/go/schedule');
+        self::assertResponseRedirects('/season/zh-2026-27/schedule');
 
-        $this->client->request('GET', '/season/2026-27/go/league');
+        $this->client->request('GET', '/season/zh-2026-27/go/league');
         self::assertResponseRedirects($currentLeague);
 
-        $this->client->request('GET', '/season/2026-27/go/nonsense');
+        $this->client->request('GET', '/season/zh-2026-27/go/nonsense');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    private function teamOf(Competition $league): string
+    {
+        $team = TeamFactory::repository()->findOneBy(['competition' => $league, 'number' => 1]);
+        self::assertNotNull($team);
+
+        return $team->id->toRfc4122();
     }
 }

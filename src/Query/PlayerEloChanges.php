@@ -14,8 +14,9 @@ use Doctrine\DBAL\Connection;
 /**
  * The Elo points a player won or lost per team match or tournament group (SPEC §2.5), for the player page.
  * Normally the player has one occasion on a day: then it is exactly the day's change of the rating history.
- * With several on the same day, each gets the changes of its singles, calculated with both players' ratings
- * from the start of the day (as the replay does).
+ * With several on the same day – also in another region's season (SPEC §2.9) – each gets the changes of its
+ * singles, calculated with both players' ratings from the start of the day (as the replay does). The history is
+ * looked up by day, whichever season the day belongs to.
  */
 final readonly class PlayerEloChanges
 {
@@ -61,7 +62,8 @@ final readonly class PlayerEloChanges
                 continue;
             }
 
-            if (1 === count($occasions)) {
+            // All of the day's rated singles in this one occasion (none in another region that day).
+            if (1 === count($occasions) && count($occasions[array_key_first($occasions)]) === $mine['games']) {
                 $changes[array_key_first($occasions)] = $mine['rating'] - $mine['before'];
 
                 continue;
@@ -103,20 +105,26 @@ final readonly class PlayerEloChanges
     /**
      * @param list<string> $players
      *
-     * @return array<string, array<string, array{before: int, rating: int}>> player id => day => ratings
+     * @return array<string, array<string, array{before: int, rating: int, games: int}>> player id => day => ratings
      */
     private function ratings(array $players, Season $season): array
     {
         $ratings = [];
 
         foreach ($this->connection->fetchAllAssociative(
-            'SELECT player_id, day, rating_before, rating FROM rating_day WHERE season_id = :season AND player_id IN (:players)',
-            ['season' => $season->id->toRfc4122(), 'players' => $players],
+            'SELECT player_id, day, rating_before, rating, games FROM rating_day
+            WHERE player_id IN (:players) AND day BETWEEN :from AND :to',
+            [
+                'players' => $players,
+                'from' => $season->startsOn->format('Y-m-d'),
+                'to' => $season->endsOn->format('Y-m-d'),
+            ],
             ['players' => ArrayParameterType::STRING],
         ) as $row) {
             $ratings[(string) $row['player_id']][(string) $row['day']] = [
                 'before' => (int) $row['rating_before'],
                 'rating' => (int) $row['rating'],
+                'games' => (int) $row['games'],
             ];
         }
 

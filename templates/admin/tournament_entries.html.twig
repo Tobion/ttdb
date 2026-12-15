@@ -1,6 +1,6 @@
 {% extends '@EasyAdmin/page/content.html.twig' %}
 
-{% block content_title %}{{ 'tournament_entry.title_of'|trans({'%tournament%': tournament.name ~ ' ' ~ tournament.season.name}, 'admin') }}{% endblock %}
+{% block content_title %}{{ 'tournament_entry.title_of'|trans({'%tournament%': tournament.name ~ ' ' ~ tournament.season.label}, 'admin') }}{% endblock %}
 
 {% block main %}
     <div class="ea-not-prose">

@@ -33,7 +33,15 @@ final class ClubController extends AbstractController
     #[Route('/clubs', name: 'app_club_index', methods: ['GET'])]
     public function index(): Response
     {
-        return $this->render('club/index.html.twig', ['clubs' => $this->clubs->findBy([], ['name' => 'ASC'])]);
+        // Grouped by region (SPEC §2.9); with a single region without its heading.
+        $byRegion = [];
+
+        foreach ($this->clubs->findAllWithRegion() as $club) {
+            $byRegion[$club->region->id->toRfc4122()] ??= ['region' => $club->region, 'clubs' => []];
+            $byRegion[$club->region->id->toRfc4122()]['clubs'][] = $club;
+        }
+
+        return $this->render('club/index.html.twig', ['regions' => array_values($byRegion)]);
     }
 
     #[Route('/club/{slug}', name: 'app_club_show', methods: ['GET'])]
@@ -44,10 +52,11 @@ final class ClubController extends AbstractController
         ?string $season = null,
     ): Response {
         $seasons = $this->seasons->findForClub($club);
-        $current = $this->seasons->findCurrent();
+        // Default: the current season of the club's region (SPEC §2.9); only seasons of that region.
+        $current = $this->seasons->findCurrentOf($club->region);
         $selected = null === $season ? $current ?? $seasons[0] ?? null : $this->seasons->findOneBySlug($season);
 
-        if (null !== $season && null === $selected) {
+        if (null !== $season && $selected?->region !== $club->region) {
             throw $this->createNotFoundException('No such season.');
         }
 
