@@ -219,8 +219,11 @@ shows a "Testumgebung" banner and search engines are told not to index it. It is
 Consequences: production must be running for the test site to work, and a restart or upgrade of
 PostgreSQL affects both. A slow query on the test site slows production down too.
 
-**Data:** only fake data (or a season set up by hand). Never a copy of production's database – the test
-site is public and its admins are not production's.
+**Data:** a copy of production's data, renewed on the 1st of each month ("Monthly reset" below): changes
+made on the test site last until then. The persons' emails, phone numbers and addresses are removed from the
+copy and its audit log is emptied (the recorded changes contain such data); accounts stay as in production, so everyone logs in with their production
+account (login links come from the test site's sender "(Test)"). Club logos are copied, scoresheet photos
+are not.
 
 Set up once:
 
@@ -250,14 +253,43 @@ Set up once:
    cp docker/test.env.dist test.env && chmod 600 test.env
    # Fill in test.env: domain, its own APP_SECRET, app_test's password, mail (same mailbox, sender "(Test)").
    ./docker/deploy.sh
-   docker compose -f compose.test.yaml exec php bin/console app:user:create <email> <first-name> <last-name> --tk
+   ```
+
+5. The monthly reset (copies production's data right away with the first run):
+
+   ```sh
+   sudo cp docker/systemd/ttdb-test-reset.service docker/systemd/ttdb-test-reset.timer /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now ttdb-test-reset.timer
+   sudo systemctl start ttdb-test-reset.service     # first copy now
    ```
 
 `./docker/deploy.sh` notices the test checkout (`test.env` instead of `prod.env`): it builds, migrates and
 restarts only the test instance, without a backup. To try a branch: `git switch <branch>` in
 `/opt/ttdb-test`, then `./docker/deploy.sh` – production stays on `main`.
 
-Starting over with an empty database (in `/opt/ttdb`):
+### Monthly reset to production's data
+
+`docker/test-reset.sh`, run by the systemd timer `ttdb-test-reset.timer` on the 1st of each month at 05:15
+(after the nightly backup; if the server was off, after the next boot): stops the test site, replaces
+`app_test` with a copy of production's database, runs the test instance's migrations (its branch may be
+ahead of `main`), removes the contact data and empties the audit log (`app:test-site:scrub-contact-data`, refuses to
+run outside the test instance), copies the club logos and starts the test site again – a few minutes of 502. If a step fails,
+the test site stays down instead of showing a copy that is not cleaned yet: check the log, then run the
+reset again.
+
+```sh
+systemctl list-timers ttdb-test-reset.timer          # next and last run
+sudo systemctl start ttdb-test-reset.service         # reset now (waits until done)
+journalctl -u ttdb-test-reset.service -n 50          # output of the last runs
+sudo systemctl disable --now ttdb-test-reset.timer   # no more monthly resets (e.g. during a rehearsal)
+sudo systemctl enable --now ttdb-test-reset.timer    # monthly resets again
+```
+
+Disabling the timer keeps the test data as it is; a manual `start` still works while it is disabled. After
+changing the unit files in the repository, copy them again (step 5) and run `sudo systemctl daemon-reload`.
+
+Starting over with an empty database instead (in `/opt/ttdb`; disable the timer first, or the next reset
+brings production's data back):
 
 ```sh
 docker compose -f /opt/ttdb-test/compose.test.yaml stop php
@@ -266,8 +298,9 @@ docker compose -f compose.prod.yaml exec database psql -U app -d app \
 cd /opt/ttdb-test && ./docker/deploy.sh   # migrations create the tables again; then app:user:create
 ```
 
-Removing it: `docker compose -f compose.test.yaml down -v` in `/opt/ttdb-test`, comment out the two
-lines in `prod.env` again and restart production's `php`, then `DROP DATABASE app_test; DROP ROLE app_test;`.
+Removing it: `sudo systemctl disable --now ttdb-test-reset.timer` and delete the two unit files from
+`/etc/systemd/system/`, `docker compose -f compose.test.yaml down -v` in `/opt/ttdb-test`, comment out the
+two lines in `prod.env` again and restart production's `php`, then `DROP DATABASE app_test; DROP ROLE app_test;`.
 
 ## Error emails
 

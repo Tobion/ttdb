@@ -1,0 +1,11 @@
+# Monthly reset of the test instance to production's data (docker/test-reset.sh). Installed by
+# docs/operations.md ("Test instance"); test checkout in /opt/ttdb-test, production's in /opt/ttdb.
+[Unit]
+Description=TTDB test instance: reset to production's data
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ttdb-test
+ExecStart=/opt/ttdb-test/docker/test-reset.sh
