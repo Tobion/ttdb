@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ca5709e16c9c4833e420acc51dee4492",
+    "content-hash": "97388469d6deba98dd7bffff75e6363a",
     "packages": [
         {
             "name": "anthropic-ai/sdk",
@@ -1437,16 +1437,16 @@
         },
         {
             "name": "easycorp/easyadmin-bundle",
-            "version": "v5.10.4",
+            "version": "v5.11.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/EasyCorp/EasyAdminBundle.git",
-                "reference": "b34737840ab175ae8e903475d10471bd97537637"
+                "reference": "5922771b7471244695f33fa0c24646f5e603c040"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/EasyCorp/EasyAdminBundle/zipball/b34737840ab175ae8e903475d10471bd97537637",
-                "reference": "b34737840ab175ae8e903475d10471bd97537637",
+                "url": "https://api.github.com/repos/EasyCorp/EasyAdminBundle/zipball/5922771b7471244695f33fa0c24646f5e603c040",
+                "reference": "5922771b7471244695f33fa0c24646f5e603c040",
                 "shasum": ""
             },
             "require": {
@@ -1471,14 +1471,14 @@
                 "symfony/security-bundle": "^6.4.32|^7.0|^8.0",
                 "symfony/string": "^6.4.30|^7.0|^8.0",
                 "symfony/translation": "^6.4.32|^7.0|^8.0",
-                "symfony/twig-bridge": "^6.4.32|^7.1.9|^7.2|^8.0",
+                "symfony/twig-bridge": "^6.4.32|~7.1.9|~7.2.0|~7.3.0|^7.4.19|~8.0.0|^8.1.7",
                 "symfony/twig-bundle": "^6.4.32|^7.0|^8.0",
                 "symfony/uid": "^6.4.32|^7.0|^8.0",
                 "symfony/ux-twig-component": "^2.32|^3.0",
                 "symfony/validator": "^6.4.33|^7.0|^8.0",
-                "twig/extra-bundle": "^3.23",
-                "twig/html-extra": "^3.23",
-                "twig/twig": "^3.23"
+                "twig/extra-bundle": "^3.23|^4.0",
+                "twig/html-extra": "^3.23|^4.0",
+                "twig/twig": "^3.23|^4.0"
             },
             "require-dev": {
                 "brianium/paratest": "^7.6.1",
@@ -1535,7 +1535,7 @@
             ],
             "support": {
                 "issues": "https://github.com/EasyCorp/EasyAdminBundle/issues",
-                "source": "https://github.com/EasyCorp/EasyAdminBundle/tree/v5.10.4"
+                "source": "https://github.com/EasyCorp/EasyAdminBundle/tree/v5.11.2"
             },
             "funding": [
                 {
@@ -1543,8 +1543,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-25T08:06:35+00:00",
-            "published-time": "2026-11-25T08:08:19+00:00"
+            "time": "2026-12-15T07:49:04+00:00",
+            "published-time": "2026-12-15T07:50:10+00:00"
         },
         {
             "name": "egulias/email-validator",
