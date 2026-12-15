@@ -147,7 +147,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 - **«Spiele»** in der Administration listet alle Begegnungen von Meisterschaft und Cup. Nützliche Filter:
   **«Resultat ausstehend»** (Spiele in der Vergangenheit ohne Resultat), **«Unbekannte Spieler»**
   (im Spielbericht als «Unbekannter Spieler» erfasst – den richtigen Spieler nachtragen),
-  **«Foto des Spielberichts»** und **«Mannschaft (Heim oder Gast)»**.
+  **«Foto des Spielberichts»** und **«Mannschaft (Heim oder Gast)»**. **«Verlauf»** zeigt, wer ein Spiel
+  wann geändert hat (siehe «Häufige Fragen»).
 
 ![Liste der Spiele mit Filtern](../assets/guide/admin-matches.png)
 - **Rückzug einer Mannschaft**: bei der Mannschaft **«Zurückgezogen am»** setzen. Alle ihre Spiele werden
@@ -233,5 +234,9 @@ mit `[Text](https://…)`):
 - **Ein Spieler fehlt in der Auswahl des Spielberichts.** Er ist für diese Saison nicht beim Verein
   angemeldet: in der Vereinsverwaltung nachmelden (nach dem Nachmeldeschluss durch die TK). Im
   Spielbericht kann vorläufig «Unbekannter Spieler» gewählt werden.
-- **Wer hat etwas geändert?** Unter dem Spielbericht stehen Erfasser und letzte Änderung durch die TK;
-  alle Änderungen sind im Änderungsprotokoll gespeichert.
+- **Wer hat etwas geändert?** Unter dem Spielbericht stehen Erfasser und letzte Änderung durch die TK.
+  Alle Änderungen zeigt **«Änderungsprotokoll»** in der Administration (Abschnitt «Vereine und Personen»):
+  wann, was, von wem, mit **«Anzeigen»** Feld für Feld vorher und nachher. **«Verlauf»** bei einem Spiel,
+  Spieler oder einer Anmeldung zeigt nur deren Änderungen – bei einem Spiel samt Partien, Sätzen und
+  Aufstellung, bei einem Spieler samt Klassierungen und Anmeldungen. «System» sind Änderungen ohne
+  Anmeldung, z. B. der Import der alten Saisons.

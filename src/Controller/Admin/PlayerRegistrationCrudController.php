@@ -55,6 +55,7 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
         private readonly CurrentClassification $currentClassification,
         private readonly EntityManagerInterface $entityManager,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
     ) {}
 
     /**
@@ -160,9 +161,19 @@ final class PlayerRegistrationCrudController extends AbstractCrudController
             'fa fa-check-double',
         )->linkToCrudAction('confirmBatch');
 
+        $history = Action::new(
+            'history',
+            'audit.history',
+            'fa fa-clock-rotate-left',
+        )->linkToUrl(fn(PlayerRegistration $registration): string => AuditLogCrudController::historyUrl(
+            $this->adminUrlGenerator,
+            $registration->id,
+        ));
+
         return $actions
             ->disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE)
             ->add(Crud::PAGE_INDEX, $confirm)
+            ->add(Crud::PAGE_INDEX, $history)
             ->addBatchAction($confirmBatch);
     }
 

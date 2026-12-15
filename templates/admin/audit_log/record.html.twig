@@ -1,0 +1,8 @@
+{# Audit log: name of the changed record (AuditLogCrudController), "deleted" when it no longer exists. #}
+{% set log = entity.instance %}
+{% set name = audit_record(log) %}
+{% if name is not null %}
+    {{ name }}
+{% else %}
+    <span class="text-muted">{{ 'audit.record_gone'|trans({}, 'admin') }}</span>
+{% endif %}

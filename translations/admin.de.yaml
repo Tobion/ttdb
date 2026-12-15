@@ -21,6 +21,7 @@ menu:
     venues: Spiellokale
     persons: Personen
     accounts: Konten
+    audit_log: Änderungsprotokoll
     content: Texte
     tournament_rounds: Turnierrunden
     tournament_entries: Turnieranmeldungen
@@ -475,3 +476,63 @@ pairing:
     home_venue: '– Spiellokal der Heimmannschaft –'
     result: Resultat
     report: Spielbericht
+
+audit:
+    singular: Änderung
+    plural: Änderungsprotokoll
+    index_help: 'Wer hat wann was geändert – alle Änderungen im Admin und auf der Website, neueste zuerst. «Verlauf» zeigt alle Änderungen eines Datensatzes; bei einem Spiel samt Partien, Sätzen und Aufstellungen.'
+    occurred_at: Zeitpunkt
+    action: Aktion
+    action_create: Erfasst
+    action_update: Geändert
+    action_delete: Gelöscht
+    type: Art
+    record: Datensatz
+    record_history: Verlauf von (ID)
+    record_gone: (gelöscht)
+    actor: Von
+    system: System (Import, Konsole)
+    changes: Änderungen
+    field: Feld
+    old_value: Vorher
+    new_value: Nachher
+    history: Verlauf
+    'yes': ja
+    'no': nein
+    label:
+        match: '%home% – %away%, %date%'
+        match_undated: '%home% – %away%'
+        game: 'Partie %number% · %match%'
+        tournament_game: 'Turnierpartie %number%'
+        game_set: '%number%. Satz · %game%'
+        lineup: 'Aufstellung · %match%'
+        registration: '%person% · %season%'
+        team_player: '%person% · %team%'
+    type_name:
+        AppUser: Konto
+        BlockedDate: Sperrdatum
+        Category: Kategorie
+        Classification: Klassierung
+        Club: Verein
+        ClubAdmin: Vereinsverantwortliche/r
+        Competition: Wettbewerb
+        ContentBlock: Text
+        EloRange: Elo-Bereich
+        Game: Partie
+        GamePlayer: Spieler einer Partie
+        GameSet: Satz
+        MatchGroup: Gruppe
+        MatchLineup: Aufstellung
+        Person: Person
+        Player: Spieler
+        PlayerRegistration: Spieleranmeldung
+        Region: Region
+        Season: Saison
+        Team: Mannschaft
+        TeamMatch: Spiel
+        TeamPlayer: Mannschaftsspieler
+        TournamentEntry: Turnieranmeldung
+        TournamentGroup: Turniergruppe
+        TournamentGroupEntry: Turniergruppen-Eintrag
+        TournamentRound: Turnierrunde
+        Venue: Spiellokal

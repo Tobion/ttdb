@@ -1,0 +1,7 @@
+{# Audit log: who made the change; changes without login (import, console commands) have no user. #}
+{% set log = entity.instance %}
+{% if log.actorId is null %}
+    <span class="text-muted">{{ 'audit.system'|trans({}, 'admin') }}</span>
+{% else %}
+    {{ audit_actor(log) ?? log.actorId.toRfc4122 }}
+{% endif %}

@@ -1,0 +1,30 @@
+{# Audit log: the changed fields (list), field by field with old and new value (detail). #}
+{% set log = entity.instance %}
+{% if log.changes is empty %}
+    <span class="text-muted">–</span>
+{% elseif ea().crud.currentPage == 'detail' %}
+    <table class="table table-sm audit-changes">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'audit.field'|trans({}, 'admin') }}</th>
+                {% if log.action.value == 'update' %}
+                    <th scope="col">{{ 'audit.old_value'|trans({}, 'admin') }}</th>
+                {% endif %}
+                <th scope="col">{{ 'audit.new_value'|trans({}, 'admin') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for change in audit_changes(log) %}
+                <tr>
+                    <th scope="row"><code>{{ change.field }}</code></th>
+                    {% if log.action.value == 'update' %}
+                        <td>{{ change.old ?? '–' }}</td>
+                    {% endif %}
+                    <td>{{ change.new ?? '–' }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    {{ audit_fields(log)|join(', ') }}
+{% endif %}

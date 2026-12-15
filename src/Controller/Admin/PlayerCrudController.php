@@ -25,6 +25,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Override;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -50,6 +51,7 @@ final class PlayerCrudController extends AbstractCrudController
         private readonly CurrentClassification $currentClassification,
         private readonly SeasonRepository $seasons,
         private readonly EntityManagerInterface $entityManager,
+        private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
     ) {}
 
     #[Override]
@@ -128,13 +130,24 @@ final class PlayerCrudController extends AbstractCrudController
             'id' => $player->id->toRfc4122(),
         ]))->setHtmlAttributes(['target' => '_blank', 'rel' => 'noopener']);
 
+        $history = Action::new(
+            'history',
+            'audit.history',
+            'fa fa-clock-rotate-left',
+        )->linkToUrl(fn(Player $player): string => AuditLogCrudController::historyUrl(
+            $this->adminUrlGenerator,
+            $player->id,
+        ));
+
         return $actions
             ->disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
             ->add(Crud::PAGE_INDEX, $changeClassification)
             ->add(Crud::PAGE_DETAIL, $changeClassification)
             ->add(Crud::PAGE_INDEX, $publicPage)
-            ->add(Crud::PAGE_DETAIL, $publicPage);
+            ->add(Crud::PAGE_DETAIL, $publicPage)
+            ->add(Crud::PAGE_INDEX, $history)
+            ->add(Crud::PAGE_DETAIL, $history);
     }
 
     #[AdminRoute('/{id}/classification', name: 'change_classification', options: ['methods' => ['GET', 'POST']])]

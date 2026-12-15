@@ -24,6 +24,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Override;
 use Psr\Clock\ClockInterface;
 
@@ -39,6 +40,7 @@ final class TeamMatchCrudController extends DtoCrudController
     public function __construct(
         private readonly MatchScheduler $scheduler,
         private readonly ClockInterface $clock,
+        private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
     ) {}
 
     #[Override]
@@ -142,8 +144,19 @@ final class TeamMatchCrudController extends DtoCrudController
             'id' => $match->id->toRfc4122(),
         ]));
 
+        $history = Action::new(
+            'history',
+            'audit.history',
+            'fa fa-clock-rotate-left',
+        )->linkToUrl(fn(TeamMatch $match): string => AuditLogCrudController::historyUrl(
+            $this->adminUrlGenerator,
+            $match->id,
+        ));
+
         return $actions
             ->add(Crud::PAGE_INDEX, $report)
+            ->add(Crud::PAGE_INDEX, $history)
+            ->add(Crud::PAGE_EDIT, $history)
             ->update(Crud::PAGE_INDEX, Action::DELETE, static fn(Action $action): Action => $action->displayIf(
                 static fn(TeamMatch $match): bool => !$match->hasResult(),
             ))
