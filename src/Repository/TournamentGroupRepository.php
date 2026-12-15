@@ -11,6 +11,8 @@ use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupEntry;
 use App\Entity\TournamentRound;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
 
@@ -37,6 +39,62 @@ final class TournamentGroupRepository extends ServiceEntityRepository
             ->getQuery();
 
         return self::resultsOf($query->getResult(), TournamentGroup::class)[0] ?? null;
+    }
+
+    /**
+     * Published groups of the current seasons scheduled in [from, to) without any game result and not yet
+     * reminded (SPEC §2.2, result reminder), with the group leader.
+     *
+     * @return list<TournamentGroup> by date
+     */
+    public function findAwaitingReminder(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $query = $this
+            ->withoutResultsInCurrentSeasons()
+            ->andWhere('g.scheduledAt >= :from AND g.scheduledAt < :to')
+            ->andWhere('g.reminderSentAt IS NULL')
+            ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATETIMETZ_IMMUTABLE)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TournamentGroup::class);
+    }
+
+    /**
+     * Published groups of the current seasons scheduled before the given time without any game result (admin
+     * dashboard: overdue results).
+     *
+     * @return list<TournamentGroup> oldest first
+     */
+    public function findOverdue(\DateTimeImmutable $before): array
+    {
+        $query = $this
+            ->withoutResultsInCurrentSeasons()
+            ->andWhere('g.scheduledAt < :before')
+            ->setParameter('before', $before, Types::DATETIMETZ_IMMUTABLE)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TournamentGroup::class);
+    }
+
+    private function withoutResultsInCurrentSeasons(): QueryBuilder
+    {
+        return $this
+            ->createQueryBuilder('g')
+            ->join('g.round', 'r')
+            ->join('r.competition', 'c')
+            ->join('c.season', 's')
+            ->join('g.category', 'cat')
+            ->leftJoin('g.leader', 'leader')
+            ->leftJoin('leader.player', 'p')
+            ->leftJoin('p.person', 'person')
+            ->addSelect('r', 'c', 's', 'cat', 'leader', 'p', 'person')
+            ->andWhere('s.current = true')
+            ->andWhere('g.publishedAt IS NOT NULL')
+            ->andWhere('g.scheduledAt IS NOT NULL')
+            ->andWhere('g.games IS EMPTY')
+            ->orderBy('g.scheduledAt', SortDirection::Ascending)
+            ->addOrderBy('g.id', SortDirection::Ascending);
     }
 
     /**

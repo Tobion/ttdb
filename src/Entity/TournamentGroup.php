@@ -23,7 +23,7 @@ use Symfony\Component\Uid\Uuid;
  * club's venue, run by its group leader. A draft until the TK publishes the round.
  */
 #[ORM\Entity(repositoryClass: TournamentGroupRepository::class)]
-#[Auditable]
+#[Auditable(ignoredFields: ['reminderSentAt'])]
 final class TournamentGroup
 {
     #[ORM\Id]
@@ -53,6 +53,10 @@ final class TournamentGroup
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $publishedAt = null;
+
+    /** When the result reminder for the scheduled date was sent (SPEC §2.2); null again on a new date. */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $reminderSentAt = null;
 
     /** @var Collection<int, TournamentGroupEntry> */
     #[ORM\OneToMany(
@@ -102,6 +106,10 @@ final class TournamentGroup
 
         if (null === $at && $this->isPublished()) {
             throw new \InvalidArgumentException('A published group needs a date.');
+        }
+
+        if ($this->scheduledAt?->getTimestamp() !== $at?->getTimestamp()) {
+            $this->reminderSentAt = null;
         }
 
         $this->scheduledAt = $at;
@@ -224,6 +232,11 @@ final class TournamentGroup
         }
 
         $this->publishedAt ??= $at;
+    }
+
+    public function markReminded(\DateTimeImmutable $at): void
+    {
+        $this->reminderSentAt = $at;
     }
 
     public function isPublished(): bool

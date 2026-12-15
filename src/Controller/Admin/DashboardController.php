@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Domain\Player\RegistrationStatus;
+use App\Domain\Reminder\OverdueResults;
 use App\Entity\Season;
 use App\Query\ScoresheetUsageQuery;
 use App\Repository\ClubRepository;
@@ -35,6 +36,7 @@ final class DashboardController extends AbstractDashboardController
         private readonly PlayerRegistrationRepository $registrations,
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
         private readonly ScoresheetUsageQuery $scoresheetUsage,
+        private readonly OverdueResults $overdueResults,
         private readonly ClockInterface $clock,
         #[Autowire(env: 'bool:TEST_SITE')]
         private readonly bool $testSite,
@@ -65,6 +67,7 @@ final class DashboardController extends AbstractDashboardController
         return $this->render('admin/dashboard.html.twig', [
             'current_seasons' => $current,
             'clubs' => $this->clubs->count(),
+            'overdue_results' => $this->overdueResults->all(),
             'scoresheets' => [
                 'recent' => $this->scoresheetUsage->since($this->clock->now()->modify('-30 days')),
                 'total' => $this->scoresheetUsage->since(null),

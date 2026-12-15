@@ -259,8 +259,15 @@ when ball points are not known; or "w.o." per game. Live totals; mobile-friendly
   season end. Errors: home club emails TK; away club may object within **7 days by email** to
   TK president + Technischer Leiter (outside the app). After 7 days the result is final.
   TK can correct any report in the admin (audit log keeps who changed what).
-  Late entry is fined (WR 7.4) – **no overdue tracking/reminders in v1**; TK checks the schedule
-  manually (the schedule shows matches in the past without result anyway).
+  Late entry is fined (WR 7.4) – the app does not track fines. **Reminder e-mail** (decided 2026-12-15,
+  PLAN M19): two days after the scheduled date (daily run at 09:00, e.g. match on 15.12. 19:30 → reminder
+  17.12. 09:00), league and cup matches of a current season with **nothing entered** (still scheduled, no
+  scoresheet photo uploaded) get one e-mail – to the home team's captain, or to all players of the home
+  team if it has no captain (cup teams). Tournament groups (§2.3) likewise to the group leader when no
+  game result is entered. Only one reminder per date, no repetition, no copy to the TK; a new date
+  allows a new reminder. Runs missed by up to two days are caught up, older matches are not reminded.
+  The **admin dashboard** lists the overdue results of the current seasons (more than 48 h after the
+  scheduled date, nothing entered) with the reminder status.
 - **Match date in the report** (league and cup): the date and time a match is played is often agreed
   by the teams and differs from the schedule. Whoever enters or corrects the report sets the date and
   time it was **actually played** (prefilled with the scheduled date; **not in the future**). A change
@@ -678,7 +685,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `match_group` | category_id, name (displayed label, e.g. "Gruppe A1"), rule_set (`Firmensport`/`Stt`) | league only; identified by UUID in URLs, so names need not be unique |
 | `team` | competition_id, club_id, number (chosen by the club, strongest team = 1; unique per club and competition; may be changed), no slug (decided 2026-12-13: pages by id; the name is club short name + the league's team prefix + number, e.g. «Swiss Life 1», «RUAG Thun S1»), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered and changed by the clubs until the regular registration deadline (not during the late registration period, which is for players only) and only while not yet assigned – all players required, venue and captain for league teams (cup teams have no captain) –; category/group assigned by the TK, after which only the TK changes the team |
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
-| `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at | `?` team null = bye / not yet determined (cup) |
+| `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at, reminder_sent_at? | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
 | `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at | photo the report was saved with (2.2.4); the TK can delete it |
 | `scoresheet_recognition` | match_id?, user_id?, recognized_at, status, model, input/output tokens | log of every recognition (usage, cost), no photo |
@@ -689,7 +696,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `content_block` | key (unique, e.g. `home`), body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), updated_at, updated_by_id | start page text; more keys later if needed |
 | `tournament_round` | competition_id, number, name, week_from, week_to | tournaments (§2.3); the final is the last round (by the ranking rule) |
 | `tournament_entry` | competition_id, player_id (unique per competition), category_id?, category_assignment (automatic/manual), registered_by/at | one player; doubles later add a partner column |
-| `tournament_group` | round_id, category_id, name, scheduled_at?, venue_id?, leader_entry_id?, published_at? | per round and category |
+| `tournament_group` | round_id, category_id, name, scheduled_at?, venue_id?, leader_entry_id?, published_at?, reminder_sent_at? | per round and category |
 | `tournament_group_entry` | group_id, entry_id, position (game order), status (played/excused/disqualified/forfeited) | |
 | `game` (extended) | match_id? **or** tournament_group_id? (exactly one) | tournament games reuse games, sets and game players |
 | `audit_log` | entity, entity_id, user_id, at, action, changes (jsonb) | report corrections, admin changes |

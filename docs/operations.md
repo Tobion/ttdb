@@ -302,6 +302,22 @@ Removing it: `sudo systemctl disable --now ttdb-test-reset.timer` and delete the
 `/etc/systemd/system/`, `docker compose -f compose.test.yaml down -v` in `/opt/ttdb-test`, comment out the
 two lines in `prod.env` again and restart production's `php`, then `DROP DATABASE app_test; DROP ROLE app_test;`.
 
+## Result reminders
+
+Two days after a league or cup match or a tournament group with nothing entered, the home team's captain (without
+a captain: the home team's players) or the group leader gets one reminder e-mail (SPEC §2.2). Daily at 09:00:
+
+```sh
+sudo cp docker/systemd/ttdb-reminders.service docker/systemd/ttdb-reminders.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now ttdb-reminders.timer
+docker compose -f compose.prod.yaml exec php bin/console app:reminders:send --dry-run   # what is due now
+journalctl -u ttdb-reminders.service        # output of the runs (who was reminded)
+```
+
+Only matches and groups dated two to four days ago are reminded (catching up runs missed while the
+server was down), never older ones. The command refuses to run on the test instance. Overdue results (more than
+48 hours) are listed on the admin dashboard with their reminder status.
+
 ## Error emails
 
 Application errors are emailed to the addresses in `ERROR_MAIL_TO` in `prod.env` (comma-separated, e.g.

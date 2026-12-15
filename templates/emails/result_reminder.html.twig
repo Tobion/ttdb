@@ -1,0 +1,47 @@
+{#
+    Result reminder (SPEC §2.2, ResultReminder): a match or tournament group with nothing entered two days after its
+    date. Layout like login_link.html.twig; text version: result_reminder.txt.twig.
+#}
+{% set red = '#c8102e' %}
+<!DOCTYPE html>
+<html lang="de-CH">
+<body style="margin:0;padding:0;background:#f5f6f8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f8;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #dde1e6;border-radius:8px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1b1e23;font-size:16px;line-height:1.5;">
+                <tr>
+                    <td style="padding:20px 24px;border-bottom:1px solid #dde1e6;">
+                        <img src="{{ email.image('@public/icon-192.png') }}" width="32" height="32" alt="" style="vertical-align:middle;border-radius:6px;">
+                        <span style="vertical-align:middle;margin-left:8px;font-weight:600;">Firmensport Tischtennis</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:24px;">
+                        <p style="margin:0 0 16px;">{{ greeting }}</p>
+                        <p style="margin:0 0 16px;">{{ pending.tournamentGroup ? 'Für diese Turniergruppe sind noch keine Resultate eingetragen:' : 'Für dieses Spiel ist noch kein Resultat eingetragen:' }}</p>
+                        <p style="margin:0 0 24px;padding:12px 16px;background:#f5f6f8;border-radius:6px;">
+                            <strong>{{ pending.title }}</strong><br>
+                            {{ pending.competition }}<br>
+                            {{ pending.scheduledAt|date('d.m.Y H:i') }} Uhr{% if pending.venue %}, {{ pending.venue }}{% endif %}
+                        </p>
+                        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+                            <tr>
+                                <td style="background:{{ red }};border-radius:6px;">
+                                    <a href="{{ url }}" style="display:inline-block;padding:12px 24px;color:#ffffff;font-weight:600;text-decoration:none;">{{ pending.tournamentGroup ? 'Resultate eintragen' : 'Resultat eintragen' }}</a>
+                                </td>
+                            </tr>
+                        </table>
+                        <p style="margin:0 0 16px;font-size:14px;color:#5b626d;">{{ pending.tournamentGroup ? 'Die Resultate sind' : 'Das Resultat ist' }} innert 48 Stunden nach dem Spiel einzutragen (Wettspielreglement 7.3).{% if not pending.tournamentGroup %} Wurde an einem anderen Tag gespielt, beim Eintragen das tatsächliche Datum angeben.{% endif %} Wurde bereits alles erledigt, kannst du diese E-Mail ignorieren.</p>
+                        <p style="margin:0;font-size:13px;color:#5b626d;word-break:break-all;">Funktioniert die Schaltfläche nicht? Diesen Link im Browser öffnen:<br><a href="{{ url }}" style="color:{{ red }};">{{ url }}</a></p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 24px;border-top:1px solid #dde1e6;font-size:13px;color:#5b626d;">SFFS Tischtennis</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

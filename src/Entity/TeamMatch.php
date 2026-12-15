@@ -31,7 +31,7 @@ use Symfony\Component\Uid\Uuid;
     options: ['where' => '(category_id IS NOT NULL)'],
 )]
 #[ORM\Index(name: 'team_match_scheduled_idx', columns: ['scheduled_at'])]
-#[Auditable]
+#[Auditable(ignoredFields: ['reminderSentAt'])]
 final class TeamMatch
 {
     #[ORM\Id]
@@ -108,6 +108,10 @@ final class TeamMatch
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $adminChangedAt = null;
+
+    /** When the result reminder for the scheduled date was sent (SPEC §2.2); null again on a new date. */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $reminderSentAt = null;
 
     /** @var Collection<int, MatchLineup> */
     #[ORM\OneToMany(targetEntity: MatchLineup::class, mappedBy: 'match', cascade: ['persist'], orphanRemoval: true)]
@@ -331,6 +335,11 @@ final class TeamMatch
         $this->enteredAt = $at;
     }
 
+    public function markReminded(\DateTimeImmutable $at): void
+    {
+        $this->reminderSentAt = $at;
+    }
+
     public function markChangedByAdmin(?AppUser $by, \DateTimeImmutable $at): void
     {
         $this->adminChangedBy = $by;
@@ -354,6 +363,10 @@ final class TeamMatch
      */
     public function reschedule(?\DateTimeImmutable $scheduledAt, ?Venue $venue): void
     {
+        if ($this->scheduledAt?->getTimestamp() !== $scheduledAt?->getTimestamp()) {
+            $this->reminderSentAt = null;
+        }
+
         $this->scheduledAt = $scheduledAt;
         $this->venue = $venue;
     }

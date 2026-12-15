@@ -20,6 +20,48 @@
     {% endfor %}
     <p>{{ 'dashboard.clubs'|trans({'%count%': clubs}, 'admin') }}</p>
 
+    <h2 class="mt-4">{{ 'dashboard.overdue.title'|trans({}, 'admin') }}</h2>
+    <p class="text-muted">{{ 'dashboard.overdue.help'|trans({}, 'admin') }}</p>
+    {% if overdue_results is empty %}
+        <p>{{ 'dashboard.overdue.none'|trans({}, 'admin') }}</p>
+    {% else %}
+        <table class="table datagrid overdue-results">
+            <thead>
+                <tr>
+                    <th>{{ 'dashboard.overdue.date'|trans({}, 'admin') }}</th>
+                    <th>{{ 'dashboard.overdue.match'|trans({}, 'admin') }}</th>
+                    <th>{{ 'dashboard.overdue.competition'|trans({}, 'admin') }}</th>
+                    <th>{{ 'dashboard.overdue.reminder'|trans({}, 'admin') }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for result in overdue_results %}
+                    <tr>
+                        <td>{{ result.scheduledAt|date('d.m.Y H:i') }}</td>
+                        <td>{{ result.title }}</td>
+                        <td>{{ result.competition }}</td>
+                        <td>
+                            {%- if result.recipients is empty -%}
+                                {{ 'dashboard.overdue.no_email'|trans({}, 'admin') }}
+                            {%- elseif result.remindedAt -%}
+                                {{
+                                    'dashboard.overdue.reminded'|trans(
+                                        {'%date%': result.remindedAt|date('d.m.Y')},
+                                        'admin'
+                                    )
+                                }}
+                            {%- else -%}
+                                {{ 'dashboard.overdue.not_reminded'|trans({}, 'admin') }}
+                            {%- endif -%}
+                        </td>
+                        <td><a href="{{ path(result.route, {id: result.id}) }}">{{ 'dashboard.overdue.enter'|trans({}, 'admin') }}</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
     <h2 class="mt-4">{{ 'dashboard.scoresheets.title'|trans({}, 'admin') }}</h2>
     {% if scoresheets.total.photos == 0 %}
         <p>{{ 'dashboard.scoresheets.none'|trans({}, 'admin') }}</p>

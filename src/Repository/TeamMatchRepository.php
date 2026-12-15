@@ -8,11 +8,13 @@ use App\Domain\Match\MatchStatus;
 use App\Domain\Schedule\VenueOccupancy;
 use App\Entity\Category;
 use App\Entity\MatchGroup;
+use App\Entity\MatchScoresheet;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
 use App\Form\Schedule\ScheduleFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
@@ -198,6 +200,81 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->setParameter('end', $day->setTime(hour: 0, minute: 0)->modify('+1 day'))
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Published matches of the current seasons (league and cup) scheduled in [from, to) that are still open with
+     * nothing entered – no result, no scoresheet photo – and not yet reminded (SPEC §2.2, result reminder).
+     * With the home team's captain and players.
+     *
+     * @return list<TeamMatch> by date
+     */
+    public function findAwaitingReminder(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $query = $this
+            ->openInCurrentSeasons()
+            ->leftJoin('home.captain', 'captain')
+            ->leftJoin('home.teamPlayers', 'tp')
+            ->leftJoin('tp.player', 'p')
+            ->leftJoin('p.person', 'person')
+            ->addSelect('captain', 'tp', 'p', 'person')
+            ->andWhere('m.scheduledAt >= :from AND m.scheduledAt < :to')
+            ->andWhere('m.reminderSentAt IS NULL')
+            ->andWhere('NOT EXISTS (SELECT 1 FROM ' . MatchScoresheet::class . ' sheet WHERE sheet.match = m)')
+            ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATETIMETZ_IMMUTABLE)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * Published matches of the current seasons scheduled before the given time that still have no result
+     * (admin dashboard: overdue results).
+     *
+     * @return list<TeamMatch> oldest first
+     */
+    public function findOverdue(\DateTimeImmutable $before): array
+    {
+        $query = $this
+            ->openInCurrentSeasons()
+            ->leftJoin('home.captain', 'captain')
+            ->leftJoin('home.teamPlayers', 'tp')
+            ->leftJoin('tp.player', 'p')
+            ->leftJoin('p.person', 'person')
+            ->addSelect('captain', 'tp', 'p', 'person')
+            ->andWhere('m.scheduledAt < :before')
+            ->setParameter('before', $before, Types::DATETIMETZ_IMMUTABLE)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * Published, still scheduled matches (no result) of the current seasons between two teams, by date.
+     */
+    private function openInCurrentSeasons(): QueryBuilder
+    {
+        return $this
+            ->createQueryBuilder('m')
+            ->join('m.competition', 'c')
+            ->join('c.season', 's')
+            ->join('m.homeTeam', 'home')
+            ->join('home.club', 'homeClub')
+            ->join('m.awayTeam', 'away')
+            ->join('away.club', 'awayClub')
+            ->leftJoin('m.group', 'g')
+            ->leftJoin('g.category', 'cat')
+            ->leftJoin('m.category', 'bracket')
+            ->addSelect('c', 's', 'home', 'homeClub', 'away', 'awayClub', 'g', 'cat', 'bracket')
+            ->andWhere('s.current = true')
+            ->andWhere('m.category IS NULL OR bracket.bracketPublishedAt IS NOT NULL')
+            ->andWhere('m.group IS NULL OR g.schedulePublishedAt IS NOT NULL')
+            ->andWhere('m.status = :scheduled')
+            ->andWhere('m.scheduledAt IS NOT NULL')
+            ->setParameter('scheduled', MatchStatus::Scheduled)
+            ->orderBy('m.scheduledAt', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending);
     }
 
     /**

@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Admin;
+
+use App\Factory\AppUserFactory;
+use App\Tests\Functional\Match\MatchFixture;
+use App\Tests\Support\NoMissingTranslationsTrait;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Zenstruck\Foundry\Attribute\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\save;
+
+/**
+ * The admin dashboard lists the overdue results of the current seasons (SPEC §2.2) with their reminder status.
+ */
+#[ResetDatabase]
+final class OverdueResultsAdminTest extends WebTestCase
+{
+    use ClockSensitiveTrait;
+    use NoMissingTranslationsTrait;
+
+    #[Test]
+    public function dashboardListsOverdueResultsWithTheReminderStatus(): void
+    {
+        $client = self::createClient();
+        $fixture = new MatchFixture(); // 2027-09-07 20:00
+        $client->loginUser(AppUserFactory::new()->tk()->create());
+
+        self::mockTime('2027-09-09 12:00');
+        $client->request('GET', '/admin');
+        self::assertSelectorTextContains('body', 'Keine ausstehenden Resultate.');
+
+        $fixture->match->markReminded(new \DateTimeImmutable('2027-09-09 09:00'));
+        save($fixture->match);
+        self::mockTime('2027-09-10 12:00');
+        $client->enableProfiler();
+        $client->request('GET', '/admin');
+
+        self::assertNoMissingTranslations($client);
+        self::assertSelectorTextContains('.overdue-results', 'Heim 1 – Gast 1');
+        self::assertSelectorTextContains('.overdue-results', '07.09.2027 20:00');
+        self::assertSelectorTextContains('.overdue-results', 'erinnert am 09.09.2027');
+        self::assertSelectorExists(sprintf(
+            '.overdue-results a[href="/match/%s/edit"]',
+            $fixture->match->id->toRfc4122(),
+        ));
+    }
+}

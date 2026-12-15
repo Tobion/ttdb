@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily TTDB result reminders
+
+[Timer]
+OnCalendar=*-*-* 09:00 Europe/Zurich
+# Runs after boot if the server was off at 09:00 (the command catches up missed days itself).
+Persistent=true
+
+[Install]
+WantedBy=timers.target

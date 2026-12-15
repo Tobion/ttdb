@@ -1,0 +1,20 @@
+{{ greeting }}
+
+{{
+    pending.tournamentGroup
+        ? 'Für diese Turniergruppe sind noch keine Resultate eingetragen:'
+        : 'Für dieses Spiel ist noch kein Resultat eingetragen:'
+}}
+
+{{ pending.title }}
+{{ pending.competition }}
+{{ pending.scheduledAt|date('d.m.Y H:i') }} Uhr{% if pending.venue %}, {{ pending.venue }}{% endif %}
+
+
+{{ pending.tournamentGroup ? 'Resultate eintragen:' : 'Resultat eintragen:' }}
+{{ url }}
+
+{{ pending.tournamentGroup ? 'Die Resultate sind' : 'Das Resultat ist' }} innert 48 Stunden nach dem Spiel einzutragen (Wettspielreglement 7.3).
+{% if not pending.tournamentGroup %}Wurde an einem anderen Tag gespielt, beim Eintragen das tatsächliche Datum angeben.
+{% endif %}
+Wurde bereits alles erledigt, kannst du diese E-Mail ignorieren.

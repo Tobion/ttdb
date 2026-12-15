@@ -853,6 +853,22 @@ their latest classification instead of the lowest one).
 
 Later: a national region for joint tournaments (SPEC §2.9) – not part of M18.
 
+**M19 – Reminders for overdue results** ✅ (done 2026-12-15, SPEC §2.2 "Match report entry")
+- `reminder_sent_at` on `team_match` and `tournament_group` (not audited); cleared when the date changes
+  (`TeamMatch::reschedule()`, `TournamentGroup::schedule()`), so a new date gets a new reminder.
+- `src/Domain/Reminder/`: `ResultReminder` finds the matches and groups of the current seasons scheduled
+  2–4 days before today (Europe/Zurich; the window catches up missed runs without reminding old matches)
+  with nothing entered and no reminder yet; recipients: home team captain, else the home team's players
+  (cup), the group leader for tournament groups; persons without e-mail are skipped. One e-mail per match
+  or group (`emails/result_reminder.*.twig`) with a link to the result form; marked as reminded even
+  without recipients (no retry).
+- Command `app:reminders:send` (`--dry-run`), refuses on the test site (`TEST_SITE=1`); systemd timer
+  `ttdb-reminders.timer` daily at 09:00 on production (`docs/operations.md`).
+- Admin dashboard: overdue results of the current seasons (more than 48 h after the date, nothing entered),
+  oldest first, with the link to the result form and the reminder status ("erinnert am …", "keine
+  E-Mail-Adresse").
+- Tests: recipients and the date window, the command (sent e-mails, dry run, test site), the dashboard list.
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

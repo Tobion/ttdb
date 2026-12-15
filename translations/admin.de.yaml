@@ -40,6 +40,18 @@ dashboard:
         none: Noch keine Fotos erkannt.
         recent: 'Letzte 30 Tage: %photos% Foto(s), davon %recognized% erkannt – %input% / %output% Tokens, ca. USD %cost%'
         total: 'Gesamt: %photos% Foto(s), davon %recognized% erkannt – %input% / %output% Tokens, ca. USD %cost%'
+    overdue:
+        title: Ausstehende Resultate
+        help: Spiele und Turniergruppen der aktuellen Saisons, deren Datum mehr als 48 Stunden zurückliegt und für die noch nichts eingetragen ist. Zwei Tage nach dem Datum erhält der Captain der Heimmannschaft (ohne Captain alle Spieler der Heimmannschaft) bzw. der Gruppenchef eine Erinnerung per E-Mail.
+        none: Keine ausstehenden Resultate.
+        date: Datum
+        match: Spiel / Gruppe
+        competition: Wettbewerb
+        reminder: Erinnerung
+        reminded: 'erinnert am %date%'
+        not_reminded: noch nicht erinnert
+        no_email: keine E-Mail-Adresse
+        enter: Eintragen
 
 page:
     new: '%entity% erfassen'
