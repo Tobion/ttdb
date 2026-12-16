@@ -196,6 +196,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
      (die Spieler sind markiert und können der Finalgruppe zugeteilt werden).
    - Spieler **verschieben** oder **entfernen**, pro Gruppe **Datum und Zeit**, **Spiellokal** und
      **Gruppenchef** setzen.
+   - Die **Reihenfolge der Spiele** ergibt sich von selbst: zuerst die Spiele zwischen Spielern desselben
+     Vereins, am Schluss die zwischen etwa gleich starken (…, 3. gegen 4., zuletzt 1. gegen 2.).
    - **«Veröffentlichen»**: Die Gruppen dieser Kategorie werden öffentlich und die Resultate können
      erfasst werden.
 

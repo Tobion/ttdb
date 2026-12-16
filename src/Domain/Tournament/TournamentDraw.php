@@ -27,6 +27,7 @@ final readonly class TournamentDraw
         private TournamentGroupRepository $groups,
         private TournamentScoring $scoring,
         private DrawCandidates $candidates,
+        private GroupArranger $arranger,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
     ) {}
@@ -90,11 +91,16 @@ final readonly class TournamentDraw
         $groups = $this->groups->findByRoundAndCategory($to->round, $to->category);
         $this->assertDraft($groups);
 
+        if (null !== $to->membership($entry)) {
+            return;
+        }
+
         foreach ($groups as $group) {
             $group->remove($entry);
         }
 
         $to->add($entry);
+        $this->arranger->sortByStrength($to);
     }
 
     public function removeFromRound(TournamentEntry $entry, TournamentGroup $group): void

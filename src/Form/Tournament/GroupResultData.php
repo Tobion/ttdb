@@ -10,7 +10,7 @@ use App\Entity\TournamentGroup;
 use App\Form\Match\GameInputData;
 
 /**
- * Result entry of a tournament group: the games in their order and the players' statuses.
+ * Result entry of a tournament group: the games by number and the players' statuses.
  */
 final class GroupResultData
 {
@@ -29,7 +29,7 @@ final class GroupResultData
             $entered[$game->number] = GameInputData::fromGame($game);
         }
 
-        foreach (GroupResults::order($group) as [$number]) {
+        foreach (GroupResults::games($group) as [$number]) {
             $data->games[$number] = $entered[$number] ?? new GameInputData();
         }
 

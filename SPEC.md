@@ -437,6 +437,11 @@ for **individual tournaments** of players (singles now, doubles possible later);
   sets evening, venue and group leader, then **publishes** the round (draft hidden like league drafts);
   every group needs a **date** to be published and keeps one afterwards (DB check) – its games count on that
   day (standings, later the Elo rating, §2.5).
+- **Order of the games** in a group (decided 2026-12-16): everyone against everyone – first the games between
+  players of the same club, last those between neighbours in strength (…, 5–6, 3–4 and 1–2 at the very end;
+  the same club goes first even then); in between players far apart in strength first. Within this as few
+  players as possible play twice in a row. The order follows the positions (strongest first, also after the TK
+  moved a player); it is worked out when shown, not stored – a game's number only identifies its pairing.
 - **Results**: as in the league – any logged-in user enters a group's results (set scores per game in the
   fixed order, statuses of the players) while the season is not over (afterwards only the TK), the TK
   corrects. "Unbekannter Spieler" is not needed (the players
@@ -699,7 +704,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `tournament_round` | competition_id, number, name, week_from, week_to | tournaments (§2.3); the final is the last round (by the ranking rule) |
 | `tournament_entry` | competition_id, player_id (unique per competition), category_id?, category_assignment (automatic/manual), registered_by/at | one player; doubles later add a partner column |
 | `tournament_group` | round_id, category_id, name, scheduled_at?, venue_id?, leader_entry_id?, published_at?, reminder_sent_at? | per round and category |
-| `tournament_group_entry` | group_id, entry_id, position (game order), status (played/excused/disqualified/forfeited) | |
+| `tournament_group_entry` | group_id, entry_id, position (strongest first), status (played/excused/disqualified/forfeited) | |
 | `game` (extended) | match_id? **or** tournament_group_id? (exactly one) | tournament games reuse games, sets and game players |
 | `audit_log` | entity, entity_id, user_id, at, action, changes (jsonb) | report corrections, admin changes |
 

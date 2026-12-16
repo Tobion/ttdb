@@ -349,6 +349,41 @@ final class TournamentPagesTest extends WebTestCase
     }
 
     #[Test]
+    public function gamesAreListedInPlayingOrderWithTheirOwnResults(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+        $group = $this->roundGroups()[0];
+        $url = '/tournament-group/' . $group->id->toRfc4122();
+
+        // Game number 1 is the pairing of positions 1 and 4 (Alpha 1 – Beta 2), wherever it is listed.
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $url . '/edit');
+        self::assertSelectorTextContains('table.games tbody tr:nth-child(1) th', 'Alpha', 'same order in the form');
+        $this->client->submitForm('Resultate speichern', ['group_result[games][1][setScore]' => '3:1']);
+        $crawler = $this->client->followRedirect();
+
+        $rows = $crawler
+            ->filter('table.games tbody tr')
+            ->each(static fn(Crawler $row): array => $row->filter('td')->each(
+                static fn(Crawler $cell): string => $cell->text(),
+            ));
+        self::assertSame(range(1, 10), array_map(static fn(array $row): int => (int) $row[0], $rows));
+        $club = static fn(string $player): string => explode(',', $player)[0];
+        self::assertSame(
+            [...array_fill(0, 4, true), ...array_fill(0, 6, false)],
+            array_map(static fn(array $row): bool => $club($row[1]) === $club($row[2]), $rows),
+            'three games of the Alpha players and one of the Beta players first',
+        );
+        $entered = array_values(array_filter($rows, static fn(array $row): bool => '–' !== $row[3]));
+        self::assertCount(1, $entered);
+        self::assertEqualsCanonicalizing(['Alpha, 1', 'Beta, 2'], [$entered[0][1], $entered[0][2]]);
+    }
+
+    #[Test]
     public function missingResultsOfAPastSeasonAreOnlyEnteredByTheTk(): void
     {
         $this->registerAll();

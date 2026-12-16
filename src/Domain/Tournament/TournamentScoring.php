@@ -107,7 +107,7 @@ final class TournamentScoring
     {
         $entered = array_map(static fn(Game $game): int => $game->number, $group->games->toArray());
 
-        foreach (GroupResults::order($group) as [$number, $home, $away]) {
+        foreach (GroupResults::games($group) as [$number, $home, $away]) {
             $counts =
                 true === $group->membership($home)?->status->counts()
                 && true === $group->membership($away)?->status->counts();

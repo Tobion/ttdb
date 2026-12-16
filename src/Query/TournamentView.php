@@ -7,7 +7,7 @@ namespace App\Query;
 use App\Domain\Player\CurrentClassification;
 use App\Domain\Tournament\CumulativeStanding;
 use App\Domain\Tournament\EntryStatus;
-use App\Domain\Tournament\GroupResults;
+use App\Domain\Tournament\GroupGameOrder;
 use App\Domain\Tournament\GroupStanding;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\Category;
@@ -33,6 +33,7 @@ final readonly class TournamentView
         private TournamentEntryRepository $entries,
         private PlayerRegistrationRepository $registrations,
         private CurrentClassification $classifications,
+        private GroupGameOrder $gameOrder,
     ) {}
 
     /**
@@ -195,17 +196,30 @@ final readonly class TournamentView
             $statuses[$id] = $membership->status;
         }
 
+        $registrations = $this->registrations->findForPlayers(
+            array_values(array_map(static fn(TournamentEntry $entry): \App\Entity\Player => $entry->player, $entries)),
+            $group->round->competition->season,
+        );
+
         return [
             'table' => $this->scoring->groupTable($group),
             'complete' => TournamentScoring::isComplete($group),
-            'games' => array_map(static fn(array $item): array => [
-                'number' => $item[0],
-                'home' => $item[1],
-                'away' => $item[2],
-                'game' => $byNumber[$item[0]] ?? null,
-            ], GroupResults::order($group)),
+            'games' => array_map(
+                static fn(array $item): array => [
+                    'number' => $item[0],
+                    'home' => $item[1],
+                    'away' => $item[2],
+                    'game' => $byNumber[$item[0]] ?? null,
+                ],
+                $this->gameOrder->of($group, $registrations),
+            ),
             'entries' => $entries,
-            'clubs' => $this->clubs(array_values($entries)),
+            'clubs' => array_map(
+                static fn(TournamentEntry $entry): string => (
+                    ($registrations[$entry->player->id->toRfc4122()] ?? null)?->club->shortName ?? '–'
+                ),
+                $entries,
+            ),
             'classifications' => $this->classifications($group, $entries),
             'statuses' => $statuses,
         ];

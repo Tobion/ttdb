@@ -10,6 +10,7 @@ use App\Domain\Tournament\CategoryAssignment;
 use App\Domain\Tournament\CumulativeStanding;
 use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\GameOrder;
+use App\Domain\Tournament\GroupGameOrder;
 use App\Domain\Tournament\GroupResults;
 use App\Domain\Tournament\TournamentDraw;
 use App\Domain\Tournament\TournamentImpossible;
@@ -181,6 +182,47 @@ final class TournamentFlowTest extends KernelTestCase
         $this->flush();
         $this->expectException(TournamentImpossible::class);
         $draw->schedule($groups[0], null, null, null);
+    }
+
+    #[Test]
+    public function theGamesOfAGroupStartWithTheSameClubAndEndWithTheClosestPlayers(): void
+    {
+        $this->registerAll();
+        $round = $this->fixture->rounds[1];
+        $category = $this->fixture->categories[1];
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($round, $category);
+        $groups = $this->roundGroups(1);
+
+        // The TK puts all Alpha players (9, 8, 7, 5) into the first group: the positions follow the strength.
+        foreach (['Alpha 4', 'Alpha 3', 'Alpha 2', 'Alpha 1'] as $name) {
+            $draw->move($this->entry($name), $groups[0]);
+        }
+
+        $this->flush();
+        $this->service(EntityManagerInterface::class)->clear();
+        $group = $this->roundGroups(1)[0];
+        $players = array_map(static fn($m): string => $m->entry->player->person->lastName, $group->byPosition());
+        $alphas = array_filter($players, static fn(string $club): bool => 'Alpha' === $club);
+        self::assertSame(
+            ['Alpha 1', 'Alpha 2', 'Alpha 3', 'Alpha 4'],
+            array_values(array_map(
+                static fn($m): string => (
+                    $m->entry->player->person->lastName . ' ' . $m->entry->player->person->firstName
+                ),
+                array_filter(
+                    $group->byPosition(),
+                    static fn($m): bool => 'Alpha' === $m->entry->player->person->lastName,
+                ),
+            )),
+        );
+
+        $sameClub = array_map(
+            static fn(array $game): bool => $game[1]->player->person->lastName === $game[2]->player->person->lastName,
+            $this->service(GroupGameOrder::class)->of($group),
+        );
+        self::assertCount(4, $alphas);
+        self::assertSame(array_fill(0, 6, true), array_slice($sameClub, 0, 6), 'the six Alpha games first');
     }
 
     #[Test]

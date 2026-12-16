@@ -9,13 +9,13 @@ use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 
 /**
- * Result entry of a tournament group (SPEC §2.3): the games in the fixed order and the players' statuses.
+ * Result entry of a tournament group (SPEC §2.3): the games by their number and the players' statuses.
  * The caller checks the permission (any logged-in user, the TK corrects) and flushes.
  */
 final class GroupResults
 {
     /**
-     * @param array<int, GameResult> $results by game number (1… in {@see GameOrder} order); missing: not
+     * @param array<int, GameResult> $results by game number ({@see GameOrder}); missing: not
      *                                         entered yet
      * @param array<string, EntryStatus> $statuses by entry id
      */
@@ -38,11 +38,12 @@ final class GroupResults
     }
 
     /**
-     * The games of the group in order with their players: [number, home entry, away entry].
+     * The games of the group by number with their players: [number, home entry, away entry]. In the order they are
+     * played: {@see GroupGameOrder}.
      *
      * @return list<array{int, TournamentEntry, TournamentEntry}>
      */
-    public static function order(TournamentGroup $group): array
+    public static function games(TournamentGroup $group): array
     {
         return array_map(
             static fn(int $index, array $pair): array => [

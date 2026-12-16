@@ -32,7 +32,7 @@ final class GroupResultType extends AbstractType
         $games = $builder->create('games', FormType::class, ['label' => false, 'data_class' => null]);
 
         // The players' names are rendered by the template (from the game order), not as translated labels.
-        foreach (GroupResults::order($group) as [$number]) {
+        foreach (GroupResults::games($group) as [$number]) {
             $games->add((string) $number, GameInputType::class, [
                 'label' => false,
                 'property_path' => '[' . $number . ']',

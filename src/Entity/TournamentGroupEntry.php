@@ -43,7 +43,7 @@ final class TournamentGroupEntry
     }
 
     /**
-     * @internal use {@see TournamentGroup::remove()}
+     * @internal use {@see TournamentGroup::remove()} or {@see TournamentGroup::sortPlayers()}
      */
     public function moveTo(int $position): void
     {

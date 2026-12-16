@@ -118,7 +118,7 @@ final class TournamentGroup
     }
 
     /**
-     * Adds a player at the end (the position is the order of the game list). Only in a draft.
+     * Adds a player at the end (the order of the games goes by the positions). Only in a draft.
      */
     public function add(TournamentEntry $entry): void
     {
@@ -153,11 +153,43 @@ final class TournamentGroup
             $this->leader = null;
         }
 
-        $position = 0;
-
-        foreach ($this->entries as $remaining) {
-            $remaining->moveTo(++$position);
+        foreach ($this->byPosition() as $index => $remaining) {
+            $remaining->moveTo($index + 1);
         }
+    }
+
+    /**
+     * Puts the players in the given order (strongest first). Only in a draft.
+     *
+     * @param list<TournamentEntry> $entries all players of the group
+     */
+    public function sortPlayers(array $entries): void
+    {
+        $this->assertDraft();
+
+        if (count($entries) !== $this->entries->count()) {
+            throw new \InvalidArgumentException('Every player of the group needs a position.');
+        }
+
+        foreach ($entries as $index => $entry) {
+            ($this->membership($entry) ?? throw new \InvalidArgumentException(
+                'Not a player of the group.',
+            ))->moveTo($index + 1);
+        }
+    }
+
+    /**
+     * @return list<TournamentGroupEntry>
+     */
+    public function byPosition(): array
+    {
+        $entries = $this->entries->getValues();
+        usort(
+            $entries,
+            static fn(TournamentGroupEntry $a, TournamentGroupEntry $b): int => $a->position <=> $b->position,
+        );
+
+        return $entries;
     }
 
     public function membership(TournamentEntry $entry): ?TournamentGroupEntry

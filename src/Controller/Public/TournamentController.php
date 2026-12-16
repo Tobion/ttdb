@@ -9,6 +9,7 @@ use App\Domain\Match\GameInputParser;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\InvalidScore;
 use App\Domain\Match\MatchFormat;
+use App\Domain\Tournament\GroupGameOrder;
 use App\Domain\Tournament\GroupResults;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\Category;
@@ -45,6 +46,7 @@ final class TournamentController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
         private readonly TournamentGroupRepository $groups,
+        private readonly GroupGameOrder $gameOrder,
     ) {}
 
     #[Route(
@@ -141,7 +143,7 @@ final class TournamentController extends AbstractController
 
         return $this->render(
             'tournament/group_edit.html.twig',
-            ['group' => $group, 'form' => $form, 'order' => GroupResults::order($group), 'correct' => $correct],
+            ['group' => $group, 'form' => $form, 'order' => $this->gameOrder->of($group), 'correct' => $correct],
             new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
         );
     }

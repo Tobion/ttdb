@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Tournament;
 
 /**
- * The order of the games of a group of n players (SPEC §2.3: played in the order of the schedule): round
- * robin by the circle method, rounds one after another – nobody plays two games in a row where avoidable.
+ * The pairings of a group of n players with their numbers: round robin by the circle method. The number
+ * identifies the pairing (entered games are stored with it), so this numbering must never change; the order
+ * the games are played in is the {@see FairGameOrder}.
  */
 final class GameOrder
 {
