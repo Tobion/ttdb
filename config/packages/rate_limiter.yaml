@@ -15,11 +15,3 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '1 hour'
-
-when@test:
-    framework:
-        cache:
-            pools:
-                # Fresh limits for every test (the default cache.rate_limiter pool is persistent).
-                cache.rate_limiter:
-                    adapter: cache.adapter.array
