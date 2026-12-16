@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Form\Match;
 
 use App\Domain\Match\GameInputParser;
+use App\Domain\Match\GameResult;
 use App\Domain\Match\GameStatus;
+use App\Domain\Match\InvalidScore;
+use App\Domain\Match\MatchFormat;
 use App\Domain\Match\Side;
+use App\Domain\Scoresheet\GameReading;
 use App\Entity\Game;
 
 /**
@@ -53,10 +57,57 @@ final class GameInputData
     }
 
     /**
+     * As read from a scoresheet photo; empty if the game was not found.
+     */
+    public static function fromReading(?GameReading $game): self
+    {
+        $input = new self();
+
+        if (null === $game) {
+            return $input;
+        }
+
+        $input->outcome = match ($game->outcome) {
+            GameReading::WALKOVER_HOME => GameInputParser::OUTCOME_WALKOVER_HOME,
+            GameReading::WALKOVER_AWAY => GameInputParser::OUTCOME_WALKOVER_AWAY,
+            GameReading::NOT_PLAYED => GameInputParser::OUTCOME_NOT_PLAYED,
+            default => GameInputParser::OUTCOME_PLAYED,
+        };
+
+        if (GameInputParser::OUTCOME_PLAYED !== $input->outcome) {
+            return $input;
+        }
+
+        [$input->set1, $input->set2, $input->set3, $input->set4, $input->set5] = [
+            ...array_slice($game->sets, offset: 0, length: 5),
+            null,
+            null,
+            null,
+            null,
+            null,
+        ];
+        $input->setScore = [] === $game->sets && '' !== $game->setScore ? $game->setScore : null;
+
+        return $input;
+    }
+
+    /**
      * @return list<string|null>
      */
     public function sets(): array
     {
         return [$this->set1, $this->set2, $this->set3, $this->set4, $this->set5];
+    }
+
+    /**
+     * @return GameResult|null null while the input is incomplete or invalid
+     */
+    public function result(): ?GameResult
+    {
+        try {
+            return GameInputParser::parse($this->sets(), $this->setScore, $this->outcome, MatchFormat::SETS_TO_WIN);
+        } catch (InvalidScore) {
+            return null;
+        }
     }
 }

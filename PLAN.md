@@ -869,6 +869,15 @@ Later: a national region for joint tournaments (SPEC §2.9) – not part of M18.
   E-Mail-Adresse").
 - Tests: recipients and the date window, the command (sent e-mails, dry run, test site), the dashboard list.
 
+**M20 – Photo of a tournament group's sheet** ✅ (done 2026-12-16, SPEC §2.3)
+- Shared with the league upload (M13): `ScoresheetUploadForm` (button, validation, rate limit), `PhotoRecognizer`
+  (temporary photo, usage log), `PendingScoresheets` (prefill in the session until saved), `ScoresheetStorage`.
+- Own: `GroupSheetPrompt`/`-Context`/`-Reading`/`-ReadingParser` in `Domain/Scoresheet`, `GroupScoresheetImport` and
+  `GroupScoresheetPrefill` (mapping and checks) in `Form/Tournament`, entity `TournamentGroupScoresheet`,
+  `TournamentGroupPhotoController`.
+- Tested with a fake reader only. Open: try it with real filled-in sheets; `app:scoresheet:evaluate` covers
+  league sheets only.
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

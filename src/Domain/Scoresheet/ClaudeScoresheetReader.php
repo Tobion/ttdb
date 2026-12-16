@@ -51,6 +51,48 @@ final class ClaudeScoresheetReader implements ScoresheetReader
     #[\Override]
     public function read(string $image, string $mediaType, ScoresheetContext $context): ScoresheetReading
     {
+        $message = $this->ask(
+            $image,
+            $mediaType,
+            ScoresheetPrompt::SYSTEM,
+            ScoresheetPrompt::context($context),
+            ScoresheetPrompt::schema(),
+        );
+
+        return ScoresheetReadingParser::parse(
+            self::answer($message),
+            $message->model,
+            $message->usage->inputTokens,
+            $message->usage->outputTokens,
+        );
+    }
+
+    #[\Override]
+    public function readGroup(string $image, string $mediaType, GroupSheetContext $context): GroupSheetReading
+    {
+        $message = $this->ask(
+            $image,
+            $mediaType,
+            GroupSheetPrompt::SYSTEM,
+            GroupSheetPrompt::context($context),
+            GroupSheetPrompt::schema(),
+        );
+
+        return GroupSheetReadingParser::parse(
+            self::answer($message),
+            $message->model,
+            $message->usage->inputTokens,
+            $message->usage->outputTokens,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $schema
+     *
+     * @throws ScoresheetUnreadable
+     */
+    private function ask(string $image, string $mediaType, string $system, string $context, array $schema): BetaMessage
+    {
         if (!$this->isAvailable()) {
             throw new ScoresheetUnreadable('No Anthropic API key configured.');
         }
@@ -61,7 +103,7 @@ final class ClaudeScoresheetReader implements ScoresheetReader
         ));
 
         try {
-            $message = $this
+            return $this
                 ->client()
                 ->beta->messages->create(
                     maxTokens: 16_000,
@@ -72,16 +114,16 @@ final class ClaudeScoresheetReader implements ScoresheetReader
                                 base64_encode($image),
                                 $type,
                             )),
-                            ['type' => 'text', 'text' => ScoresheetPrompt::context($context)],
+                            ['type' => 'text', 'text' => $context],
                         ],
                     ]],
                     model: self::MODEL,
                     fallbacks: 'default',
                     outputConfig: [
                         'effort' => self::EFFORT,
-                        'format' => ['type' => 'json_schema', 'schema' => ScoresheetPrompt::schema()],
+                        'format' => ['type' => 'json_schema', 'schema' => $schema],
                     ],
-                    system: ScoresheetPrompt::SYSTEM,
+                    system: $system,
                     betas: [self::FALLBACK_BETA],
                     requestOptions: ['timeout' => 120.0, 'maxRetries' => 1],
                 );
@@ -91,11 +133,14 @@ final class ClaudeScoresheetReader implements ScoresheetReader
                 previous: $exception,
             );
         }
-
-        return self::reading($message);
     }
 
-    private static function reading(BetaMessage $message): ScoresheetReading
+    /**
+     * @return array<array-key, mixed> the decoded JSON answer
+     *
+     * @throws ScoresheetUnreadable
+     */
+    private static function answer(BetaMessage $message): array
     {
         if ('end_turn' !== $message->stopReason) {
             throw new ScoresheetUnreadable(sprintf('Claude stopped with "%s".', $message->stopReason ?? 'unknown'));
@@ -118,12 +163,7 @@ final class ClaudeScoresheetReader implements ScoresheetReader
                 throw new ScoresheetUnreadable('Claude did not return a JSON object.');
             }
 
-            return ScoresheetReadingParser::parse(
-                $data,
-                $message->model,
-                $message->usage->inputTokens,
-                $message->usage->outputTokens,
-            );
+            return $data;
         }
 
         throw new ScoresheetUnreadable('Claude returned no text.');

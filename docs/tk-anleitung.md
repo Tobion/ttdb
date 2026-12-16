@@ -206,7 +206,9 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
    (**«Matchblatt drucken (PDF)»**) – mit allen Spielen in der richtigen Reihenfolge und einem QR-Code, der
    die Gruppenseite zum Erfassen der Resultate öffnet.
 6. **Resultate**: Jede angemeldete Person (in der Regel der Gruppenchef) erfasst die Spiele auf der
-   Gruppenseite unter **«Resultate erfassen»**. Die TK korrigiert erfasste Spiele und setzt den **Status**
+   Gruppenseite unter **«Resultate erfassen»** – oder mit **«Matchblatt fotografieren»**: Die Resultate werden
+   aus dem Foto erkannt und eingetragen, müssen geprüft und gespeichert werden; das Foto bleibt bei der
+   Gruppe (nur für angemeldete Benutzer sichtbar, die TK kann es löschen). Die TK korrigiert erfasste Spiele und setzt den **Status**
    der Spieler: entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait – alle Spiele
    dieses Spielers in der Runde werden dann annulliert. Abmeldungen für einen Turnierabend gehen an die
    TK und wenn möglich auch an den Gruppenchef; die TK setzt dann «entschuldigt».

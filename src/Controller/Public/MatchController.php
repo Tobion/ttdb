@@ -6,6 +6,7 @@ namespace App\Controller\Public;
 
 use App\Domain\Match\MatchReporter;
 use App\Domain\Match\Side;
+use App\Domain\Scoresheet\PendingScoresheets;
 use App\Entity\AppUser;
 use App\Entity\MatchScoresheet;
 use App\Entity\TeamMatch;
@@ -17,13 +18,13 @@ use App\Form\Match\MatchPlayerChoices;
 use App\Form\Match\MatchReportData;
 use App\Form\Match\MatchReportMapper;
 use App\Form\Match\MatchReportType;
-use App\Form\Match\ScoresheetImport;
 use App\Form\Match\ScoresheetPrefillResult;
 use App\Form\Match\ScoresheetUploadForm;
 use App\Query\MatchReportQuery;
 use App\Repository\TeamMatchRepository;
 use App\Security\Voter\MatchVoter;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -50,7 +51,8 @@ final class MatchController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly FormFactoryInterface $formFactory,
         private readonly ScoresheetUploadForm $scoresheetUploadForm,
-        private readonly ScoresheetImport $scoresheetImport,
+        private readonly PendingScoresheets $pendingScoresheets,
+        private readonly ClockInterface $clock,
         private readonly MatchAdminChanges $adminChanges,
         private readonly TeamMatchRepository $matches,
     ) {}
@@ -77,7 +79,12 @@ final class MatchController extends AbstractController
     {
         // After a scoresheet photo upload (MatchScoresheetController): the prefilled form, until saved
         $this->denyUnlessVisible($match);
-        $pending = ScoresheetPrefillResult::fromSession($request->getSession(), $match, $this->user());
+        $pending = $this->pendingScoresheets->find(
+            $request->getSession(),
+            $match->id,
+            ScoresheetPrefillResult::class,
+            $this->user(),
+        );
         $prefill = $request->query->has('photo') ? $pending : null;
         $isTk = $this->isGranted(MatchVoter::EDIT, $match);
         // Games, players and sets in one query (form data, lineups)
@@ -105,9 +112,7 @@ final class MatchController extends AbstractController
         ) {
             // The report was saved from the photo: the photo becomes the match's photo.
             if (null !== $pending) {
-                $this->scoresheetImport->attach($match, $pending, $this->user());
-                $this->entityManager->flush();
-                $request->getSession()->remove(ScoresheetPrefillResult::sessionKey($match));
+                $this->attachPhoto($match, $pending, $request);
             }
 
             $this->addFlash('success', t('match.report_saved'));
@@ -229,6 +234,18 @@ final class MatchController extends AbstractController
         if (!$this->isGranted(MatchVoter::VIEW, $match)) {
             throw $this->createNotFoundException('The bracket is not published yet.');
         }
+    }
+
+    private function attachPhoto(TeamMatch $match, ScoresheetPrefillResult $prefill, Request $request): void
+    {
+        $photo = $this->pendingScoresheets->complete($request->getSession(), $match->id, $prefill);
+
+        if (null === $photo) {
+            return;
+        }
+
+        $this->entityManager->persist(new MatchScoresheet($match, $photo, $this->user(), $this->clock->now()));
+        $this->entityManager->flush();
     }
 
     private function user(): ?AppUser

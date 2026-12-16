@@ -691,3 +691,12 @@ scoresheet:
         team: 'Auf dem Blatt steht «%written%», erwartet war «%expected%». Gehört das Foto zu diesem Spiel?'
         date: 'Das Datum auf dem Blatt (%written%) passt nicht zum Spieldatum (%expected%).'
         totals: 'Das Endresultat auf dem Blatt (%written%) stimmt nicht mit den erkannten Spielen (%computed%) überein – bitte alle Spiele prüfen.'
+    group:
+        intro: Fotografiere das ausgefüllte Matchblatt der Gruppe – die Resultate werden erkannt und eingetragen, du prüfst sie und speicherst.
+        privacy: Das Foto wird zur Erkennung an Anthropic (Claude) übermittelt und mit den gespeicherten Resultaten bei der Gruppe abgelegt (nur für angemeldete Benutzer sichtbar).
+        check: Bitte alle Angaben prüfen, gelb markierte Spiele sind unsicher oder auf dem Foto leer. Gespeichert wird erst mit «Resultate speichern».
+        kept_when_saved: Das Foto wird bei der Gruppe gespeichert, sobald du die Resultate speicherst.
+        unreadable: Das Foto konnte nicht gelesen werden. Bitte die Resultate von Hand erfassen.
+        warning:
+            header: 'Auf dem Blatt steht «%written%», erwartet war «%expected%». Gehört das Foto zu dieser Gruppe?'
+            totals: 'Siege und Sätze von %player% auf dem Blatt (%written%) stimmen nicht mit den erkannten Spielen (%computed%) überein – bitte diese Spiele prüfen.'

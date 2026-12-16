@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Form\Match;
+namespace App\Tests\Unit\Domain\Scoresheet;
 
-use App\Entity\TeamMatch;
+use App\Domain\Scoresheet\PendingScoresheets;
+use App\Domain\Scoresheet\ScoresheetStorage;
+use App\Entity\AppUser;
 use App\Form\Match\ScoresheetPrefillResult;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -12,21 +14,22 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Uid\Uuid;
 
-final class ScoresheetPrefillResultTest extends TestCase
+final class PendingScoresheetsTest extends TestCase
 {
     #[Test]
     public function ignoresAPrefillStoredByAnOlderVersionOfTheClass(): void
     {
-        $match = new \ReflectionClass(TeamMatch::class)->newInstanceWithoutConstructor();
-        new \ReflectionProperty(TeamMatch::class, 'id')->setValue($match, Uuid::v7());
+        $id = Uuid::v7();
+        $user = new \ReflectionClass(AppUser::class)->newInstanceWithoutConstructor();
         $session = new Session(new MockArraySessionStorage());
         // Like an object unserialized from a session written before "photo" and "userId" existed.
         $session->set(
-            ScoresheetPrefillResult::sessionKey($match),
+            'scoresheet_prefill_' . $id->toRfc4122(),
             new \ReflectionClass(ScoresheetPrefillResult::class)->newInstanceWithoutConstructor(),
         );
 
-        self::assertNull(ScoresheetPrefillResult::anyFromSession($session, $match));
-        self::assertNull(ScoresheetPrefillResult::fromSession($session, $match, null));
+        $pending = new PendingScoresheets(new ScoresheetStorage(sys_get_temp_dir() . '/scoresheets-unused'));
+
+        self::assertNull($pending->find($session, $id, ScoresheetPrefillResult::class, $user));
     }
 }

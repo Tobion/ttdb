@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Scoresheet;
 
-use App\Entity\MatchScoresheet;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Scoresheet photos in a private directory (not served by the web server: they show names and
  * handwriting and are only for logged-in users). An upload is first kept temporarily; only when the
- * report is saved does it become the match's photo ({@see promote()}). Temporary photos older than a
+ * results are saved does it become permanent ({@see promote()}). Temporary photos older than a
  * day are deleted. Must persist across deployments and be in the backups.
  */
 final readonly class ScoresheetStorage
@@ -70,14 +69,14 @@ final readonly class ScoresheetStorage
         return $name;
     }
 
-    public function path(MatchScoresheet $scoresheet): string
+    public function path(ScoresheetPhoto $photo): string
     {
-        return $this->directory . '/' . basename($scoresheet->fileName);
+        return $this->directory . '/' . basename($photo->fileName);
     }
 
-    public function delete(MatchScoresheet $scoresheet): void
+    public function delete(ScoresheetPhoto $photo): void
     {
-        $this->filesystem->remove($this->path($scoresheet));
+        $this->filesystem->remove($this->path($photo));
     }
 
     private function purgeTemporary(): void

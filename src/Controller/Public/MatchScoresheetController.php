@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Public;
 
+use App\Domain\Scoresheet\PendingScoresheets;
 use App\Domain\Scoresheet\ScoresheetStorage;
 use App\Domain\Scoresheet\ScoresheetUnreadable;
 use App\Entity\AppUser;
@@ -12,19 +13,14 @@ use App\Entity\TeamMatch;
 use App\Form\Match\MatchPlayerChoices;
 use App\Form\Match\ScoresheetImport;
 use App\Form\Match\ScoresheetPrefillResult;
-use App\Form\Match\ScoresheetUploadType;
+use App\Form\Match\ScoresheetUploadForm;
+use App\Form\Match\UploadRejected;
 use App\Security\Voter\MatchVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Form\FormFactoryInterface;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -43,9 +39,8 @@ final class MatchScoresheetController extends AbstractController
         private readonly ScoresheetImport $import,
         private readonly ScoresheetStorage $storage,
         private readonly MatchPlayerChoices $playerChoices,
-        private readonly FormFactoryInterface $formFactory,
-        #[Autowire(service: 'limiter.scoresheet_recognition')]
-        private readonly RateLimiterFactoryInterface $limiter,
+        private readonly ScoresheetUploadForm $uploadForm,
+        private readonly PendingScoresheets $pending,
     ) {}
 
     #[Route('', name: 'app_match_scoresheet', methods: ['POST'])]
@@ -55,50 +50,32 @@ final class MatchScoresheetController extends AbstractController
             throw $this->createAccessDeniedException('Only users who may enter the report can upload a scoresheet.');
         }
 
-        if (!$this->import->isAvailable()) {
+        if (!$this->uploadForm->isAvailable()) {
             throw $this->createNotFoundException('Scoresheet recognition is not configured.');
         }
 
         $user = $this->getUser();
         \assert($user instanceof AppUser, description: 'the voters require a logged-in user');
-        $form = $this->formFactory->createNamed('scoresheet', ScoresheetUploadType::class);
-        $form->handleRequest($request);
-        $photo = self::uploadedFile($form->get('photo')->getData());
 
-        if (!$form->isSubmitted() || !$form->isValid() || null === $photo) {
-            foreach ($form->getErrors(deep: true) as $error) {
-                $this->addFlash('error', $error->getMessage());
+        try {
+            $photo = $this->uploadForm->receive($request, $user);
+            // Recognition takes ~10–30 s, occasionally more (PHP-FPM's default limit is 30 s).
+            set_time_limit(180);
+            $prefill = $this->import->import($match, $photo, $user, $this->playerChoices->forMatch($match));
+        } catch (UploadRejected $exception) {
+            foreach ($exception->messages as $message) {
+                $this->addFlash('error', $message);
             }
 
             return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
-        }
-
-        if (!$this->limiter->create($user->id->toRfc4122())->consume()->isAccepted()) {
-            $this->addFlash('error', t('scoresheet.rate_limited'));
-
-            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
-        }
-
-        // Recognition takes ~10–30 s, occasionally more (PHP-FPM's default limit is 30 s).
-        set_time_limit(180);
-
-        try {
-            $prefill = $this->import->import($match, $photo, $user, $this->playerChoices->forMatch($match));
         } catch (ScoresheetUnreadable) {
             $this->addFlash('error', t('scoresheet.unreadable'));
 
             return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
         }
 
-        // A new photo replaces a pending one (e.g. the wrong photo was chosen).
-        $pending = ScoresheetPrefillResult::anyFromSession($request->getSession(), $match);
-
-        if (null !== $pending) {
-            $this->import->discard($pending);
-        }
-
         // Post/redirect/get: the edit page shows the prefilled (unsaved) form; a reload doesn't upload again.
-        $request->getSession()->set(ScoresheetPrefillResult::sessionKey($match), $prefill);
+        $this->pending->store($request->getSession(), $match->id, $prefill);
 
         return $this->redirectToRoute('app_match_edit', ['id' => $match->id, 'photo' => 1]);
     }
@@ -111,9 +88,10 @@ final class MatchScoresheetController extends AbstractController
     public function pending(#[MapEntity(id: 'id')] TeamMatch $match, Request $request): Response
     {
         $user = $this->getUser();
-        $photo = ScoresheetPrefillResult::fromSession(
+        $photo = $this->pending->find(
             $request->getSession(),
-            $match,
+            $match->id,
+            ScoresheetPrefillResult::class,
             $user instanceof AppUser ? $user : null,
         )?->photo;
 
@@ -121,7 +99,7 @@ final class MatchScoresheetController extends AbstractController
             throw $this->createNotFoundException('No pending scoresheet photo.');
         }
 
-        return self::image($this->storage->temporaryPath($photo));
+        return new ScoresheetPhotoResponse($this->storage->temporaryPath($photo));
     }
 
     /**
@@ -161,11 +139,6 @@ final class MatchScoresheetController extends AbstractController
         return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
     }
 
-    private static function uploadedFile(mixed $data): ?UploadedFile
-    {
-        return $data instanceof UploadedFile ? $data : null;
-    }
-
     #[Route(
         '/{scoresheet}',
         name: 'app_match_scoresheet_photo',
@@ -183,19 +156,6 @@ final class MatchScoresheetController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        return self::image($this->storage->path($scoresheet));
-    }
-
-    private static function image(string $path): Response
-    {
-        $response = new BinaryFileResponse($path);
-        $response->setPrivate();
-        $response->setContentDisposition(
-            ResponseHeaderBag::DISPOSITION_INLINE,
-            'spielbericht.' . pathinfo($path, PATHINFO_EXTENSION),
-        );
-        $response->headers->set('X-Content-Type-Options', 'nosniff');
-
-        return $response;
+        return new ScoresheetPhotoResponse($this->storage->path($scoresheet));
     }
 }

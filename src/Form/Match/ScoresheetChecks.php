@@ -6,6 +6,7 @@ namespace App\Form\Match;
 
 use App\Domain\Match\GameResult;
 use App\Domain\Match\Side;
+use App\Domain\Scoresheet\AnswerValues;
 use App\Domain\Scoresheet\ScoresheetReading;
 use App\Entity\TeamMatch;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -21,8 +22,8 @@ final class ScoresheetChecks
      */
     public static function totals(ScoresheetReading $reading, array $results, int $games): ?TranslatableMessage
     {
-        $writtenSets = self::pair($reading->totals['sets']);
-        $writtenPoints = self::pair($reading->totals['points']);
+        $writtenSets = AnswerValues::pair($reading->totals['sets']);
+        $writtenPoints = AnswerValues::pair($reading->totals['points']);
 
         if (count($results) !== $games || null === $writtenSets && null === $writtenPoints) {
             return null;
@@ -73,20 +74,23 @@ final class ScoresheetChecks
             ]);
         }
 
-        $date = self::date($reading->sheet['date']);
+        $date = self::date($reading->sheet['date'], $match->scheduledAt);
 
-        if (
-            null !== $date
-            && null !== $match->scheduledAt
-            && $date->format('Y-m-d') !== $match->scheduledAt->format('Y-m-d')
-        ) {
-            $warnings[] = new TranslatableMessage('scoresheet.warning.date', [
-                '%written%' => $date->format('d.m.Y'),
-                '%expected%' => $match->scheduledAt->format('d.m.Y'),
-            ]);
-        }
+        return null === $date ? $warnings : [...$warnings, $date];
+    }
 
-        return $warnings;
+    public static function date(string $written, ?\DateTimeImmutable $expected): ?TranslatableMessage
+    {
+        $date = AnswerValues::date($written);
+
+        return (
+            null === $date || null === $expected || $date->format('Y-m-d') === $expected->format('Y-m-d')
+                ? null
+                : new TranslatableMessage('scoresheet.warning.date', [
+                    '%written%' => $date->format('d.m.Y'),
+                    '%expected%' => $expected->format('d.m.Y'),
+                ])
+        );
     }
 
     /**
@@ -116,34 +120,5 @@ final class ScoresheetChecks
         $percent = 0 === $length ? 100.0 : (200.0 * similar_text($a, $b)) / $length;
 
         return '' === $a || str_contains($a, $b) || str_contains($b, $a) || $percent >= 75.0;
-    }
-
-    private static function date(string $written): ?\DateTimeImmutable
-    {
-        $parts = [];
-
-        if (1 !== preg_match('/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{2}|\d{4})$/', trim($written), $parts)) {
-            return null;
-        }
-
-        $year = strlen($parts[3]) === 2 ? 2000 + (int) $parts[3] : (int) $parts[3];
-
-        return checkdate((int) $parts[2], (int) $parts[1], $year)
-            ? new \DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $parts[2], $parts[1]))
-            : null;
-    }
-
-    /**
-     * @return array{int, int}|null
-     */
-    private static function pair(string $value): ?array
-    {
-        $parts = [];
-
-        return (
-            1 === preg_match('/^(\d{1,2})\s*[:\-]\s*(\d{1,2})$/', trim($value), $parts)
-                ? [(int) $parts[1], (int) $parts[2]]
-                : null
-        );
     }
 }

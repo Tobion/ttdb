@@ -43,9 +43,9 @@ final class DefaultText
         Zeitpunkt der letzten Anmeldung. Die Anmeldung erfolgt ohne Passwort über einen Link, den wir per
         E-Mail senden.
 
-        **Fotos von Matchblättern**: Wer einen Spielbericht erfasst, kann ein Foto des ausgefüllten
+        **Fotos von Matchblättern**: Wer einen Spielbericht oder die Resultate einer Turniergruppe erfasst, kann ein Foto des ausgefüllten
         Matchblatts hochladen. Es enthält Namen und Handschrift der Spielerinnen und Spieler. Das Foto wird
-        beim Spiel gespeichert und ist nur für angemeldete Benutzer sichtbar.
+        beim Spiel oder bei der Gruppe gespeichert und ist nur für angemeldete Benutzer sichtbar.
 
         **Änderungsprotokoll**: Damit Resultate und Korrekturen nachvollziehbar bleiben, speichern wir bei
         jeder Änderung, wer was wann geändert hat. Das Protokoll wird nicht gelöscht.
@@ -68,11 +68,12 @@ final class DefaultText
         - **E-Mail-Versand** (Anmeldelinks): über den E-Mail-Dienst unseres Hosting-Anbieters in der Schweiz.
         - **Erkennung von Matchblatt-Fotos**: Lädt jemand ein Foto hoch, wird es zur automatischen Erkennung
           an Anthropic PBC (USA, KI-Modell Claude) übermittelt, zusammen mit Namen, Lizenznummern und
-          Klassierungen der gemeldeten Spielerinnen und Spieler der beiden Vereine. Anthropic verarbeitet die Daten nur, um die Erkennung
+          Klassierungen der gemeldeten Spielerinnen und Spieler der beiden Vereine, bei Turnieren nur mit den
+          Namen der Spielerinnen und Spieler der Gruppe. Anthropic verarbeitet die Daten nur, um die Erkennung
           zu liefern; über die Programmierschnittstelle übermittelte Daten werden gemäss den Bedingungen von
           Anthropic nicht zum Training von KI-Modellen verwendet. Die USA bieten keinen mit der Schweiz
           gleichwertigen Datenschutz; die Übermittlung erfolgt gestützt auf die vertraglichen Garantien von
-          Anthropic. Wer das nicht möchte, erfasst den Spielbericht von Hand – das Foto ist freiwillig.
+          Anthropic. Wer das nicht möchte, erfasst die Resultate von Hand – das Foto ist freiwillig.
         - Die **Technische Kommission** und die **Club-Admins** der Vereine sehen die Daten, die sie für ihre
           Aufgabe brauchen.
 
@@ -84,7 +85,7 @@ final class DefaultText
         - Kontaktangaben bewahren wir auf, solange die Person in einem Verein gemeldet ist oder eine Funktion
           hat; danach löschen wir sie auf Anfrage.
         - Benutzerkonten bestehen, bis sie aufgehoben werden.
-        - Matchblatt-Fotos bleiben beim Spiel gespeichert.
+        - Matchblatt-Fotos bleiben beim Spiel oder bei der Turniergruppe gespeichert.
         - Sicherungskopien werden nach höchstens 24 Monaten gelöscht; gelöschte Daten können bis dahin noch
           in einer Sicherungskopie enthalten sein.
 

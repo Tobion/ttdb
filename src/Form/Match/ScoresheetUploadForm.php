@@ -4,24 +4,37 @@ declare(strict_types=1);
 
 namespace App\Form\Match;
 
+use App\Domain\Scoresheet\ScoresheetReader;
+use App\Domain\Tournament\TournamentScoring;
+use App\Entity\AppUser;
 use App\Entity\TeamMatch;
+use App\Entity\TournamentGroup;
 use App\Security\Voter\MatchVoter;
+use App\Security\Voter\TournamentGroupVoter;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\Translation\t;
+
 /**
- * The scoresheet photo button of the match page – only for users who may enter or correct the report,
- * and only when the recognition is configured.
+ * The scoresheet photo button of the match and tournament group pages – only for users who may enter or
+ * correct the results, and only when the recognition is configured.
  */
 final readonly class ScoresheetUploadForm
 {
     public function __construct(
-        private ScoresheetImport $import,
+        private ScoresheetReader $reader,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urlGenerator,
         private Security $security,
+        #[Autowire(service: 'limiter.scoresheet_recognition')]
+        private RateLimiterFactoryInterface $limiter,
     ) {}
 
     public function forMatch(TeamMatch $match): ?FormInterface
@@ -30,12 +43,72 @@ final readonly class ScoresheetUploadForm
             $this->security->isGranted(MatchVoter::REPORT, $match)
             || $this->security->isGranted(MatchVoter::EDIT, $match);
 
-        if (!$mayReport || !$this->import->isAvailable()) {
-            return null;
+        return (
+            $mayReport && $this->isAvailable()
+                ? $this->create($this->urlGenerator->generate('app_match_scoresheet', ['id' => $match->id]))
+                : null
+        );
+    }
+
+    public function forGroup(TournamentGroup $group): ?FormInterface
+    {
+        // Once all games are entered only the TK can still change something.
+        $mayReport = $this->security->isGranted(
+            TournamentScoring::isComplete($group) ? TournamentGroupVoter::EDIT : TournamentGroupVoter::REPORT,
+            $group,
+        );
+
+        return (
+            $mayReport && $this->isAvailable()
+                ? $this->create($this->urlGenerator->generate('app_tournament_group_photo', ['id' => $group->id]))
+                : null
+        );
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->reader->isAvailable();
+    }
+
+    /**
+     * The submitted photo. Counts for the user's rate limit.
+     *
+     * @throws UploadRejected
+     */
+    public function receive(Request $request, AppUser $user): UploadedFile
+    {
+        $form = $this->create();
+        $form->handleRequest($request);
+        $photo = self::uploadedFile($form->get('photo')->getData());
+
+        if (!$form->isSubmitted() || !$form->isValid() || null === $photo) {
+            $messages = [];
+
+            foreach ($form->getErrors(deep: true) as $error) {
+                $messages[] = $error->getMessage();
+            }
+
+            throw new UploadRejected($messages);
         }
 
-        return $this->formFactory->createNamed('scoresheet', ScoresheetUploadType::class, options: [
-            'action' => $this->urlGenerator->generate('app_match_scoresheet', ['id' => $match->id]),
-        ]);
+        if (!$this->limiter->create($user->id->toRfc4122())->consume()->isAccepted()) {
+            throw new UploadRejected([t('scoresheet.rate_limited')]);
+        }
+
+        return $photo;
+    }
+
+    private function create(?string $action = null): FormInterface
+    {
+        return $this->formFactory->createNamed(
+            'scoresheet',
+            ScoresheetUploadType::class,
+            options: null === $action ? [] : ['action' => $action],
+        );
+    }
+
+    private static function uploadedFile(mixed $data): ?UploadedFile
+    {
+        return $data instanceof UploadedFile ? $data : null;
     }
 }

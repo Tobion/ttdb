@@ -9,19 +9,25 @@ use App\Domain\Match\GameInputParser;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\InvalidScore;
 use App\Domain\Match\MatchFormat;
+use App\Domain\Scoresheet\PendingScoresheets;
 use App\Domain\Tournament\GroupGameOrder;
 use App\Domain\Tournament\GroupResults;
 use App\Domain\Tournament\TournamentScoring;
+use App\Entity\AppUser;
 use App\Entity\Category;
 use App\Entity\Competition;
 use App\Entity\TournamentGroup;
+use App\Entity\TournamentGroupScoresheet;
 use App\Form\Match\GameInputData;
+use App\Form\Match\ScoresheetUploadForm;
 use App\Form\Tournament\GroupResultData;
 use App\Form\Tournament\GroupResultType;
+use App\Form\Tournament\GroupScoresheetPrefillResult;
 use App\Query\TournamentView;
 use App\Repository\TournamentGroupRepository;
 use App\Security\Voter\TournamentGroupVoter;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -47,6 +53,9 @@ final class TournamentController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly TournamentGroupRepository $groups,
         private readonly GroupGameOrder $gameOrder,
+        private readonly ScoresheetUploadForm $uploadForm,
+        private readonly PendingScoresheets $pendingScoresheets,
+        private readonly ClockInterface $clock,
     ) {}
 
     #[Route(
@@ -99,11 +108,19 @@ final class TournamentController extends AbstractController
     public function group(#[MapEntity(id: 'id')] TournamentGroup $group): Response
     {
         $this->denyUnlessVisible($group);
+        $view = $this->view->group($group);
 
         return $this->render('tournament/group.html.twig', [
             'group' => $group,
             'final' => $this->scoring->isFinal($group->round),
-            ...$this->view->group($group),
+            'scoresheet_form' => $this->uploadForm->forGroup($group),
+            // Photos of the filled-in sheet: handwriting, for logged-in users only (SPEC §2.2.4)
+            'scoresheets' => $this->isGranted('ROLE_USER')
+                ? $this->entityManager->getRepository(TournamentGroupScoresheet::class)->findBy([
+                    'tournamentGroup' => $group,
+                ], ['uploadedAt' => 'DESC'])
+                : [],
+            ...$view,
         ]);
     }
 
@@ -119,21 +136,28 @@ final class TournamentController extends AbstractController
         $this->denyAccessUnlessGranted(TournamentGroupVoter::REPORT, $group);
         $correct = $this->isGranted(TournamentGroupVoter::EDIT, $group);
         $this->groups->loadDetails($group);
+        $readOnly = $correct
+            ? []
+            : array_values(array_map(static fn($game): int => $game->number, $group->games->toArray()));
         $data = GroupResultData::forGroup($group);
+        // After the upload of a photo (TournamentGroupPhotoController): the prefilled form, until saved
+        $pending = $this->pendingScoresheets->find(
+            $request->getSession(),
+            $group->id,
+            GroupScoresheetPrefillResult::class,
+            $this->user(),
+        );
+        $prefill = $request->query->has('photo') ? $pending : null;
+        $prefill?->applyTo($data, $readOnly);
         $form = $this->createForm(GroupResultType::class, $data, ['group' => $group, 'correct' => $correct]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $results = $this->parse(
-                $data,
-                $form,
-                $correct
-                    ? []
-                    : array_values(array_map(static fn($game): int => $game->number, $group->games->toArray())),
-            );
+            $results = $this->parse($data, $form, $readOnly);
 
             if (null !== $results) {
                 GroupResults::record($group, $results, $correct ? $data->statuses : self::statuses($group));
+                $this->attachPhoto($group, $pending, $request);
                 $this->entityManager->flush();
                 $this->addFlash('success', t('tournament.results_saved'));
 
@@ -143,7 +167,13 @@ final class TournamentController extends AbstractController
 
         return $this->render(
             'tournament/group_edit.html.twig',
-            ['group' => $group, 'form' => $form, 'order' => $this->gameOrder->of($group), 'correct' => $correct],
+            [
+                'group' => $group,
+                'form' => $form,
+                'order' => $this->gameOrder->of($group),
+                'correct' => $correct,
+                'prefill' => $prefill,
+            ],
             new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
         );
     }
@@ -183,6 +213,29 @@ final class TournamentController extends AbstractController
         }
 
         return $valid ? $results : null;
+    }
+
+    /**
+     * The results were saved from a photo: it becomes the group's photo.
+     */
+    private function attachPhoto(TournamentGroup $group, ?GroupScoresheetPrefillResult $prefill, Request $request): void
+    {
+        $photo = null === $prefill
+            ? null
+            : $this->pendingScoresheets->complete($request->getSession(), $group->id, $prefill);
+
+        if (null !== $photo) {
+            $this->entityManager->persist(
+                new TournamentGroupScoresheet($group, $photo, $this->user(), $this->clock->now()),
+            );
+        }
+    }
+
+    private function user(): ?AppUser
+    {
+        $user = $this->getUser();
+
+        return $user instanceof AppUser ? $user : null;
     }
 
     private static function isEmpty(GameInputData $input): bool

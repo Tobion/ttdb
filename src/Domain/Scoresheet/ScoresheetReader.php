@@ -20,4 +20,13 @@ interface ScoresheetReader
      * @throws ScoresheetUnreadable
      */
     public function read(string $image, string $mediaType, ScoresheetContext $context): ScoresheetReading;
+
+    /**
+     * The sheet of a tournament group (SPEC §2.3).
+     *
+     * @param string $image JPEG, PNG or WebP data
+     *
+     * @throws ScoresheetUnreadable
+     */
+    public function readGroup(string $image, string $mediaType, GroupSheetContext $context): GroupSheetReading;
 }

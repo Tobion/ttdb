@@ -8,7 +8,7 @@ namespace App\Domain\Scoresheet;
  * What Claude read from a scoresheet photo – untrusted until mapped and validated
  * ({@see \App\Form\Match\ScoresheetPrefill}).
  */
-final readonly class ScoresheetReading
+final readonly class ScoresheetReading implements SheetReading
 {
     /**
      * @param array<string, PlayerReading> $lineup position => player

@@ -21,6 +21,20 @@
     <h1>{{ 'tournament.enter_results'|trans }}: {{ group.name }}</h1>
     <p class="hint">{{ (correct ? 'tournament.edit_help_tk' : 'tournament.edit_help')|trans }}</p>
 
+    {% if prefill %}
+        <section class="alert scoresheet-result" role="status">
+            <p><strong>{{ 'scoresheet.recognized'|trans }}</strong> {{ 'scoresheet.group.check'|trans }}</p>
+            {% if prefill.warnings is not empty %}
+                <ul>{% for warning in prefill.warnings %}<li>{{ warning|trans }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if prefill.photo %}
+                {% set photo = path('app_tournament_group_photo_pending', {id: group.id}) %}
+                <a href="{{ photo }}" target="_blank" rel="noopener"><img class="scoresheet-preview" src="{{ photo }}" alt="{{ 'scoresheet.photo_alt'|trans }}"></a>
+                <p class="hint">{{ 'scoresheet.group.kept_when_saved'|trans }}</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
     {{ form_start(form, {attr: {class: 'match-form', novalidate: 'novalidate', 'data-controller': 'set-score'}}) }}
         {{ form_errors(form) }}
         <h2>{{ 'tournament.games'|trans }}</h2>
@@ -39,7 +53,8 @@
                     {% for item in order %}
                         {% set game = form.games[item[0]] %}
                         {% set label = item[1].player.person.sortName ~ ' – ' ~ item[2].player.person.sortName %}
-                        <tr>
+                        {# Games already entered are read-only: nothing to check. #}
+                        <tr{% if prefill and item[0] in prefill.uncertain and not game.vars.disabled %} class="is-uncertain"{% endif %}>
                             <th scope="row">{{ label }}</th>
                             {% for set in 1..5 %}<td>{{ form_widget(game['set' ~ set], {attr: {'aria-label': label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
                             <td>{{ form_widget(game.setScore, {attr: {'aria-label': label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>

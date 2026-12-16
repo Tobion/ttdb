@@ -12,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * One scoresheet photo recognition (Claude request) – usage and cost log, also for photos that were
- * never saved with a report (SPEC §2.2.4). Holds no photo.
+ * never saved (SPEC §2.2.4). Holds no photo.
  */
 #[ORM\Entity]
 #[ORM\Index(name: 'scoresheet_recognition_at_idx', columns: ['recognized_at'])]
@@ -21,6 +21,15 @@ final class ScoresheetRecognition
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?TeamMatch $match;
+
+    /** Instead of the match: the photo is of a tournament group's sheet. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?TournamentGroup $tournamentGroup;
 
     #[ORM\Column(length: 20, enumType: ScoresheetStatus::class)]
     public private(set) ScoresheetStatus $status = ScoresheetStatus::Failed;
@@ -36,9 +45,7 @@ final class ScoresheetRecognition
     public private(set) ?int $outputTokens = null;
 
     public function __construct(
-        #[ORM\ManyToOne]
-        #[ORM\JoinColumn(onDelete: 'SET NULL')]
-        public private(set) ?TeamMatch $match,
+        TeamMatch|TournamentGroup $sheetOf,
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(onDelete: 'SET NULL')]
         public private(set) ?AppUser $user,
@@ -46,6 +53,8 @@ final class ScoresheetRecognition
         public private(set) \DateTimeImmutable $recognizedAt,
     ) {
         $this->id = Uuid::v7();
+        $this->match = $sheetOf instanceof TeamMatch ? $sheetOf : null;
+        $this->tournamentGroup = $sheetOf instanceof TournamentGroup ? $sheetOf : null;
     }
 
     public function markRecognized(string $model, int $inputTokens, int $outputTokens): void

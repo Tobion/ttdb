@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Domain\Scoresheet\GroupSheetContext;
+use App\Domain\Scoresheet\GroupSheetReading;
 use App\Domain\Scoresheet\ScoresheetContext;
 use App\Domain\Scoresheet\ScoresheetReader;
 use App\Domain\Scoresheet\ScoresheetReading;
@@ -19,6 +21,8 @@ final class FakeScoresheetReader implements ScoresheetReader
     public static ?ScoresheetReading $reading = null;
     public static ?ScoresheetContext $lastContext = null;
     public static ?string $lastMediaType = null;
+    public static ?GroupSheetReading $groupReading = null;
+    public static ?GroupSheetContext $lastGroupContext = null;
 
     public static function reset(): void
     {
@@ -26,6 +30,8 @@ final class FakeScoresheetReader implements ScoresheetReader
         self::$reading = null;
         self::$lastContext = null;
         self::$lastMediaType = null;
+        self::$groupReading = null;
+        self::$lastGroupContext = null;
     }
 
     #[\Override]
@@ -41,5 +47,13 @@ final class FakeScoresheetReader implements ScoresheetReader
         self::$lastMediaType = $mediaType;
 
         return self::$reading ?? throw new ScoresheetUnreadable('No reading prepared.');
+    }
+
+    #[\Override]
+    public function readGroup(string $image, string $mediaType, GroupSheetContext $context): GroupSheetReading
+    {
+        self::$lastGroupContext = $context;
+
+        return self::$groupReading ?? throw new ScoresheetUnreadable('No reading prepared.');
     }
 }

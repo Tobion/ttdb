@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Scoresheet;
 
 use App\Domain\Match\MatchFormat;
+use App\Domain\Scoresheet\GroupSheetPrompt;
 use App\Domain\Scoresheet\RosterPlayer;
 use App\Domain\Scoresheet\ScoresheetContext;
 use App\Domain\Scoresheet\ScoresheetPrompt;
@@ -42,6 +43,7 @@ final class ScoresheetPromptTest extends TestCase
     public function schemaIsStrict(): void
     {
         self::assertStrict(ScoresheetPrompt::schema(), 'root');
+        self::assertStrict(GroupSheetPrompt::schema(), 'group');
     }
 
     /**

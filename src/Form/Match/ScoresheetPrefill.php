@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace App\Form\Match;
 
-use App\Domain\Match\GameInputParser;
-use App\Domain\Match\GameResult;
-use App\Domain\Match\InvalidScore;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\Side;
-use App\Domain\Scoresheet\GameReading;
 use App\Domain\Scoresheet\PlayerReading;
 use App\Domain\Scoresheet\ScoresheetReading;
 use App\Entity\Player;
@@ -56,8 +52,8 @@ final class ScoresheetPrefill
 
         foreach ($format->games() as $definition) {
             $game = $reading->games[$definition->number] ?? null;
-            $data->games[$definition->number] = self::gameInput($game);
-            $result = self::result($data->games[$definition->number]);
+            $data->games[$definition->number] = GameInputData::fromReading($game);
+            $result = $data->games[$definition->number]->result();
 
             if (null !== $result) {
                 $results[$definition->number] = $result;
@@ -124,46 +120,5 @@ final class ScoresheetPrefill
         $data->doubles[$side->value . '2'] = $data->lineup[$own[1]] ?? null;
 
         return $certain;
-    }
-
-    private static function gameInput(?GameReading $game): GameInputData
-    {
-        $input = new GameInputData();
-
-        if (null === $game) {
-            return $input;
-        }
-
-        $input->outcome = match ($game->outcome) {
-            GameReading::WALKOVER_HOME => GameInputParser::OUTCOME_WALKOVER_HOME,
-            GameReading::WALKOVER_AWAY => GameInputParser::OUTCOME_WALKOVER_AWAY,
-            GameReading::NOT_PLAYED => GameInputParser::OUTCOME_NOT_PLAYED,
-            default => GameInputParser::OUTCOME_PLAYED,
-        };
-
-        if (GameInputParser::OUTCOME_PLAYED !== $input->outcome) {
-            return $input;
-        }
-
-        [$input->set1, $input->set2, $input->set3, $input->set4, $input->set5] = [
-            ...array_slice($game->sets, offset: 0, length: 5),
-            null,
-            null,
-            null,
-            null,
-            null,
-        ];
-        $input->setScore = [] === $game->sets && '' !== $game->setScore ? $game->setScore : null;
-
-        return $input;
-    }
-
-    private static function result(GameInputData $input): ?GameResult
-    {
-        try {
-            return GameInputParser::parse($input->sets(), $input->setScore, $input->outcome, MatchFormat::SETS_TO_WIN);
-        } catch (InvalidScore) {
-            return null;
-        }
     }
 }

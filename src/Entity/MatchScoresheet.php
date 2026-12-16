@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Domain\Scoresheet\ScoresheetPhoto;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
@@ -15,7 +16,7 @@ use Symfony\Component\Uid\Uuid;
  */
 #[ORM\Entity]
 #[ORM\Index(name: 'match_scoresheet_match_idx', columns: ['match_id'])]
-final class MatchScoresheet
+final class MatchScoresheet implements ScoresheetPhoto
 {
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]

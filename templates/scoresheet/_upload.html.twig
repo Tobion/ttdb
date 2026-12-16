@@ -1,0 +1,21 @@
+{# The photo button (ScoresheetUploadForm): choosing a photo uploads it right away. #}
+{{
+    form_start(
+        form,
+        {
+            attr: {
+                class: 'scoresheet-upload',
+                novalidate: 'novalidate',
+                'data-controller': 'scoresheet-upload',
+                'data-action': 'submit->scoresheet-upload#submit'
+            }
+        }
+    )
+}}
+    {{ form_widget(form.photo) }}
+    {{ form_label(form.photo) }}
+    {{ form_errors(form.photo) }}
+    <button type="submit" class="button" data-scoresheet-upload-target="button">{{ 'scoresheet.recognize'|trans }}</button>
+    <span class="hint" data-scoresheet-upload-target="progress" hidden role="status">{{ 'scoresheet.progress'|trans }}</span>
+    {{ form_rest(form) }}
+{{ form_end(form) }}

@@ -457,6 +457,18 @@ for **individual tournaments** of players (singles now, doubles possible later);
   round, group, date, venue and group leader (a line to fill in where missing), a QR code to the group page, the
   players (classification, club; blank wins and sets) and the games in playing order (blank sets 1–5 and
   winner). The sheet is always blank, also once results are entered.
+- **Photo of the filled-in sheet** (decided 2026-12-16): as for league matches (§2.2.4), the group page has
+  "Matchblatt fotografieren" for users who may enter results – for the TK also once all games are entered
+  (correction). Claude reads the photo, the result form is **prefilled but not saved**; saving keeps the photo
+  with the group (logged-in users only, the TK can delete it; several photos possible, as the games can be
+  entered in steps). Same privacy note, rate limit, model and usage log.
+  - Claude gets the category, round, group, date, the players' **names** and the games in the order of the
+    printed sheet, and identifies each game by its two players. The app maps the sheet's rows to the pairings.
+  - Games already entered stay as they are unless the TK corrects; rows without an entry stay empty.
+    Players' statuses are not read: the TK sets them.
+  - **Checks**: highlighted are uncertain and invalid games, empty rows and games whose written winner is
+    another one; on a complete sheet also the games of players whose written wins or sets differ from the
+    recognised games. A different category, round, group or date on the sheet shows a warning.
 - **Not in v1**: iCal feeds for tournament groups (player-based feeds later), the players' blocked dates
   for the next round (stay on the paper form), doubles.
 
@@ -700,7 +712,8 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at, reminder_sent_at? | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
 | `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at | photo the report was saved with (2.2.4); the TK can delete it |
-| `scoresheet_recognition` | match_id?, user_id?, recognized_at, status, model, input/output tokens | log of every recognition (usage, cost), no photo |
+| `tournament_group_scoresheet` | tournament_group_id, file (private storage), uploaded_by, uploaded_at | the same for tournament groups (§2.3) |
+| `scoresheet_recognition` | match_id? or tournament_group_id?, user_id?, recognized_at, status, model, input/output tokens | log of every recognition (usage, cost), no photo |
 | `match_lineup` | match_id, side (`Home`/`Away`), position (`A`,`B`,`C`/`X`,`Y`,`Z`), player_id? | singles positions; null = unknown player; no row = nobody played ("Nicht angetreten") |
 | `game` | match_id, number, type (`Single`/`Double`), label (`A-X`, `Doppel`), status (`Played`/`Walkover`/`NotPlayed`), home_sets, away_sets | |
 | `game_player` | game_id, side, slot (1/2), player_id? | null = "Unbekannter Spieler"; missing slot = nobody played (only for the loser of a walkover or a game not played) |
@@ -883,7 +896,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/privacy` | Privacy statement: the TK's Markdown text "Datenschutz", default text until saved (§2.7) |
 | `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
 | `/tournament/{uuid}` | Tournament (e.g. RLT): rounds and groups per category, cumulative ranking, final |
-| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in, while the season is not over; TK corrects); `/scoresheet.pdf` blank sheet to print |
+| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in, while the season is not over; TK corrects); `/scoresheet.pdf` blank sheet to print; `/scoresheet` photo upload (§2.3) |
 | `/players` | **Elo ranking** across seasons ("Spieler" in the main navigation, after "Vereine"): every player's latest rating; by default only active players (played in the current or the previous season), ranked; "inklusive inaktive" adds the others greyed out without rank. Columns: rank, player (→ career page), club and classification of the latest season (the classification the Elo maps to in brackets when it differs), Elo, trend (change over the last 12 months), highest Elo (date on hover), singles, last game. Filters club and name; sortable by Elo, trend or singles (column headers). |
 | `/elo` | **How the Elo works** (linked from the career page and the ranking): what counts, the formula with an example table (difference → win chance, points for the stronger/weaker winner), starting values, classification by the Elo ranges (the current season's table). |
 | `/club/{club-slug}/history` | Club history ("Geschichte" tab after the season tabs): **titles** per competition and category and the **number of promotions and relegations** (the ▲/▼ below) (league: group won with all matches finished, category A = Regionalmeister; cup: final won; one line per category with its seasons) and a **league table with one row per season and one column per team number** – category (shaded by level) and final rank, ▲/▼ when the same team number plays a category higher/lower the next season (compared by the category letter – the sort only orders one competition; a season with a second league phase, as 2009/10, shows both: "C 6. → D 8.", the last one is compared), linked to the group table. Cup teams only count as titles (several per season and category, no continuity). |

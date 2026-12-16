@@ -83,7 +83,7 @@ final class ScoresheetPrompt
     }
 
     /**
-     * JSON schema of the answer (structured output: every property required, no additional properties).
+     * JSON schema of the answer.
      *
      * @return array<string, mixed>
      */
@@ -92,8 +92,8 @@ final class ScoresheetPrompt
         $string = ['type' => 'string'];
         $positions = ['type' => 'string', 'enum' => ['A', 'B', 'C', 'X', 'Y', 'Z']];
 
-        return self::object([
-            'sheet' => self::object([
+        return AnswerSchema::object([
+            'sheet' => AnswerSchema::object([
                 'home_team' => $string,
                 'away_team' => $string,
                 'category' => $string,
@@ -101,7 +101,7 @@ final class ScoresheetPrompt
             ]),
             'lineup' => [
                 'type' => 'array',
-                'items' => self::object([
+                'items' => AnswerSchema::object([
                     'position' => $positions,
                     'kind' => [
                         'type' => 'string',
@@ -112,30 +112,19 @@ final class ScoresheetPrompt
                     'certain' => ['type' => 'boolean'],
                 ]),
             ],
-            'doubles' => self::object([
+            'doubles' => AnswerSchema::object([
                 'home' => ['type' => 'array', 'items' => $positions],
                 'away' => ['type' => 'array', 'items' => $positions],
                 'certain' => ['type' => 'boolean'],
             ]),
             'games' => [
                 'type' => 'array',
-                'items' => self::object([
+                'items' => AnswerSchema::object([
                     'number' => ['type' => 'integer'],
-                    'sets' => ['type' => 'array', 'items' => $string],
-                    'set_score' => $string,
-                    'outcome' => [
-                        'type' => 'string',
-                        'enum' => [
-                            GameReading::PLAYED,
-                            GameReading::WALKOVER_HOME,
-                            GameReading::WALKOVER_AWAY,
-                            GameReading::NOT_PLAYED,
-                        ],
-                    ],
-                    'certain' => ['type' => 'boolean'],
+                    ...AnswerSchema::gameResult(),
                 ]),
             ],
-            'totals' => self::object(['sets' => $string, 'points' => $string]),
+            'totals' => AnswerSchema::object(['sets' => $string, 'points' => $string]),
             'remarks' => $string,
         ]);
     }
@@ -158,20 +147,5 @@ final class ScoresheetPrompt
             $player->licenceNumber ?? '–',
             $player->classification ?? '–',
         ), $players);
-    }
-
-    /**
-     * @param array<string, array<string, mixed>> $properties
-     *
-     * @return array<string, mixed>
-     */
-    private static function object(array $properties): array
-    {
-        return [
-            'type' => 'object',
-            'properties' => $properties,
-            'required' => array_keys($properties),
-            'additionalProperties' => false,
-        ];
     }
 }

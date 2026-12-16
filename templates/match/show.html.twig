@@ -22,26 +22,7 @@
         <div class="actions">
             <a class="button" href="{{ path('app_match_edit', {id: report.match.id}) }}">{{ edit_label|trans }}</a>
             {% if scoresheet_form %}
-                {{
-                    form_start(
-                        scoresheet_form,
-                        {
-                            attr: {
-                                class: 'scoresheet-upload',
-                                novalidate: 'novalidate',
-                                'data-controller': 'scoresheet-upload',
-                                'data-action': 'submit->scoresheet-upload#submit'
-                            }
-                        }
-                    )
-                }}
-                    {{ form_widget(scoresheet_form.photo) }}
-                    {{ form_label(scoresheet_form.photo) }}
-                    {{ form_errors(scoresheet_form.photo) }}
-                    <button type="submit" class="button" data-scoresheet-upload-target="button">{{ 'scoresheet.recognize'|trans }}</button>
-                    <span class="hint" data-scoresheet-upload-target="progress" hidden role="status">{{ 'scoresheet.progress'|trans }}</span>
-                    {{ form_rest(scoresheet_form) }}
-                {{ form_end(scoresheet_form) }}
+                {% include 'scoresheet/_upload.html.twig' with {form: scoresheet_form} only %}
             {% endif %}
         </div>
         {% if scoresheet_form %}<p class="hint">{{ 'scoresheet.intro'|trans }} {{ 'scoresheet.privacy'|trans }} <a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a></p>{% endif %}
@@ -49,23 +30,12 @@
 
     {% include 'match/_report.html.twig' %}
 
-    {% if scoresheets is not empty %}
-        <section class="scoresheet-photos">
-            <h2>{{ 'scoresheet.photos'|trans }}</h2>
-            <ul>
-                {% for scoresheet in scoresheets %}
-                    <li>
-                        <a href="{{ path('app_match_scoresheet_photo', {id: report.match.id, scoresheet: scoresheet.id}) }}" target="_blank" rel="noopener">{{ 'scoresheet.photo_link'|trans({'%date%': scoresheet.uploadedAt|date('d.m.Y H:i')}) }}</a>
-                        {% if scoresheet.uploadedBy %}<span class="hint">· {{ scoresheet.uploadedBy.person.fullName }}</span>{% endif %}
-                        {% if is_granted('ROLE_TK') %}
-                            <form method="post" action="{{ path('app_match_scoresheet_delete', {id: report.match.id, scoresheet: scoresheet.id}) }}" class="inline-delete" data-turbo-confirm="{{ 'scoresheet.delete_confirm'|trans }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token('delete-scoresheet-' ~ scoresheet.id) }}">
-                                <button type="submit" class="button button--link">{{ 'scoresheet.delete'|trans }}</button>
-                            </form>
-                        {% endif %}
-                    </li>
-                {% endfor %}
-            </ul>
-        </section>
-    {% endif %}
+    {%
+        include 'scoresheet/_photos.html.twig' with {
+            scoresheets: scoresheets,
+            id: report.match.id,
+            photo_route: 'app_match_scoresheet_photo',
+            delete_route: 'app_match_scoresheet_delete'
+        } only
+    %}
 {% endblock %}
