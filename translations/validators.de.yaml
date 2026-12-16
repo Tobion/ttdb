@@ -18,6 +18,9 @@ club:
     logo_type: Das Logo muss ein PNG-, JPEG- oder WebP-Bild sein.
     legacy_id_unique: Diese Legacy-ID ist bereits einem anderen Verein zugeordnet.
 
+login:
+    request_rejected: 'Es wurde kein Link gesendet: Der Browser oder das Netzwerk hat die Anfrage unvollständig übermittelt. Lade die Seite neu und versuche es noch einmal, sonst mit einem anderen Browser oder Gerät.'
+
 account:
     email_unique: Für diese E-Mail-Adresse gibt es bereits ein Konto.
     person_unique: Diese Person hat bereits ein Konto.

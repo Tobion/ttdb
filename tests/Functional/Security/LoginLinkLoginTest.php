@@ -45,7 +45,7 @@ final class LoginLinkLoginTest extends WebTestCase
 
         $this->client->getCookieJar()->clear();
         $this->client->request('GET', $link);
-        $this->client->followRedirects();
+        $this->assertLinkFailedMessage();
         $this->client->request('GET', '/');
         self::assertSelectorTextContains('.site-account', 'Anmelden');
     }
@@ -60,7 +60,11 @@ final class LoginLinkLoginTest extends WebTestCase
         self::mockTime('2027-07-01 10:16');
         $this->client->request('GET', $link);
 
-        self::assertResponseRedirects('/login');
+        $this->assertLinkFailedMessage();
+
+        // Only once, not on later visits of the form.
+        $this->client->request('GET', '/login');
+        self::assertSelectorNotExists('[role="alert"]');
     }
 
     #[Test]
@@ -83,6 +87,13 @@ final class LoginLinkLoginTest extends WebTestCase
         $this->client->request('GET', '/login');
 
         self::assertResponseRedirects('/');
+    }
+
+    private function assertLinkFailedMessage(): void
+    {
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[role="alert"]', 'abgelaufen oder wurde bereits verwendet');
     }
 
     private function requestLinkUrl(string $email): string

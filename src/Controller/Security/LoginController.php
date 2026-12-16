@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 /**
  * Passwordless login: the user enters their email address and receives a login link (magic link).
@@ -27,7 +28,7 @@ final class LoginController extends AbstractController
     ) {}
 
     #[Route('/login', name: 'app_login', methods: ['GET', 'POST'])]
-    public function login(Request $request): Response
+    public function login(Request $request, AuthenticationUtils $authentication): Response
     {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('app_home');
@@ -37,7 +38,11 @@ final class LoginController extends AbstractController
         $form->handleRequest($request);
 
         if (!$form->isSubmitted() || !$form->isValid()) {
-            return $this->render('security/login.html.twig', ['form' => $form]);
+            return $this->render('security/login.html.twig', [
+                'form' => $form,
+                // A login link that failed (expired, already used, incomplete) leads here: say so, once.
+                'link_failed' => !$form->isSubmitted() && null !== $authentication->getLastAuthenticationError(),
+            ]);
         }
 
         /** @var array{email: string} $data */

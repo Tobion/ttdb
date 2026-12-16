@@ -11,6 +11,15 @@
             <p class="alert alert--error" role="alert">{{ 'login.rate_limited'|trans }}</p>
         {% endif %}
 
+        {% if link_failed is defined and link_failed %}
+            <p class="alert alert--error" role="alert">{{ 'login.link_failed'|trans }}</p>
+        {% endif %}
+
+        {# Errors of the form as a whole (CSRF protection); those of the address are next to its field. #}
+        {% for error in form.vars.errors %}
+            <p class="alert alert--error" role="alert">{{ error.message }}</p>
+        {% endfor %}
+
         {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
             {{ form_row(form.email) }}
             <button type="submit" class="button">{{ 'login.submit'|trans }}</button>

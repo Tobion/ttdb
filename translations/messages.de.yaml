@@ -46,6 +46,7 @@ login:
     submit: Anmeldelink senden
     no_account: Ein Konto erhältst du von der Technischen Kommission (TK). Für das Anschauen von Resultaten brauchst du kein Konto.
     rate_limited: Zu viele Anfragen. Bitte versuche es in einigen Minuten noch einmal.
+    link_failed: 'Dieser Anmeldelink ist abgelaufen oder wurde bereits verwendet. Fordere hier einen neuen Link an.'
     privacy: Wie wir deine Daten bearbeiten (Datenschutz)
     sent:
         title: Schau in dein Postfach
