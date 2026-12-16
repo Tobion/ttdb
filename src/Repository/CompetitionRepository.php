@@ -92,6 +92,38 @@ final class CompetitionRepository extends ServiceEntityRepository
     }
 
     /**
+     * The competitions of several seasons in one query (region menus of the navigation), and of the season the given
+     * competition belongs to, see {@see findBySeasonOf()}; ordered like {@see findBySeason()}.
+     *
+     * @param list<Season> $seasons
+     *
+     * @return list<Competition>
+     */
+    public function findBySeasons(array $seasons, ?Competition $competition): array
+    {
+        $query = $this
+            ->createQueryBuilder('c')
+            ->addSelect('CASE c.type WHEN :league THEN 0 WHEN :cup THEN 1 ELSE 2 END AS HIDDEN typeOrder')
+            ->andWhere(sprintf(
+                'c.season IN (:seasons)'
+                . ' OR c.season = (SELECT IDENTITY(other.season) FROM %s other WHERE other.id = :competition)',
+                Competition::class,
+            ))
+            ->setParameter('seasons', array_map(
+                static fn(Season $season): string => $season->id->toRfc4122(),
+                $seasons,
+            ))
+            ->setParameter('competition', $competition?->id, UuidType::NAME)
+            ->setParameter('league', CompetitionType::League->value)
+            ->setParameter('cup', CompetitionType::Cup->value)
+            ->orderBy('typeOrder', SortDirection::Ascending)
+            ->addOrderBy('c.name', SortDirection::Ascending)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Competition::class);
+    }
+
+    /**
      * The season's tournaments (player entries instead of teams).
      *
      * @return list<Competition>

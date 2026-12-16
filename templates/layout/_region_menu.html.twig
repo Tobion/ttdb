@@ -1,0 +1,19 @@
+{#
+    A region in the navigation (several current seasons): its short name as toggle of a menu with the season overview
+    and all competitions of the season (Popover API like the account menu, no JavaScript). "entry": see nav_regions().
+#}
+{% set season = entry.season %}
+{% set page_competition = viewed_competition() %}
+{% set menu_id = 'region-menu-' ~ season.region.slug %}
+<button type="button" class="region-menu__toggle" popovertarget="{{ menu_id }}" title="{{ season.region.name }}"{% if entry.viewed %} aria-current="true"{% endif %}>
+    {{ season.region.shortName }}
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+</button>
+<div id="{{ menu_id }}" class="region-menu" popover>
+    <ul>
+        <li><a href="{{ path('app_season_show', {season: season.slug}) }}" {{ entry.viewed and app.current_route == 'app_season_show' ? 'aria-current="page"' }}>{{ 'season.title'|trans({'%season%': season.name}) }}</a></li>
+        {% for competition in entry.competitions %}
+            <li><a href="{{ competition_path(competition) }}" {{ competition.id == page_competition.id|default(null) ? 'aria-current="page"' }}>{{ competition.name }}</a></li>
+        {% endfor %}
+    </ul>
+</div>

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Public;
 
 use App\Entity\Player;
+use App\Entity\Season;
 use App\Factory\ClubFactory;
+use App\Factory\CompetitionFactory;
 use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
@@ -15,7 +17,10 @@ use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\repository;
 
 /**
  * Several regions (SPEC §2.9): Zürich and Bern, each with its current season and a club; a player switched from
@@ -67,8 +72,57 @@ final class RegionsTest extends WebTestCase
         self::assertSelectorTextSame('#season-links-title-2', 'Saison ZH 2027/28');
         self::assertSelectorExists('.season-links a[href="/season/be-2027-28"]');
         self::assertSelectorExists('.season-links a[href="/season/zh-2027-28"]');
-        // Several current seasons: the navigation has no season of its own.
+        // Several current seasons: a menu per region instead of the competitions of a single season.
+        self::assertSame(['Bern', 'Zürich'], $this->texts('.region-menu__toggle'));
+        self::assertSame(['Saison 2027/28'], $this->texts('#region-menu-be a'));
+        self::assertSelectorExists('#region-menu-be a[href="/season/be-2027-28"]');
+        self::assertSelectorExists('#region-menu-zh a[href="/season/zh-2027-28"]');
+        self::assertSelectorNotExists('.site-nav [aria-current]');
         self::assertSelectorTextNotContains('.site-nav', 'Meisterschaft');
+    }
+
+    #[Test]
+    public function theRegionMenusListTheCompetitions(): void
+    {
+        $bern = repository(Season::class)->findOneBy(['slug' => 'be-2027-28']);
+        $zurich = repository(Season::class)->findOneBy(['slug' => 'zh-2027-28']);
+        $league = CompetitionFactory::createOne(['season' => $bern, 'name' => 'Meisterschaft']);
+        CompetitionFactory::createOne(['season' => $bern, 'name' => 'Senioren']);
+        CompetitionFactory::new()->cup()->create(['season' => $zurich, 'name' => 'Mannschaftscup']);
+
+        $this->client->request('GET', '/league/' . $league->id->toRfc4122());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Saison 2027/28', 'Meisterschaft', 'Senioren'], $this->texts('#region-menu-be a'));
+        self::assertSame(['Saison 2027/28', 'Mannschaftscup'], $this->texts('#region-menu-zh a'));
+        self::assertSame(['Bern'], $this->texts('.region-menu__toggle[aria-current="true"]'));
+        self::assertSame(['Meisterschaft'], $this->texts('.region-menu a[aria-current="page"]'));
+    }
+
+    #[Test]
+    public function theMenuOfThePagesRegionShowsThePagesSeason(): void
+    {
+        $previous = repository(Season::class)->findOneBy(['slug' => 'zh-2026-27']);
+        $league = CompetitionFactory::createOne(['season' => $previous, 'name' => 'Meisterschaft']);
+
+        foreach (['/season/zh-2026-27', '/league/' . $league->id->toRfc4122()] as $url) {
+            $this->client->request('GET', $url);
+
+            self::assertSame(['Saison 2027/28'], $this->texts('#region-menu-be a'), $url);
+            self::assertSame(['Saison 2026/27', 'Meisterschaft'], $this->texts('#region-menu-zh a'), $url);
+            self::assertSame(['Zürich'], $this->texts('.region-menu__toggle[aria-current="true"]'), $url);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function texts(string $selector): array
+    {
+        return array_values($this->client
+            ->getCrawler()
+            ->filter($selector)
+            ->each(static fn(Crawler $node): string => $node->text()));
     }
 
     #[Test]

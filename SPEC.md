@@ -876,7 +876,9 @@ Slugs are derived from names/years and may therefore look German (e.g. `zueri-no
 **Readable slugs** for seasons and clubs; **UUIDv7** for teams, players, matches and competitions
 (leagues, cups, later tournaments). No season-less redirect URLs (a redirect would only put the
 season-specific URL into bookmarks); the home page, navigation and season selectors lead to the current
-season, and the club iCal feed always serves it. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
+season (with several current seasons the navigation has a menu per region, by short name, with the season overview
+and the season's competitions; the page's region is highlighted and its menu shows the page's season – with a single
+current season the competitions are in the navigation itself), and the club iCal feed always serves it. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
 Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`, season `zh-2027-28`, club `swiss-life`.
 
 | URL | Page |

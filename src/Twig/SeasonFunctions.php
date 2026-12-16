@@ -85,6 +85,54 @@ final class SeasonFunctions implements ResetInterface
     }
 
     /**
+     * The region menus of the navigation – only with several current seasons: a single season's competitions are in
+     * the navigation itself. Each region has its current season; the page's region has the page's season.
+     *
+     * @return list<array{season: Season, viewed: bool, competitions: list<Competition>}> by region name
+     */
+    #[AsTwigFunction('nav_regions')]
+    public function navRegions(): array
+    {
+        $current = $this->seasons->findAllCurrent();
+
+        if (count($current) < 2) {
+            return [];
+        }
+
+        $page = $this->viewed->competition();
+        // A season page names its season; a competition's is known once the query below has loaded it.
+        $pageSeason = null === $page ? $this->viewed->get() : null;
+        $competitions = $this->competitions->findBySeasons(
+            null === $pageSeason ? $current : [...$current, $pageSeason],
+            $page,
+        );
+        $pageSeason ??= $this->viewed->get();
+
+        return array_map(static function (Season $season) use ($pageSeason, $competitions): array {
+            $viewed = $pageSeason?->region === $season->region;
+            $shown = $viewed ? $pageSeason : $season;
+
+            return [
+                'season' => $shown,
+                'viewed' => $viewed,
+                'competitions' => array_values(array_filter(
+                    $competitions,
+                    static fn(Competition $competition): bool => $competition->season === $shown,
+                )),
+            ];
+        }, $current);
+    }
+
+    /**
+     * The competition of the page, null on pages without one.
+     */
+    #[AsTwigFunction('viewed_competition')]
+    public function viewedCompetition(): ?Competition
+    {
+        return $this->viewed->competition();
+    }
+
+    /**
      * The seasons of a region (season switcher), without a region all seasons, newest first – loaded once per
      * request, together with the current seasons.
      *

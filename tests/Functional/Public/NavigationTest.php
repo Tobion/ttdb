@@ -21,14 +21,15 @@ use function Zenstruck\Foundry\Persistence\save;
 final class NavigationTest extends WebTestCase
 {
     #[Test]
-    public function standingsLinkToTheSeasonWhileItHasNoLeague(): void
+    public function noLinksToCompetitionsTheSeasonDoesNotHave(): void
     {
         $client = static::createClient();
         SeasonFactory::new()->forYear(2027)->current()->create();
 
         $client->request('GET', '/');
 
-        self::assertSelectorTextSame('nav a[href="/season/zh-2027-28"]', 'Meisterschaft');
+        self::assertSelectorTextNotContains('nav.site-nav', 'Meisterschaft');
+        self::assertSelectorExists('.season-links a[href="/season/zh-2027-28"]', 'The home page links the season');
         self::assertSelectorNotExists('nav.site-nav a[href$="/schedule"]', 'The schedule is linked from the home page');
         self::assertSelectorTextNotContains('nav.site-nav', 'Cup');
     }

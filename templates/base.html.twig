@@ -45,26 +45,32 @@
         {% if test_site %}
             <p class="test-site-banner" role="note">{{ 'layout.test_site'|trans }}</p>
         {% endif %}
-        <header class="site-header">
+        {% set nav_regions = nav_regions() %}
+        <header class="site-header{{ nav_regions ? ' site-header--regions' }}">
             <div class="container site-header__inner">
                 <a class="site-header__brand" href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>{{ 'app.name'|trans }}</a>
                 <nav class="site-nav" aria-label="{{ 'layout.main_navigation'|trans }}">
                     <ul>
                         {% block navigation %}
-                            {# The competitions of the season the page belongs to, else of the current one. #}
-                            {% set nav_season = nav_season() %}
-                            {% if nav_season %}
-                                {% set nav_league = current_league() %}
-                                <li><a href="{{ nav_league ? path('app_league_show', {id: nav_league.id}) : path('app_season_show', {season: nav_season.slug}) }}" {{ app.current_route in ['app_league_show', 'app_group_show', 'app_team_show'] ? 'aria-current="page"' }}>{{ 'nav.standings'|trans }}</a></li>
-                                {% set nav_cup = current_cup() %}
-                                {% if nav_cup %}
-                                    <li><a href="{{ path('app_cup_show', {id: nav_cup.id}) }}" {{ app.current_route == 'app_cup_show' ? 'aria-current="page"' }}>{{ 'nav.cup'|trans }}</a></li>
+                            {% for entry in nav_regions %}
+                                <li>{{ include('layout/_region_menu.html.twig', {entry}, with_context: false) }}</li>
+                            {% else %}
+                                {# The competitions of the season the page belongs to, else of the only current one. #}
+                                {% if nav_season() %}
+                                    {% set nav_league = current_league() %}
+                                    {% if nav_league %}
+                                        <li><a href="{{ path('app_league_show', {id: nav_league.id}) }}" {{ app.current_route in ['app_league_show', 'app_group_show', 'app_team_show'] ? 'aria-current="page"' }}>{{ 'nav.standings'|trans }}</a></li>
+                                    {% endif %}
+                                    {% set nav_cup = current_cup() %}
+                                    {% if nav_cup %}
+                                        <li><a href="{{ path('app_cup_show', {id: nav_cup.id}) }}" {{ app.current_route == 'app_cup_show' ? 'aria-current="page"' }}>{{ 'nav.cup'|trans }}</a></li>
+                                    {% endif %}
+                                    {% set nav_tournament = current_tournament() %}
+                                    {% if nav_tournament %}
+                                        <li><a href="{{ path('app_tournament_show', {id: nav_tournament.id}) }}" title="{{ nav_tournament.name }}" {{ app.current_route starts with 'app_tournament' ? 'aria-current="page"' }}>{{ 'nav.tournament'|trans }}</a></li>
+                                    {% endif %}
                                 {% endif %}
-                                {% set nav_tournament = current_tournament() %}
-                                {% if nav_tournament %}
-                                    <li><a href="{{ path('app_tournament_show', {id: nav_tournament.id}) }}" title="{{ nav_tournament.name }}" {{ app.current_route starts with 'app_tournament' ? 'aria-current="page"' }}>{{ 'nav.tournament'|trans }}</a></li>
-                                {% endif %}
-                            {% endif %}
+                            {% endfor %}
                             <li><a href="{{ path('app_club_index') }}" {{ app.current_route in ['app_club_index', 'app_club_show'] ? 'aria-current="page"' }}>{{ 'nav.clubs'|trans }}</a></li>
                             <li><a href="{{ path('app_player_ranking') }}" {{ app.current_route == 'app_player_ranking' ? 'aria-current="page"' }}>{{ 'nav.ranking'|trans }}</a></li>
                         {% endblock %}
