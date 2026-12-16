@@ -588,7 +588,7 @@ tournament:
     statuses_help: 'Entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait: alle Spiele des Spielers in dieser Runde werden annulliert.'
     save_results: Resultate speichern
     results_saved: Die Resultate wurden gespeichert.
-    annulled: seine Spiele dieser Runde sind annulliert.
+    annulled: die Spiele dieser Person in dieser Runde sind annulliert.
     sheet:
         print: Matchblatt drucken (PDF)
         title: Matchblatt
