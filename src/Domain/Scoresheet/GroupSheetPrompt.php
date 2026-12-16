@@ -12,6 +12,8 @@ final class GroupSheetPrompt
 {
     public const string WINNER_A = 'a';
     public const string WINNER_B = 'b';
+    /** Something is written, but it is neither of the two players. */
+    public const string WINNER_UNKNOWN = 'unknown';
     private const string NO_WINNER = 'none';
 
     public const string SYSTEM = <<<'TXT'
@@ -35,18 +37,30 @@ final class GroupSheetPrompt
         - A single number as a set score is the shorthand for the loser's points: "7" means 11:7 for
           player A, "-7" means 7:11. "0" and "-0" mean 11:0 and 0:11. Report the full score. From 10
           points on the winner has two more, e.g. "12" means 14:12.
-        - Crossed-out entries are corrections: ignore them and read what is written instead.
+        - Crossed-out scores or names with something else written instead are corrections: ignore what is
+          crossed out and read what is written instead.
         - If only the set result of a game is legible (e.g. "3:1"), put it in "set_score" and leave
           "sets" empty.
         - "outcome": "played" for a normal game. "walkover_home" when player A won without play (w.o.,
-          opponent missing or given up), "walkover_away" when player B did. "not_played" when the sheet
-          says that the game was not played, or the row is struck out without a result. "sets" and
+          opponent missing or given up), "walkover_away" when player B did. A game with a written winner
+          but neither sets nor a set result is such a walkover for that winner. "not_played" when the sheet
+          says so, or when the row is struck through (a line, dashes or a cross over the row or its empty
+          fields) and has neither sets nor a winner: usually both players were missing. Such a row is not
+          a correction and not empty: report it, and it is certain. "sets" and
           "set_score" are empty for all but "played".
-        - Leave out the games with nothing written in their row.
-        - "winner": the winner as written in the winner column ("a" for player A, "b" for player B),
-          even if it contradicts the set scores; "none" if nothing is written or it is not legible.
-        - If something is unclear, give your best reading and set "certain" to false. Do not guess
-          silently: "certain" true means you are confident.
+        - Leave out the games with nothing written in their row: no sets, no winner and not struck
+          through.
+        - "winner": who is written in the winner column, "a" for player A or "b" for player B, even if it
+          contradicts the set scores. Usually only a first name, last name, nickname, initials or an
+          abbreviation is written: that is normal, choose the player of this game it fits. If it fits
+          both (e.g. the same last name), choose the one who won by the set scores. "none" if nothing
+          or only a dash or line is written; "unknown" only if something is written that fits neither player or is illegible.
+        - "certain" is about the sets, the set result and the outcome of the game only: false if you are
+          not confident in them (then still give your best reading, do not guess silently). The winner
+          column is additional information: how the name is written, or that it is missing, never makes
+          a game uncertain.
+        - "doubt": if "certain" is false, a short reason in German for the person who checks the form,
+          at most about 12 words, e.g. "3. Satz schwer lesbar: 11:6 oder 11:8". Otherwise empty.
         - Copy the written wins and sets of the players as they are (e.g. "3", "9:4"), even if they seem
           wrong; empty strings for anything missing. "position" is the player's number in the context.
         - Return the header as it is on the sheet; empty strings for anything missing. The date as
@@ -109,7 +123,11 @@ final class GroupSheetPrompt
                 'items' => AnswerSchema::object([
                     'row' => ['type' => 'integer'],
                     ...AnswerSchema::gameResult(),
-                    'winner' => ['type' => 'string', 'enum' => [self::WINNER_A, self::WINNER_B, self::NO_WINNER]],
+                    'doubt' => $string,
+                    'winner' => [
+                        'type' => 'string',
+                        'enum' => [self::WINNER_A, self::WINNER_B, self::NO_WINNER, self::WINNER_UNKNOWN],
+                    ],
                 ]),
             ],
             'players' => [

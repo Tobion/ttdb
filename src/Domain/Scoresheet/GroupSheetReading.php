@@ -15,7 +15,8 @@ final readonly class GroupSheetReading implements SheetReading
     /**
      * @param array<int, GameReading> $games by row of the sheet (from 1); player A is the home side. Rows with
      *                                       nothing written are missing.
-     * @param array<int, Side> $winners written winner by row, where legible
+     * @param array<int, ?Side> $winners written winner by row; null: it could not be identified. Rows without a
+     *                                   written winner are missing.
      * @param array<int, array{wins: string, sets: string}> $totals written totals by player position, e.g. "3", "9:4"
      * @param array{category: string, round: string, group: string, date: string} $sheet header as written
      */

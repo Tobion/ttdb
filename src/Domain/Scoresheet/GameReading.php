@@ -28,6 +28,7 @@ final readonly class GameReading
             AnswerValues::string($entry['set_score'] ?? null),
             in_array($outcome, self::OUTCOMES, strict: true) ? $outcome : self::PLAYED,
             true === ($entry['certain'] ?? null),
+            AnswerValues::string($entry['doubt'] ?? null),
         );
     }
 
@@ -41,5 +42,7 @@ final readonly class GameReading
         /** one of the constants */
         public string $outcome,
         public bool $certain,
+        /** why it is not certain, in German for the user; empty if not told */
+        public string $doubt = '',
     ) {}
 }

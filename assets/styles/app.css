@@ -825,12 +825,16 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .row-error ul {
+        .row-error ul,
+        .row-doubt ul {
             margin: 0;
             padding: 0;
             list-style: none;
-            color: var(--color-error);
             font-size: 0.875rem;
+        }
+
+        .row-error ul {
+            color: var(--color-error);
         }
     }
 

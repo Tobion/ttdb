@@ -28,14 +28,18 @@ final class GroupSheetReadingParser
             }
 
             $games[$row] = GameReading::fromAnswer($entry);
-            $winner = match ($entry['winner'] ?? null) {
-                GroupSheetPrompt::WINNER_A => Side::Home,
-                GroupSheetPrompt::WINNER_B => Side::Away,
-                default => null,
-            };
+            $winner = AnswerValues::string($entry['winner'] ?? null);
 
-            if (null !== $winner) {
-                $winners[$row] = $winner;
+            if (in_array(
+                $winner,
+                [GroupSheetPrompt::WINNER_A, GroupSheetPrompt::WINNER_B, GroupSheetPrompt::WINNER_UNKNOWN],
+                strict: true,
+            )) {
+                $winners[$row] = match ($winner) {
+                    GroupSheetPrompt::WINNER_A => Side::Home,
+                    GroupSheetPrompt::WINNER_B => Side::Away,
+                    default => null,
+                };
             }
         }
 

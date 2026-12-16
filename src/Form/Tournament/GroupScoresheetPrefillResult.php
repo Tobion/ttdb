@@ -17,12 +17,12 @@ final readonly class GroupScoresheetPrefillResult implements PendingScoresheet
 {
     /**
      * @param array<int, GameInputData> $games the games found on the photo, by game number
-     * @param list<int> $uncertain game numbers
+     * @param array<int, non-empty-list<TranslatableMessage>> $doubts why a game must be checked, by game number
      * @param list<TranslatableMessage> $warnings
      */
     public function __construct(
         public array $games,
-        public array $uncertain,
+        public array $doubts,
         public array $warnings,
         public ?string $photo = null,
         public ?string $userId = null,
@@ -30,7 +30,7 @@ final readonly class GroupScoresheetPrefillResult implements PendingScoresheet
 
     public function withPhoto(string $photo, AppUser $user): self
     {
-        return new self($this->games, $this->uncertain, $this->warnings, $photo, $user->id->toRfc4122());
+        return new self($this->games, $this->doubts, $this->warnings, $photo, $user->id->toRfc4122());
     }
 
     /**

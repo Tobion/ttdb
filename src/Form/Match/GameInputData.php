@@ -100,12 +100,20 @@ final class GameInputData
     }
 
     /**
+     * @throws InvalidScore
+     */
+    public function parse(): GameResult
+    {
+        return GameInputParser::parse($this->sets(), $this->setScore, $this->outcome, MatchFormat::SETS_TO_WIN);
+    }
+
+    /**
      * @return GameResult|null null while the input is incomplete or invalid
      */
     public function result(): ?GameResult
     {
         try {
-            return GameInputParser::parse($this->sets(), $this->setScore, $this->outcome, MatchFormat::SETS_TO_WIN);
+            return $this->parse();
         } catch (InvalidScore) {
             return null;
         }

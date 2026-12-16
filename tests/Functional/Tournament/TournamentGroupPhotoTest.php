@@ -161,7 +161,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
             [
                 1 => self::played('11:9', '11:7', '11:3'),
                 // Two sets only: not a result
-                2 => self::played('11:9', '11:8'),
+                2 => new GameReading(['11:9', '11:8'], '', GameReading::PLAYED, false, '2. Satz schwer lesbar'),
             ],
             winners: [1 => Side::Away],
             sheet: ['category' => '1', 'round' => '1. Runde', 'group' => 'Gruppe 2', 'date' => '21.9.27'],
@@ -171,7 +171,19 @@ final class TournamentGroupPhotoTest extends WebTestCase
         $this->upload();
         $crawler = $this->client->followRedirect();
 
-        self::assertCount(3, $crawler->filter('tr.is-uncertain'), 'Other winner written, invalid score, empty row');
+        self::assertCount(3, $crawler->filter('tr.is-uncertain'));
+        self::assertSame(
+            [
+                sprintf(
+                    'Als Sieger ist %s eingetragen, das passt nicht zu den Sätzen.',
+                    $this->order[0][2]->player->person->fullName,
+                ),
+                'Nicht sicher gelesen: 2. Satz schwer lesbar',
+                'Das Spiel ist nicht beendet: Eine Seite braucht 3 gewonnene Sätze.',
+                'Auf dem Foto ist bei diesem Spiel nichts eingetragen.',
+            ],
+            $crawler->filter('.row-doubt li')->each(static fn($item): string => $item->text()),
+        );
         self::assertSame(
             [
                 'Auf dem Blatt steht «Gruppe 2», erwartet war «Gruppe 1». Gehört das Foto zu dieser Gruppe?',
@@ -186,6 +198,75 @@ final class TournamentGroupPhotoTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.row-error'));
         self::assertSelectorExists('.scoresheet-result img');
         self::assertSame(0, repository(TournamentGroupScoresheet::class)->count());
+    }
+
+    #[Test]
+    public function theWrittenWinnerOnlyMarksAGameItDoesNotFit(): void
+    {
+        $sets = ['11:9', '11:7', '11:3'];
+        FakeScoresheetReader::$groupReading = self::reading(
+            [1 => self::played(...$sets), 2 => self::played(...$sets), 3 => self::played(...$sets)],
+            // Row 1 fits, nothing is written in row 2, row 3 names somebody else
+            winners: [1 => Side::Home, 3 => null],
+        );
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->upload();
+        $crawler = $this->client->followRedirect();
+
+        self::assertCount(1, $crawler->filter('tr.is-uncertain'));
+        self::assertSelectorTextContains('.row-doubt', 'nicht lesbar oder keiner der beiden Spieler');
+        self::assertSelectorExists(sprintf(
+            'tr.is-uncertain input[name="group_result[games][%d][set1]"]',
+            $this->order[2][0],
+        ));
+    }
+
+    #[Test]
+    public function aWinnerWithoutSetsWonByWalkover(): void
+    {
+        FakeScoresheetReader::$groupReading = self::reading([
+            1 => self::played(),
+            2 => new GameReading([], '', GameReading::NOT_PLAYED, true),
+            3 => new GameReading([], '3:1', GameReading::PLAYED, true),
+        ], winners: [1 => Side::Away, 2 => Side::Home, 3 => Side::Home]);
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->upload();
+        $this->client->followRedirect();
+
+        self::assertSelectorNotExists('.is-uncertain');
+
+        foreach (['walkover_away', 'walkover_home', ''] as $index => $outcome) {
+            self::assertSelectorExists(sprintf(
+                'select[name="group_result[games][%d][outcome]"] option[value="%s"]%s',
+                $this->order[$index][0],
+                $outcome,
+                '' === $outcome ? '' : '[selected]',
+            ));
+        }
+
+        self::assertInputValueSame(sprintf('group_result[games][%d][setScore]', $this->order[2][0]), '3:1');
+    }
+
+    #[Test]
+    public function aStruckThroughGameWasNotPlayed(): void
+    {
+        $notPlayed = new GameReading([], '', GameReading::NOT_PLAYED, true);
+        FakeScoresheetReader::$groupReading = self::reading([
+            1 => $notPlayed,
+            2 => self::played('11:9', '11:7', '11:3'),
+            3 => self::played('11:9', '11:7', '11:3'),
+        ]);
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->upload();
+        $this->client->followRedirect();
+
+        self::assertSelectorNotExists('.is-uncertain');
+        $this->client->submitForm('Resultate speichern');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('table.games tbody tr:first-child', 'nicht gespielt');
     }
 
     #[Test]
@@ -204,6 +285,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
 
         self::assertSelectorTextContains('.scoresheet-result li', 'Siege und Sätze von');
         self::assertCount(2, $crawler->filter('tr.is-uncertain'), 'The games of this player');
+        self::assertSelectorTextContains('.row-doubt', 'Die eingetragenen Siege oder Sätze von');
     }
 
     #[Test]
@@ -338,7 +420,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
 
     /**
      * @param array<int, GameReading> $games by row
-     * @param array<int, Side> $winners by row
+     * @param array<int, ?Side> $winners by row
      * @param array<int, array{wins: string, sets: string}> $totals by position
      * @param array{category: string, round: string, group: string, date: string} $sheet
      */

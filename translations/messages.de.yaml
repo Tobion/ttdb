@@ -697,6 +697,13 @@ scoresheet:
         check: Bitte alle Angaben prüfen, gelb markierte Spiele sind unsicher oder auf dem Foto leer. Gespeichert wird erst mit «Resultate speichern».
         kept_when_saved: Das Foto wird bei der Gruppe gespeichert, sobald du die Resultate speicherst.
         unreadable: Das Foto konnte nicht gelesen werden. Bitte die Resultate von Hand erfassen.
+        doubt:
+            empty: Auf dem Foto ist bei diesem Spiel nichts eingetragen.
+            unsure: Nicht sicher gelesen.
+            unsure_because: 'Nicht sicher gelesen: %reason%'
+            winner: 'Als Sieger ist %player% eingetragen, das passt nicht zu den Sätzen.'
+            unknown_winner: Der eingetragene Sieger ist nicht lesbar oder keiner der beiden Spieler.
+            totals: 'Die eingetragenen Siege oder Sätze von %player% stimmen nicht mit den Spielen überein.'
         warning:
             header: 'Auf dem Blatt steht «%written%», erwartet war «%expected%». Gehört das Foto zu dieser Gruppe?'
             totals: 'Siege und Sätze von %player% auf dem Blatt (%written%) stimmen nicht mit den erkannten Spielen (%computed%) überein – bitte diese Spiele prüfen.'

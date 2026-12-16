@@ -464,11 +464,14 @@ for **individual tournaments** of players (singles now, doubles possible later);
   entered in steps). Same privacy note, rate limit, model and usage log.
   - Claude gets the category, round, group, date, the players' **names** and the games in the order of the
     printed sheet, and identifies each game by its two players. The app maps the sheet's rows to the pairings.
-  - Games already entered stay as they are unless the TK corrects; rows without an entry stay empty.
+  - Games already entered stay as they are unless the TK corrects; rows without an entry stay empty;
+    a row with a winner but no sets is a walkover for that player, a struck-through row without sets and winner is «nicht gespielt».
     Players' statuses are not read: the TK sets them.
-  - **Checks**: highlighted are uncertain and invalid games, empty rows and games whose written winner is
-    another one; on a complete sheet also the games of players whose written wins or sets differ from the
+  - **Checks**: highlighted are uncertain and invalid games, empty rows and games whose written winner
+    contradicts the sets or is neither of the two players (a first name, last name or nickname is fine, and so is an
+    empty winner column); on a complete sheet also the games of players whose written wins or sets differ from the
     recognised games. A different category, round, group or date on the sheet shows a warning.
+    Below every highlighted game a line says why (for an uncertain reading in Claude's words).
 - **Not in v1**: iCal feeds for tournament groups (player-based feeds later), the players' blocked dates
   for the next round (stay on the paper form), doubles.
 

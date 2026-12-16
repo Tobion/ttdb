@@ -64,6 +64,7 @@ final class GroupSheetTest extends TestCase
                         'winner' => 'none',
                     ],
                     ['row' => 2, 'sets' => ['0:11'], 'outcome' => 'played', 'winner' => 'b'],
+                    ['row' => 4, 'sets' => [], 'outcome' => 'played', 'winner' => 'unknown'],
                     ['row' => 'x'],
                     'nonsense',
                 ],
@@ -74,11 +75,11 @@ final class GroupSheetTest extends TestCase
             50,
         );
 
-        self::assertSame([2, 3], array_keys($reading->games), 'The first entry per row, invalid ones dropped');
+        self::assertSame([2, 3, 4], array_keys($reading->games), 'The first entry per row, invalid ones dropped');
         self::assertSame(['11:9', '8:11', '11:4', '11:6'], $reading->games[2]->sets);
         self::assertTrue($reading->games[2]->certain);
         self::assertSame(GameReading::WALKOVER_AWAY, $reading->games[3]->outcome);
-        self::assertSame([2 => Side::Home], $reading->winners);
+        self::assertSame([2 => Side::Home, 4 => null], $reading->winners, 'Row 3: nothing written');
         self::assertSame([1 => ['wins' => '2', 'sets' => '6:3']], $reading->totals);
         self::assertSame('Gruppe 3', $reading->sheet['group']);
         self::assertSame(100, $reading->inputTokens);
