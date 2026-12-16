@@ -1,5 +1,6 @@
 {% extends 'base.html.twig' %}
 {% import 'venue/_macros.html.twig' as venue_macros %}
+{% import 'match/_macros.html.twig' as m %}
 
 {% set tournament = group.round.competition %}
 {% block title %}{{ group.name }} – {{ group.round.name }} – {{ tournament.name }} – {{ parent() }}{% endblock %}
@@ -38,10 +39,10 @@
         {# No results yet: the players in their order, no ranking. #}
         <ol class="club-teams">
             {% for membership in group.entries %}
-                <li>{{ membership.position }}. <a href="{{ path('app_player_show', {id: membership.entry.player.id, season: tournament.season.slug}) }}">{{ membership.entry.player.person.sortName }}</a> <span class="hint">· {{ clubs[membership.entry.id.toRfc4122()] ?? '' }}</span></li>
+                <li>{{ membership.position }}. <a href="{{ path('app_player_show', {id: membership.entry.player.id, season: tournament.season.slug}) }}">{{ membership.entry.player.person.sortName }}</a>{{ m.classification(classifications[membership.entry.id.toRfc4122()] ?? null) }} <span class="hint">· {{ clubs[membership.entry.id.toRfc4122()] ?? '' }}</span></li>
             {% endfor %}
         </ol>
-        <p class="hint">{{ 'tournament.no_results_yet'|trans }}</p>
+        <p>{{ 'tournament.no_results_yet'|trans }}</p>
     {% else %}
         {% if not complete %}<p class="hint">{{ 'tournament.provisional'|trans }}</p>{% endif %}
         {%
@@ -49,11 +50,16 @@
                 table: table,
                 entries: entries,
                 clubs: clubs,
+                classifications: classifications,
                 final: final or not complete,
                 provisional: not complete,
                 highlight: true
             } only
         %}
+    {% endif %}
+    {% if not app.user and not complete and is_granted('TOURNAMENT_GROUP_REPORT_OPEN', group) %}
+        {# The edit page sends to the login and is returned to afterwards. #}
+        <p class="hint"><a href="{{ path('app_tournament_group_edit', {id: group.id}) }}" rel="nofollow">{{ 'match.sign_in_link'|trans }}</a>{{ 'tournament.sign_in_to_enter'|trans }}</p>
     {% endif %}
     {% for id, status in statuses|filter(s => s.value != 'played') %}
         <p class="hint">{{ entries[id].player.person.fullName }}: {{ ('tournament.status.' ~ status.value)|trans }} – {{ 'tournament.annulled'|trans }}</p>

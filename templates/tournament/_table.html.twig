@@ -2,9 +2,10 @@
     Table of a tournament group or the final: "table" (list<GroupStanding>), "entries", "clubs" by entry id, "final"
     (no points column), "provisional" (optional: not all games entered – no tie marks, no lot remark), "highlight"
     (optional: rows highlight the player's games, tournament_group_controller.js). The ball column only if balls
-    were entered.
+    were entered. "classifications" (optional): by entry id, as a badge behind the name.
 #}
 {% import '_ui.html.twig' as ui %}
+{% import 'match/_macros.html.twig' as m %}
 {% set provisional = provisional|default(false) %}
 {# Imported results have set counts only: no ball column without any balls. #}
 {% set show_balls = table|filter(s => s.record.ballsWon + s.record.ballsLost > 0) is not empty %}
@@ -29,7 +30,7 @@
                     {%- if highlight|default(false) %} data-tournament-group-target="player" data-entry="{{ s.entry }}"
                     data-action="click->tournament-group#toggle"{% endif %}>
                     <td class="numeric">{{ s.rank ?? '–' }}{% if s.tied and not provisional %}*{% endif %}</td>
-                    <td>{% if entry %}<a href="{{ path('app_player_show', {id: entry.player.id, season: entry.competition.season.slug}) }}">{{ entry.player.person.sortName }}</a>{% endif %}</td>
+                    <td>{% if entry %}<a href="{{ path('app_player_show', {id: entry.player.id, season: entry.competition.season.slug}) }}">{{ entry.player.person.sortName }}</a>{{ m.classification(classifications[s.entry] ?? null) }}{% endif %}</td>
                     <td>{{ clubs[s.entry] ?? '' }}</td>
                     <td class="numeric">{{ s.record.wins }}</td>
                     <td class="numeric nowrap">{{ s.record.setsWon }}:{{ s.record.setsLost }}</td>

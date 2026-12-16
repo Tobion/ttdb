@@ -16,6 +16,7 @@ use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentRound;
 use App\Factory\AppUserFactory;
+use App\Factory\ClassificationFactory;
 use App\Repository\TournamentEntryRepository;
 use App\Repository\TournamentGroupRepository;
 use App\Tests\Support\NoMissingTranslationsTrait;
@@ -223,12 +224,14 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Noch keine Resultate erfasst.');
         self::assertSelectorNotExists('main table td.numeric:contains("*")');
 
-        $this->client->request('GET', $url . '/edit');
+        self::assertSelectorTextContains('main', 'Melde dich an, um Resultate zu erfassen.');
+        $this->client->clickLink('Melde dich an');
         self::assertResponseRedirects('/login');
 
         $this->client->loginUser(AppUserFactory::createOne());
         $this->client->request('GET', $url);
         self::assertSelectorTextSame('main .actions a', 'Resultate erfassen');
+        self::assertSelectorTextNotContains('main', 'Melde dich an');
         $this->client->enableProfiler();
         $this->client->request('GET', $url . '/edit');
         self::assertNoMissingTranslations($this->client);
@@ -259,6 +262,13 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorTextNotContains('main', 'Los', 'no lot remark while games are open');
         self::assertSelectorTextContains('main', '11:5, 11:7, 11:9');
 
+        // Anonymous visitors are asked to sign in while games are open
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('main', 'Vorläufige Tabelle');
+        self::assertSelectorTextContains('main', 'Melde dich an, um Resultate zu erfassen.');
+        $this->client->loginUser(AppUserFactory::createOne());
+
         // Only the TK corrects an entered game and sets a status
         $this->client->request('GET', $url . '/edit');
         self::assertSelectorExists('input[name="group_result[games][1][set1]"][disabled]');
@@ -282,6 +292,9 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorNotExists('main .hint:contains("Vorläufige")');
         self::assertSelectorTextContains('main', 'entschuldigt');
         self::assertSelectorExists('tr.annulled');
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $url);
+        self::assertSelectorTextNotContains('main', 'Melde dich an', 'all games entered');
 
         // Round 1 complete, rounds 2 and 3 not played: the ranking marks no finalists yet
         $this->client->request('GET', sprintf(
@@ -291,6 +304,82 @@ final class TournamentPagesTest extends WebTestCase
         ));
         self::assertSelectorExists('main table tbody tr');
         self::assertSelectorNotExists('tr.qualified');
+    }
+
+    #[Test]
+    public function playersAreShownWithTheirClassificationOnTheDayOfTheGroup(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+
+        // Alpha 1 starts with 9, has 10 on the day of the group (20.09.) and 11 afterwards.
+        foreach (['2027-09-10' => 10, '2027-10-01' => 11] as $day => $value) {
+            ClassificationFactory::createOne([
+                'player' => $this->fixture->players['Alpha 1'],
+                'season' => $this->fixture->season,
+                'value' => $value,
+                'validFrom' => new \DateTimeImmutable($day),
+                'setAt' => new \DateTimeImmutable($day),
+            ]);
+        }
+
+        $url = '/tournament-group/' . $this->roundGroups()[0]->id->toRfc4122();
+        $badge = ':contains("Alpha, 1") .badge--classification';
+
+        // A draft without date: today's classification
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $url);
+        self::assertSelectorTextSame('.club-teams li' . $badge, '9');
+
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+        self::mockTime('2027-10-15 10:00');
+
+        $this->client->request('GET', $url);
+        self::assertSelectorCount(5, '.club-teams .badge--classification');
+        self::assertSelectorTextSame('.club-teams li' . $badge, '10');
+
+        $this->client->request('GET', $url . '/edit');
+        $this->client->submitForm('Resultate speichern', ['group_result[games][1][setScore]' => '3:1']);
+        $this->client->followRedirect();
+        self::assertSelectorCount(5, 'tr[data-tournament-group-target="player"] .badge--classification');
+        self::assertSelectorTextSame('tr[data-tournament-group-target="player"]' . $badge, '10');
+    }
+
+    #[Test]
+    public function missingResultsOfAPastSeasonAreOnlyEnteredByTheTk(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+        $url = '/tournament-group/' . $this->roundGroups()[0]->id->toRfc4122();
+
+        // The last day of the season still counts.
+        $lastDay = $this->fixture->season->endsOn;
+        self::mockTime($lastDay->format('Y-m-d') . ' 23:00');
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('main', 'Melde dich an');
+
+        self::mockTime($lastDay->modify('+1 day')->format('Y-m-d') . ' 00:00');
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('main', 'Noch keine Resultate erfasst.');
+        self::assertSelectorTextNotContains('main', 'Melde dich an');
+
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $url);
+        self::assertSelectorNotExists('main .actions a');
+        $this->client->request('GET', $url . '/edit');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $url);
+        $this->client->clickLink('Resultate erfassen');
+        $this->client->submitForm('Resultate speichern', ['group_result[games][1][setScore]' => '3:1']);
+        self::assertResponseRedirects($url);
     }
 
     #[Test]

@@ -72,9 +72,10 @@ final class MatchPageTest extends WebTestCase
         );
         self::assertStringEndsWith('Z%C3%BCrich', (string) $mapLink);
         self::assertSelectorCount(1, '.match-venue a');
-        self::assertSelectorNotExists('a[href$="/edit"]');
+        self::assertSelectorNotExists('a:contains("Resultat erfassen")');
+        self::assertSelectorTextContains('main', 'Melde dich an, um das Resultat zu erfassen.');
 
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->clickLink('Melde dich an');
         self::assertResponseRedirects('/login');
     }
 
@@ -83,6 +84,10 @@ final class MatchPageTest extends WebTestCase
     {
         // The season (2027/28) is over: e.g. an old season imported without all results.
         self::mockTime('2028-07-01 12:00');
+        $this->client->request('GET', $this->url());
+        self::assertSelectorTextContains('main', 'Noch kein Resultat erfasst.');
+        self::assertSelectorTextNotContains('main', 'Melde dich an');
+
         $this->client->loginUser(AppUserFactory::createOne());
 
         $this->client->request('GET', $this->url());
@@ -104,6 +109,7 @@ final class MatchPageTest extends WebTestCase
         ])]));
 
         $this->client->request('GET', $this->url());
+        self::assertSelectorTextNotContains('main', 'Melde dich an');
         $this->client->clickLink('Resultat erfassen');
         $this->client->enableProfiler();
         $this->client->submitForm('Spielbericht speichern', $this->report([

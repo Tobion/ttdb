@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Query;
 
+use App\Domain\Player\CurrentClassification;
 use App\Domain\Tournament\CumulativeStanding;
 use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\GroupResults;
@@ -31,6 +32,7 @@ final readonly class TournamentView
         private TournamentGroupRepository $groups,
         private TournamentEntryRepository $entries,
         private PlayerRegistrationRepository $registrations,
+        private CurrentClassification $classifications,
     ) {}
 
     /**
@@ -171,6 +173,7 @@ final readonly class TournamentView
      *     games: list<array{number: int, home: TournamentEntry, away: TournamentEntry, game: ?Game}>,
      *     entries: array<string, TournamentEntry>,
      *     clubs: array<string, string>,
+     *     classifications: array<string, int>,
      *     statuses: array<string, EntryStatus>
      * }
      */
@@ -203,8 +206,36 @@ final readonly class TournamentView
             ], GroupResults::order($group)),
             'entries' => $entries,
             'clubs' => $this->clubs(array_values($entries)),
+            'classifications' => $this->classifications($group, $entries),
             'statuses' => $statuses,
         ];
+    }
+
+    /**
+     * The players' classifications on the day the group plays; today's while a draft has no date yet.
+     *
+     * @param array<string, TournamentEntry> $entries by entry id
+     *
+     * @return array<string, int> by entry id (players without classification left out)
+     */
+    private function classifications(TournamentGroup $group, array $entries): array
+    {
+        $byPlayer = $this->classifications->ofPlayers(
+            array_values(array_map(static fn(TournamentEntry $entry): \App\Entity\Player => $entry->player, $entries)),
+            $group->round->competition->season,
+            $group->scheduledAt,
+        );
+        $values = [];
+
+        foreach ($entries as $id => $entry) {
+            $classification = $byPlayer[$entry->player->id->toRfc4122()] ?? null;
+
+            if (null !== $classification) {
+                $values[$id] = $classification->value;
+            }
+        }
+
+        return $values;
     }
 
     /**

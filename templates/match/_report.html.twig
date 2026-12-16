@@ -2,6 +2,10 @@
 {% set match = report.match %}
 {% if report.games is empty %}
     <p>{{ (match.status.value == 'forfeit' ? 'match.forfeit_no_games' : 'match.no_result')|trans }}</p>
+    {% if not app.user and is_granted('MATCH_REPORT_OPEN', match) %}
+        {# The edit page sends to the login and is returned to afterwards. #}
+        <p class="hint"><a href="{{ path('app_match_edit', {id: match.id}) }}" rel="nofollow">{{ 'match.sign_in_link'|trans }}</a>{{ 'match.sign_in_to_enter'|trans }}</p>
+    {% endif %}
 {% else %}
     {# The games show who played (with classification): the lineup is folded away like the cup's seeding list. #}
     <details class="lineups-details">

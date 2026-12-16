@@ -28,15 +28,15 @@ final readonly class CurrentClassification
     }
 
     /**
-     * {@see of()} for many players in one query.
+     * {@see of()} for many players in one query; on the given day (e.g. the day they play) instead of today.
      *
      * @param list<Player> $players
      *
      * @return array<string, Classification> by player id (players without classification left out)
      */
-    public function ofPlayers(array $players, Season $season): array
+    public function ofPlayers(array $players, Season $season, ?\DateTimeImmutable $on = null): array
     {
-        $day = $season->clampDate($this->clock->now());
+        $day = $season->clampDate($on ?? $this->clock->now());
 
         return self::effectiveByPlayer($this->classifications->findForPlayers($players, $day), $day);
     }

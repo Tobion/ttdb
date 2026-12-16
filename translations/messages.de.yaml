@@ -248,6 +248,8 @@ match:
         away: Forfait der Gastmannschaft
         both: Forfait beider Mannschaften
     no_result: Noch kein Resultat erfasst.
+    sign_in_link: Melde dich an
+    sign_in_to_enter: ', um das Resultat zu erfassen.'
     forfeit_no_games: Das Spiel wurde forfait gewertet.
     enter_result: Resultat erfassen
     edit: Bearbeiten
@@ -575,6 +577,7 @@ tournament:
     players: Spieler
     games: Spiele
     no_results_yet: Noch keine Resultate erfasst.
+    sign_in_to_enter: ', um Resultate zu erfassen.'
     provisional: Vorläufige Tabelle – die Punkte werden vergeben, sobald alle Spiele der Gruppe erfasst sind.
     leader: Gruppenchef
     enter_results: Resultate erfassen

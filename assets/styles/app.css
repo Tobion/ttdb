@@ -762,6 +762,11 @@
         color: var(--color-text-muted);
     }
 
+    /* "Noch kein Resultat erfasst." is not part of the date and venue above it. */
+    .match-header + p {
+        margin-block-start: var(--space-4);
+    }
+
     .match-venue {
         margin-block-start: var(--space-2);
         color: var(--color-text-muted);
@@ -1721,6 +1726,11 @@
 
         & li {
             padding-block: var(--space-1);
+        }
+
+        /* A note about the list (tournament group without results) is not one of its rows. */
+        & + p {
+            margin-block-start: var(--space-4);
         }
     }
 

@@ -438,12 +438,14 @@ for **individual tournaments** of players (singles now, doubles possible later);
   every group needs a **date** to be published and keeps one afterwards (DB check) – its games count on that
   day (standings, later the Elo rating, §2.5).
 - **Results**: as in the league – any logged-in user enters a group's results (set scores per game in the
-  fixed order, statuses of the players), the TK corrects. "Unbekannter Spieler" is not needed (the players
+  fixed order, statuses of the players) while the season is not over (afterwards only the TK), the TK
+  corrects. "Unbekannter Spieler" is not needed (the players
   of a group are known).
 - **Points count once a group is complete** (all games between players who played are entered); until
   then its table is shown as provisional (decided 2026-12-07).
 - **Pages**: tournament overview (rounds and groups per category, cumulative ranking with the points per
-  round and the final qualification marked, final ranking), group page (players with status, game list
+  round and the final qualification marked, final ranking), group page (players with status and their
+  classification on the group's day – today's while a draft has no date –, game list
   with set scores, group table with wins, sets, balls and the points awarded), group result entry page.
 - **Not in v1**: iCal feeds for tournament groups (player-based feeds later), the players' blocked dates
   for the next round (stay on the paper form), printable match sheets, doubles.
@@ -773,7 +775,7 @@ players stay one record across regions and joint tournaments are possible later.
 | Role | Capabilities |
 |---|---|
 | Public (anonymous) | Browse everything except personal contact data |
-| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) while its season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
+| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the missing games of any published tournament group while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
@@ -871,7 +873,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/privacy` | Privacy statement: the TK's Markdown text "Datenschutz", default text until saved (§2.7) |
 | `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
 | `/tournament/{uuid}` | Tournament (e.g. RLT): rounds and groups per category, cumulative ranking, final |
-| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in; TK corrects) |
+| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in, while the season is not over; TK corrects) |
 | `/players` | **Elo ranking** across seasons ("Spieler" in the main navigation, after "Vereine"): every player's latest rating; by default only active players (played in the current or the previous season), ranked; "inklusive inaktive" adds the others greyed out without rank. Columns: rank, player (→ career page), club and classification of the latest season (the classification the Elo maps to in brackets when it differs), Elo, trend (change over the last 12 months), highest Elo (date on hover), singles, last game. Filters club and name; sortable by Elo, trend or singles (column headers). |
 | `/elo` | **How the Elo works** (linked from the career page and the ranking): what counts, the formula with an example table (difference → win chance, points for the stronger/weaker winner), starting values, classification by the Elo ranges (the current season's table). |
 | `/club/{club-slug}/history` | Club history ("Geschichte" tab after the season tabs): **titles** per competition and category and the **number of promotions and relegations** (the ▲/▼ below) (league: group won with all matches finished, category A = Regionalmeister; cup: final won; one line per category with its seasons) and a **league table with one row per season and one column per team number** – category (shaded by level) and final rank, ▲/▼ when the same team number plays a category higher/lower the next season (compared by the category letter – the sort only orders one competition; a season with a second league phase, as 2009/10, shows both: "C 6. → D 8.", the last one is compared), linked to the group table. Cup teams only count as titles (several per season and category, no continuity). |
