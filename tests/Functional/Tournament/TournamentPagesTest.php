@@ -384,6 +384,37 @@ final class TournamentPagesTest extends WebTestCase
     }
 
     #[Test]
+    public function aGroupWithoutResultsHasASheetToPrint(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+        $url = '/tournament-group/' . $this->roundGroups()[0]->id->toRfc4122();
+
+        $this->client->request('GET', $url . '/scoresheet.pdf');
+        self::assertResponseStatusCodeSame(404, 'draft');
+
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+
+        $this->client->request('GET', $url);
+        $this->client->clickLink('Matchblatt drucken (PDF)');
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        self::assertStringStartsWith('%PDF-', (string) $this->client->getResponse()->getContent());
+
+        // With the first result the button is gone; the sheet itself stays available.
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $url . '/edit');
+        $this->client->submitForm('Resultate speichern', ['group_result[games][1][setScore]' => '3:1']);
+        $this->client->followRedirect();
+        self::assertSelectorNotExists('a[href$="/scoresheet.pdf"]');
+        $this->client->request('GET', $url . '/scoresheet.pdf');
+        self::assertResponseIsSuccessful();
+    }
+
+    #[Test]
     public function missingResultsOfAPastSeasonAreOnlyEnteredByTheTk(): void
     {
         $this->registerAll();
@@ -406,7 +437,7 @@ final class TournamentPagesTest extends WebTestCase
 
         $this->client->loginUser(AppUserFactory::createOne());
         $this->client->request('GET', $url);
-        self::assertSelectorNotExists('main .actions a');
+        self::assertSelectorNotExists('main .actions a[href$="/edit"]');
         $this->client->request('GET', $url . '/edit');
         self::assertResponseStatusCodeSame(403);
 

@@ -202,6 +202,9 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
      erfasst werden.
 
    ![Auslosung einer Turnierrunde mit Gruppen und Gruppenchef](../assets/guide/admin-tournament-draw.png)
+   Solange kein Resultat erfasst ist, gibt es auf der Gruppenseite das **Matchblatt** als PDF zum Ausdrucken
+   (**«Matchblatt drucken (PDF)»**) – mit allen Spielen in der richtigen Reihenfolge und einem QR-Code, der
+   die Gruppenseite zum Erfassen der Resultate öffnet.
 6. **Resultate**: Jede angemeldete Person (in der Regel der Gruppenchef) erfasst die Spiele auf der
    Gruppenseite unter **«Resultate erfassen»**. Die TK korrigiert erfasste Spiele und setzt den **Status**
    der Spieler: entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait – alle Spiele

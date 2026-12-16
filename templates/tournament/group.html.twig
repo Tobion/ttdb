@@ -29,8 +29,13 @@
     {% endif %}
     {% if group.leader %}<p class="match-venue">{{ 'tournament.leader'|trans }}: {{ group.leader.player.person.fullName }}</p>{% endif %}
     {% set started = games|filter(item => item.game)|length > 0 %}
-    {% if is_granted('TOURNAMENT_GROUP_REPORT', group) %}
-        <p class="actions"><a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ (started ? 'tournament.edit_results' : 'tournament.enter_results')|trans }}</a></p>
+    {% set can_report = is_granted('TOURNAMENT_GROUP_REPORT', group) %}
+    {% set can_print = group.isPublished() and not started %}
+    {% if can_report or can_print %}
+        <p class="actions">
+            {% if can_report %}<a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ (started ? 'tournament.edit_results' : 'tournament.enter_results')|trans }}</a>{% endif %}
+            {% if can_print %}<a class="button button--secondary" href="{{ path('app_tournament_group_scoresheet', {id: group.id}) }}" target="_blank" rel="noopener">{{ 'tournament.sheet.print'|trans }}</a>{% endif %}
+        </p>
     {% endif %}
 
     <div data-controller="tournament-group">

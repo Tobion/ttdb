@@ -1,0 +1,122 @@
+{#
+    The sheet of a tournament group to fill in by hand, as a PDF (PdfRenderer: CSS 2.1 only). Always blank. Fits on one
+    page with up to 7 players.
+#}
+{# Long names on two small lines, so every row keeps its height. #}
+{% macro name(entry) %}
+    {% set name = entry.player.person.sortName %}
+    <td{% if name|length > 22 %} class="long"{% endif %}>{{ name }}</td>
+{% endmacro %}
+{% set tournament = group.round.competition %}
+{% set venue = group.venue %}
+{% set blank = '______________________________' %}
+<!DOCTYPE html>
+<html lang="de-CH">
+    <head>
+        <meta charset="UTF-8">
+        <title>{{ 'tournament.sheet.title'|trans }} {{ tournament.name }} {{ tournament.season.region.shortName }} {{ tournament.season.name }} – {{ group.category.name }}, {{ group.round.name }}, {{ group.name }}</title>
+        <style>
+            @page { margin: 12mm; }
+            body { margin: 0; font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #000; }
+            h1 { margin: 0 0 1mm; font-size: 16pt; }
+            h2 { margin: 5mm 0 1.5mm; font-size: 11pt; }
+            table { width: 100%; border-collapse: collapse; }
+            .head td { padding: 0; vertical-align: top; }
+            .head .icon { width: 17mm; }
+            .icon img { width: 14mm; height: 14mm; }
+            .head .qr { width: 45mm; text-align: center; font-size: 7pt; }
+            .qr img { width: 27mm; height: 27mm; }
+            .group { margin: 0 0 3mm; font-size: 11pt; }
+            .facts td { padding: 0.6mm 0; }
+            .facts .label { width: 30mm; color: #444; }
+            .grid { table-layout: fixed; }
+            .grid th, .grid td { height: 7mm; padding: 0 1.5mm; border: 0.3mm solid #000; vertical-align: middle; text-align: left; }
+            .grid th { height: 6mm; background: #e8e8e8; font-size: 8pt; }
+            .grid .center { padding: 0 0.5mm; text-align: center; white-space: nowrap; }
+            .grid .long { font-size: 7pt; line-height: 1; }
+            .compact .grid td { height: 6mm; }
+            .compact .grid th { height: 5mm; }
+            .compact h2 { margin-top: 3mm; }
+        </style>
+    </head>
+    <body{% if games|length > 15 %} class="compact"{% endif %}>
+        <table class="head">
+            <tr>
+                <td class="icon"><img src="favicon.svg" alt=""></td>
+                <td>
+                    <h1>{{ tournament.name }} {{ tournament.season.region.shortName }} {{ tournament.season.name }}</h1>
+                    <p class="group">{{ group.category.name }} · {{ group.round.name }} · <strong>{{ group.name }}</strong></p>
+                    <table class="facts">
+                        <tr>
+                            <td class="label">{{ 'tournament.sheet.date'|trans }}</td>
+                            <td>{% if group.scheduledAt %}{{ group.scheduledAt|format_datetime(pattern: "EEEE, d. MMMM yyyy, HH:mm 'Uhr'", locale: 'de_CH') }}{% else %}{{ blank }}{% endif %}</td>
+                        </tr>
+                        <tr>
+                            <td class="label">{{ 'tournament.sheet.venue'|trans }}</td>
+                            <td>{% if venue %}{{ venue.name }}{% if venue.address.street %}, {{ venue.address.street }}{% endif %}{% if venue.address.city %}, {{ venue.address.zip }} {{ venue.address.city }}{% endif %}{% else %}{{ blank }}{% endif %}</td>
+                        </tr>
+                        <tr>
+                            <td class="label">{{ 'tournament.leader'|trans }}</td>
+                            <td>{% if group.leader %}<strong>{{ group.leader.player.person.fullName }}</strong>{% else %}{{ blank }}{% endif %}</td>
+                        </tr>
+                    </table>
+                </td>
+                <td class="qr">
+                    <img src="{{ qr_code }}" alt="">
+                    <br>{{ 'tournament.sheet.qr_help'|trans }} <br><strong>{{ domain }}</strong>
+                </td>
+            </tr>
+        </table>
+
+        <h2>{{ 'tournament.players'|trans }}</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th class="center" style="width: 6%"></th>
+                    <th style="width: 34%">{{ 'match.name'|trans }}</th>
+                    <th class="center" style="width: 9%">{{ 'match.classification_short'|trans }}</th>
+                    <th style="width: 27%">{{ 'tournament.club'|trans }}</th>
+                    <th class="center" style="width: 10%">{{ 'tournament.wins'|trans }}</th>
+                    <th class="center" style="width: 14%">{{ 'tournament.sets'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for membership in group.byPosition() %}
+                    {% set id = membership.entry.id.toRfc4122() %}
+                    <tr>
+                        <td class="center">{{ membership.position }}</td>
+                        {{ _self.name(membership.entry) }}
+                        <td class="center">{{ classifications[id] ?? '–' }}</td>
+                        <td>{{ clubs[id] ?? '' }}</td>
+                        <td></td>
+                        <td class="center">:</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>{{ 'tournament.games'|trans }}</h2>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th class="center" style="width: 5%"></th>
+                    <th style="width: 22%">{{ 'tournament.sheet.player_a'|trans }}</th>
+                    <th style="width: 22%">{{ 'tournament.sheet.player_b'|trans }}</th>
+                    {% for set in 1..5 %}<th class="center" style="width: 7%">{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
+                    <th style="width: 16%">{{ 'tournament.sheet.winner'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in games %}
+                    <tr>
+                        <td class="center">{{ loop.index }}</td>
+                        {{ _self.name(item.home) }}
+                        {{ _self.name(item.away) }}
+                        {% for set in 1..5 %}<td class="center">:</td>{% endfor %}
+                        <td></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </body>
+</html>

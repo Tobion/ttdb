@@ -589,6 +589,15 @@ tournament:
     save_results: Resultate speichern
     results_saved: Die Resultate wurden gespeichert.
     annulled: seine Spiele dieser Runde sind annulliert.
+    sheet:
+        print: Matchblatt drucken (PDF)
+        title: Matchblatt
+        date: Datum
+        venue: Spiellokal
+        qr_help: Resultate online erfassen auf
+        player_a: Spieler A
+        player_b: Spieler B
+        winner: Sieger
     status:
         played: gespielt
         excused: entschuldigt

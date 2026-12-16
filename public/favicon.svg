@@ -9,10 +9,10 @@
       <path d="M21 28h14M21 36h14M21 44h14"/>
       <path d="M40 28h3M40 36h3M40 44h3"/>
     </g>
-    <!-- Clip, with a hole punched through -->
-    <path d="M27.5 10a4.5 4.5 0 0 1 9 0h2.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H25a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM32 8.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2z" fill-rule="evenodd" fill="#e3e6ea"/>
+    <!-- Clip, with a hole punched through. Two corners are Béziers: Dompdf (the printed sheet) drops arcs with dx = -dy. -->
+    <path d="M27.5 10a4.5 4.5 0 0 1 9 0h2.5a2 2 0 0 1 2 2v5c0 1.1046-.8954 2-2 2H25a2 2 0 0 1-2-2v-5c0-1.1046.8954-2 2-2zM32 8.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2z" fill-rule="evenodd" fill="#e3e6ea"/>
     <g fill="none" stroke="#6b7480">
-      <path d="M27.5 10a4.5 4.5 0 0 1 9 0h2.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H25a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M27.5 10a4.5 4.5 0 0 1 9 0h2.5a2 2 0 0 1 2 2v5c0 1.1046-.8954 2-2 2H25a2 2 0 0 1-2-2v-5c0-1.1046.8954-2 2-2z" stroke-width="1.5" stroke-linejoin="round"/>
       <path d="M32 8.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2z" stroke-width="0.8"/>
     </g>
   </g>

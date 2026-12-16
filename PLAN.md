@@ -874,7 +874,7 @@ Later: a national region for joint tournaments (SPEC §2.9) – not part of M18.
 - Legacy data import: planned as M16 (above).
 - Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
 - Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).
-- Decision matches (WR 15), PDF match sheets.
+- Decision matches (WR 15), PDF match sheets for league and cup (tournament groups: done 2026-12-16).
 
 ## Open decisions to take during implementation
 

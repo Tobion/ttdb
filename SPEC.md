@@ -452,8 +452,13 @@ for **individual tournaments** of players (singles now, doubles possible later);
   round and the final qualification marked, final ranking), group page (players with status and their
   classification on the group's day – today's while a draft has no date –, game list
   with set scores, group table with wins, sets, balls and the points awarded), group result entry page.
+- **Sheet to print** (decided 2026-12-16): a published group without results has a button for its sheet as a
+  PDF (A4, one page up to 7 players; no login needed, as the group page shows the same): tournament with region and season, category,
+  round, group, date, venue and group leader (a line to fill in where missing), a QR code to the group page, the
+  players (classification, club; blank wins and sets) and the games in playing order (blank sets 1–5 and
+  winner). The sheet is always blank, also once results are entered.
 - **Not in v1**: iCal feeds for tournament groups (player-based feeds later), the players' blocked dates
-  for the next round (stay on the paper form), printable match sheets, doubles.
+  for the next round (stay on the paper form), doubles.
 
 ### 2.4 Team cup (Mannschaftscup, MC)
 
@@ -837,7 +842,7 @@ scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
 5. **Schedule page** across all groups and the cup: matches by date, filters by club, team,
    category, date range ("diese Woche"). **iCal feeds** (`.ics`) per team and per club so players can
    subscribe in their calendar (updates on rescheduling).
-6. No PDF generation in v1 (match sheets, reports).
+6. No PDF generation in v1 for league and cup (match sheets, reports); tournament groups have a sheet to print (§2.3).
 7. **Go-live** with season **2027/28**, including the **legacy seasons 2024/25–2026/27** imported from SQL
    exports of the old app (decided 2026-12-08, PLAN M16): a final import after the 2026/27 season ends
    (June 2027); if the new app takes over earlier, the then current state is imported (repeatable). The
@@ -878,7 +883,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/privacy` | Privacy statement: the TK's Markdown text "Datenschutz", default text until saved (§2.7) |
 | `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
 | `/tournament/{uuid}` | Tournament (e.g. RLT): rounds and groups per category, cumulative ranking, final |
-| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in, while the season is not over; TK corrects) |
+| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in, while the season is not over; TK corrects); `/scoresheet.pdf` blank sheet to print |
 | `/players` | **Elo ranking** across seasons ("Spieler" in the main navigation, after "Vereine"): every player's latest rating; by default only active players (played in the current or the previous season), ranked; "inklusive inaktive" adds the others greyed out without rank. Columns: rank, player (→ career page), club and classification of the latest season (the classification the Elo maps to in brackets when it differs), Elo, trend (change over the last 12 months), highest Elo (date on hover), singles, last game. Filters club and name; sortable by Elo, trend or singles (column headers). |
 | `/elo` | **How the Elo works** (linked from the career page and the ranking): what counts, the formula with an example table (difference → win chance, points for the stronger/weaker winner), starting values, classification by the Elo ranges (the current season's table). |
 | `/club/{club-slug}/history` | Club history ("Geschichte" tab after the season tabs): **titles** per competition and category and the **number of promotions and relegations** (the ▲/▼ below) (league: group won with all matches finished, category A = Regionalmeister; cup: final won; one line per category with its seasons) and a **league table with one row per season and one column per team number** – category (shaded by level) and final rank, ▲/▼ when the same team number plays a category higher/lower the next season (compared by the category letter – the sort only orders one competition; a season with a second league phase, as 2009/10, shows both: "C 6. → D 8.", the last one is compared), linked to the group table. Cup teams only count as titles (several per season and category, no continuity). |
@@ -972,7 +977,8 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 - **Code hosting & CI**: **GitHub** + **GitHub Actions**: `mago fmt --check`, `mago lint`,
   `mago analyze`, Doctrine schema validation, PHPUnit against a PostgreSQL service container;
   required to pass on pull requests.
-- **PDF**: not needed in v1.
+- **PDF**: only the sheet of a tournament group (§2.3) – Dompdf from a Twig template (`src/Domain/Print`), QR code
+  with `chillerlan/php-qrcode`.
 - **AI**: scoresheet photo recognition (2.2.4) via the **Claude API** with the official Anthropic PHP
   SDK (`anthropic-ai/sdk`), model **Claude Sonnet 5.5** at effort **medium**, structured outputs; API key from the secrets
   vault / env (`ANTHROPIC_API_KEY`). The feature is optional: the app runs without a key.
