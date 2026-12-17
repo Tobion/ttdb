@@ -14,7 +14,7 @@
         "doctrine/orm": "^3.8",
         "dompdf/dompdf": "^3.1",
         "easycorp/easyadmin-bundle": "^5.11.2",
-        "guzzlehttp/guzzle": "^7.18",
+        "guzzlehttp/guzzle": "^7.19.1",
         "league/commonmark": "^2.10",
         "nelmio/security-bundle": "^3.9.1",
         "phpdocumentor/reflection-docblock": "^6.0",
