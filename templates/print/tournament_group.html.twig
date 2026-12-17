@@ -1,6 +1,6 @@
 {#
-    The sheet of a tournament group to fill in by hand, as a PDF (PdfRenderer: CSS 2.1 only). Always blank. Fits on one
-    page with up to 7 players.
+    The sheet of a tournament group to fill in by hand, as a PDF (PdfRenderer: CSS 2.1 only). Always blank; players who
+    don't play (excused, …) and their games struck through. Fits on one page with up to 7 players.
 #}
 {# Long names on two small lines, so every row keeps its height. #}
 {% macro name(entry) %}
@@ -34,7 +34,8 @@
             .grid th { height: 6mm; background: #e8e8e8; font-size: 8pt; }
             .grid .center { padding: 0 0.5mm; text-align: center; white-space: nowrap; }
             .grid .long { font-size: 7pt; line-height: 1; }
-            .grid .pass td { height: 4.5mm; padding-top: 1mm; border-left: 0; border-right: 0; font-size: 7.5pt; font-weight: bold; vertical-align: bottom; }
+            .annulled td { color: #666; text-decoration: line-through; }
+            .grid .pass td { height: 4.5mm; padding-top: 1mm; border-left: 0; border-right: 0; font-size: 7.5pt; vertical-align: bottom; }
             /* Big groups: without the headings (the tables' column headers say enough) and with lower rows. */
             .compact h2 { display: none; }
             .compact .players { margin-top: 4mm; }
@@ -89,7 +90,7 @@
             <tbody>
                 {% for membership in group.byPosition() %}
                     {% set id = membership.entry.id.toRfc4122() %}
-                    <tr>
+                    <tr{% if statuses[id].value != 'played' %} class="annulled"{% endif %}>
                         <td class="center">{{ membership.position }}</td>
                         {{ _self.name(membership.entry) }}
                         <td class="center">{{ classifications[id] ?? '–' }}</td>
@@ -118,7 +119,11 @@
                     {% set offset = loop.index0 * pass|length %}
                     <tr class="pass"><td colspan="9">{{ 'tournament.pass'|trans({'%number%': loop.index}) }}</td></tr>
                     {% for item in pass %}
-                        <tr>
+                        {%
+                            set annulled = statuses[item.home.id.toRfc4122()].value != 'played'
+                                or statuses[item.away.id.toRfc4122()].value != 'played'
+                        %}
+                        <tr{% if annulled %} class="annulled"{% endif %}>
                             <td class="center">{{ offset + loop.index }}</td>
                             {{ _self.name(item.home) }}
                             {{ _self.name(item.away) }}

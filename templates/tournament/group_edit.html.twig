@@ -51,14 +51,14 @@
                 </thead>
                 {% for pass in passes %}
                 <tbody>
-                    <tr><th colspan="8" scope="rowgroup">{{ 'tournament.pass'|trans({'%number%': loop.index}) }}</th></tr>
+                    {% set pass_label = 'tournament.pass'|trans({'%number%': loop.index}) %}
                     {% for item in pass %}
                         {% set game = form.games[item[0]] %}
                         {% set label = item[1].player.person.sortName ~ ' – ' ~ item[2].player.person.sortName %}
                         {# Games already entered are read-only: nothing to check. #}
                         {% set doubts = prefill and not game.vars.disabled ? prefill.doubts[item[0]] ?? [] : [] %}
                         <tr{% if doubts is not empty %} class="is-uncertain"{% endif %}>
-                            <th scope="row">{{ label }}</th>
+                            <th scope="row">{% if loop.first %}<span class="games__pass">{{ pass_label }}</span>{% endif %}{{ label }}</th>
                             {% for set in 1..5 %}<td>{{ form_widget(game['set' ~ set], {attr: {'aria-label': label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
                             <td>{{ form_widget(game.setScore, {attr: {'aria-label': label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
                             <td>{{ form_widget(game.outcome, {attr: {'aria-label': label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>

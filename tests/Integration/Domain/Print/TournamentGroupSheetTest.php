@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Domain\Print;
 use App\Domain\Print\PdfRenderer;
 use App\Domain\Print\QrCodeImage;
 use App\Domain\Tournament\CategoryAssignment;
+use App\Domain\Tournament\EntryStatus;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Factory\PersonFactory;
@@ -68,6 +69,24 @@ final class TournamentGroupSheetTest extends KernelTestCase
             ['', 'Spieler A', 'Spieler B', '1. Satz', '2. Satz', '3. Satz', '4. Satz', '5. Satz', 'Sieger'],
             $games->filter('th')->each(static fn(Crawler $cell): string => $cell->text()),
         );
+    }
+
+    #[Test]
+    public function playersWhoDontPlayAndTheirGamesAreStruckThrough(): void
+    {
+        $group = $this->group(4);
+        $group->changeStatus($group->atPosition(2), EntryStatus::Excused);
+        $sheet = new Crawler($this->html($group));
+
+        self::assertSame(
+            [false, true, false, false],
+            $sheet
+                ->filter('table.grid')
+                ->first()
+                ->filter('tbody tr')
+                ->each(static fn(Crawler $row): bool => 'annulled' === $row->attr('class')),
+        );
+        self::assertCount(3, $sheet->filter('table.games tr.annulled'), 'the three games of player 2');
     }
 
     #[Test]

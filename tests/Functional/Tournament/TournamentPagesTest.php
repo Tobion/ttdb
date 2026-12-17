@@ -362,8 +362,8 @@ final class TournamentPagesTest extends WebTestCase
         // Game number 1 is the pairing of positions 1 and 4 (Alpha 1 – Beta 2), wherever it is listed.
         $this->client->loginUser(AppUserFactory::createOne());
         $this->client->request('GET', $url . '/edit');
-        self::assertSelectorTextSame('table.games tbody th[scope="rowgroup"]', '1. Durchgang');
-        self::assertSelectorTextContains('table.games tbody tr:nth-child(2) th', 'Alpha', 'same order in the form');
+        self::assertSelectorTextSame('table.games tbody .games__pass', '1. Durchgang');
+        self::assertSelectorTextContains('table.games tbody tr:nth-child(1) th', 'Alpha', 'same order in the form');
         $this->client->submitForm('Resultate speichern', ['group_result[games][1][setScore]' => '3:1']);
         $crawler = $this->client->followRedirect();
 
@@ -372,12 +372,13 @@ final class TournamentPagesTest extends WebTestCase
             ->each(static fn(Crawler $row): array => $row->filter('td')->each(
                 static fn(Crawler $cell): string => $cell->text(),
             ));
-        self::assertSame(range(1, 10), array_map(static fn(array $row): int => (int) $row[0], $rows));
+        self::assertSame(
+            range(1, 10),
+            array_map(static fn(array $row): int => (int) preg_replace('/^\d+\. Durchgang/', '', $row[0]), $rows),
+        );
         self::assertSame(
             ['1. Durchgang', '2. Durchgang', '3. Durchgang', '4. Durchgang', '5. Durchgang'],
-            $crawler
-                ->filter('table.games th[scope="rowgroup"]')
-                ->each(static fn(Crawler $cell): string => $cell->text()),
+            $crawler->filter('table.games .games__pass')->each(static fn(Crawler $cell): string => $cell->text()),
             'two games per pass, one player sits out',
         );
         $club = static fn(string $player): string => explode(',', $player)[0];
@@ -392,7 +393,7 @@ final class TournamentPagesTest extends WebTestCase
     }
 
     #[Test]
-    public function aGroupWithoutResultsHasASheetToPrint(): void
+    public function aGroupWithMissingResultsHasASheetToPrint(): void
     {
         $this->registerAll();
         $draw = $this->service(TournamentDraw::class);
@@ -412,10 +413,21 @@ final class TournamentPagesTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
         self::assertStringStartsWith('%PDF-', (string) $this->client->getResponse()->getContent());
 
-        // With the first result the button is gone; the sheet itself stays available.
+        // The button stays while games are missing; once all are entered it is gone, the sheet stays available.
         $this->client->loginUser(AppUserFactory::createOne());
         $this->client->request('GET', $url . '/edit');
         $this->client->submitForm('Resultate speichern', ['group_result[games][1][setScore]' => '3:1']);
+        $this->client->followRedirect();
+        self::assertSelectorExists('a[href$="/scoresheet.pdf"]');
+
+        $this->client->request('GET', $url . '/edit');
+        $this->client->submitForm(
+            'Resultate speichern',
+            array_merge(...array_map(
+                static fn(int $number): array => [sprintf('group_result[games][%d][setScore]', $number) => '3:1'],
+                range(2, 10),
+            )),
+        );
         $this->client->followRedirect();
         self::assertSelectorNotExists('a[href$="/scoresheet.pdf"]');
         $this->client->request('GET', $url . '/scoresheet.pdf');

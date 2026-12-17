@@ -30,7 +30,7 @@
     {% if group.leader %}<p class="match-venue">{{ 'tournament.leader'|trans }}: {{ group.leader.player.person.fullName }}</p>{% endif %}
     {% set started = games|filter(item => item.game)|length > 0 %}
     {% set can_report = is_granted('TOURNAMENT_GROUP_REPORT', group) %}
-    {% set can_print = group.isPublished() and not started %}
+    {% set can_print = group.isPublished() and not complete %}
     {% if can_report or can_print %}
         <div class="actions">
             {% if can_report %}<a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ (started ? 'tournament.edit_results' : 'tournament.enter_results')|trans }}</a>{% endif %}
@@ -78,8 +78,8 @@
             {% for pass in passes %}
                 {# Every pass has the same number of games. #}
                 {% set offset = loop.index0 * pass|length %}
+                {% set pass_label = 'tournament.pass'|trans({'%number%': loop.index}) %}
                 <tbody>
-                    <tr><th colspan="5" scope="rowgroup">{{ 'tournament.pass'|trans({'%number%': loop.index}) }}</th></tr>
                 {% for item in pass %}
                     {% set g = item.game %}
                     {%
@@ -87,7 +87,7 @@
                             or statuses[item.away.id.toRfc4122()].value != 'played'
                     %}
                     <tr{% if annulled %} class="annulled"{% endif %} data-tournament-group-target="game" data-entries="{{ item.home.id }} {{ item.away.id }}">
-                        <td class="numeric">{{ offset + loop.index }}</td>
+                        <td class="numeric">{% if loop.first %}<span class="games__pass">{{ pass_label }}</span>{% endif %}{{ offset + loop.index }}</td>
                         <td>{{ item.home.player.person.sortName }}</td>
                         <td>{{ item.away.player.person.sortName }}</td>
                         {% set not_played = g and g.status.value == 'not_played' %}

@@ -462,12 +462,14 @@ for **individual tournaments** of players (singles now, doubles possible later);
   round and the final qualification marked, final ranking), group page (players with status and their
   classification on the group's day – today's while a draft has no date –, game list
   with set scores, group table with wins, sets, balls and the points awarded), group result entry page.
-- **Sheet to print** (decided 2026-12-16): a published group without results has a button for its sheet as a
+- **Sheet to print** (decided 2026-12-16): a published group with games still missing (2026-12-17; before: without
+  any result) has a button for its sheet as a
   PDF (A4, one page up to 7 players; no login needed, as the group page shows the same): tournament with region and season, category,
   round, group, date, venue and group leader (a line to fill in where missing), a QR code to the group page, the
   players (classification, club; blank wins and sets) and the games in playing order by pass (blank sets 1–5 and
   winner; for more than 15 games without the headings "Spieler" and "Spiele" and with lower rows). The sheet is
-  always blank, also once results are entered.
+  always blank, also once results are entered; players who don't play (excused, disqualified, forfeited) and
+  their games are struck through, as on the group page.
 - **Photo of the filled-in sheet** (decided 2026-12-16): as for league matches (§2.2.4), the group page has
   "Matchblatt fotografieren" for users who may enter results – for the TK also once all games are entered
   (correction). Claude reads the photo, the result form is **prefilled but not saved**; saving keeps the photo

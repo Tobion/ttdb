@@ -886,14 +886,30 @@
             white-space: nowrap;
         }
 
-        /* The passes of a tournament group: everyone plays once per pass. */
-        th[scope='rowgroup'] {
-            padding-block-start: var(--space-4);
-            font-size: 0.8125rem;
+        /*
+         * The passes of a tournament group (everyone plays once per pass): a thicker line between them, the label
+         * small on the line at the start of the pass's first row, so it takes no room of its own.
+         */
+        tbody + tbody tr:first-child > * {
+            border-block-start: 2px solid var(--color-text-muted);
         }
 
-        tbody:first-of-type th[scope='rowgroup'] {
-            padding-block-start: var(--space-2);
+        tbody tr:first-child > :first-child:has(.games__pass) {
+            position: relative;
+        }
+
+        .games__pass {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-start: 0;
+            translate: 0 -50%;
+            padding-inline: 0 var(--space-1);
+            background: var(--color-bg);
+            color: var(--color-text-muted);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
         }
 
         tfoot td {
