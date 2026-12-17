@@ -35,6 +35,8 @@ final class RegistrationAdminTest extends WebTestCase
         PlayerRegistrationFactory::createOne();
 
         $crawler = $this->client->request('GET', '/admin');
+        self::assertSelectorExists('.content-body');
+        self::assertSelectorTextNotContains('.content-body', 'Vereine', 'no club count on the dashboard');
         $this->client->click($crawler->selectLink('2 offene Spieleranmeldungen bestätigen')->link());
 
         self::assertResponseIsSuccessful();

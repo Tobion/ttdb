@@ -23,7 +23,7 @@ final class ClubAdminAccessTest extends WebTestCase
         $client->loginUser(AppUserFactory::new()->adminOf($club)->create());
 
         $client->request('GET', '/');
-        self::assertSelectorTextContains('.account-menu', 'Mein Verein');
+        self::assertSelectorTextContains('.account-menu', 'Vereinsverwaltung');
         $client->request('GET', '/club-admin');
         self::assertResponseRedirects('/club-admin/muster');
         $client->followRedirect();

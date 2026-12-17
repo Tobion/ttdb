@@ -8,7 +8,6 @@ use App\Domain\Player\RegistrationStatus;
 use App\Domain\Reminder\OverdueResults;
 use App\Entity\Season;
 use App\Query\ScoresheetUsageQuery;
-use App\Repository\ClubRepository;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\SeasonRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
@@ -32,7 +31,6 @@ final class DashboardController extends AbstractDashboardController
 {
     public function __construct(
         private readonly SeasonRepository $seasons,
-        private readonly ClubRepository $clubs,
         private readonly PlayerRegistrationRepository $registrations,
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
         private readonly ScoresheetUsageQuery $scoresheetUsage,
@@ -66,7 +64,6 @@ final class DashboardController extends AbstractDashboardController
 
         return $this->render('admin/dashboard.html.twig', [
             'current_seasons' => $current,
-            'clubs' => $this->clubs->count(),
             'overdue_results' => $this->overdueResults->all(),
             'scoresheets' => [
                 'recent' => $this->scoresheetUsage->since($this->clock->now()->modify('-30 days')),

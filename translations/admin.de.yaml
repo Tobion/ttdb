@@ -32,7 +32,6 @@ dashboard:
     current_season: 'Aktuelle Saison: %season%'
     pending_registrations: '{1} 1 offene Spieleranmeldung bestätigen|]1,Inf[ %count% offene Spieleranmeldungen bestätigen'
     no_pending_registrations: Keine offenen Spieleranmeldungen.
-    clubs: '%count% Vereine'
     no_season: Es gibt noch keine aktuelle Saison.
     create_season: Saison erfassen
     scoresheets:

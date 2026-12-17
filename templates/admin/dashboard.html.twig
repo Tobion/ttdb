@@ -18,7 +18,6 @@
         <p>{{ 'dashboard.no_season'|trans({}, 'admin') }}</p>
         <p><a href="{{ new_season_url }}">{{ 'dashboard.create_season'|trans({}, 'admin') }}</a></p>
     {% endfor %}
-    <p>{{ 'dashboard.clubs'|trans({'%count%': clubs}, 'admin') }}</p>
 
     <h2 class="mt-4">{{ 'dashboard.overdue.title'|trans({}, 'admin') }}</h2>
     <p class="text-muted">{{ 'dashboard.overdue.help'|trans({}, 'admin') }}</p>
