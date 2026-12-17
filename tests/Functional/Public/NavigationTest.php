@@ -29,7 +29,12 @@ final class NavigationTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertSelectorTextNotContains('nav.site-nav', 'Meisterschaft');
-        self::assertSelectorExists('.season-links a[href="/season/zh-2027-28"]', 'The home page links the season');
+        self::assertSelectorTextSame('.season-card:first-child h3 a[href="/season/zh-2027-28"]', 'Saisonübersicht');
+        self::assertSelectorTextSame('.season-card:first-child a[href="/season/zh-2027-28/schedule"]', 'Spielplan');
+        self::assertSelectorTextSame(
+            '.season-card:first-child a[href="/region/zh"]',
+            'Vereine und frühere Saisons in Region Zürich',
+        );
         self::assertSelectorNotExists('nav.site-nav a[href$="/schedule"]', 'The schedule is linked from the home page');
         self::assertSelectorTextNotContains('nav.site-nav', 'Cup');
     }

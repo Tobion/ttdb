@@ -56,8 +56,8 @@ login:
 home:
     announcements: Mitteilungen
     season: 'Saison %season%'
-    season_overview: Saisonübersicht und frühere Saisons
-    standings: Tabelle aller Gruppen
+    season_overview: Saisonübersicht
+    region: 'Vereine und frühere Saisons in Region %region%'
     bracket: Tableau
     draw_pending: Auslosung folgt
     no_current_season: Es ist noch keine aktuelle Saison festgelegt.

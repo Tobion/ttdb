@@ -16,6 +16,13 @@
             <dd class="stat-value">{{ overview.players }}</dd>
             <dd class="hint">{{ 'season.figure_clubs'|trans({'%count%': overview.clubs}) }}</dd>
         </div>
+        {% if overview.games > 0 %}
+            <div>
+                <dt>{{ 'season.figure_games'|trans }}</dt>
+                <dd class="stat-value">{{ overview.games|number_format(0, '.', "'") }}</dd>
+                <dd class="hint">{{ 'season.figure_games_hint'|trans }}</dd>
+            </div>
+        {% endif %}
         {% for standout in [
             {key: 'rising_star', player: overview.risingStar},
             {key: 'most_active', player: overview.mostActive},
@@ -27,13 +34,6 @@
                 <dd class="hint"><a href="{{ path('app_player_show', {id: player.player, season: season.slug}) }}">{{ player.name }}</a></dd>
             </div>
         {% endfor %}
-        {% if overview.games > 0 %}
-            <div>
-                <dt>{{ 'season.figure_games'|trans }}</dt>
-                <dd class="stat-value">{{ overview.games|number_format(0, '.', "'") }}</dd>
-                <dd class="hint">{{ 'season.figure_games_hint'|trans }}</dd>
-            </div>
-        {% endif %}
     </dl>
 
     <h2>{{ 'season.competitions'|trans }}</h2>

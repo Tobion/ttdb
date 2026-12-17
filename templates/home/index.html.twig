@@ -13,6 +13,13 @@
         <section class="season-links" aria-labelledby="season-links-title-{{ loop.index }}">
             <h2 id="season-links-title-{{ loop.index }}">{{ 'home.season'|trans({'%season%': season|season_name}) }}</h2>
             <div class="season-cards">
+                <article class="season-card">
+                    <h3><a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'home.season_overview'|trans }}</a></h3>
+                    <ul>
+                        <li><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a></li>
+                        <li><a href="{{ path('app_region_show', {slug: season.region.slug}) }}">{{ 'home.region'|trans({'%region%': season.region.shortName}) }}</a></li>
+                    </ul>
+                </article>
                 {% for competition in competitions %}
                     <article class="season-card">
                         {% if competition.type.value == 'league' %}
@@ -27,7 +34,6 @@
                                         {% endfor %}
                                     </li>
                                 {% endfor %}
-                                <li><a href="{{ path('app_league_show', {id: competition.id}) }}">{{ 'home.standings'|trans }}</a></li>
                             </ul>
                         {% elseif competition.type.value == 'tournament' %}
                             <h3><a href="{{ competition_path(competition) }}">{{ competition.name }}</a></h3>
@@ -54,13 +60,6 @@
                         {% endif %}
                     </article>
                 {% endfor %}
-                <article class="season-card">
-                    <h3><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'nav.schedule'|trans }}</a></h3>
-                    <ul>
-                        <li><a href="{{ path('app_season_schedule', {season: season.slug}) }}">{{ 'home.schedule_all'|trans }}</a></li>
-                        <li><a href="{{ path('app_season_show', {season: season.slug}) }}">{{ 'home.season_overview'|trans }}</a></li>
-                    </ul>
-                </article>
             </div>
         </section>
 
