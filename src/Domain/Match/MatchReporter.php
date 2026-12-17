@@ -12,7 +12,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Stores match reports (SPEC §2.2.3): the first entry by any logged-in user while the match has no
- * result, corrections by the TK at any time. The caller flushes.
+ * result, changes by the user who entered it within 30 minutes, corrections by the TK at any time. The
+ * caller flushes.
  */
 final readonly class MatchReporter
 {
@@ -35,6 +36,25 @@ final readonly class MatchReporter
 
         $this->apply($match, $report, $by);
         $match->markEntered($by, $this->clock->now());
+
+        return $this->cupAdvancement->afterResultChange($match);
+    }
+
+    /**
+     * The user who entered the report changes it within 30 minutes ({@see TeamMatch::amendableUntil()}); the
+     * entry time stays, so the window doesn't restart.
+     *
+     * @return bool false if a cup winner couldn't be moved on (the next match already has a result)
+     *
+     * @throws \LogicException if the user may not change the report (any more)
+     */
+    public function amend(TeamMatch $match, MatchReport $report, AppUser $by): bool
+    {
+        if (!$match->isAmendableBy($by, $this->clock->now())) {
+            throw new \LogicException('Only the user who entered the report can change it, within 30 minutes.');
+        }
+
+        $this->apply($match, $report, $by);
 
         return $this->cupAdvancement->afterResultChange($match);
     }

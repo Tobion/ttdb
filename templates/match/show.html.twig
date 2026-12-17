@@ -13,14 +13,23 @@
 {% block body %}
     {% include 'match/_header.html.twig' %}
 
+    {% set match = report.match %}
     {%
-        set edit_label = is_granted('MATCH_REPORT', report.match)
-            ? 'match.enter_result'
-            : (is_granted('MATCH_EDIT', report.match) ? 'match.edit' : null)
+        set edit_label = is_granted('MATCH_REPORT', match)
+            ? 'match.enter_result'|trans
+            : (
+                is_granted('MATCH_EDIT', match)
+                    ? 'match.edit'|trans
+                    : (
+                        is_granted('MATCH_AMEND', match)
+                            ? 'match.edit_until'|trans({'%time%': match.amendableUntil()|date('H:i')})
+                            : null
+                    )
+            )
     %}
     {% if edit_label %}
         <div class="actions">
-            <a class="button" href="{{ path('app_match_edit', {id: report.match.id}) }}">{{ edit_label|trans }}</a>
+            <a class="button" href="{{ path('app_match_edit', {id: match.id}) }}">{{ edit_label }}</a>
             {% if scoresheet_form %}
                 {% include 'scoresheet/_upload.html.twig' with {form: scoresheet_form, texts: 'scoresheet'} only %}
             {% endif %}

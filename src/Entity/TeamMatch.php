@@ -34,6 +34,9 @@ use Symfony\Component\Uid\Uuid;
 #[Auditable(ignoredFields: ['reminderSentAt'])]
 final class TeamMatch
 {
+    /** How long the user who entered the report may still change it (SPEC §2.2.3). */
+    public const string AMEND_PERIOD = '+30 minutes';
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
@@ -327,6 +330,30 @@ final class TeamMatch
     public function hasResult(): bool
     {
         return MatchStatus::Played === $this->status || MatchStatus::Forfeit === $this->status;
+    }
+
+    /**
+     * Until when the user who entered the report may still change it (SPEC §2.2.3): 30 minutes after the
+     * entry – the window doesn't restart with a change – unless the TK has changed the match since.
+     */
+    public function amendableUntil(): ?\DateTimeImmutable
+    {
+        if (
+            null === $this->enteredAt
+            || null === $this->enteredBy
+            || null !== $this->adminChangedAt && $this->adminChangedAt >= $this->enteredAt
+        ) {
+            return null;
+        }
+
+        return $this->enteredAt->modify(self::AMEND_PERIOD);
+    }
+
+    public function isAmendableBy(AppUser $user, \DateTimeImmutable $now): bool
+    {
+        $until = $this->amendableUntil();
+
+        return null !== $until && $now < $until && true === $this->enteredBy?->id->equals($user->id);
     }
 
     public function markEntered(?AppUser $by, \DateTimeImmutable $at): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Match;
 
 use App\Domain\Match\MatchStatus;
+use App\Domain\Scoresheet\PlayerReading;
 use App\Domain\Scoresheet\ScoresheetStatus;
 use App\Entity\MatchScoresheet;
 use App\Entity\ScoresheetRecognition;
@@ -134,6 +135,85 @@ final class MatchScoresheetTest extends WebTestCase
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
         $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
         self::assertSelectorNotExists('.scoresheet-result');
+    }
+
+    #[Test]
+    public function savesTheReportRightAwayWhenNothingNeedsACheck(): void
+    {
+        FakeScoresheetReader::$reading = ScoresheetReadings::example(
+            $this->fixture->home,
+            $this->fixture->away,
+            lineup: [
+                'C' => $this->certain(2),
+            ],
+        );
+        $user = AppUserFactory::createOne();
+        $this->client->loginUser($user);
+
+        $this->upload();
+
+        self::assertResponseRedirects($this->matchUrl());
+        $match = refresh($this->fixture->match);
+        self::assertSame(MatchStatus::Played, $match->status);
+        self::assertSame([7, 3], [$match->homeGames, $match->awayGames]);
+        self::assertSame($user->id->toRfc4122(), $match->enteredBy?->id->toRfc4122());
+        $scoresheet = repository(MatchScoresheet::class)->findOneBy([]);
+        self::assertInstanceOf(MatchScoresheet::class, $scoresheet, 'The photo is kept with the match');
+        self::assertFileExists($this->storage . '/' . $scoresheet->fileName);
+        self::assertSame([], $this->temporaryPhotos());
+
+        $this->client->enableProfiler();
+        $this->client->followRedirect();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains(
+            '.alert--success',
+            'Der Spielbericht wurde aus dem Foto erkannt und gespeichert. Bitte prüfe ihn – du kannst ihn bis 23:30 Uhr noch ändern.',
+        );
+
+        // Changing it within 30 minutes: next to the photo it was saved with, no prefill any more.
+        $this->client->clickLink('Bearbeiten (bis 23:30)');
+        self::assertSelectorNotExists('.is-uncertain');
+        self::assertSelectorExists(sprintf(
+            '.scoresheet-result img[src="%s/scoresheet/%s"]',
+            $this->matchUrl(),
+            $scoresheet->id->toRfc4122(),
+        ));
+
+        // Another photo within the window is only prefilled, never saved over the entered result.
+        $this->upload();
+        self::assertResponseRedirects($this->matchUrl() . '/edit?photo=1');
+        $this->client->followRedirect();
+        $this->client->submitForm('Spielbericht speichern');
+        self::assertResponseRedirects($this->matchUrl());
+        self::assertSame(2, repository(MatchScoresheet::class)->count());
+        self::assertNull(refresh($this->fixture->match)->adminChangedAt);
+    }
+
+    #[Test]
+    public function aCertainReadingWithAWarningOrAnUnknownPlayerIsNotSaved(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        FakeScoresheetReader::$reading = ScoresheetReadings::example(
+            $this->fixture->home,
+            $this->fixture->away,
+            lineup: ['C' => $this->certain(2)],
+            sheet: ['sheet' => ['homeTeam' => 'Heim 1', 'awayTeam' => 'Gast 1', 'category' => 'A', 'date' => '1.9.27']],
+        );
+        $this->upload();
+        self::assertResponseRedirects($this->matchUrl() . '/edit?photo=1', message: 'Another date on the sheet');
+
+        FakeScoresheetReader::$reading = ScoresheetReadings::example(
+            $this->fixture->home,
+            $this->fixture->away,
+            lineup: [
+                'C' => new PlayerReading(PlayerReading::UNKNOWN, null, 'Fremder', true),
+            ],
+        );
+        $this->upload();
+        self::assertResponseRedirects($this->matchUrl() . '/edit?photo=1', message: 'Unbekannter Spieler');
+
+        self::assertSame(MatchStatus::Scheduled, refresh($this->fixture->match)->status);
+        self::assertSame(0, repository(MatchScoresheet::class)->count());
     }
 
     #[Test]
@@ -299,6 +379,13 @@ final class MatchScoresheetTest extends WebTestCase
         $photo->upload($path ?? self::png());
         $this->client->enableProfiler();
         $this->client->submit($form);
+    }
+
+    private function certain(int $home): PlayerReading
+    {
+        $player = $this->fixture->home[$home];
+
+        return new PlayerReading(PlayerReading::PLAYER, $player->id->toRfc4122(), $player->person->fullName, true);
     }
 
     /**

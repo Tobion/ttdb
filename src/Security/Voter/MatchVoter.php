@@ -18,6 +18,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * REPORT: any logged-in user enters the report of a visible match without result (SPEC §3) – not any more once its
  * season is over (e.g. old seasons imported without all results); then only the TK (EDIT);
  * REPORT_OPEN: whether logged-in users can enter the report, whoever asks (sign-in hint for anonymous visitors);
+ * AMEND: the user who entered the report changes it within 30 minutes (SPEC §2.2.3, {@see TeamMatch::amendableUntil()});
  * EDIT: the TK corrects results, sets forfeits and changes date/venue at any time.
  *
  * @extends Voter<string, TeamMatch>
@@ -27,6 +28,7 @@ final class MatchVoter extends Voter
     public const string VIEW = 'MATCH_VIEW';
     public const string REPORT = 'MATCH_REPORT';
     public const string REPORT_OPEN = 'MATCH_REPORT_OPEN';
+    public const string AMEND = 'MATCH_AMEND';
     public const string EDIT = 'MATCH_EDIT';
 
     public function __construct(
@@ -36,7 +38,11 @@ final class MatchVoter extends Voter
     #[Override]
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return in_array($attribute, [self::VIEW, self::REPORT, self::REPORT_OPEN, self::EDIT], strict: true)
+        return in_array(
+            $attribute,
+            [self::VIEW, self::REPORT, self::REPORT_OPEN, self::AMEND, self::EDIT],
+            strict: true,
+        )
         && $subject instanceof TeamMatch;
     }
 
@@ -65,6 +71,10 @@ final class MatchVoter extends Voter
 
         if (self::EDIT === $attribute) {
             return $user->tk;
+        }
+
+        if (self::AMEND === $attribute) {
+            return $subject->isAmendableBy($user, $this->clock->now());
         }
 
         return $this->isReportOpen($subject);

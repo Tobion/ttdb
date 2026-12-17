@@ -135,6 +135,8 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorTextSame('h1 .scoreboard__team--winner', 'Heim 1');
         self::assertSelectorTextContains('main', 'Erfasst von Erika Erfasser am 07.09.2027 23:00');
         self::assertSelectorTextNotContains('main', 'Geändert', 'Not changed by the TK');
+        self::assertSelectorTextContains('.alert--success', 'Du kannst ihn bis 23:30 Uhr noch ändern.');
+        self::assertSelectorTextSame('.actions a.button', 'Bearbeiten (bis 23:30)');
         self::assertSelectorTextContains('table.games', '11:5');
         self::assertSelectorExists('.map-link', 'the map link up to the day of the match, also with a result');
         self::assertSelectorTextContains('table.games', '12:10');
@@ -155,7 +157,72 @@ final class MatchPageTest extends WebTestCase
         $this->client->request('GET', '/group/' . $match->group->id->toRfc4122());
         self::assertSelectorTextContains('table.standings tbody [popover]', 'Bälle 274:96');
         self::assertSelectorNotExists('a[href$="/edit"]', 'A result can only be changed by the TK.');
+    }
 
+    #[Test]
+    public function theUserWhoEnteredTheReportChangesItWithin30Minutes(): void
+    {
+        $user = AppUserFactory::createOne();
+        $this->client->loginUser($user);
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('Spielbericht speichern', $this->report([]));
+
+        // Another user can't change it.
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists('.actions a.button');
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertResponseStatusCodeSame(403);
+
+        // The user who entered it does – the window doesn't restart with the change.
+        self::mockTime('2027-09-07 23:20');
+        $this->client->loginUser($user);
+        $this->client->request('GET', $this->url());
+        $this->client->clickLink('Bearbeiten (bis 23:30)');
+        self::assertSelectorTextContains(
+            '.alert',
+            'Du kannst den Spielbericht bis 23:30 Uhr ändern, danach nur noch die TK.',
+        );
+        $this->client->submitForm('Spielbericht speichern', $this->report([1 => ['sets' => ['-5', '-5', '-5']]]));
+        self::assertResponseRedirects($this->url());
+        $match = refresh($this->fixture->match);
+        self::assertSame([9, 1], [$match->homeGames, $match->awayGames]);
+        self::assertSame('2027-09-07 23:00', $match->enteredAt?->format('Y-m-d H:i'));
+        self::assertNull($match->adminChangedAt, 'Not a TK correction');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'Du kannst ihn bis 23:30 Uhr noch ändern.');
+
+        // A form opened in time but saved too late is rejected (strict 30 minutes).
+        $this->client->request('GET', $this->url('/edit'));
+        $form = $this->client->getCrawler()->selectButton('Spielbericht speichern')->form();
+        self::mockTime('2027-09-07 23:30');
+        $this->client->submit($form, $this->report([]));
+        self::assertResponseRedirects($this->url());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--error', 'Die Frist für Änderungen ist abgelaufen.');
+        self::assertSame([9, 1], [
+            refresh($this->fixture->match)->homeGames,
+            refresh($this->fixture->match)->awayGames,
+        ]);
+        self::assertSelectorNotExists('.actions a.button');
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    #[Test]
+    public function aChangeByTheTkEndsTheWindow(): void
+    {
+        $user = AppUserFactory::createOne();
+        $this->client->loginUser($user);
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('Spielbericht speichern', $this->report([]));
+
+        self::mockTime('2027-09-07 23:05');
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('TK-Änderungen speichern', ['match_admin[publicNote]' => 'Geprüft']);
+
+        $this->client->loginUser($user);
         $this->client->request('GET', $this->url('/edit'));
         self::assertResponseStatusCodeSame(403);
     }

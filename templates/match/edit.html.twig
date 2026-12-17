@@ -21,6 +21,16 @@
         </section>
     {% endif %}
 
+    {% if amendable_until %}
+        <section class="alert scoresheet-result" role="status">
+            <p>{{ 'match.amendable_until'|trans({'%time%': amendable_until|date('H:i')}) }}</p>
+            {% if saved_scoresheet %}
+                {% set photo = path('app_match_scoresheet_photo', {id: match.id, scoresheet: saved_scoresheet.id}) %}
+                <a href="{{ photo }}" target="_blank" rel="noopener"><img class="scoresheet-preview" src="{{ photo }}" alt="{{ 'scoresheet.photo_alt'|trans }}"></a>
+            {% endif %}
+        </section>
+    {% endif %}
+
     {% set uncertain = prefill ? prefill.uncertain : [] %}
     {{
         form_start(

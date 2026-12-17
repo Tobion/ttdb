@@ -878,6 +878,18 @@ Later: a national region for joint tournaments (SPEC §2.9) – not part of M18.
 - Tested with a fake reader only. Open: try it with real filled-in sheets; `app:scoresheet:evaluate` covers
   league sheets only.
 
+**M21 – Changing an entered report for 30 minutes; saving certain photo readings directly** ✅ (done 2026-12-18,
+SPEC §2.2.3/§2.2.4)
+- `TeamMatch::amendableUntil()`/`isAmendableBy()`: the user who entered the report, 30 minutes from `enteredAt`
+  (not restarted by a change), not after a TK change since the entry; `MatchVoter::AMEND`,
+  `MatchReporter::amend()` (keeps `enteredAt`, no `adminChanged*`). A save after the deadline: error message
+  instead of 403. Match page "Bearbeiten (bis 23:30)", the deadline in the flash and on the edit page (with the
+  saved photo).
+- `Form/Match/MatchReportEntry`: saving the report form (first entry, change or TK correction, attaching the
+  photo) for `MatchController`, and `saveFromPhoto()` for the upload: saved right away when the match has no
+  result, nothing is uncertain, no warnings, no "Unbekannter Spieler" and the validation passes.
+- Tournament groups: not yet (their games would need `entered_by`/`entered_at`).
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

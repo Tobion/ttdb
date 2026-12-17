@@ -11,6 +11,7 @@ use App\Entity\AppUser;
 use App\Entity\MatchScoresheet;
 use App\Entity\TeamMatch;
 use App\Form\Match\MatchPlayerChoices;
+use App\Form\Match\MatchReportEntry;
 use App\Form\Match\ScoresheetImport;
 use App\Form\Match\ScoresheetPrefillResult;
 use App\Form\Match\ScoresheetUploadForm;
@@ -28,8 +29,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use function Symfony\Component\Translation\t;
 
 /**
- * Scoresheet photos (SPEC §2.2.4): upload with recognition – then a redirect to the edit page, which
- * shows the prefilled, unsaved report form (the photo stays pending until the report is saved) – the
+ * Scoresheet photos (SPEC §2.2.4): upload with recognition – then the report is saved right away when nothing
+ * needs a check, otherwise a redirect to the edit page, which shows the prefilled, unsaved report form (the
+ * photo stays pending until the report is saved) – the
  * saved photos for logged-in users, and deleting them for the TK.
  */
 #[Route('/match/{id}/scoresheet', requirements: ['id' => Requirement::UUID])]
@@ -41,12 +43,17 @@ final class MatchScoresheetController extends AbstractController
         private readonly MatchPlayerChoices $playerChoices,
         private readonly ScoresheetUploadForm $uploadForm,
         private readonly PendingScoresheets $pending,
+        private readonly MatchReportEntry $reportEntry,
     ) {}
 
     #[Route('', name: 'app_match_scoresheet', methods: ['POST'])]
     public function upload(#[MapEntity(id: 'id')] TeamMatch $match, Request $request): Response
     {
-        if (!$this->isGranted(MatchVoter::EDIT, $match) && !$this->isGranted(MatchVoter::REPORT, $match)) {
+        if (
+            !$this->isGranted(MatchVoter::EDIT, $match)
+            && !$this->isGranted(MatchVoter::REPORT, $match)
+            && !$this->isGranted(MatchVoter::AMEND, $match)
+        ) {
             throw $this->createAccessDeniedException('Only users who may enter the report can upload a scoresheet.');
         }
 
@@ -57,11 +64,13 @@ final class MatchScoresheetController extends AbstractController
         $user = $this->getUser();
         \assert($user instanceof AppUser, description: 'the voters require a logged-in user');
 
+        $players = $this->playerChoices->forMatch($match);
+
         try {
             $photo = $this->uploadForm->receive($request, $user);
             // Recognition takes ~10–30 s, occasionally more (PHP-FPM's default limit is 30 s).
             set_time_limit(180);
-            $prefill = $this->import->import($match, $photo, $user, $this->playerChoices->forMatch($match));
+            $prefill = $this->import->import($match, $photo, $user, $players);
         } catch (UploadRejected $exception) {
             foreach ($exception->messages as $message) {
                 $this->addFlash('error', $message);
@@ -76,6 +85,21 @@ final class MatchScoresheetController extends AbstractController
 
         // Post/redirect/get: the edit page shows the prefilled (unsaved) form; a reload doesn't upload again.
         $this->pending->store($request->getSession(), $match->id, $prefill);
+
+        // Nothing to check: saved right away, the user can still change it within 30 minutes.
+        $bracketUpdated = $this->reportEntry->saveFromPhoto($match, $prefill, $players);
+
+        if (null !== $bracketUpdated) {
+            $this->addFlash('success', t('scoresheet.saved_from_photo', [
+                '%time%' => $match->amendableUntil()?->format('H:i'),
+            ]));
+
+            if (!$bracketUpdated) {
+                $this->addFlash('error', t('cup.bracket_unchanged'));
+            }
+
+            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
+        }
 
         return $this->redirectToRoute('app_match_edit', ['id' => $match->id, 'photo' => 1]);
     }

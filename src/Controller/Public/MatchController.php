@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller\Public;
 
-use App\Domain\Match\MatchReporter;
 use App\Domain\Match\Side;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Entity\AppUser;
@@ -16,15 +15,13 @@ use App\Form\Match\MatchAdminData;
 use App\Form\Match\MatchAdminType;
 use App\Form\Match\MatchPlayerChoices;
 use App\Form\Match\MatchReportData;
-use App\Form\Match\MatchReportMapper;
-use App\Form\Match\MatchReportType;
+use App\Form\Match\MatchReportEntry;
 use App\Form\Match\ScoresheetPrefillResult;
 use App\Form\Match\ScoresheetUploadForm;
 use App\Query\MatchReportQuery;
 use App\Repository\TeamMatchRepository;
 use App\Security\Voter\MatchVoter;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -45,14 +42,12 @@ final class MatchController extends AbstractController
 {
     public function __construct(
         private readonly MatchReportQuery $reports,
-        private readonly MatchReporter $reporter,
-        private readonly MatchReportMapper $mapper,
+        private readonly MatchReportEntry $reportEntry,
         private readonly MatchPlayerChoices $playerChoices,
         private readonly EntityManagerInterface $entityManager,
         private readonly FormFactoryInterface $formFactory,
         private readonly ScoresheetUploadForm $scoresheetUploadForm,
         private readonly PendingScoresheets $pendingScoresheets,
-        private readonly ClockInterface $clock,
         private readonly MatchAdminChanges $adminChanges,
         private readonly TeamMatchRepository $matches,
     ) {}
@@ -90,13 +85,13 @@ final class MatchController extends AbstractController
         // Games, players and sets in one query (form data, lineups)
         $this->matches->loadDetails($match);
 
-        if (!$isTk && !$this->isGranted(MatchVoter::REPORT, $match)) {
-            throw $this->createAccessDeniedException('Only the TK can change an entered result.');
+        if (!$isTk && !$this->isGranted(MatchVoter::REPORT, $match) && !$this->isGranted(MatchVoter::AMEND, $match)) {
+            return $this->denyChange($match, $request);
         }
 
         $players = $this->playerChoices->forMatch($match);
         $reportData = $prefill->data ?? MatchReportData::forMatch($match);
-        $reportForm = $this->reportForm($match, $reportData, $players);
+        $reportForm = $this->reportEntry->form($match, $reportData, $players);
         $adminData = MatchAdminData::fromMatch($match);
         $adminForm = $isTk ? $this->formFactory->createNamed('match_admin', MatchAdminType::class, $adminData, [
                 'venues' => MatchAdminChanges::venues($match),
@@ -108,15 +103,8 @@ final class MatchController extends AbstractController
         if (
             $reportForm->isSubmitted()
             && $reportForm->isValid()
-            && $this->saveReport($match, $reportData, $reportForm, $players)
+            && $this->saveReport($match, $reportData, $reportForm, $players, $pending)
         ) {
-            // The report was saved from the photo: the photo becomes the match's photo.
-            if (null !== $pending) {
-                $this->attachPhoto($match, $pending, $request);
-            }
-
-            $this->addFlash('success', t('match.report_saved'));
-
             return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
         }
 
@@ -139,35 +127,51 @@ final class MatchController extends AbstractController
     }
 
     /**
-     * @param array<string, array<string, array{player: \App\Entity\Player, label: string, group: string}>> $players
+     * The user who entered the report submits a change after the 30 minutes: a message instead of an error
+     * page. Everyone else may not change an entered result.
      */
-    private function reportForm(TeamMatch $match, MatchReportData $data, array $players): FormInterface
+    private function denyChange(TeamMatch $match, Request $request): Response
     {
-        return $this->formFactory->createNamed('match_report', MatchReportType::class, $data, [
-            'format' => $match->competition->format,
-            'home_players' => $this->playerChoices->choices($players[Side::Home->value]),
-            'away_players' => $this->playerChoices->choices($players[Side::Away->value]),
-        ]);
+        $user = $this->user();
+
+        if (!$request->isMethod('POST') || null === $user || true !== $match->enteredBy?->id->equals($user->id)) {
+            throw $this->createAccessDeniedException('Only the TK can change an entered result.');
+        }
+
+        $this->addFlash('error', t('match.amend_expired'));
+
+        return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
     }
 
     /**
-     * Enters the report (or corrects it, for the TK); false if the data has errors (added to the form).
+     * Saves the report – from the photo the form was prefilled with: it becomes the match's photo; false if
+     * the report has errors (added to the form). The flash tells the user who entered it until when they may
+     * still change it.
      *
      * @param array<string, array<string, array{player: \App\Entity\Player, label: string, group: string}>> $players
      */
-    private function saveReport(TeamMatch $match, MatchReportData $data, FormInterface $form, array $players): bool
-    {
-        $report = $this->mapper->toReport($match, $data, $form, $players);
+    private function saveReport(
+        TeamMatch $match,
+        MatchReportData $data,
+        FormInterface $form,
+        array $players,
+        ?ScoresheetPrefillResult $photo,
+    ): bool {
+        $bracketUpdated = $this->reportEntry->save($match, $data, $form, $players, $photo);
 
-        if (null === $report) {
+        if (null === $bracketUpdated) {
             return false;
         }
 
-        $isCorrection = $this->isGranted(MatchVoter::EDIT, $match) && $match->hasResult();
-        $bracketUpdated = $isCorrection
-            ? $this->reporter->correct($match, $report, $this->user())
-            : $this->reporter->enter($match, $report, $this->user());
-        $this->entityManager->flush();
+        $until = $this->isGranted(MatchVoter::EDIT, $match) ? null : $match->amendableUntil();
+        $this->addFlash(
+            'success',
+            null === $until
+                ? t('match.report_saved')
+                : t('match.report_saved_amendable', [
+                    '%time%' => $until->format('H:i'),
+                ]),
+        );
 
         if (!$bracketUpdated) {
             $this->warnBracketUnchanged();
@@ -214,6 +218,9 @@ final class MatchController extends AbstractController
         ?FormInterface $adminForm,
         ?ScoresheetPrefillResult $prefill,
     ): array {
+        // The user who entered the report changes it: until when, next to the photo it was saved with.
+        $amending = !$this->isGranted(MatchVoter::EDIT, $match) && $this->isGranted(MatchVoter::AMEND, $match);
+
         return [
             'report' => $this->reports->forMatch($match),
             'positions' => [
@@ -223,6 +230,12 @@ final class MatchController extends AbstractController
             'form' => $reportForm,
             'admin_form' => $adminForm,
             'prefill' => $prefill,
+            'amendable_until' => $amending ? $match->amendableUntil() : null,
+            'saved_scoresheet' => $amending && null === $prefill
+                ? $this->entityManager->getRepository(MatchScoresheet::class)->findOneBy(['match' => $match], [
+                    'uploadedAt' => 'DESC',
+                ])
+                : null,
         ];
     }
 
@@ -234,18 +247,6 @@ final class MatchController extends AbstractController
         if (!$this->isGranted(MatchVoter::VIEW, $match)) {
             throw $this->createNotFoundException('The bracket is not published yet.');
         }
-    }
-
-    private function attachPhoto(TeamMatch $match, ScoresheetPrefillResult $prefill, Request $request): void
-    {
-        $photo = $this->pendingScoresheets->complete($request->getSession(), $match->id, $prefill);
-
-        if (null === $photo) {
-            return;
-        }
-
-        $this->entityManager->persist(new MatchScoresheet($match, $photo, $this->user(), $this->clock->now()));
-        $this->entityManager->flush();
     }
 
     private function user(): ?AppUser

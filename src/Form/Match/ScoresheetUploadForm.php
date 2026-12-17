@@ -41,6 +41,7 @@ final readonly class ScoresheetUploadForm
     {
         $mayReport =
             $this->security->isGranted(MatchVoter::REPORT, $match)
+            || $this->security->isGranted(MatchVoter::AMEND, $match)
             || $this->security->isGranted(MatchVoter::EDIT, $match);
 
         return (

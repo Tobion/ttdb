@@ -254,6 +254,9 @@ match:
     forfeit_no_games: Das Spiel wurde forfait gewertet.
     enter_result: Resultat erfassen
     edit: Bearbeiten
+    edit_until: 'Bearbeiten (bis %time%)'
+    amendable_until: 'Du kannst den Spielbericht bis %time% Uhr ändern, danach nur noch die TK.'
+    amend_expired: Die Frist für Änderungen ist abgelaufen. Für eine Korrektur wende dich bitte an die TK.
     back: Zurück zum Spielbericht
     lineups: Aufstellung
     name: Name
@@ -282,6 +285,7 @@ match:
     outcome_not_played: nicht gespielt
     save_report: Spielbericht speichern
     report_saved: Der Spielbericht wurde gespeichert.
+    report_saved_amendable: 'Der Spielbericht wurde gespeichert. Du kannst ihn bis %time% Uhr noch ändern.'
     admin_title: TK-Verwaltung
     admin_saved: Die Änderungen wurden gespeichert.
     save_admin: TK-Änderungen speichern
@@ -680,6 +684,7 @@ scoresheet:
     progress: Das Foto wird gelesen … einen Moment bitte.
     privacy: Das Foto wird zur Erkennung an Anthropic (Claude) übermittelt und mit dem gespeicherten Spielbericht beim Spiel abgelegt (nur für angemeldete Benutzer sichtbar).
     recognized: Aus dem Foto erkannt.
+    saved_from_photo: 'Der Spielbericht wurde aus dem Foto erkannt und gespeichert. Bitte prüfe ihn – du kannst ihn bis %time% Uhr noch ändern.'
     check: Bitte alle Angaben prüfen, gelb markierte Felder sind unsicher. Gespeichert wird erst mit «Spielbericht speichern».
     photo_alt: Foto des Matchblatts
     kept_when_saved: Das Foto wird beim Spiel gespeichert, sobald du den Spielbericht speicherst.

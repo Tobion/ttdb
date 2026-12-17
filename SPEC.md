@@ -255,7 +255,9 @@ when ball points are not known; or "w.o." per game. Live totals; mobile-friendly
 
 - Match report entry (WR 7.3): the **home club (Platzclub, first-named team)** must enter the result
   **within 48 h** – by rule; technically **any logged-in user** can enter it (see 3). The report is
-  **published immediately**; after saving only the TK can change it. Paper match form kept by the club until
+  **published immediately**. The user who entered it can **change it for 30 minutes** (typos; decided 2026-12-18):
+  counted from the entry – a change doesn't restart it, a save after the deadline is rejected – and ended early
+  once the TK has changed the match; afterwards only the TK can change it. Paper match form kept by the club until
   season end. Errors: home club emails TK; away club may object within **7 days by email** to
   TK president + Technischer Leiter (outside the app). After 7 days the result is final.
   TK can correct any report in the admin (audit log keeps who changed what).
@@ -284,9 +286,12 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
 - **Flow**: on the match edit page, "Foto des Spielberichts hochladen" (camera on phones, file picker
   on desktop) → the browser downscales the photo (~1600 px long edge, JPEG – also turns iPhone HEIC
   into JPEG) → upload → recognition (**synchronous**, ~10–30 s with a progress indicator) → the edit
-  form is shown **prefilled but not saved**; the user checks, corrects and saves as usual. Recognition
-  **never saves a result** – results feed the standings immediately, and handwriting recognition can
-  be wrong.
+  form is shown **prefilled but not saved**; the user checks, corrects and saves as usual. **Saved right
+  away** (decided 2026-12-18) – the match page with a notice to check it – only when nothing needs a check:
+  the match has no result yet (first entry, never over an entered result), no field is uncertain, no
+  warning (header, totals), no "Unbekannter Spieler", and the report passes the form's validation. A
+  mistake is fixed in the 30 minutes the user may still change the report (2.2.3); the edit page then
+  shows the saved photo next to the form.
 - **The paper form** (`reference/Match report example SFFS.jpeg`, local only): SFS "Matchblatt /
   Feuille de match" (German/French). Header with Platzclub / Gastclub (name + club/team number), round
   ("1. Hin"), category, place and date, captains' signatures. Per team three positions (A–C / X–Z) with
@@ -323,8 +328,8 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
 - **Privacy**: photos contain names and handwriting and are sent to Anthropic for recognition. A short
   note next to the upload button says so ("wird zur Erkennung an Anthropic übermittelt"), and the
   privacy statement has a section on it. No extra consent click.
-- **Who**: the same users as report entry – any logged-in user while the match has no result, the TK
-  always (correction).
+- **Who**: the same users as report entry – any logged-in user while the match has no result, the user
+  who entered it within the 30 minutes (only prefilled then), the TK always (correction).
 - **Robustness and cost**: one Claude request per upload (Claude Sonnet 5.5 at effort medium, structured output against a
   fixed JSON schema, refusal fallback enabled); a few cents per photo. Per-user rate limit; size and
   type limits on the upload (JPEG/PNG/WebP). Without an API key, or when the API fails or declines,
@@ -815,7 +820,7 @@ players stay one record across regions and joint tournaments are possible later.
 | Role | Capabilities |
 |---|---|
 | Public (anonymous) | Browse everything except personal contact data |
-| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the missing games of any published tournament group while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **No editing after saving** – corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
+| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the missing games of any published tournament group while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
@@ -904,7 +909,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
 | `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |
-| `/match/{uuid}` | Match report (league or cup): date and venue with its full address (the name links to the venue on the club page; Google Maps link up to the day of the match – the same on the tournament group page); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten" (TK) |
+| `/match/{uuid}` | Match report (league or cup): date and venue with its full address (the name links to the venue on the club page; Google Maps link up to the day of the match – the same on the tournament group page); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten (bis 23:30)" (the user who entered it, 30 minutes) / "Bearbeiten" (TK) |
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
 | `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs, grouped by region – not season-scoped |
