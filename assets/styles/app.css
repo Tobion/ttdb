@@ -886,6 +886,16 @@
             white-space: nowrap;
         }
 
+        /* The passes of a tournament group: everyone plays once per pass. */
+        th[scope='rowgroup'] {
+            padding-block-start: var(--space-4);
+            font-size: 0.8125rem;
+        }
+
+        tbody:first-of-type th[scope='rowgroup'] {
+            padding-block-start: var(--space-2);
+        }
+
         tfoot td {
             border-block-end: 0;
         }

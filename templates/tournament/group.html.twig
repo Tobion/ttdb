@@ -75,15 +75,19 @@
     {# Focusable, so the table can be scrolled with the keyboard on narrow screens. #}
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="games-title">
         <table class="games">
-            <tbody>
-                {% for item in games %}
+            {% for pass in passes %}
+                {# Every pass has the same number of games. #}
+                {% set offset = loop.index0 * pass|length %}
+                <tbody>
+                    <tr><th colspan="5" scope="rowgroup">{{ 'tournament.pass'|trans({'%number%': loop.index}) }}</th></tr>
+                {% for item in pass %}
                     {% set g = item.game %}
                     {%
                         set annulled = statuses[item.home.id.toRfc4122()].value != 'played'
                             or statuses[item.away.id.toRfc4122()].value != 'played'
                     %}
                     <tr{% if annulled %} class="annulled"{% endif %} data-tournament-group-target="game" data-entries="{{ item.home.id }} {{ item.away.id }}">
-                        <td class="numeric">{{ loop.index }}</td>
+                        <td class="numeric">{{ offset + loop.index }}</td>
                         <td>{{ item.home.player.person.sortName }}</td>
                         <td>{{ item.away.player.person.sortName }}</td>
                         {% set not_played = g and g.status.value == 'not_played' %}
@@ -91,7 +95,8 @@
                         <td class="hint nowrap">{% if not_played %}{{ 'match.not_played'|trans }}{% elseif g %}{{ g.setScores()|map(s => s|trim)|join(', ') }}{% if g.status.value == 'walkover' %} (w.o.){% endif %}{% endif %}</td>
                     </tr>
                 {% endfor %}
-            </tbody>
+                </tbody>
+            {% endfor %}
         </table>
     </div>
     </div>

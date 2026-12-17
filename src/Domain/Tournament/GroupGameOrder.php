@@ -11,8 +11,8 @@ use App\Entity\TournamentGroup;
 use App\Repository\PlayerRegistrationRepository;
 
 /**
- * The games of a group in the order they are played (SPEC §2.3), worked out from the players' clubs and positions
- * ({@see FairGameOrder}) whenever it is shown. A game's number identifies its pairing and is independent of this
+ * The games of a group in the order they are played, in passes (SPEC §2.3), worked out from the players' clubs and
+ * positions ({@see FairGameOrder}) whenever it is shown. A game's number identifies its pairing and is independent of this
  * order, so entered results always stay with their players.
  */
 final readonly class GroupGameOrder
@@ -29,6 +29,19 @@ final readonly class GroupGameOrder
      */
     public function of(TournamentGroup $group, ?array $registrations = null): array
     {
+        return array_merge(...$this->passes($group, $registrations));
+    }
+
+    /**
+     * The games by pass (Durchgang): everyone plays once per pass.
+     *
+     * @param array<string, PlayerRegistration>|null $registrations the players' registrations of the season by
+     *                                                              player id, if already loaded
+     *
+     * @return list<list<array{int, TournamentEntry, TournamentEntry}>> [number, home entry, away entry]
+     */
+    public function passes(TournamentGroup $group, ?array $registrations = null): array
+    {
         $byPair = [];
 
         foreach (GameOrder::pairs($group->entries->count()) as $index => [$home, $away]) {
@@ -39,10 +52,10 @@ final readonly class GroupGameOrder
             ];
         }
 
-        return array_map(
+        return array_map(static fn(array $pass): array => array_map(
             static fn(array $pair): array => $byPair[$pair[0]][$pair[1]],
-            FairGameOrder::pairs($this->clubs($group, $registrations)),
-        );
+            $pass,
+        ), FairGameOrder::passes($this->clubs($group, $registrations)));
     }
 
     /**

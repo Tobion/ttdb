@@ -362,21 +362,29 @@ final class TournamentPagesTest extends WebTestCase
         // Game number 1 is the pairing of positions 1 and 4 (Alpha 1 – Beta 2), wherever it is listed.
         $this->client->loginUser(AppUserFactory::createOne());
         $this->client->request('GET', $url . '/edit');
-        self::assertSelectorTextContains('table.games tbody tr:nth-child(1) th', 'Alpha', 'same order in the form');
+        self::assertSelectorTextSame('table.games tbody th[scope="rowgroup"]', '1. Durchgang');
+        self::assertSelectorTextContains('table.games tbody tr:nth-child(2) th', 'Alpha', 'same order in the form');
         $this->client->submitForm('Resultate speichern', ['group_result[games][1][setScore]' => '3:1']);
         $crawler = $this->client->followRedirect();
 
         $rows = $crawler
-            ->filter('table.games tbody tr')
+            ->filter('table.games tr[data-tournament-group-target="game"]')
             ->each(static fn(Crawler $row): array => $row->filter('td')->each(
                 static fn(Crawler $cell): string => $cell->text(),
             ));
         self::assertSame(range(1, 10), array_map(static fn(array $row): int => (int) $row[0], $rows));
+        self::assertSame(
+            ['1. Durchgang', '2. Durchgang', '3. Durchgang', '4. Durchgang', '5. Durchgang'],
+            $crawler
+                ->filter('table.games th[scope="rowgroup"]')
+                ->each(static fn(Crawler $cell): string => $cell->text()),
+            'two games per pass, one player sits out',
+        );
         $club = static fn(string $player): string => explode(',', $player)[0];
         self::assertSame(
-            [...array_fill(0, 4, true), ...array_fill(0, 6, false)],
+            [true, true, true, false, true, false, false, false, false, false],
             array_map(static fn(array $row): bool => $club($row[1]) === $club($row[2]), $rows),
-            'three games of the Alpha players and one of the Beta players first',
+            'the three Alpha games one per pass (the Beta game alongside the first), each first in its pass',
         );
         $entered = array_values(array_filter($rows, static fn(array $row): bool => '–' !== $row[3]));
         self::assertCount(1, $entered);

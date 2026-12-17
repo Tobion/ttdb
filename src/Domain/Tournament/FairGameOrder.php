@@ -5,35 +5,67 @@ declare(strict_types=1);
 namespace App\Domain\Tournament;
 
 /**
- * The order of the games of a drawn group (SPEC §2.3), everyone against everyone:
+ * The order of the games of a drawn group (SPEC §2.3), everyone against everyone in passes (Durchgänge): in each pass
+ * every player plays once – with an odd number of players one sits out, each player once. The games of a pass can be
+ * played at the same time, and nobody waits while a few others play a series of games among themselves.
  *
- * 1. the games between players of the same club,
- * 2. the other games, those between players far apart in strength first,
- * 3. the games between neighbours in strength: …, 5–6, 3–4 and at the very end 1–2.
+ * Of all ways to split the games into passes ({@see PassSplits}) and to order them, the one that best meets, in this
+ * priority:
  *
- * Within this, as few players as possible play twice in a row and the games are spread evenly over the players.
- * The same clubs always give the same order.
+ * 1. the games between players of the same club early: as many as possible in the first pass, then in the second, …;
+ *    in their pass they come first;
+ * 2. the games between neighbours in strength in the last pass: …, 5–6, 3–4 and 1–2 at the very end (keeping 1–2 last
+ *    comes first, then 3–4, …). Neighbours of the same club are games of the same club (1.);
+ * 3. as few players as possible play twice in a row (the last game of a pass and the first one of the next);
+ * 4. the passes with players close in strength late ({@see GroupPairs::closeness()}).
+ *
+ * 3. and 4. are worked out by {@see SplitOrder}; within a pass the games between players far apart in strength come
+ * first ({@see PassGameOrders}). The same clubs always give the same order.
  */
 final class FairGameOrder
 {
-    private const int SAME_CLUB = 0;
-    private const int OTHERS = 1;
-    private const int NEIGHBOURS = 2;
+    private readonly GroupPairs $pairs;
 
-    /** Limit of the search, reached only by groups of 7 and more (the draw makes groups of at most 6). */
-    private const int MAX_STEPS = 3000;
+    /** @var list<PossiblePass> */
+    private readonly array $passes;
 
-    private int $steps = 0;
+    /** @var list<list<int>> */
+    private readonly array $splits;
 
-    /** @var array<string, true> states (open games, last game, repeats left) known to lead nowhere */
-    private array $deadEnds = [];
+    /** @var array<int, int> per possible pass: its place when all are sorted by key and closeness */
+    private readonly array $ranks;
 
     /**
      * @param list<?string> $clubs
      */
-    private function __construct(
-        private readonly array $clubs,
-    ) {}
+    private function __construct(array $clubs)
+    {
+        $this->pairs = new GroupPairs($clubs);
+        [$passes, $this->splits] = PassSplits::of($this->pairs->players + ($this->pairs->players % 2));
+        $this->passes = array_map(fn(array $pairs): PossiblePass => new PossiblePass($pairs, $this->pairs), $passes);
+        $sorted = array_keys($this->passes);
+        usort(
+            $sorted,
+            fn(int $a, int $b): int => (
+                [$this->passes[$a]->key, $this->passes[$a]->closeness] <=> [
+                    $this->passes[$b]->key,
+                    $this->passes[$b]->closeness,
+                ]
+            ),
+        );
+        $this->ranks = array_flip($sorted);
+    }
+
+    /**
+     * @param list<?string> $clubs club of the player at each position, strongest first (null: no club)
+     *
+     * @return list<non-empty-list<array{int, int}>> the games of each pass in playing order: pairs of positions (1…n),
+     *                                               the stronger player first
+     */
+    public static function passes(array $clubs): array
+    {
+        return count($clubs) < 2 ? [] : new self($clubs)->best();
+    }
 
     /**
      * @param list<?string> $clubs club of the player at each position, strongest first (null: no club)
@@ -42,192 +74,89 @@ final class FairGameOrder
      */
     public static function pairs(array $clubs): array
     {
-        $order = new self($clubs);
-        $open = $order->allPairs();
+        return array_merge(...self::passes($clubs));
+    }
 
-        // As few repeats as possible: first those nobody can avoid, then one more each time.
-        for ($repeats = $order->unavoidableRepeats($open); $order->steps < self::MAX_STEPS; ++$repeats) {
-            $games = $order->complete([], $open, $repeats);
+    /**
+     * @return list<non-empty-list<array{int, int}>>
+     */
+    private function best(): array
+    {
+        // 1. and 2.: the passes of each split sorted, the splits with the best result kept.
+        $best = null;
+        $tied = [];
 
-            if (null !== $games) {
-                return $games;
+        foreach ($this->splits as $split) {
+            usort($split, fn(int $a, int $b): int => $this->ranks[$a] <=> $this->ranks[$b]);
+            $sorted = array_map(fn(int $pass): PossiblePass => $this->passes[$pass], $split);
+            $key = $this->sequenceKey($sorted);
+
+            if (null === $best || $key < $best) {
+                $best = $key;
+                $tied = [];
+            }
+
+            if ($key === $best && [] !== $sorted) {
+                $tied[] = [$sorted, self::closeness($sorted)];
             }
         }
 
-        return $order->withoutSearch($open);
-    }
+        // 3. and 4.: sorted passes are the closest possible order, so the splits are tried from the closest one until
+        // one without repeats is found that none of the rest can beat.
+        usort($tied, static fn(array $a, array $b): int => $b[1] <=> $a[1]);
+        $order = new SplitOrder($this->pairs, new PassGameOrders($this->pairs));
+        $result = null;
 
-    /**
-     * The next game is always one with the fewest players of the last game: good, not always the best.
-     *
-     * @param list<array{int, int}> $open
-     *
-     * @return list<array{int, int}>
-     */
-    private function withoutSearch(array $open): array
-    {
-        $played = [];
-        $last = [];
+        foreach ($tied as [$split, $bound]) {
+            if (null !== $result && 0 === $result[0][0] && $bound <= -$result[0][1]) {
+                break;
+            }
 
-        while ([] !== $open) {
-            $candidates = $this->candidates($played, $open);
-            usort(
-                $candidates,
-                static fn(array $a, array $b): int => (
-                    count(array_intersect($a, $last)) <=> count(array_intersect($b, $last))
-                ),
-            );
-            $last = $candidates[0];
-            $played[] = $last;
-            $open = self::without($open, $last);
-        }
+            $candidate = $order->best($split);
 
-        return $played;
-    }
-
-    /**
-     * How often players must play twice in a row at least: in a block of n games, a player with more than every
-     * other game of it.
-     *
-     * @param list<array{int, int}> $open
-     */
-    private function unavoidableRepeats(array $open): int
-    {
-        $blocks = [];
-
-        foreach ($open as $pair) {
-            $blocks[$this->block($pair)][] = $pair;
-        }
-
-        $repeats = 0;
-
-        foreach ($blocks as $games) {
-            foreach (array_count_values(array_merge(...$games)) as $count) {
-                $repeats += max(0, (2 * $count) - 1 - count($games));
+            if (null === $result || $candidate[0] < $result[0]) {
+                $result = $candidate;
             }
         }
 
-        return $repeats;
+        return null === $result ? [] : $result[1];
     }
 
     /**
-     * @param list<array{int, int}> $open
-     * @param array{int, int} $game
+     * Games of the same club in each pass (negative), then the pass of each neighbour pair (negative: late is better).
      *
-     * @return list<array{int, int}>
+     * @param list<PossiblePass> $split
+     *
+     * @return list<int>
      */
-    private static function without(array $open, array $game): array
+    private function sequenceKey(array $split): array
     {
-        return array_values(array_filter($open, static fn(array $pair): bool => $pair !== $game));
-    }
+        $key = array_map(static fn(PossiblePass $pass): int => $pass->key[0], $split);
 
-    /**
-     * @return list<array{int, int}>
-     */
-    private function allPairs(): array
-    {
-        $pairs = [];
+        foreach (array_keys($this->pairs->neighbours) as $neighbour) {
+            foreach ($split as $position => $pass) {
+                if (1 !== ($pass->key[$neighbour + 1] ?? 0)) {
+                    continue;
+                }
 
-        for ($a = 1; $a <= count($this->clubs); ++$a) {
-            for ($b = $a + 1; $b <= count($this->clubs); ++$b) {
-                $pairs[] = [$a, $b];
+                $key[] = -$position;
             }
         }
 
-        return $pairs;
+        return $key;
     }
 
     /**
-     * Adds the open games to the played ones (depth first, the preferred game first).
-     *
-     * @param list<array{int, int}> $played
-     * @param list<array{int, int}> $open
-     * @param int $repeats how often a player may still play twice in a row
-     *
-     * @return list<array{int, int}>|null null if not possible with that few repeats (or given up)
+     * @param list<PossiblePass> $split
      */
-    private function complete(array $played, array $open, int $repeats): ?array
+    private static function closeness(array $split): int
     {
-        if ([] === $open) {
-            return $played;
+        $closeness = 0;
+
+        foreach ($split as $position => $pass) {
+            $closeness += ($position + 1) * $pass->closeness;
         }
 
-        if (++$this->steps > self::MAX_STEPS || $repeats < $this->unavoidableRepeats($open)) {
-            return null;
-        }
-
-        $last = [] === $played ? [] : $played[count($played) - 1];
-        $state = json_encode([$open, $last, $repeats], JSON_THROW_ON_ERROR);
-
-        if (array_key_exists($state, $this->deadEnds)) {
-            return null;
-        }
-
-        foreach ($this->candidates($played, $open) as $game) {
-            $left = $repeats - count(array_intersect($game, $last));
-
-            if ($left < 0) {
-                continue;
-            }
-
-            $complete = $this->complete([...$played, $game], self::without($open, $game), $left);
-
-            if (null !== $complete) {
-                return $complete;
-            }
-        }
-
-        $this->deadEnds[$state] = true;
-
-        return null;
-    }
-
-    /**
-     * The open games that may come next: of the first block with open games, the preferred one first – players with
-     * the fewest games so far, then far apart in strength. The neighbours' games have a fixed order.
-     *
-     * @param list<array{int, int}> $played
-     * @param non-empty-list<array{int, int}> $open
-     *
-     * @return list<array{int, int}>
-     */
-    private function candidates(array $played, array $open): array
-    {
-        $block = min(array_map($this->block(...), $open));
-        $candidates = array_values(array_filter($open, fn(array $pair): bool => $this->block($pair) === $block));
-
-        if (self::NEIGHBOURS === $block) {
-            return [$candidates[count($candidates) - 1]];
-        }
-
-        $counts = array_count_values(array_merge(...$played));
-        $rank =
-            /**
-             * @param array{int, int} $pair
-             *
-             * @return list<int>
-             */
-            static fn(array $pair): array => [
-                ($counts[$pair[0]] ?? 0) + ($counts[$pair[1]] ?? 0),
-                $pair[0] - $pair[1],
-                $pair[0],
-            ];
-        usort($candidates, static fn(array $a, array $b): int => $rank($a) <=> $rank($b));
-
-        return $candidates;
-    }
-
-    /**
-     * @param array{int, int} $pair
-     */
-    private function block(array $pair): int
-    {
-        [$a, $b] = $pair;
-
-        return match (true) {
-            null !== $this->clubs[$a - 1] && $this->clubs[$a - 1] === $this->clubs[$b - 1] => self::SAME_CLUB,
-            1 === ($a % 2) && $b === ($a + 1) => self::NEIGHBOURS,
-            default => self::OTHERS,
-        };
+        return $closeness;
     }
 }

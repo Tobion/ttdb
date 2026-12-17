@@ -185,7 +185,7 @@ final class TournamentFlowTest extends KernelTestCase
     }
 
     #[Test]
-    public function theGamesOfAGroupStartWithTheSameClubAndEndWithTheClosestPlayers(): void
+    public function theGamesOfAGroupStartWithTheSameClubInPassesEveryonePlaysIn(): void
     {
         $this->registerAll();
         $round = $this->fixture->rounds[1];
@@ -217,12 +217,16 @@ final class TournamentFlowTest extends KernelTestCase
             )),
         );
 
-        $sameClub = array_map(
-            static fn(array $game): bool => $game[1]->player->person->lastName === $game[2]->player->person->lastName,
-            $this->service(GroupGameOrder::class)->of($group),
-        );
+        $alphaGames = array_map(static fn(array $pass): int => count(array_filter(
+            $pass,
+            static fn(array $game): bool => (
+                'Alpha' === $game[1]->player->person->lastName
+                && 'Alpha' === $game[2]->player->person->lastName
+            ),
+        )), $this->service(GroupGameOrder::class)->passes($group));
         self::assertCount(4, $alphas);
-        self::assertSame(array_fill(0, 6, true), array_slice($sameClub, 0, 6), 'the six Alpha games first');
+        // Four players can't play their six games in fewer than three passes; the others play alongside.
+        self::assertSame([2, 2, 2, 0, 0, 0, 0], $alphaGames, 'the Alpha games as early as possible');
     }
 
     #[Test]

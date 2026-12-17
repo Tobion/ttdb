@@ -144,7 +144,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
         $this->client->enableProfiler();
         $this->client->followRedirect();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('table.games tbody tr:first-child', '11:9, 11:7, 11:3');
+        self::assertSelectorTextContains('table.games tr[data-tournament-group-target="game"]', '11:9, 11:7, 11:3');
         $scoresheet = repository(TournamentGroupScoresheet::class)->findOneBy([]);
         self::assertInstanceOf(TournamentGroupScoresheet::class, $scoresheet);
         self::assertFileExists($this->storage . '/' . $scoresheet->fileName);
@@ -266,7 +266,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
         self::assertSelectorNotExists('.is-uncertain');
         $this->client->submitForm('Resultate speichern');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('table.games tbody tr:first-child', 'nicht gespielt');
+        self::assertSelectorTextContains('table.games tr[data-tournament-group-target="game"]', 'nicht gespielt');
     }
 
     #[Test]

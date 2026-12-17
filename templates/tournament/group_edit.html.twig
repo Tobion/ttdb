@@ -49,8 +49,10 @@
                         <th>{{ 'match.outcome'|trans }}</th>
                     </tr>
                 </thead>
+                {% for pass in passes %}
                 <tbody>
-                    {% for item in order %}
+                    <tr><th colspan="8" scope="rowgroup">{{ 'tournament.pass'|trans({'%number%': loop.index}) }}</th></tr>
+                    {% for item in pass %}
                         {% set game = form.games[item[0]] %}
                         {% set label = item[1].player.person.sortName ~ ' – ' ~ item[2].player.person.sortName %}
                         {# Games already entered are read-only: nothing to check. #}
@@ -68,6 +70,7 @@
                         {% endif %}
                     {% endfor %}
                 </tbody>
+                {% endfor %}
             </table>
         </div>
 

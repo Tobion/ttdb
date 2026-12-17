@@ -437,11 +437,21 @@ for **individual tournaments** of players (singles now, doubles possible later);
   sets evening, venue and group leader, then **publishes** the round (draft hidden like league drafts);
   every group needs a **date** to be published and keeps one afterwards (DB check) – its games count on that
   day (standings, later the Elo rating, §2.5).
-- **Order of the games** in a group (decided 2026-12-16): everyone against everyone – first the games between
-  players of the same club, last those between neighbours in strength (…, 5–6, 3–4 and 1–2 at the very end;
-  the same club goes first even then); in between players far apart in strength first. Within this as few
-  players as possible play twice in a row. The order follows the positions (strongest first, also after the TK
-  moved a player); it is worked out when shown, not stored – a game's number only identifies its pairing.
+- **Order of the games** in a group (decided 2026-12-16, in passes 2026-12-17): everyone against everyone in
+  **passes** ("Durchgänge"): in each pass every player plays once – with an odd number of players one sits out,
+  each player once. The games of a pass can be played at the same time, so nobody waits while a few players of
+  one club play a series of games among themselves. Of all ways to split the games into passes (1 for 3–4
+  players, 6 for 5–6, 6240 for 7–8; beyond that the circle method) the order best meets, in this priority:
+  1. the games between players of the same club early – as many as possible in the first pass, then in the
+     second, …; first in their pass (three players of a club: one of their games in each of passes 1–3);
+  2. the games between neighbours in strength in the last pass: …, 5–6, 3–4 and 1–2 at the very end (1–2 last
+     has priority, then 3–4, …); neighbours of the same club count as the same club (1.) and play first;
+  3. as few players as possible play twice in a row (end of a pass, start of the next);
+  4. passes with players close in strength late (each game weighs (n − distance)²); within a pass far apart
+     first.
+  The order follows the positions (strongest first, also after the TK moved a player); it is worked out when
+  shown, not stored – a game's number only identifies its pairing. Group page, result form and sheet show the
+  passes ("1. Durchgang", …).
 - **Results**: as in the league – any logged-in user enters a group's results (set scores per game in the
   fixed order, statuses of the players) while the season is not over (afterwards only the TK), the TK
   corrects. "Unbekannter Spieler" is not needed (the players
@@ -455,8 +465,9 @@ for **individual tournaments** of players (singles now, doubles possible later);
 - **Sheet to print** (decided 2026-12-16): a published group without results has a button for its sheet as a
   PDF (A4, one page up to 7 players; no login needed, as the group page shows the same): tournament with region and season, category,
   round, group, date, venue and group leader (a line to fill in where missing), a QR code to the group page, the
-  players (classification, club; blank wins and sets) and the games in playing order (blank sets 1–5 and
-  winner). The sheet is always blank, also once results are entered.
+  players (classification, club; blank wins and sets) and the games in playing order by pass (blank sets 1–5 and
+  winner; for more than 15 games without the headings "Spieler" and "Spiele" and with lower rows). The sheet is
+  always blank, also once results are entered.
 - **Photo of the filled-in sheet** (decided 2026-12-16): as for league matches (§2.2.4), the group page has
   "Matchblatt fotografieren" for users who may enter results – for the TK also once all games are entered
   (correction). Claude reads the photo, the result form is **prefilled but not saved**; saving keeps the photo

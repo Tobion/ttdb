@@ -170,7 +170,7 @@ final class TournamentController extends AbstractController
             [
                 'group' => $group,
                 'form' => $form,
-                'order' => $this->gameOrder->of($group),
+                'passes' => $this->gameOrder->passes($group),
                 'correct' => $correct,
                 'prefill' => $prefill,
             ],

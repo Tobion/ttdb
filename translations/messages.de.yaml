@@ -577,6 +577,7 @@ tournament:
     highlight: Spiele hervorheben
     players: Spieler
     games: Spiele
+    pass: '%number%. Durchgang'
     no_results_yet: Noch keine Resultate erfasst.
     sign_in_to_enter: ', um Resultate zu erfassen.'
     provisional: Vorläufige Tabelle – die Punkte werden vergeben, sobald alle Spiele der Gruppe erfasst sind.

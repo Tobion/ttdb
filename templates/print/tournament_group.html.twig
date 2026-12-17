@@ -34,9 +34,15 @@
             .grid th { height: 6mm; background: #e8e8e8; font-size: 8pt; }
             .grid .center { padding: 0 0.5mm; text-align: center; white-space: nowrap; }
             .grid .long { font-size: 7pt; line-height: 1; }
-            .compact .grid td { height: 6mm; }
+            .grid .pass td { height: 4.5mm; padding-top: 1mm; border-left: 0; border-right: 0; font-size: 7.5pt; font-weight: bold; vertical-align: bottom; }
+            /* Big groups: without the headings (the tables' column headers say enough) and with lower rows. */
+            .compact h2 { display: none; }
+            .compact .players { margin-top: 4mm; }
+            .compact .games { margin-top: 4mm; }
+            .compact .grid td { height: 5.6mm; }
             .compact .grid th { height: 5mm; }
-            .compact h2 { margin-top: 3mm; }
+            .compact .players td { height: 5.4mm; }
+            .compact .grid .pass td { height: 3.6mm; padding-top: 0.3mm; }
         </style>
     </head>
     <body{% if games|length > 15 %} class="compact"{% endif %}>
@@ -69,7 +75,7 @@
         </table>
 
         <h2>{{ 'tournament.players'|trans }}</h2>
-        <table class="grid">
+        <table class="grid players">
             <thead>
                 <tr>
                     <th class="center" style="width: 6%"></th>
@@ -96,7 +102,7 @@
         </table>
 
         <h2>{{ 'tournament.games'|trans }}</h2>
-        <table class="grid">
+        <table class="grid games">
             <thead>
                 <tr>
                     <th class="center" style="width: 5%"></th>
@@ -107,14 +113,19 @@
                 </tr>
             </thead>
             <tbody>
-                {% for item in games %}
-                    <tr>
-                        <td class="center">{{ loop.index }}</td>
-                        {{ _self.name(item.home) }}
-                        {{ _self.name(item.away) }}
-                        {% for set in 1..5 %}<td class="center">:</td>{% endfor %}
-                        <td></td>
-                    </tr>
+                {% for pass in passes %}
+                    {# Every pass has the same number of games. #}
+                    {% set offset = loop.index0 * pass|length %}
+                    <tr class="pass"><td colspan="9">{{ 'tournament.pass'|trans({'%number%': loop.index}) }}</td></tr>
+                    {% for item in pass %}
+                        <tr>
+                            <td class="center">{{ offset + loop.index }}</td>
+                            {{ _self.name(item.home) }}
+                            {{ _self.name(item.away) }}
+                            {% for set in 1..5 %}<td class="center">:</td>{% endfor %}
+                            <td></td>
+                        </tr>
+                    {% endfor %}
                 {% endfor %}
             </tbody>
         </table>

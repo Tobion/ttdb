@@ -24,7 +24,8 @@ final class GroupSheetPrompt
         venue and group leader. Then the table of the players, with their number of wins and their sets
         ("won:lost") written by hand. Then the table of the games, one per row: row number, player A,
         player B, the columns "1. Satz" to "5. Satz" for the set scores and the winner ("Sieger"). The
-        player names are printed, the results are handwritten. Some groups use another form with the same
+        games are grouped into passes by rows like "1. Durchgang": those rows are not games. The player
+        names are printed, the results are handwritten. Some groups use another form with the same
         content.
 
         Reading rules:

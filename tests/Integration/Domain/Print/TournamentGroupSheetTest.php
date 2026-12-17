@@ -59,7 +59,11 @@ final class TournamentGroupSheetTest extends KernelTestCase
         );
 
         $games = $sheet->filter('table.grid')->last();
-        self::assertCount(6, $games->filter('tbody tr'));
+        self::assertSame(
+            ['1. Durchgang', '1', '2', '2. Durchgang', '3', '4', '3. Durchgang', '5', '6'],
+            $games->filter('tbody tr td:first-child')->each(static fn(Crawler $cell): string => $cell->text()),
+            'the games numbered by pass, everyone once per pass',
+        );
         self::assertSame(
             ['', 'Spieler A', 'Spieler B', '1. Satz', '2. Satz', '3. Satz', '4. Satz', '5. Satz', 'Sieger'],
             $games->filter('th')->each(static fn(Crawler $cell): string => $cell->text()),

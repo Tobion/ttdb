@@ -172,6 +172,7 @@ final readonly class TournamentView
      *     table: list<GroupStanding>,
      *     complete: bool,
      *     games: list<array{number: int, home: TournamentEntry, away: TournamentEntry, game: ?Game}>,
+     *     passes: list<list<array{number: int, home: TournamentEntry, away: TournamentEntry, game: ?Game}>>,
      *     entries: array<string, TournamentEntry>,
      *     clubs: array<string, string>,
      *     classifications: array<string, int>,
@@ -201,18 +202,21 @@ final readonly class TournamentView
             $group->round->competition->season,
         );
 
+        $passes = array_map(
+            static fn(array $pass): array => array_map(static fn(array $item): array => [
+                'number' => $item[0],
+                'home' => $item[1],
+                'away' => $item[2],
+                'game' => $byNumber[$item[0]] ?? null,
+            ], $pass),
+            $this->gameOrder->passes($group, $registrations),
+        );
+
         return [
             'table' => $this->scoring->groupTable($group),
             'complete' => TournamentScoring::isComplete($group),
-            'games' => array_map(
-                static fn(array $item): array => [
-                    'number' => $item[0],
-                    'home' => $item[1],
-                    'away' => $item[2],
-                    'game' => $byNumber[$item[0]] ?? null,
-                ],
-                $this->gameOrder->of($group, $registrations),
-            ),
+            'games' => array_merge(...$passes),
+            'passes' => $passes,
             'entries' => $entries,
             'clubs' => array_map(
                 static fn(TournamentEntry $entry): string => (
