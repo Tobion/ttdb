@@ -382,6 +382,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
     private function upload(): void
     {
         $crawler = $this->client->request('GET', $this->groupUrl());
+        self::assertSelectorTextContains('#scoresheet-help[popover]', 'Matchblatt der Gruppe');
         $form = $crawler->selectButton('Foto erkennen')->form();
         $photo = $form['scoresheet[photo]'];
         \assert($photo instanceof FileFormField, description: 'file input');

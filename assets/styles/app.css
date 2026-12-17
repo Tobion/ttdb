@@ -36,6 +36,11 @@
     select {
         font: inherit;
     }
+
+    /* The hidden attribute always wins over a component's display (e.g. .button). */
+    [hidden] {
+        display: none !important;
+    }
 }
 
 @layer tokens {
@@ -584,23 +589,49 @@
         }
     }
 
+    /* Links, <button>s and file input labels look the same: primary (accent) for the main action, secondary
+       (outlined) for alternatives. Both have a 1px border (the primary one shown on hover), so they are the same
+       height. */
     .button {
+        display: inline-block;
         justify-self: start;
         padding: var(--space-2) var(--space-4);
-        border: 0;
+        border: 1px solid transparent;
         border-radius: var(--radius);
         background: var(--color-accent);
         color: var(--color-accent-contrast);
+        font: inherit;
         font-weight: 600;
+        line-height: 1.5;
+        text-decoration: none;
         cursor: pointer;
 
         &:hover {
+            border-color: color-mix(in srgb, var(--color-accent), var(--color-text) 25%);
             filter: brightness(1.1);
+            text-decoration: none;
+        }
+    }
+
+    .button--secondary {
+        border-color: var(--color-border);
+        background: var(--color-surface);
+        color: var(--color-text);
+
+        &:hover {
+            filter: none;
+            border-color: var(--color-text-muted);
+        }
+
+        &.is-busy {
+            opacity: 0.6;
+            pointer-events: none;
         }
     }
 
     .button--link {
         padding: 0;
+        border: 0;
         background: none;
         color: var(--color-accent);
         font-weight: inherit;
@@ -921,6 +952,27 @@
         margin: 0;
     }
 
+    /* "?" opening an explanation (Popover API). */
+    .help-trigger {
+        display: inline-grid;
+        place-items: center;
+        inline-size: 1.75rem;
+        block-size: 1.75rem;
+        padding: 0;
+        border: 1px solid var(--color-border);
+        border-radius: 50%;
+        background: var(--color-surface);
+        color: var(--color-text-muted);
+        font: inherit;
+        font-weight: 600;
+        cursor: help;
+
+        &:hover {
+            border-color: var(--color-text);
+            color: var(--color-text);
+        }
+    }
+
     /* The file input stays focusable (keyboard), its label is the visible button. */
     .visually-hidden-input {
         position: absolute;
@@ -933,20 +985,6 @@
         &:focus-visible ~ label {
             outline: 2px solid var(--color-focus);
             outline-offset: 2px;
-        }
-    }
-
-    .button--secondary {
-        display: inline-block;
-        background: var(--color-surface);
-        color: var(--color-text);
-        border: 1px solid var(--color-border);
-        font-weight: 600;
-        cursor: pointer;
-
-        &.is-busy {
-            opacity: 0.6;
-            pointer-events: none;
         }
     }
 

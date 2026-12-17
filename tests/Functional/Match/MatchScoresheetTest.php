@@ -267,6 +267,12 @@ final class MatchScoresheetTest extends WebTestCase
         $this->client->loginUser(AppUserFactory::createOne());
         $this->client->request('GET', $this->matchUrl());
         self::assertSelectorExists('.actions .scoresheet-upload', 'Next to "Resultat erfassen"');
+        self::assertSelectorExists(
+            '.scoresheet-upload button[popovertarget="scoresheet-help"]',
+            'The explanation behind "?"',
+        );
+        self::assertSelectorTextContains('#scoresheet-help[popover]', 'an Anthropic (Claude) übermittelt');
+        self::assertSelectorExists('#scoresheet-help a[href="/privacy"]');
         $this->client->request('GET', $this->matchUrl() . '/edit');
         self::assertSelectorNotExists('.scoresheet-upload', 'Not on the edit page');
 

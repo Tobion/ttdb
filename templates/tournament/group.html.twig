@@ -35,9 +35,8 @@
         <div class="actions">
             {% if can_report %}<a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ (started ? 'tournament.edit_results' : 'tournament.enter_results')|trans }}</a>{% endif %}
             {% if can_print %}<a class="button button--secondary" href="{{ path('app_tournament_group_scoresheet', {id: group.id}) }}" target="_blank" rel="noopener">{{ 'tournament.sheet.print'|trans }}</a>{% endif %}
-            {% if scoresheet_form %}{% include 'scoresheet/_upload.html.twig' with {form: scoresheet_form} only %}{% endif %}
+            {% if scoresheet_form %}{% include 'scoresheet/_upload.html.twig' with {form: scoresheet_form, texts: 'scoresheet.group'} only %}{% endif %}
         </div>
-        {% if scoresheet_form %}<p class="hint">{{ 'scoresheet.group.intro'|trans }} {{ 'scoresheet.group.privacy'|trans }} <a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a></p>{% endif %}
     {% endif %}
 
     <div data-controller="tournament-group">

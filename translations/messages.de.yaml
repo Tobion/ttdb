@@ -673,6 +673,7 @@ club_profile:
 
 scoresheet:
     upload: Matchblatt fotografieren
+    help: So funktioniert die Fotoerkennung
     intro: Fotografiere das ausgefüllte Matchblatt – die Angaben werden erkannt und im Spielbericht eingetragen, du prüfst sie und speicherst.
     recognize: Foto erkennen
     progress: Das Foto wird gelesen … einen Moment bitte.

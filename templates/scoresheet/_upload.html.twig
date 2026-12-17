@@ -1,4 +1,7 @@
-{# The photo button (ScoresheetUploadForm): choosing a photo uploads it right away. #}
+{#
+    The photo button (ScoresheetUploadForm): choosing a photo uploads it right away. "texts": translation key prefix
+    ("scoresheet" or "scoresheet.group") of the explanation, shown in a popover behind the "?" button.
+#}
 {{
     form_start(
         form,
@@ -17,5 +20,9 @@
     {{ form_errors(form.photo) }}
     <button type="submit" class="button" data-scoresheet-upload-target="button">{{ 'scoresheet.recognize'|trans }}</button>
     <span class="hint" data-scoresheet-upload-target="progress" hidden role="status">{{ 'scoresheet.progress'|trans }}</span>
+    <button type="button" class="help-trigger" popovertarget="scoresheet-help" aria-label="{{ 'scoresheet.help'|trans }}" title="{{ 'scoresheet.help'|trans }}">?</button>
+    <div id="scoresheet-help" popover class="details-popover details-popover--wrap">
+        {{ (texts ~ '.intro')|trans }} {{ (texts ~ '.privacy')|trans }} <a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a>
+    </div>
     {{ form_rest(form) }}
 {{ form_end(form) }}
