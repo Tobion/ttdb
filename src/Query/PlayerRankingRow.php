@@ -29,7 +29,7 @@ final readonly class PlayerRankingRow
     ) {}
 
     /**
-     * Played in the current or the previous season (only active players have a rank).
+     * Played in a season that started in the last two years (only active players have a rank).
      */
     public function active(): bool
     {

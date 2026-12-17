@@ -22,6 +22,7 @@ use App\Factory\CompetitionFactory;
 use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Factory\VenueFactory;
@@ -493,6 +494,22 @@ final class PlayerAndClubPagesTest extends WebTestCase
         $rows = $crawler->filter('table.ranking-table tbody tr.ranking-table__inactive');
         self::assertCount(6, $rows);
         self::assertSame('–', $rows->eq(0)->filter('td')->first()->text(), 'no rank');
+    }
+
+    #[Test]
+    public function playersOfARegionWithoutRecentSeasonsAreInactive(): void
+    {
+        // The region's newest season started more than two years ago: not current anymore, whatever its own seasons.
+        SeasonFactory::new()->forYear(2027)->current()->create();
+        $region = RegionFactory::createOne(['name' => 'Bern', 'shortName' => 'BE', 'slug' => 'bern']);
+        $fixture = new MatchFixture(season: SeasonFactory::new()->forYear(2024)->create(['region' => $region]));
+        $this->enterResult($fixture);
+
+        $this->client->request('GET', '/players');
+        self::assertSelectorTextContains('main', 'Keine Spieler gefunden.');
+
+        $this->client->request('GET', '/players?inactive=1');
+        self::assertSelectorCount(6, 'table.ranking-table tbody tr.ranking-table__inactive');
     }
 
     private function enterResult(MatchFixture $fixture): void

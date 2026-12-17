@@ -777,8 +777,9 @@ players stay one record across regions and joint tournaments are possible later.
   - `/` lists **all current seasons** (each with its latest results and upcoming matches) – with a
     single region it looks as before.
   - `/clubs` shows all clubs on one page, grouped by region.
-  - `/players` (Elo ranking): "active" = played in a current season or the previous season of any
-    region; the club column comes from the latest registration (any region).
+  - `/players` (Elo ranking): "active" = played in a season of any region that started in the last two
+    years (decided 2026-12-17; normally the current and the previous one – a region without recent seasons
+    has no active players); the club column comes from the latest registration (any region).
   - Search: players registered in any current season rank first; results show the region with the
     season ("Muster AG, ZH 2027/28").
 - **Elo and classifications are global**:
@@ -916,7 +917,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
 | `/tournament/{uuid}` | Tournament (e.g. RLT): rounds and groups per category, cumulative ranking, final |
 | `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in, while the season is not over; TK corrects); `/scoresheet.pdf` blank sheet to print; `/scoresheet` photo upload (§2.3) |
-| `/players` | **Elo ranking** across seasons ("Spieler" in the main navigation, after "Vereine"): every player's latest rating; by default only active players (played in the current or the previous season), ranked; "inklusive inaktive" adds the others greyed out without rank. Columns: rank, player (→ career page), club and classification of the latest season (the classification the Elo maps to in brackets when it differs), Elo, trend (change over the last 12 months), highest Elo (date on hover), singles, last game. Filters club and name; sortable by Elo, trend or singles (column headers). |
+| `/players` | **Elo ranking** across seasons ("Spieler" in the main navigation, after "Vereine"): every player's latest rating; by default only active players (played in a season that started in the last two years), ranked; "inklusive inaktive" adds the others greyed out without rank. Columns: rank, player (→ career page), club and classification of the latest season (the classification the Elo maps to in brackets when it differs), Elo, trend (change over the last 12 months), highest Elo (date on hover), singles, last game. Filters club and name; sortable by Elo, trend or singles (column headers). |
 | `/elo` | **How the Elo works** (linked from the career page and the ranking): what counts, the formula with an example table (difference → win chance, points for the stronger/weaker winner), starting values, classification by the Elo ranges (the current season's table). |
 | `/club/{club-slug}/history` | Club history ("Geschichte" tab after the season tabs): **titles** per competition and category and the **number of promotions and relegations** (the ▲/▼ below) (league: group won with all matches finished, category A = Regionalmeister; cup: final won; one line per category with its seasons) and a **league table with one row per season and one column per team number** – category (shaded by level) and final rank, ▲/▼ when the same team number plays a category higher/lower the next season (compared by the category letter – the sort only orders one competition; a season with a second league phase, as 2009/10, shows both: "C 6. → D 8.", the last one is compared), linked to the group table. Cup teams only count as titles (several per season and category, no continuity). |
 | `/calendar/team/{uuid}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |

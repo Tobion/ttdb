@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {#
-    Elo ranking across seasons (SPEC §2.5): active players (current or previous season) by their latest rating;
+    Elo ranking across seasons (SPEC §2.5): active players (a season started in the last two years) by their latest rating;
     filters club, name, inactive players; column headers sort.
 #}
 {% block title %}{{ 'ranking.title'|trans }} – {{ parent() }}{% endblock %}
