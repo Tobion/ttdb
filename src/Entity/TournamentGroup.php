@@ -224,20 +224,34 @@ final class TournamentGroup
         $away = $this->atPosition($awayPosition);
         $definition = new GameDefinition($number, GameType::Single, $homePosition . '–' . $awayPosition, [], []);
 
-        foreach ($this->games as $game) {
-            if ($game->number !== $number) {
-                continue;
-            }
+        $existing = $this->games->findFirst(static fn(int $key, Game $game): bool => $game->number === $number);
 
-            $game->change($result, [$home->player], [$away->player]);
+        if (null !== $existing) {
+            $existing->change($result, [$home->player], [$away->player]);
 
-            return $game;
+            return $existing;
         }
 
         $game = new Game($this, $definition, $result, [$home->player], [$away->player]);
         $this->games->add($game);
 
         return $game;
+    }
+
+    /**
+     * Takes back an entered game (the TK empties it in the result form): not entered again.
+     */
+    public function removeGame(int $number): void
+    {
+        if (!$this->isPublished()) {
+            throw new \LogicException('Results can only be entered for published groups.');
+        }
+
+        $game = $this->games->findFirst(static fn(int $key, Game $game): bool => $game->number === $number);
+
+        if (null !== $game) {
+            $this->games->removeElement($game);
+        }
     }
 
     public function atPosition(int $position): TournamentEntry

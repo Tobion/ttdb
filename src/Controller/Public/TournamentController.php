@@ -179,11 +179,11 @@ final class TournamentController extends AbstractController
     }
 
     /**
-     * The entered games; empty rows are skipped (not entered yet), read-only ones too.
+     * The entered games; empty rows as null (not entered or taken back), read-only ones skipped.
      *
      * @param list<int> $readOnly game numbers that may not be changed
      *
-     * @return array<int, GameResult>|null null when a game has errors (added to the form)
+     * @return array<int, ?GameResult>|null null when a game has errors (added to the form)
      */
     private function parse(GroupResultData $data, FormInterface $form, array $readOnly): ?array
     {
@@ -191,7 +191,14 @@ final class TournamentController extends AbstractController
         $valid = true;
 
         foreach ($data->games as $number => $input) {
-            if (in_array($number, $readOnly, strict: true) || self::isEmpty($input)) {
+            if (in_array($number, $readOnly, strict: true)) {
+                continue;
+            }
+
+            // An empty row: not entered yet, or an entered game taken back (the TK only, others can't change it)
+            if (self::isEmpty($input)) {
+                $results[$number] = null;
+
                 continue;
             }
 

@@ -71,7 +71,8 @@ final class MatchPageTest extends WebTestCase
             (string) $mapLink,
         );
         self::assertStringEndsWith('Z%C3%BCrich', (string) $mapLink);
-        self::assertSelectorCount(1, '.match-venue a');
+        self::assertSelectorTextContains('.match-meta', 'Halle Heim, ');
+        self::assertSelectorExists('.match-meta a[href*="#venue-"]', 'the name links to the venue');
         self::assertSelectorNotExists('a:contains("Resultat erfassen")');
         self::assertSelectorTextContains('main', 'Melde dich an, um das Resultat zu erfassen.');
 
@@ -86,6 +87,8 @@ final class MatchPageTest extends WebTestCase
         self::mockTime('2028-07-01 12:00');
         $this->client->request('GET', $this->url());
         self::assertSelectorTextContains('main', 'Noch kein Resultat erfasst.');
+        self::assertSelectorTextContains('.match-meta', 'Halle Heim, ');
+        self::assertSelectorNotExists('a.map-link', 'no way to the venue for a past date');
         self::assertSelectorTextNotContains('main', 'Melde dich an');
 
         $this->client->loginUser(AppUserFactory::createOne());
@@ -133,7 +136,7 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Erfasst von Erika Erfasser am 07.09.2027 23:00');
         self::assertSelectorTextNotContains('main', 'Geändert', 'Not changed by the TK');
         self::assertSelectorTextContains('table.games', '11:5');
-        self::assertSelectorNotExists('.map-link', 'Map link only before the match');
+        self::assertSelectorExists('.map-link', 'the map link up to the day of the match, also with a result');
         self::assertSelectorTextContains('table.games', '12:10');
         self::assertSelectorTextContains('table.games', 'Unbekannter Spieler (wo)');
         self::assertSelectorTextContains('table.lineup', 'Spieler, Heim1');

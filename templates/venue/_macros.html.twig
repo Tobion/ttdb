@@ -5,3 +5,12 @@
         <a class="map-link" href="https://www.google.com/maps/search/?{{ {api: 1, query: venue.name ~ ', ' ~ address.street ~ ', ' ~ (address.zip ? address.zip ~ ' ') ~ address.city}|url_encode }}" target="_blank" rel="noopener">{{ 'venue.map'|trans }}</a>
     {% endif %}
 {%- endmacro %}
+
+{# A venue with its full address, the name linking to it on its club's page; the map link only for a date today or later. #}
+{% macro venue(venue, at) -%}
+    {% set address = venue.address %}
+    <a href="{{ path('app_club_show', {slug: venue.club.slug}) }}#venue-{{ venue.id }}">{{ venue.name }}</a>
+    {%- if address.street %}, {{ address.street }}{% endif %}
+    {%- if address.city %}, {{ address.zip ? address.zip ~ ' ' }}{{ address.city }}{% endif %}
+    {%- if is_today_or_later(at) and address.street and address.city %} · {{ _self.map_link(venue) }}{% endif %}
+{%- endmacro %}

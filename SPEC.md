@@ -903,7 +903,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
 | `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |
-| `/match/{uuid}` | Match report (league or cup); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten" (TK) |
+| `/match/{uuid}` | Match report (league or cup): date and venue with its full address (the name links to the venue on the club page; Google Maps link up to the day of the match – the same on the tournament group page); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten" (TK) |
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
 | `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs, grouped by region – not season-scoped |

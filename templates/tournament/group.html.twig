@@ -24,7 +24,7 @@
         <p class="match-venue">
             {%- if group.scheduledAt %}{{ group.scheduledAt|format_datetime(pattern: "EEEE, dd.MM.yyyy, HH:mm 'Uhr'", locale: 'de_CH') }}{% endif %}
             {%- if group.scheduledAt and group.venue %} · {% endif %}
-            {%- if group.venue %}<a href="{{ path('app_club_show', {slug: group.venue.club.slug}) }}#venue-{{ group.venue.id }}">{{ group.venue.name }}</a>{% endif -%}
+            {%- if group.venue %}{{ venue_macros.venue(group.venue, group.scheduledAt) }}{% endif -%}
         </p>
     {% endif %}
     {% if group.leader %}<p class="match-venue">{{ 'tournament.leader'|trans }}: {{ group.leader.player.person.fullName }}</p>{% endif %}

@@ -28,15 +28,8 @@
         {% else %}
             {{ 'match.no_date'|trans }}
         {% endif %}
-        {% if match.venue %}· <span><a href="{{ path('app_club_show', {slug: match.venue.club.slug}) }}#venue-{{ match.venue.id }}">{{ match.venue.name }}</a>{% if match.venue.address.city %}, {{ match.venue.address.city }}{% endif %}</span>{% endif %}
+        {% if match.venue %}· <span>{{ venue_macros.venue(match.venue, match.scheduledAt) }}</span>{% endif %}
     </p>
-    {% if match.venue and not match.hasResult() %}
-        <p class="match-venue">
-            {%- set address = match.venue.address -%}
-            {{ match.venue.name }}{% if address.street %}, {{ address.street }}, {{ address.zip }} {{ address.city }}{% endif %}
-            · {{ venue_macros.map_link(match.venue) }}
-        </p>
-    {% endif %}
     {% for change in report.scheduleChanges %}
         {% if change.oldScheduledAt %}
             <p class="hint">{{ 'match.postponed_from'|trans({'%date%': change.oldScheduledAt|date('d.m.Y H:i')}) }}</p>

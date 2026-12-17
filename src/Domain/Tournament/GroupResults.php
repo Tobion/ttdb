@@ -15,8 +15,8 @@ use App\Entity\TournamentGroup;
 final class GroupResults
 {
     /**
-     * @param array<int, GameResult> $results by game number ({@see GameOrder}); missing: not
-     *                                         entered yet
+     * @param array<int, ?GameResult> $results by game number ({@see GameOrder}); null: emptied (an entered game is
+     *                                          removed), missing: left as it is
      * @param array<string, EntryStatus> $statuses by entry id
      */
     public static function record(TournamentGroup $group, array $results, array $statuses): void
@@ -29,11 +29,19 @@ final class GroupResults
         }
 
         foreach (GameOrder::pairs($group->entries->count()) as $index => [$home, $away]) {
-            $result = $results[$index + 1] ?? null;
-
-            if (null !== $result) {
-                $group->recordGame($index + 1, $home, $away, $result);
+            if (!array_key_exists($index + 1, $results)) {
+                continue;
             }
+
+            $result = $results[$index + 1];
+
+            if (null === $result) {
+                $group->removeGame($index + 1);
+
+                continue;
+            }
+
+            $group->recordGame($index + 1, $home, $away, $result);
         }
     }
 

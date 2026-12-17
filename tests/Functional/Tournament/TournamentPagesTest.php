@@ -17,6 +17,7 @@ use App\Entity\TournamentGroup;
 use App\Entity\TournamentRound;
 use App\Factory\AppUserFactory;
 use App\Factory\ClassificationFactory;
+use App\Factory\VenueFactory;
 use App\Repository\TournamentEntryRepository;
 use App\Repository\TournamentGroupRepository;
 use App\Tests\Support\NoMissingTranslationsTrait;
@@ -405,9 +406,15 @@ final class TournamentPagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(404, 'draft');
 
         $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $group = $this->roundGroups()[0];
+        $venue = VenueFactory::createOne(['name' => 'Halle Nord']);
+        $group->schedule($group->scheduledAt, $venue, null);
         $this->service(EntityManagerInterface::class)->flush();
 
         $this->client->request('GET', $url);
+        self::assertSelectorTextContains('.match-venue', 'Halle Nord, ' . ($venue->address->street ?? ''));
+        self::assertSelectorExists('.match-venue a[href*="#venue-"]', 'the name links to the venue');
+        self::assertSelectorExists('.match-venue a.map-link', 'the way there before the date');
         $this->client->clickLink('Matchblatt drucken (PDF)');
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
@@ -430,8 +437,43 @@ final class TournamentPagesTest extends WebTestCase
         );
         $this->client->followRedirect();
         self::assertSelectorNotExists('a[href$="/scoresheet.pdf"]');
+        self::mockTime('2028-07-01 12:00');
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('.match-venue', 'Halle Nord, ' . ($venue->address->street ?? ''));
+        self::assertSelectorNotExists('.match-venue a.map-link', 'no way there after the date');
         $this->client->request('GET', $url . '/scoresheet.pdf');
         self::assertResponseIsSuccessful();
+    }
+
+    #[Test]
+    public function theTkTakesBackAnEnteredGameByEmptyingIt(): void
+    {
+        $this->registerAll();
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->publish($this->fixture->rounds[1], $this->fixture->categories[1]);
+        $this->service(EntityManagerInterface::class)->flush();
+        $url = '/tournament-group/' . $this->roundGroups()[0]->id->toRfc4122();
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+
+        $this->client->request('GET', $url . '/edit');
+        $this->client->submitForm('Resultate speichern', [
+            'group_result[games][1][outcome]' => 'walkover_home',
+            'group_result[games][2][outcome]' => 'not_played',
+            'group_result[games][3][setScore]' => '3:1',
+        ]);
+        $this->client->followRedirect();
+        self::assertSame(3, $this->gamesOfFirstGroup());
+
+        $this->client->request('GET', $url . '/edit');
+        $this->client->submitForm('Resultate speichern', [
+            'group_result[games][1][outcome]' => '',
+            'group_result[games][2][outcome]' => '',
+            'group_result[games][3][setScore]' => '',
+        ]);
+        $this->client->followRedirect();
+        self::assertSame(0, $this->gamesOfFirstGroup(), 'walkover, not played and the set result taken back');
+        self::assertSelectorTextContains('main', 'Noch keine Resultate erfasst.');
     }
 
     #[Test]
@@ -681,6 +723,13 @@ final class TournamentPagesTest extends WebTestCase
             $this->fixture->rounds[1],
             $this->fixture->categories[1],
         );
+    }
+
+    private function gamesOfFirstGroup(): int
+    {
+        $this->service(EntityManagerInterface::class)->clear();
+
+        return $this->roundGroups()[0]->games->count();
     }
 
     /**
