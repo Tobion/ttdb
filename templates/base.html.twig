@@ -48,7 +48,10 @@
         {% set nav_regions = nav_regions() %}
         <header class="site-header{{ nav_regions ? ' site-header--regions' }}">
             <div class="container site-header__inner">
-                <a class="site-header__brand" href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>{{ 'app.name'|trans }}</a>
+                <a class="site-header__brand" href="{{ path('app_home') }}" {{ app.current_route == 'app_home' ? 'aria-current="page"' }}>
+                    <img src="{{ asset('favicon.svg') }}" alt="" width="28" height="28">
+                    {{ 'app.name'|trans }}
+                </a>
                 <nav class="site-nav" aria-label="{{ 'layout.main_navigation'|trans }}">
                     <ul>
                         {% block navigation %}

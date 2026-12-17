@@ -188,9 +188,29 @@
     }
 
     .site-header__brand {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
         font-weight: 700;
         color: var(--color-text);
         text-decoration: none;
+
+        /* The icon has a transparent margin: its board lines up with the content below. */
+        > img {
+            margin-inline-start: -0.25rem;
+        }
+    }
+
+    /* Small screens: name and account fit on one line from 320px. */
+    @media (width < 40rem) {
+        .site-header__inner {
+            column-gap: var(--space-2);
+        }
+
+        .site-header__brand > img {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
     }
 
     .site-nav > ul {

@@ -31,6 +31,9 @@ final class HomeControllerTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertSelectorExists('head link[rel="icon"][href="/favicon.svg"][type="image/svg+xml"]');
+        // Next to the name in the header, too; decorative, the link is named by its text.
+        self::assertSelectorExists('a.site-header__brand[href="/"] img[src="/favicon.svg"][alt=""]');
+        self::assertSelectorTextSame('a.site-header__brand', 'Firmensport Tischtennis');
         self::assertSelectorExists('head link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]');
         self::assertSelectorExists('head link[rel="manifest"][href="/site.webmanifest"]');
         // Description and link preview (Open Graph) with the icon as image.
