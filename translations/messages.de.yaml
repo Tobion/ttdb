@@ -64,6 +64,7 @@ home:
     set_current_season: Aktuelle Saison im Admin festlegen
     schedule_all: Alle Spiele und Resultate, filterbar nach Verein und Mannschaft
     latest_results: Letzte Resultate
+    awaiting_result: Resultat ausstehend
     upcoming: Nächste Spiele
 
 error:

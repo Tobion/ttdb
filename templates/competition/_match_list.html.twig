@@ -1,4 +1,4 @@
-{# Match list: "matches" (list of TeamMatch); "show_group" adds the category/group column; the winner in bold. #}
+{# Match list: "matches" (list of TeamMatch); "show_group" adds the category/group column, "show_region" the region's short name in it (matches of several regions); the winner in bold. #}
 {% import 'match/_macros.html.twig' as m %}
 {% if matches is empty %}
     <p class="hint">{{ 'schedule.no_matches'|trans }}</p>
@@ -35,6 +35,7 @@
                         {% if show_group|default(false) %}
                             <td>
                                 {% if match.group %}<a href="{{ path('app_group_show', {id: match.group.id}) }}">{{ match.group.name }}</a>{% elseif match.cupRound %}{% if match.category %}<a href="{{ path('app_cup_show', {id: match.competition.id}) }}#{{ match.category.id }}">{{ match.competition.name }} {{ match.category.name }}</a>{% else %}{{ match.competition.name }}{% endif %}, {{ 'match.cup_round'|trans({'%round%': match.cupRound}) }}{% endif %}
+                                {%- if show_region|default(false) %} <span class="hint">({{ match.competition.season.region.shortName }})</span>{% endif %}
                             </td>
                         {% endif %}
                         {# The winner in bold (a result, no draw). #}

@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Home page: the TK's start page text, links into the current season (league, cup, schedule), latest results and upcoming matches of the current season (news follow in M11).
+ * Home page: the TK's start page text, links into the current season (league, cup, schedule), latest results, played matches still awaiting their result and upcoming matches across the current seasons (news follow in M11).
  */
 final class HomeController extends AbstractController
 {
@@ -38,13 +38,15 @@ final class HomeController extends AbstractController
 
         return $this->render('home/index.html.twig', [
             'text' => $this->contentBlocks->findOneBy(['key' => ContentKey::Home])?->body,
-            // The current season of every region (SPEC §2.9), each with its competitions and matches.
+            // The current season of every region (SPEC §2.9), each with its competitions.
             'current_seasons' => array_map(fn(Season $season): array => [
                 'season' => $season,
                 'competitions' => $this->competitions->findBySeason($season),
-                'latest_results' => $this->matches->findLatestResults($season, self::LIST_LENGTH),
-                'upcoming' => $this->matches->findUpcoming($season, $now, self::LIST_LENGTH),
             ], $current),
+            // One list each across the current seasons of all regions.
+            'latest_results' => $this->matches->findLatestResults($current, self::LIST_LENGTH),
+            'awaiting_result' => $this->matches->findAwaitingResult($current, $now),
+            'upcoming' => $this->matches->findUpcoming($current, $now, self::LIST_LENGTH),
             // Without a current season: the seasons there are (newest first).
             'seasons' => [] === $current ? $this->seasons->findAllNewestFirst() : [],
         ]);

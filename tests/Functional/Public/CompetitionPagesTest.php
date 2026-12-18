@@ -12,6 +12,7 @@ use App\Entity\MatchGroup;
 use App\Factory\AppUserFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\PersonFactory;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Tests\Functional\Match\MatchFixture;
@@ -57,11 +58,62 @@ final class CompetitionPagesTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('main', 'Nächste Spiele');
         self::assertSelectorTextContains('main table.match-list', 'Heim 1');
+        self::assertSelectorTextNotContains('main table.match-list', '(Zürich)', 'a single region: not named');
         self::assertSelectorExists(
             sprintf('nav a[href="/league/%s"]', $this->fixture->match->competition->id->toRfc4122()),
             '"Meisterschaft" shows the league standings',
         );
         self::assertSelectorExists('.season-cards a[href="/season/zh-2027-28/schedule"]');
+    }
+
+    #[Test]
+    public function homeListsPlayedMatchesStillAwaitingTheirResult(): void
+    {
+        $this->client->request('GET', '/');
+        self::assertSelectorTextNotContains('main', 'Resultat ausstehend', 'nothing played yet');
+
+        self::mockTime('2027-09-07 22:00');
+        $this->client->enableProfiler();
+        $crawler = $this->client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        // The match is listed under "Resultat ausstehend" and no longer under "Nächste Spiele".
+        $awaiting = $crawler->filterXPath('//main//h2[.="Resultat ausstehend"]/following-sibling::div[1]');
+        self::assertStringContainsString('Heim 1', $awaiting->text());
+        self::assertStringContainsString('offen', $awaiting->text());
+        $upcoming = $crawler->filterXPath('//main//h2[.="Nächste Spiele"]/following-sibling::*[1]');
+        self::assertSame('Keine Spiele.', $upcoming->text());
+    }
+
+    #[Test]
+    public function homeListsTheMatchesOfAllRegionsInOneListEach(): void
+    {
+        $bern = RegionFactory::createOne(['name' => 'Region Bern', 'shortName' => 'Bern', 'slug' => 'be']);
+        new MatchFixture(
+            cup: true,
+            season: SeasonFactory::new(['region' => $bern])->forYear(2027)->current()->create(),
+        );
+
+        $crawler = $this->client->request('GET', '/');
+        self::assertSelectorCount(2, '.season-links');
+        self::assertCount(1, $crawler->filterXPath('//main//h2[.="Nächste Spiele"]'));
+        $upcoming = $crawler->filterXPath('//main//h2[.="Nächste Spiele"]/following-sibling::div[1]//tbody/tr');
+        self::assertCount(2, $upcoming);
+
+        self::mockTime('2027-09-07 22:00');
+        $crawler = $this->client->request('GET', '/');
+        self::assertCount(1, $crawler->filterXPath('//main//h2[.="Resultat ausstehend"]'));
+        $awaiting = $crawler->filterXPath('//main//h2[.="Resultat ausstehend"]/following-sibling::div[1]//tbody/tr');
+        self::assertCount(2, $awaiting);
+        self::assertSame(
+            ['Heim 1', 'CupHeim 1'],
+            $awaiting->each(static fn($row): string => $row->filter('td')->eq(2)->text()),
+        );
+        // Several regions: the group column names the region.
+        $groups = $awaiting->each(static fn($row): string => $row->filter('td')->eq(1)->text());
+        self::assertSame('Gruppe A1 (Zürich)', $groups[0]);
+        self::assertStringEndsWith('(Bern)', $groups[1]);
     }
 
     #[Test]
@@ -122,9 +174,11 @@ final class CompetitionPagesTest extends WebTestCase
         self::assertSelectorTextContains('main h2', 'Kategorie A – Gruppe A1');
         self::assertSelectorCount(2, 'table.standings tbody tr');
 
+        self::mockTime('2027-09-08 12:00');
         $this->client->request('GET', '/');
         self::assertSelectorTextContains('main', 'Letzte Resultate');
         self::assertSelectorTextContains('main table.match-list', '7:3');
+        self::assertSelectorTextNotContains('main', 'Resultat ausstehend', 'the result is entered');
     }
 
     #[Test]

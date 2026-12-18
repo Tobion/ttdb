@@ -62,14 +62,6 @@
                 {% endfor %}
             </div>
         </section>
-
-        {# With several regions the matches belong to their season's section (one level below its heading). #}
-        {% set heading = current_seasons|length > 1 ? 'h3' : 'h2' %}
-        <{{ heading }}>{{ 'home.latest_results'|trans }}</{{ heading }}>
-        {% include 'competition/_match_list.html.twig' with {matches: entry.latest_results, show_group: true} %}
-
-        <{{ heading }}>{{ 'home.upcoming'|trans }}</{{ heading }}>
-        {% include 'competition/_match_list.html.twig' with {matches: entry.upcoming, show_group: true} %}
     {% else %}
         {% if seasons is not empty %}
         {# No current season set (e.g. right after an import): the seasons there are, and where the TK sets it. #}
@@ -84,4 +76,37 @@
         </ul>
         {% endif %}
     {% endfor %}
+
+    {% if current_seasons is not empty %}
+        {# One list each across the current seasons of all regions; with several regions the group names its region. #}
+        {% set show_region = current_seasons|length > 1 %}
+        <h2>{{ 'home.latest_results'|trans }}</h2>
+        {%
+            include 'competition/_match_list.html.twig' with {
+                matches: latest_results,
+                show_group: true,
+                show_region: show_region
+            }
+        %}
+
+        {% if awaiting_result is not empty %}
+            <h2>{{ 'home.awaiting_result'|trans }}</h2>
+            {%
+                include 'competition/_match_list.html.twig' with {
+                    matches: awaiting_result,
+                    show_group: true,
+                    show_region: show_region
+                }
+            %}
+        {% endif %}
+
+        <h2>{{ 'home.upcoming'|trans }}</h2>
+        {%
+            include 'competition/_match_list.html.twig' with {
+                matches: upcoming,
+                show_group: true,
+                show_region: show_region
+            }
+        %}
+    {% endif %}
 {% endblock %}

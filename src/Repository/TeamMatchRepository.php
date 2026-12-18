@@ -144,15 +144,21 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param list<Season> $seasons
+     *
      * @return list<TeamMatch> most recent first
      */
-    public function findLatestResults(Season $season, int $limit): array
+    public function findLatestResults(array $seasons, int $limit): array
     {
+        if ([] === $seasons) {
+            return [];
+        }
+
         $query = $this
             ->listQuery()
-            ->andWhere('c.season = :season')
+            ->andWhere('c.season IN (:seasons)')
             ->andWhere('m.status IN (:finished)')
-            ->setParameter('season', $season)
+            ->setParameter('seasons', $seasons)
             ->setParameter('finished', [MatchStatus::Played, MatchStatus::Forfeit])
             ->orderBy('m.scheduledAt', SortDirection::Descending)
             ->setMaxResults($limit)
@@ -162,19 +168,53 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param list<Season> $seasons
+     *
      * @return list<TeamMatch> open matches from now on, soonest first
      */
-    public function findUpcoming(Season $season, \DateTimeImmutable $now, int $limit): array
+    public function findUpcoming(array $seasons, \DateTimeImmutable $now, int $limit): array
     {
+        if ([] === $seasons) {
+            return [];
+        }
+
         $query = $this
             ->listQuery()
-            ->andWhere('c.season = :season')
+            ->andWhere('c.season IN (:seasons)')
             ->andWhere('m.status IN (:open)')
             ->andWhere('m.scheduledAt >= :now')
-            ->setParameter('season', $season)
+            ->setParameter('seasons', $seasons)
             ->setParameter('open', [MatchStatus::Scheduled, MatchStatus::Postponed])
             ->setParameter('now', $now)
             ->setMaxResults($limit)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * Matches between two teams that have taken place but still await their result (home page). Postponed matches
+     * are left out: their date is no longer valid.
+     *
+     * @param list<Season> $seasons
+     *
+     * @return list<TeamMatch> oldest first
+     */
+    public function findAwaitingResult(array $seasons, \DateTimeImmutable $now): array
+    {
+        if ([] === $seasons) {
+            return [];
+        }
+
+        $query = $this
+            ->listQuery()
+            ->andWhere('c.season IN (:seasons)')
+            ->andWhere('m.status = :scheduled')
+            ->andWhere('m.scheduledAt < :now')
+            ->andWhere('m.homeTeam IS NOT NULL AND m.awayTeam IS NOT NULL')
+            ->setParameter('seasons', $seasons)
+            ->setParameter('scheduled', MatchStatus::Scheduled)
+            ->setParameter('now', $now)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), TeamMatch::class);
@@ -278,7 +318,7 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
-     * Matches with everything a match list shows (teams, clubs, venue, group), by date. Drafts – cup
+     * Matches with everything a match list shows (teams, clubs, venue, group, region), by date. Drafts – cup
      * matches of an unpublished bracket (SPEC §2.4), league matches of an unpublished group schedule
      * (SPEC §4) – are left out.
      */
@@ -287,6 +327,8 @@ final class TeamMatchRepository extends ServiceEntityRepository
         return $this
             ->createQueryBuilder('m')
             ->join('m.competition', 'c')
+            ->join('c.season', 's')
+            ->join('s.region', 'r')
             ->leftJoin('m.homeTeam', 'home')
             ->leftJoin('home.club', 'homeClub')
             ->leftJoin('m.awayTeam', 'away')
@@ -297,7 +339,7 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->leftJoin('m.category', 'bracket')
             ->andWhere('m.category IS NULL OR bracket.bracketPublishedAt IS NOT NULL')
             ->andWhere('m.group IS NULL OR g.schedulePublishedAt IS NOT NULL')
-            ->addSelect('c', 'home', 'homeClub', 'away', 'awayClub', 'v', 'g', 'cat')
+            ->addSelect('c', 's', 'r', 'home', 'homeClub', 'away', 'awayClub', 'v', 'g', 'cat')
             ->addSelect('CASE WHEN m.scheduledAt IS NULL THEN 1 ELSE 0 END AS HIDDEN undated')
             ->orderBy('undated', SortDirection::Ascending)
             ->addOrderBy('m.scheduledAt', SortDirection::Ascending)
