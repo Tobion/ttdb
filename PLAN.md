@@ -927,6 +927,19 @@ SPEC §2.3 "Results" and "Photo")
 - TK section on the group edit page (`GroupAdminType`/`GroupAdminData`/`GroupAdminChanges`): evening, venue,
   group leader, statuses (moved out of the results form), recorded as a TK change.
 
+**M24 – Tournament groups: simpler edit rules** ✅ (done 2026-12-18, SPEC §2.3 "Results")
+- One rule instead of phases: open while nothing is entered; incomplete → until max(date + 24 h, first entry
+  + 30 min); complete → until completion + 30 min (a user's save); afterwards the TK. Anyone may edit while
+  open; no whole-group save, no "must stay complete", no per-user window, a TK change doesn't close it.
+- Migration: `tournament_group.completed_at`; `entered_by/at` now the first entry (set once).
+- `GroupEntryRules::openUntil()` (deadline or null = no entry yet) and `isOpen()`; `TournamentGroupVoter`:
+  REPORT = published, season not over, open; AMEND removed for groups. `TournamentGroup::markEntered()` only
+  the first time, `markCompleted()` / clearing on a TK completion; `amendableUntil()`/`isAmendableBy()` go.
+- `GroupResultEntry`: drop `leavesValidState()` and `tournament.complete_required`; record first entry and
+  completion. Texts: help and button with the deadline, one "closed" message.
+- Tests: rewrite `GroupResultEntryTest` for the new rule (evening, late first entry, completion closes after 30
+  minutes, incomplete after 24 h → TK, TK completion opens nothing); photo tests keep working.
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

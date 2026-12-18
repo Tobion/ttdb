@@ -117,7 +117,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains(
             '.alert--success',
-            'Die Resultate wurden aus dem Foto erkannt und gespeichert. Bitte prüfe sie – du kannst sie bis 23:30 Uhr noch ändern.',
+            'Die Resultate wurden aus dem Foto erkannt und gespeichert. Bitte prüfe sie – Änderungen sind bis 23:30 Uhr möglich.',
         );
         self::assertSelectorTextContains('table.games tr[data-tournament-group-target="game"]', '11:9, 11:7, 11:3');
         self::assertSelectorTextContains('main', 'Erfasst von');
@@ -135,7 +135,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
         self::assertSelectorExists(sprintf('.scoresheet-photos a[href="%s"]', $this->photoUrl($scoresheet)));
 
         // The games by row, as read from the photo.
-        $this->client->clickLink('Bearbeiten (bis 23:30)');
+        $this->client->clickLink('Bearbeiten (bis 20.09. 23:30)');
         [$first, $second, $third] = array_column($this->order, 0);
         self::assertInputValueSame(sprintf('group_result[games][%d][set2]', $first), '11:7');
         self::assertInputValueSame(sprintf('group_result[games][%d][set4]', $second), '9:11');
@@ -144,7 +144,8 @@ final class TournamentGroupPhotoTest extends WebTestCase
             $third,
         ));
 
-        // Everyone else: complete, nothing to enter or upload.
+        // After the 30 minutes: nothing to enter or upload any more.
+        self::mockTime('2027-09-20 23:30');
         $this->client->loginUser(AppUserFactory::createOne());
         $this->client->request('GET', $this->groupUrl());
         self::assertSelectorNotExists('.scoresheet-upload', 'Everything is entered');
@@ -259,7 +260,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
         $this->client->submitForm('Resultate speichern');
         self::assertResponseRedirects($this->groupUrl());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--success', 'Du kannst sie bis 23:30 Uhr noch ändern.');
+        self::assertSelectorTextContains('.alert--success', 'Änderungen sind bis 20.09.2027 23:30 Uhr möglich.');
         self::assertSame(1, repository(TournamentGroupScoresheet::class)->count());
         $this->client->request('GET', $this->groupUrl() . '/edit?photo=1');
         self::assertSelectorNotExists('.scoresheet-result', 'The prefill is gone');

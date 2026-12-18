@@ -7,6 +7,7 @@ namespace App\Controller\Public;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Domain\Scoresheet\ScoresheetStorage;
 use App\Domain\Scoresheet\ScoresheetUnreadable;
+use App\Domain\Tournament\GroupEntryRules;
 use App\Entity\AppUser;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupScoresheet;
@@ -51,7 +52,6 @@ final class TournamentGroupPhotoController extends AbstractController
     {
         if (
             !$this->isGranted(TournamentGroupVoter::REPORT, $group)
-            && !$this->isGranted(TournamentGroupVoter::AMEND, $group)
             && !$this->isGranted(TournamentGroupVoter::EDIT, $group)
         ) {
             throw $this->createAccessDeniedException('Only users who may enter the results can upload a photo.');
@@ -87,7 +87,7 @@ final class TournamentGroupPhotoController extends AbstractController
         // Nothing to check: saved right away, the user can still change it within 30 minutes.
         if ($this->resultEntry->saveFromPhoto($group, $prefill)) {
             $this->addFlash('success', t('scoresheet.group.saved_from_photo', [
-                '%time%' => $group->amendableUntil()?->format('H:i'),
+                '%time%' => GroupEntryRules::deadline($group)?->format('H:i'),
             ]));
 
             return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);

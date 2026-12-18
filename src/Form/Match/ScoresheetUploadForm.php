@@ -52,10 +52,9 @@ final readonly class ScoresheetUploadForm
 
     public function forGroup(TournamentGroup $group): ?FormInterface
     {
-        // Live entry, a group without results, the 30 minutes after completing it, or the TK (SPEC §2.3).
+        // While the group is open for users, or the TK (SPEC §2.3).
         $mayReport =
             $this->security->isGranted(TournamentGroupVoter::REPORT, $group)
-            || $this->security->isGranted(TournamentGroupVoter::AMEND, $group)
             || $this->security->isGranted(TournamentGroupVoter::EDIT, $group);
 
         return (

@@ -249,7 +249,7 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->request('GET', $url);
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextContains('main', 'Vorläufige Tabelle');
-        self::assertSelectorTextSame('main .actions a', 'Bearbeiten', 'results entered');
+        self::assertSelectorTextContains('main .actions a', 'Bearbeiten (bis ', 'results entered: with the deadline');
         self::assertSelectorTextContains('main table thead', 'Bälle', 'set scores entered');
         // Rows of the table highlight the player's games (tournament_group_controller.js)
         $first = $group->atPosition(1)->id->toRfc4122();

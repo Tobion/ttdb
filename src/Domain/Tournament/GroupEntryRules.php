@@ -7,24 +7,48 @@ namespace App\Domain\Tournament;
 use App\Entity\TournamentGroup;
 
 /**
- * When users enter the results of a tournament group (SPEC §2.3): live – also partly and changing any game – until
- * 12 hours after the date while the group is not complete; afterwards only a group without any result, as a whole.
- * The 30 minutes after completing: {@see TournamentGroup::amendableUntil()}. The TK at any time.
+ * Until when users enter and change the results of a tournament group, also partly (SPEC §2.3): while nothing is
+ * entered; when not complete until the later of 24 hours after the date and 30 minutes after the first entry; once
+ * complete 30 minutes after a user's save completed it. Afterwards (and always) the TK.
  */
 final class GroupEntryRules
 {
-    public static function isLive(TournamentGroup $group, \DateTimeImmutable $now): bool
+    /**
+     * The deadline for users; null while nothing is entered (no deadline) or when complete without a user's
+     * completion (closed, see {@see self::isOpen()}).
+     */
+    public static function deadline(TournamentGroup $group): ?\DateTimeImmutable
     {
-        $until = $group->liveUntil();
+        if (TournamentScoring::isComplete($group)) {
+            return $group->completedAt?->modify(TournamentGroup::AMEND_PERIOD);
+        }
 
-        return null !== $until && $now < $until && !TournamentScoring::isComplete($group);
+        $live = $group->liveUntil();
+        $first = $group->enteredAt?->modify(TournamentGroup::AMEND_PERIOD);
+
+        if (null === $first || null === $live) {
+            return $first ?? ($group->games->isEmpty() ? null : $live);
+        }
+
+        return max($live, $first);
+    }
+
+    public static function isOpen(TournamentGroup $group, \DateTimeImmutable $now): bool
+    {
+        if (self::isUntouched($group)) {
+            return true;
+        }
+
+        $deadline = self::deadline($group);
+
+        return null !== $deadline && $now < $deadline;
     }
 
     /**
-     * Users may enter results: live, or after the 12 hours a group without any result (all games at once).
+     * Nothing entered yet (by a user or the TK): open, the first save starts the clock.
      */
-    public static function isOpen(TournamentGroup $group, \DateTimeImmutable $now): bool
+    public static function isUntouched(TournamentGroup $group): bool
     {
-        return self::isLive($group, $now) || $group->games->isEmpty() && !TournamentScoring::isComplete($group);
+        return null === $group->enteredAt && $group->games->isEmpty() && !TournamentScoring::isComplete($group);
     }
 }

@@ -29,15 +29,14 @@
     {% endif %}
     {% if group.leader %}<p class="match-venue">{{ 'tournament.leader'|trans }}: {{ group.leader.player.person.fullName }}</p>{% endif %}
     {% set started = games|filter(item => item.game)|length > 0 %}
-    {# Users: live entry or a group without results; the 30 minutes after completing it; the TK (SPEC §2.3) #}
+    {# Users while the group is open (with its deadline), the TK always (SPEC §2.3) #}
     {% set can_report = is_granted('TOURNAMENT_GROUP_REPORT', group) %}
     {% set can_correct = is_granted('TOURNAMENT_GROUP_EDIT', group) %}
-    {% set can_amend = not can_report and not can_correct and is_granted('TOURNAMENT_GROUP_AMEND', group) %}
     {% set can_print = group.isPublished() and not complete %}
-    {% if can_report or can_correct or can_amend or can_print %}
+    {% if can_report or can_correct or can_print %}
         <div class="actions">
-            {% if can_amend %}
-                <a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ 'match.edit_until'|trans({'%time%': group.amendableUntil()|date('H:i')}) }}</a>
+            {% if can_report and not can_correct and started and entry_deadline %}
+                <a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ 'tournament.edit_until'|trans({'%until%': entry_deadline|date('d.m. H:i')}) }}</a>
             {% elseif can_report or can_correct %}
                 <a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ (started ? 'tournament.edit_results' : 'tournament.enter_results')|trans }}</a>
             {% endif %}

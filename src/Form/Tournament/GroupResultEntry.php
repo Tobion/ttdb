@@ -7,7 +7,6 @@ namespace App\Form\Tournament;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\InvalidScore;
 use App\Domain\Scoresheet\PendingScoresheets;
-use App\Domain\Tournament\GroupEntryRules;
 use App\Domain\Tournament\GroupResults;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
@@ -65,12 +64,6 @@ final readonly class GroupResultEntry
         $results = $this->parse($data, $changed, $form);
 
         if (null === $results) {
-            return GroupResultSave::failed($form);
-        }
-
-        $correct = $this->security->isGranted(TournamentGroupVoter::EDIT, $group);
-
-        if (!$correct && !$this->leavesValidState($group, $results, $form)) {
             return GroupResultSave::failed($form);
         }
 
@@ -200,36 +193,8 @@ final readonly class GroupResultEntry
     }
 
     /**
-     * Outside live entry a user's save must leave the group complete (the whole group at once, or a change in the
-     * 30 minutes after completing it).
-     *
-     * @param array<int, ?GameResult> $results
-     */
-    private function leavesValidState(TournamentGroup $group, array $results, FormInterface $form): bool
-    {
-        if (GroupEntryRules::isLive($group, $this->clock->now())) {
-            return true;
-        }
-
-        $current = GroupResultData::keys(GroupResultData::forGroup($group)->games);
-        $missing = TournamentScoring::missing($group, GroupResultChanges::enteredAfter($current, $results));
-
-        if ([] === $missing) {
-            return true;
-        }
-
-        $form->addError(new FormError($this->translator->trans(
-            'tournament.complete_required',
-            ['%count%' => count($missing)],
-            'validators',
-        )));
-
-        return false;
-    }
-
-    /**
-     * Stores the changes; the TK's save is recorded as a TK change, a user's save that completes the group as its
-     * entry (the start of their 30 minutes).
+     * Stores the changes: the TK's save as a TK change (a completion by the TK opens nothing); a user's first entry
+     * and the save that completes the group start their 30 minutes (SPEC §2.3).
      *
      * @param array<int, ?GameResult> $results
      *
@@ -243,14 +208,24 @@ final readonly class GroupResultEntry
         $completed = !$wasComplete && TournamentScoring::isComplete($group);
         $user = $this->user();
 
+        $now = $this->clock->now();
+
         if ($this->security->isGranted(TournamentGroupVoter::EDIT, $group)) {
-            $group->markChangedByAdmin($user, $this->clock->now());
+            $group->markChangedByAdmin($user, $now);
+
+            if ($completed) {
+                $group->markCompleted(null);
+            }
 
             return $completed;
         }
 
-        if ($completed && null !== $user) {
-            $group->markEntered($user, $this->clock->now());
+        if (null !== $user && !$group->games->isEmpty()) {
+            $group->markEntered($user, $now);
+        }
+
+        if ($completed) {
+            $group->markCompleted($now);
         }
 
         return $completed;

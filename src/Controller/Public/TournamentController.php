@@ -112,6 +112,7 @@ final class TournamentController extends AbstractController
             'group' => $group,
             'final' => $this->scoring->isFinal($group->round),
             'scoresheet_form' => $this->uploadForm->forGroup($group),
+            'entry_deadline' => GroupEntryRules::deadline($group),
             // Photos of the filled-in sheet: handwriting, for logged-in users only (SPEC §2.2.4)
             'scoresheets' => $this->isGranted('ROLE_USER')
                 ? $this->entityManager->getRepository(TournamentGroupScoresheet::class)->findBy([
@@ -133,9 +134,7 @@ final class TournamentController extends AbstractController
         $this->denyUnlessVisible($group);
         $this->groups->loadDetails($group);
         $correct = $this->isGranted(TournamentGroupVoter::EDIT, $group);
-        $amending = $this->isGranted(TournamentGroupVoter::AMEND, $group);
-
-        if (!$correct && !$amending && !$this->isGranted(TournamentGroupVoter::REPORT, $group)) {
+        if (!$correct && !$this->isGranted(TournamentGroupVoter::REPORT, $group)) {
             return $this->denyChange($group, $request);
         }
 
@@ -164,7 +163,7 @@ final class TournamentController extends AbstractController
             $save = $this->resultEntry->save($group, $data, $form, $pending);
 
             if ($save->saved) {
-                $this->resultsSaved($save->completed && !$correct ? $group->amendableUntil() : null);
+                $this->resultsSaved($correct ? null : GroupEntryRules::deadline($group));
 
                 return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);
             }
@@ -180,7 +179,7 @@ final class TournamentController extends AbstractController
                 'admin_form' => $adminForm,
                 'passes' => $this->gameOrder->passes($group),
                 'correct' => $correct,
-                'help' => $this->help($group, $correct, $amending),
+                'help' => $this->help($group, $correct),
                 'prefill' => $prefill,
                 'kept' => null === $prefill ? [] : $kept,
             ],
@@ -217,26 +216,27 @@ final class TournamentController extends AbstractController
     }
 
     /**
-     * What the user may do in the form (SPEC §2.3).
+     * Until when the user may enter and change the results (SPEC §2.3).
      */
-    private function help(TournamentGroup $group, bool $correct, bool $amending): TranslatableMessage
+    private function help(TournamentGroup $group, bool $correct): TranslatableMessage
     {
-        $now = $this->clock->now();
+        // Nothing entered yet: until 24 hours after the date at least.
+        $until = GroupEntryRules::deadline($group) ?? $group->liveUntil();
 
         return match (true) {
             $correct => t('tournament.edit_help_tk'),
-            $amending => t('tournament.edit_help_amend', [
-                '%time%' => $group->amendableUntil()?->format('H:i'),
+            TournamentScoring::isComplete($group) => t('tournament.edit_help_complete', [
+                '%until%' => $until?->format('d.m.Y H:i'),
             ]),
-            GroupEntryRules::isLive($group, $now) => t('tournament.edit_help_live', [
-                '%until%' => $group->liveUntil()?->format('d.m.Y H:i'),
+            null !== $until && $until > $this->clock->now() => t('tournament.edit_help_until', [
+                '%until%' => $until->format('d.m.Y H:i'),
             ]),
-            default => t('tournament.edit_help_whole'),
+            default => t('tournament.edit_help_late'),
         };
     }
 
     /**
-     * The flash after saving; the user who completed the results may change them until the window closes.
+     * The flash after saving: until when users may still change the results (not for the TK).
      */
     private function resultsSaved(?\DateTimeImmutable $until): void
     {
@@ -244,28 +244,21 @@ final class TournamentController extends AbstractController
             'success',
             null === $until
                 ? t('tournament.results_saved')
-                : t('tournament.results_saved_amendable', ['%time%' => $until->format('H:i')]),
+                : t('tournament.results_saved_until', ['%until%' => $until->format('d.m.Y H:i')]),
         );
     }
 
     /**
-     * A save after the window closed: a message instead of an error page (the input is lost, the TK corrects).
-     * Without a submitted form: may not change the results.
+     * A save after the group closed (e.g. a form opened before): a message instead of an error page – the input is
+     * lost, the TK corrects. Without a submitted form: may not change the results.
      */
     private function denyChange(TournamentGroup $group, Request $request): Response
     {
-        $user = $this->user();
-
-        if (!$request->isMethod('POST') || null === $user) {
+        if (!$request->isMethod('POST') || null === $this->user()) {
             throw $this->createAccessDeniedException('Only the TK can change these results.');
         }
 
-        $this->addFlash(
-            'error',
-            true === $group->enteredBy?->id->equals($user->id)
-                ? t('tournament.amend_expired')
-                : t('tournament.entry_closed'),
-        );
+        $this->addFlash('error', t('tournament.entry_closed'));
 
         return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);
     }

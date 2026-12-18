@@ -20,9 +20,9 @@ use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\save;
 
 /**
- * Who enters and changes a tournament group's results when (SPEC §2.3): live entry until 12 hours after the date,
- * 30 minutes for the user who completed them, afterwards a group without results only as a whole, else the TK.
- * A group of three players (three games) on 20.09.2027 at 19:30: live until 21.09.2027 07:30.
+ * Who enters and changes a tournament group's results when (SPEC §2.3): anybody, also partly, until the later of
+ * 24 hours after the date and 30 minutes after the first entry; once complete 30 minutes after completing; then
+ * the TK. A group of three players (three games) on 20.09.2027 at 19:30: open until 21.09.2027 19:30.
  */
 #[ResetDatabase]
 final class GroupResultEntryTest extends WebTestCase
@@ -58,7 +58,7 @@ final class GroupResultEntryTest extends WebTestCase
     }
 
     #[Test]
-    public function liveEntryInStepsThen30MinutesForTheUserWhoCompletedIt(): void
+    public function liveEntryThenCompletionLeaves30Minutes(): void
     {
         $first = AppUserFactory::createOne();
         $second = AppUserFactory::createOne();
@@ -68,12 +68,13 @@ final class GroupResultEntryTest extends WebTestCase
         $this->client->enableProfiler();
         $this->client->request('GET', $this->url('/edit'));
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('main .hint', 'Bis 21.09.2027 07:30 Uhr können alle Spiele eingetragen');
+        self::assertSelectorTextContains('main .hint', 'Bis 21.09.2027 19:30 Uhr können die Resultate eingetragen');
         $this->save([1 => '3:1']);
         self::assertResponseRedirects($this->url());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--success', 'Die Resultate wurden gespeichert.');
+        self::assertSelectorTextContains('.alert--success', 'Änderungen sind bis 21.09.2027 19:30 Uhr möglich.');
         self::assertSelectorTextContains('main', 'Vorläufige Tabelle');
+        self::assertSelectorTextSame('main .actions a[href$="/edit"]', 'Bearbeiten (bis 21.09. 19:30)');
 
         self::mockTime('2027-09-20 20:10');
         $this->client->loginUser($second);
@@ -81,35 +82,25 @@ final class GroupResultEntryTest extends WebTestCase
         self::assertResponseRedirects($this->url());
         self::assertSame([[3, 2], [0, 3]], $this->results());
 
-        // The save that completes the group: 30 minutes for that user.
+        // Complete: 30 minutes from now on, no longer the 24 hours.
         self::mockTime('2027-09-20 20:20');
         $this->save([3 => '3:0']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains(
-            '.alert--success',
-            'Die Resultate wurden gespeichert und sind vollständig. Du kannst sie bis 20:50 Uhr noch ändern.',
-        );
-        self::assertSelectorTextSame('main .actions a[href$="/edit"]', 'Bearbeiten (bis 20:50)');
-        self::assertSelectorTextContains('main', 'Erfasst von ' . $second->person->fullName . ' am 20.09.2027 20:20');
+        self::assertSelectorTextContains('.alert--success', 'Änderungen sind bis 20.09.2027 20:50 Uhr möglich.');
+        self::assertSelectorTextSame('main .actions a[href$="/edit"]', 'Bearbeiten (bis 20.09. 20:50)');
+        self::assertSelectorTextContains('main', 'Erfasst von ' . $first->person->fullName . ' am 20.09.2027 20:00');
 
-        // Nobody else, although still within the 12 hours.
-        $this->client->loginUser($first);
-        $this->client->request('GET', $this->url());
-        self::assertSelectorNotExists('main .actions a[href$="/edit"]');
-        $this->client->request('GET', $this->url('/edit'));
-        self::assertResponseStatusCodeSame(403);
-
-        // The user who completed it changes a game – the window doesn't restart – but can't leave it incomplete.
+        // Anybody changes a game within the 30 minutes; a change doesn't restart them.
         self::mockTime('2027-09-20 20:40');
-        $this->client->loginUser($second);
+        $this->client->loginUser($first);
         $this->client->request('GET', $this->url('/edit'));
-        self::assertSelectorTextContains('main .hint', 'Du kannst die Resultate bis 20:50 Uhr ändern');
+        self::assertSelectorTextContains(
+            'main .hint',
+            'Alle Resultate sind erfasst. Korrekturen sind bis 20.09.2027 20:50 Uhr möglich',
+        );
         $this->save([1 => '1:3']);
         self::assertResponseRedirects($this->url());
-        self::assertSame('2027-09-20 20:20', refresh($this->group)->enteredAt?->format('Y-m-d H:i'));
-        $this->save([2 => '']);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('main form', 'es fehlt noch 1 Spiel');
+        self::assertSame('2027-09-20 20:20', refresh($this->group)->completedAt?->format('Y-m-d H:i'));
 
         // A save after the 30 minutes: a message, nothing changed.
         $this->client->request('GET', $this->url('/edit'));
@@ -118,8 +109,11 @@ final class GroupResultEntryTest extends WebTestCase
         $this->client->submit($form, [$this->field(3) => '0:3']);
         self::assertResponseRedirects($this->url());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--error', 'Die Frist für Änderungen ist abgelaufen.');
+        self::assertSelectorTextContains('.alert--error', 'Die Resultate können nicht mehr geändert werden');
+        self::assertSelectorNotExists('main .actions a[href$="/edit"]');
         self::assertSame([[1, 3], [0, 3], [3, 0]], $this->results());
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertResponseStatusCodeSame(403);
 
         // The TK corrects at any time.
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
@@ -131,7 +125,25 @@ final class GroupResultEntryTest extends WebTestCase
     }
 
     #[Test]
-    public function aChangeByTheTkEndsTheWindow(): void
+    public function emptyingAGameReopensTheGroupUntilThe24Hours(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->save([1 => '3:1', 2 => '3:1', 3 => '3:1']);
+
+        self::mockTime('2027-09-20 20:20');
+        $this->save([2 => '']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'bis 21.09.2027 19:30 Uhr');
+
+        // Completed again: 30 minutes from then.
+        self::mockTime('2027-09-20 22:00');
+        $this->save([2 => '1:3']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'bis 20.09.2027 22:30 Uhr');
+    }
+
+    #[Test]
+    public function aChangeByTheTkDoesNotCloseTheGroup(): void
     {
         $user = AppUserFactory::createOne();
         $this->client->loginUser($user);
@@ -141,56 +153,64 @@ final class GroupResultEntryTest extends WebTestCase
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
         $this->save([1 => '3:2']);
 
+        self::mockTime('2027-09-20 20:10');
         $this->client->loginUser($user);
+        $this->save([1 => '3:0']);
+        self::assertResponseRedirects($this->url());
+    }
+
+    #[Test]
+    public function aLateFirstEntryOpens30Minutes(): void
+    {
+        self::mockTime('2027-09-23 10:00');
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->url());
+        self::assertSelectorTextSame('main .actions a[href$="/edit"]', 'Resultate erfassen');
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertSelectorTextContains('main .hint', 'Nach dem ersten gespeicherten Resultat bleiben 30 Minuten');
+
+        // Partly, in several saves – by anybody.
+        $this->save([1 => '3:1']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'Änderungen sind bis 23.09.2027 10:30 Uhr möglich.');
+        self::mockTime('2027-09-23 10:20');
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->save([2 => '3:1', 3 => '1:3']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'Änderungen sind bis 23.09.2027 10:50 Uhr möglich.');
+
+        self::mockTime('2027-09-23 10:50');
         $this->client->request('GET', $this->url('/edit'));
         self::assertResponseStatusCodeSame(403);
     }
 
     #[Test]
-    public function after12HoursAGroupWithoutResultsIsEnteredAsAWhole(): void
-    {
-        self::mockTime('2027-09-21 08:00');
-        $user = AppUserFactory::createOne();
-        $this->client->loginUser($user);
-        $this->client->request('GET', $this->url());
-        self::assertSelectorTextSame('main .actions a[href$="/edit"]', 'Resultate erfassen');
-        $this->client->request('GET', $this->url('/edit'));
-        self::assertSelectorTextContains('main .hint', 'nur noch vollständig erfasst werden');
-
-        $this->save([1 => '3:1']);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('main form', 'es fehlen noch 2 Spiele');
-        self::assertSame([], $this->results());
-
-        $this->save([1 => '3:1', 2 => '3:1', 3 => '1:3']);
-        self::assertResponseRedirects($this->url());
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--success', 'Du kannst sie bis 08:30 Uhr noch ändern.');
-    }
-
-    #[Test]
-    public function after12HoursAPartlyEnteredGroupIsCompletedByTheTk(): void
+    public function anIncompleteGroupAfterItsDeadlineIsCompletedByTheTk(): void
     {
         $this->client->loginUser(AppUserFactory::createOne());
         $this->save([1 => '3:1']);
 
-        // Loaded during the evening, saved the next morning: a message, nothing changed.
+        // Loaded during the evening, saved after the 24 hours: a message, nothing changed.
         $this->client->request('GET', $this->url('/edit'));
         $form = $this->client->getCrawler()->selectButton('Resultate speichern')->form();
-        self::mockTime('2027-09-21 07:30');
+        self::mockTime('2027-09-21 19:30');
         $this->client->submit($form, [$this->field(2) => '3:0']);
         self::assertResponseRedirects($this->url());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--error', 'Die Resultate können nicht mehr geändert werden.');
+        self::assertSelectorTextContains('.alert--error', 'Die Resultate können nicht mehr geändert werden');
         self::assertSelectorNotExists('main .actions a[href$="/edit"]');
-        self::assertSame([[3, 1]], $this->results());
         self::assertSelectorNotExists('.scoresheet-upload');
+        self::assertSame([[3, 1]], $this->results());
 
+        // Completed by the TK: nothing opens for users.
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
         $this->save([2 => '3:0', 3 => '3:0']);
         self::assertResponseRedirects($this->url());
         self::assertSame([[3, 1], [3, 0], [3, 0]], $this->results());
-        self::assertNull(refresh($this->group)->enteredAt, 'Completed by the TK: no 30 minutes for anybody');
+        self::assertNull(refresh($this->group)->completedAt);
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertResponseStatusCodeSame(403);
     }
 
     #[Test]

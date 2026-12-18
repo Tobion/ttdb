@@ -26,10 +26,10 @@ use Symfony\Component\Uid\Uuid;
 #[Auditable(ignoredFields: ['reminderSentAt'])]
 final class TournamentGroup
 {
-    /** Live entry of the results: until this long after the group's date (SPEC §2.3). */
-    public const string LIVE_PERIOD = '+12 hours';
+    /** Results can be entered and changed until this long after the group's date (SPEC §2.3). */
+    public const string LIVE_PERIOD = '+24 hours';
 
-    /** How long the user who completed the results may still change them (SPEC §2.3). */
+    /** … or this long after the first entry, and once complete only this long after completing (SPEC §2.3). */
     public const string AMEND_PERIOD = '+30 minutes';
 
     #[ORM\Id]
@@ -64,13 +64,17 @@ final class TournamentGroup
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $reminderSentAt = null;
 
-    /** Who completed the results (the save that entered the last missing game) and when. */
+    /** Who entered the first result and when (a user's save; set once). */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     public private(set) ?AppUser $enteredBy = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $enteredAt = null;
+
+    /** When a user's save completed the results; null when completed by the TK (opens nothing). */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $completedAt = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
@@ -302,7 +306,7 @@ final class TournamentGroup
     }
 
     /**
-     * Until when results can be entered live, also partly (SPEC §2.3): 12 hours after the date.
+     * 24 hours after the date: until then results can be entered and changed, also partly (SPEC §2.3).
      */
     public function liveUntil(): ?\DateTimeImmutable
     {
@@ -310,42 +314,30 @@ final class TournamentGroup
     }
 
     /**
-     * The save that completed the results (a user's, not the TK's).
+     * The first result entered by a user (later saves don't change it).
      */
     public function markEntered(AppUser $by, \DateTimeImmutable $at): void
     {
+        if (null !== $this->enteredAt) {
+            return;
+        }
+
         $this->enteredBy = $by;
         $this->enteredAt = $at;
+    }
+
+    /**
+     * A save completed the results: by a user, the 30 minutes start; by the TK (null), nothing stays open.
+     */
+    public function markCompleted(?\DateTimeImmutable $byUserAt): void
+    {
+        $this->completedAt = $byUserAt;
     }
 
     public function markChangedByAdmin(?AppUser $by, \DateTimeImmutable $at): void
     {
         $this->adminChangedBy = $by;
         $this->adminChangedAt = $at;
-    }
-
-    /**
-     * Until when the user who completed the results may still change them (SPEC §2.3): 30 minutes after
-     * completing – not restarted by a change –, unless the TK has changed them since.
-     */
-    public function amendableUntil(): ?\DateTimeImmutable
-    {
-        if (
-            null === $this->enteredAt
-            || null === $this->enteredBy
-            || null !== $this->adminChangedAt && $this->adminChangedAt >= $this->enteredAt
-        ) {
-            return null;
-        }
-
-        return $this->enteredAt->modify(self::AMEND_PERIOD);
-    }
-
-    public function isAmendableBy(AppUser $user, \DateTimeImmutable $now): bool
-    {
-        $until = $this->amendableUntil();
-
-        return null !== $until && $now < $until && true === $this->enteredBy?->id->equals($user->id);
     }
 
     public function markReminded(\DateTimeImmutable $at): void
