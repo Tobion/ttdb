@@ -73,6 +73,7 @@ match:
     played_in_future: Das Spiel kann nicht in der Zukunft stattgefunden haben.
 
 tournament:
+    date_required: Eine veröffentlichte Gruppe braucht ein Datum.
     changed_meanwhile: Inzwischen von jemand anderem geändert – bitte prüfen und erneut speichern.
     complete_required: '{1} Nach dem Spieltag können die Resultate nur noch vollständig gespeichert werden – es fehlt noch 1 Spiel.|]1,Inf[ Nach dem Spieltag können die Resultate nur noch vollständig gespeichert werden – es fehlen noch %count% Spiele.'
 

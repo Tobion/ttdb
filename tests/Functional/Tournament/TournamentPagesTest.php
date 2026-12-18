@@ -276,11 +276,33 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorNotExists('select[name^="group_result[statuses]"]', 'Statuses only for the TK');
         self::assertSelectorTextNotContains('main', 'Status der Spieler');
 
+        // The TK section on its own: evening, venue, group leader and statuses.
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->enableProfiler();
         $this->client->request('GET', $url . '/edit');
-        $fields = [
-            'group_result[statuses][' . $group->atPosition(3)->id->toRfc4122() . ']' => EntryStatus::Excused->value,
-        ];
+        self::assertNoMissingTranslations($this->client);
+        $venue = VenueFactory::createOne(['name' => 'Halle Süd']);
+        $this->client->request('GET', $url . '/edit');
+        $this->client->submitForm('TK-Änderungen speichern', [
+            'group_admin[scheduledAt]' => '2027-09-28T20:00',
+            'group_admin[venue]' => $venue->id->toRfc4122(),
+            'group_admin[leader]' => $group->atPosition(1)->id->toRfc4122(),
+            'group_admin[statuses][' . $group->atPosition(3)->id->toRfc4122() . ']' => EntryStatus::Excused->value,
+        ]);
+        self::assertResponseRedirects($url);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'Die Änderungen wurden gespeichert.');
+        self::assertSelectorTextContains('main', 'Dienstag, 28.09.2027, 20:00 Uhr');
+        self::assertSelectorTextContains('.match-venue', 'Halle Süd');
+        self::assertSelectorTextContains('main', 'Gruppenchef: ' . $group->atPosition(1)->player->person->fullName);
+        self::assertSelectorTextContains('main', 'Geändert von');
+        $this->client->request('GET', $url . '/edit');
+        $this->client->submitForm('TK-Änderungen speichern', ['group_admin[scheduledAt]' => '']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.admin-section', 'Eine veröffentlichte Gruppe braucht ein Datum.');
+
+        $this->client->request('GET', $url . '/edit');
+        $fields = [];
 
         foreach (range(2, 10) as $number) {
             $fields[sprintf('group_result[games][%d][setScore]', $number)] = '3:1';

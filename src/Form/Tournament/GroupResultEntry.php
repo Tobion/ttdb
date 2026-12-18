@@ -7,7 +7,6 @@ namespace App\Form\Tournament;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\InvalidScore;
 use App\Domain\Scoresheet\PendingScoresheets;
-use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\GroupEntryRules;
 use App\Domain\Tournament\GroupResults;
 use App\Domain\Tournament\TournamentScoring;
@@ -44,10 +43,7 @@ final readonly class GroupResultEntry
 
     public function form(TournamentGroup $group, GroupResultData $data): FormInterface
     {
-        return $this->formFactory->create(GroupResultType::class, $data, [
-            'group' => $group,
-            'correct' => $this->security->isGranted(TournamentGroupVoter::EDIT, $group),
-        ]);
+        return $this->formFactory->create(GroupResultType::class, $data, ['group' => $group]);
     }
 
     /**
@@ -78,7 +74,7 @@ final readonly class GroupResultEntry
             return GroupResultSave::failed($form);
         }
 
-        $completed = $this->record($group, $results, $correct ? $data->statuses : GroupResultChanges::statuses($group));
+        $completed = $this->record($group, $results);
 
         if (null !== $photo) {
             $this->keepPhoto($group, $photo);
@@ -131,7 +127,7 @@ final readonly class GroupResultEntry
             return false;
         }
 
-        $this->record($group, $results, GroupResultChanges::statuses($group));
+        $this->record($group, $results);
         $this->keepPhoto($group, $prefill);
         $this->entityManager->flush();
 
@@ -156,7 +152,6 @@ final readonly class GroupResultEntry
             $fresh->games[$number] = $data->games[$number];
         }
 
-        $fresh->statuses = $data->statuses;
         $form = $this->form($group, $fresh);
 
         foreach ($conflicts as $number) {
@@ -237,14 +232,14 @@ final readonly class GroupResultEntry
      * entry (the start of their 30 minutes).
      *
      * @param array<int, ?GameResult> $results
-     * @param array<string, EntryStatus> $statuses
      *
      * @return bool this save completed the group
      */
-    private function record(TournamentGroup $group, array $results, array $statuses): bool
+    private function record(TournamentGroup $group, array $results): bool
     {
         $wasComplete = TournamentScoring::isComplete($group);
-        GroupResults::record($group, $results, $statuses);
+        // The statuses stay: only the TK changes them, in its own section ({@see GroupAdminChanges}).
+        GroupResults::record($group, $results, GroupResultChanges::statuses($group));
         $completed = !$wasComplete && TournamentScoring::isComplete($group);
         $user = $this->user();
 

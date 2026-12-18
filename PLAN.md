@@ -924,6 +924,8 @@ SPEC §2.3 "Results" and "Photo")
 - Done as planned: `GroupEntryRules` (live / open), `GroupResultEntry` (saving, also from a photo),
   `GroupResultChanges` (changed rows via a base64 hidden field of the loaded keys, `GameInputData::key()`),
   `TournamentScoring::missing()`. A photo prefill still keeps the entered games for users (TK: photo values).
+- TK section on the group edit page (`GroupAdminType`/`GroupAdminData`/`GroupAdminChanges`): evening, venue,
+  group leader, statuses (moved out of the results form), recorded as a TK change.
 
 ## Later versions (not in v1, design must not block them)
 

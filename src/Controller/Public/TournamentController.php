@@ -15,6 +15,9 @@ use App\Entity\Competition;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupScoresheet;
 use App\Form\Match\ScoresheetUploadForm;
+use App\Form\Tournament\GroupAdminChanges;
+use App\Form\Tournament\GroupAdminData;
+use App\Form\Tournament\GroupAdminType;
 use App\Form\Tournament\GroupResultData;
 use App\Form\Tournament\GroupResultEntry;
 use App\Form\Tournament\GroupScoresheetPrefillResult;
@@ -25,6 +28,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -49,6 +53,7 @@ final class TournamentController extends AbstractController
         private readonly PendingScoresheets $pendingScoresheets,
         private readonly ClockInterface $clock,
         private readonly GroupResultEntry $resultEntry,
+        private readonly GroupAdminChanges $adminChanges,
     ) {}
 
     #[Route(
@@ -143,13 +148,17 @@ final class TournamentController extends AbstractController
             $this->user(),
         );
         $prefill = $request->query->has('photo') ? $pending : null;
-        // A photo doesn't overwrite the games already entered, unless the TK corrects.
-        $kept = $correct
-            ? []
-            : array_values(array_map(static fn($game): int => $game->number, $group->games->toArray()));
+        $kept = $correct ? [] : self::entered($group);
         $prefill?->applyTo($data, $kept);
         $form = $this->resultEntry->form($group, $data);
         $form->handleRequest($request);
+        // The TK section (evening, venue, leader, statuses): its own form and button, as for league matches
+        $adminData = GroupAdminData::fromGroup($group);
+        $adminForm = $correct ? $this->adminForm($group, $adminData)->handleRequest($request) : null;
+
+        if (true === $adminForm?->isSubmitted() && $adminForm->isValid()) {
+            return $this->saveAdminChanges($group, $adminData);
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $save = $this->resultEntry->save($group, $data, $form, $pending);
@@ -168,6 +177,7 @@ final class TournamentController extends AbstractController
             [
                 'group' => $group,
                 'form' => $form,
+                'admin_form' => $adminForm,
                 'passes' => $this->gameOrder->passes($group),
                 'correct' => $correct,
                 'help' => $this->help($group, $correct, $amending),
@@ -177,6 +187,33 @@ final class TournamentController extends AbstractController
             // Also after a conflict, shown with a refreshed (not submitted) form.
             new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
         );
+    }
+
+    /**
+     * The games already entered: a photo doesn't overwrite them, unless the TK corrects.
+     *
+     * @return list<int> game numbers
+     */
+    private static function entered(TournamentGroup $group): array
+    {
+        return array_values(array_map(static fn($game): int => $game->number, $group->games->toArray()));
+    }
+
+    private function adminForm(TournamentGroup $group, GroupAdminData $data): FormInterface
+    {
+        return $this->createForm(GroupAdminType::class, $data, [
+            'group' => $group,
+            'venues' => $this->adminChanges->venues($group),
+        ]);
+    }
+
+    private function saveAdminChanges(TournamentGroup $group, GroupAdminData $data): Response
+    {
+        $this->adminChanges->apply($group, $data, $this->user());
+        $this->entityManager->flush();
+        $this->addFlash('success', t('tournament.admin_saved'));
+
+        return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);
     }
 
     /**

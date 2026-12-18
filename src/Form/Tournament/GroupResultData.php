@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace App\Form\Tournament;
 
-use App\Domain\Tournament\EntryStatus;
 use App\Domain\Tournament\GroupResults;
 use App\Entity\TournamentGroup;
 use App\Form\Match\GameInputData;
 
 /**
- * Result entry of a tournament group: the games by number and the players' statuses.
+ * Result entry of a tournament group: the games by number.
  */
 final class GroupResultData
 {
     /** @var array<int, GameInputData> by game number */
     public array $games = [];
-
-    /** @var array<string, EntryStatus> by entry id */
-    public array $statuses = [];
 
     /**
      * The games as they were when the form was loaded (game number => {@see GameInputData::key()}): saving
@@ -37,10 +33,6 @@ final class GroupResultData
 
         foreach (GroupResults::games($group) as [$number]) {
             $data->games[$number] = $entered[$number] ?? new GameInputData();
-        }
-
-        foreach ($group->entries as $membership) {
-            $data->statuses[$membership->entry->id->toRfc4122()] = $membership->status;
         }
 
         $data->loaded = self::encode(self::keys($data->games));

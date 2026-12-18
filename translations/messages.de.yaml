@@ -597,12 +597,14 @@ tournament:
     sign_in_to_enter: ', um Resultate zu erfassen.'
     provisional: Vorläufige Tabelle – die Punkte werden vergeben, sobald alle Spiele der Gruppe erfasst sind.
     leader: Gruppenchef
+    no_leader: '– kein Gruppenchef –'
+    admin_saved: Die Änderungen wurden gespeichert.
     enter_results: Resultate erfassen
     edit_results: Bearbeiten
     edit_help_live: 'Bis %until% Uhr können alle Spiele eingetragen und geändert werden, auch einzeln während des Spielabends. Sind alle Resultate erfasst, kann nur noch die Person, die sie vervollständigt hat, sie 30 Minuten lang ändern.'
     edit_help_whole: 'Nach dem Spieltag können die Resultate nur noch vollständig erfasst werden – bitte alle Spiele eintragen. Danach kannst du sie 30 Minuten lang ändern, später nur noch die TK.'
     edit_help_amend: 'Du kannst die Resultate bis %time% Uhr ändern, danach nur noch die TK.'
-    edit_help_tk: Als TK kannst du alle Spiele und den Status der Spieler ändern.
+    edit_help_tk: 'Als TK kannst du alle Spiele ändern; Datum, Spiellokal, Gruppenchef und den Status der Spieler unten in der TK-Verwaltung.'
     statuses: Status der Spieler
     statuses_help: 'Entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait: alle Spiele des Spielers in dieser Runde werden annulliert.'
     save_results: Resultate speichern

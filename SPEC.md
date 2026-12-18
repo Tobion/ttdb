@@ -488,7 +488,9 @@ for **individual tournaments** of players (singles now, doubles possible later);
        TK**, who also sets the statuses that complete it;
      - **complete** and the 30 minutes over: **only the TK**.
   - **Once the season is over** only the TK (as before; e.g. old seasons imported without all results).
-  - **The TK** corrects at any time: games (also clearing them) and statuses.
+  - **The TK** corrects at any time: games (also clearing them) and statuses. On the group's edit page the TK
+    has its own section ("TK-Verwaltung", saved separately as for league matches; decided 2026-12-18): evening
+    (required), venue, group leader and the players' statuses – the same as in the admin draw.
   - **Several people entering at once** (live entry on several phones): the form also sends the values it
     was loaded with, and saving applies **only the rows the user changed**, so one person's save never empties
     a game someone else entered meanwhile. If a row the user changed was also changed by someone else since

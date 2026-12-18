@@ -74,23 +74,28 @@
             </table>
         </div>
 
-        {# Only the TK sets the players' statuses; for everybody else they are shown on the group page. #}
-        {% if correct %}
-            <h2>{{ 'tournament.statuses'|trans }}</h2>
-            <p class="hint">{{ 'tournament.statuses_help'|trans }}</p>
-            <div class="form-columns">
-                {% for membership in group.entries %}
-                    {% set field = form.statuses[membership.entry.id.toRfc4122()] %}
-                    <div>
-                        <label for="{{ field.vars.id }}">{{ membership.entry.player.person.sortName }}</label>
-                        {{ form_widget(field) }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            {% do form.statuses.setRendered() %}
-        {% endif %}
-
         <p><button type="submit" class="button">{{ 'tournament.save_results'|trans }}</button></p>
     {{ form_end(form) }}
+
+    {% if admin_form %}
+        {# TK only: evening, venue, group leader and the players' statuses – saved on their own. #}
+        <section class="admin-section">
+            <h2>{{ 'match.admin_title'|trans }}</h2>
+            {{ form_start(admin_form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+                {{ form_errors(admin_form) }}
+                <div class="form-columns">
+                    {{ form_row(admin_form.scheduledAt) }}
+                    {{ form_row(admin_form.venue) }}
+                    {{ form_row(admin_form.leader) }}
+                </div>
+                <h3>{{ 'tournament.statuses'|trans }}</h3>
+                <p class="hint">{{ 'tournament.statuses_help'|trans }}</p>
+                <div class="form-columns">
+                    {% for field in admin_form.statuses %}{{ form_row(field) }}{% endfor %}
+                </div>
+                {{ form_rest(admin_form) }}
+                <button type="submit" class="button">{{ 'match.save_admin'|trans }}</button>
+            {{ form_end(admin_form) }}
+        </section>
+    {% endif %}
 {% endblock %}
