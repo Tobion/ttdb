@@ -40,12 +40,19 @@
                 attr: {
                     class: 'match-form',
                     novalidate: 'novalidate',
-                    'data-controller': 'set-score match-outcome'
+                    'data-controller': 'set-score match-outcome form-draft offline',
+                    'data-form-draft-key-value': 'match_report:' ~ match.id,
+                    'data-form-draft-prefilled-value': prefill ? 'true' : 'false',
+                    'data-form-draft-submitted-value': app.request.method == 'POST' ? 'true' : 'false',
+                    'data-form-draft-status-text-value': 'draft.status'|trans,
+                    'data-form-draft-restored-text-value': 'draft.restored'|trans,
+                    'data-form-draft-ask-text-value': 'draft.ask'|trans
                 }
             }
         )
     }}
         {{ form_errors(form) }}
+        {% include '_form_draft.html.twig' with {save: 'match.save_report'|trans} only %}
         {# Rarely needed: a team that did not turn up (forfeit) – folded away unless chosen. #}
         <details class="no-show-details"{% if form.noShow.vars.value is not empty %} open{% endif %}>
             <summary>{{ 'match.no_show_summary'|trans }}</summary>

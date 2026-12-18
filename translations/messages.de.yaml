@@ -224,6 +224,16 @@ club_admin:
         inactive: nicht mehr benutzt
         active_help: Nicht mehr benutzte Spiellokale werden nicht mehr angezeigt.
 
+draft:
+    notice: 'Deine Eingaben werden laufend auf diesem Gerät zwischengespeichert – auch ohne Internet oder wenn der Browser geschlossen wird. Gezählt und für alle sichtbar sind sie erst mit «%save%».'
+    status: 'Entwurf gespeichert um %time%.'
+    restored: 'Nicht gespeicherte Eingaben vom %date% wiederhergestellt.'
+    ask: 'Es gibt nicht gespeicherte Eingaben vom %date% auf diesem Gerät.'
+    restore: Wiederherstellen
+    discard: Verwerfen
+    unavailable: Zwischenspeichern auf diesem Gerät nicht möglich – bitte regelmässig speichern.
+    offline: Keine Internetverbindung – deine Eingaben bleiben auf diesem Gerät gespeichert. Bitte später nochmals speichern.
+    offline_banner: Offline – deine Eingaben werden auf diesem Gerät gespeichert.
 match:
     position: Position
     game: Spiel

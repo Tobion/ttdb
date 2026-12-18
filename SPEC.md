@@ -302,7 +302,8 @@ when ball points are not known; or "w.o." per game. Live totals; mobile-friendly
     vom … – Wiederherstellen / Verwerfen") when the report on the server changed since the draft was taken
     (e.g. somebody else saved it) or when the form is prefilled from a photo.
   - **Clearing**: after a successful save; a failed or rejected save (network, validation) keeps it. "Verwerfen"
-    removes it.
+    removes it. A form shown again after a rejected save shows the server's values (the user's input with the
+    errors, or the current games after a conflict) and they become the draft – nothing is restored over them.
   - **Offline**: a **service worker** keeps a copy of the result forms the device has opened while online
     (network first: online the page comes from the server and the copy is updated; offline the copy is shown)
     and of the scripts, styles and icons they need. So once the form was opened online – e.g. at the start of
@@ -312,9 +313,9 @@ when ball points are not known; or "w.o." per game. Live totals; mobile-friendly
   - **Saving offline** fails with "Keine Internetverbindung – deine Eingaben bleiben auf diesem Gerät gespeichert.
     Bitte später nochmals speichern."; the draft stays. No automatic sending in the background (the user sees
     the validation; not supported by iOS Safari).
-  - **CSRF tokens of the two result forms are stateless** (as the login): a form opened hours earlier or from the
-    offline copy can still be saved – the session (and its token) may have expired after 24 minutes without a
-    request, the user stays logged in by remember-me.
+  - **CSRF tokens of the two result forms are stateless** (already the default token id `submit` of all public
+    forms, as the login): a form opened hours earlier or from the offline copy can still be saved – the session
+    may have expired after 24 minutes without a request, the user stays logged in by remember-me.
   - **Logout** deletes the offline copies (they show the user's name).
   - **Performance**: none for visitors who never open a result form – the service worker is only registered
     there and only controls `/match/…` and `/tournament-group/…` pages (two scopes, navigation preload, so the

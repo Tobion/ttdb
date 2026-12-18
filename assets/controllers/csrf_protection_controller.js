@@ -81,5 +81,4 @@ function getCsrfField (formElement) {
     return Array.from(formElement.elements).find((field) => field.matches('input[data-controller="csrf-protection"], input[name="_csrf_token"]'));
 }
 
-/* stimulusFetch: 'lazy' */
 export default 'csrf-protection-controller';

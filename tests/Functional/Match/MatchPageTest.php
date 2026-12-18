@@ -265,6 +265,46 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function theFormKeepsADraftOnTheDeviceAndWorksOffline(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->enableProfiler();
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertNoMissingTranslations($this->client);
+
+        // form_draft_controller.js (localStorage per match) and offline_controller.js (service worker, banner)
+        $form = $this->client->getCrawler()->filter('form[name="match_report"]');
+        self::assertStringContainsString('form-draft offline', (string) $form->attr('data-controller'));
+        self::assertSame(
+            'match_report:' . $this->fixture->match->id->toRfc4122(),
+            $form->attr('data-form-draft-key-value'),
+        );
+        self::assertSame('false', $form->attr('data-form-draft-prefilled-value'));
+        self::assertSame('Entwurf gespeichert um %time%.', $form->attr('data-form-draft-status-text-value'));
+        // Shown by the script only when the browser can keep the draft.
+        self::assertSelectorExists('form[name="match_report"] [data-form-draft-target="notice"][hidden]');
+        self::assertSelectorTextContains(
+            '[data-form-draft-target="notice"]',
+            'Gezählt und für alle sichtbar sind sie erst mit «Spielbericht speichern».',
+        );
+        self::assertSelectorExists('[data-offline-target="banner"][hidden]');
+        // Stateless CSRF token: a form opened hours before (or offline) can still be saved.
+        self::assertSelectorExists(
+            'input[name="match_report[_token]"][value="csrf-token"][data-controller="csrf-protection"]',
+        );
+        self::assertSelectorExists('body[data-signed-in="true"]');
+        self::assertSame('false', $form->attr('data-form-draft-submitted-value'));
+
+        // Shown again after a rejected save: the server's values become the draft (no restore over them).
+        $crawler = $this->client->submitForm('Spielbericht speichern', ['match_report[noShow]' => '']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(
+            'true',
+            $crawler->filter('form[name="match_report"]')->attr('data-form-draft-submitted-value'),
+        );
+    }
+
+    #[Test]
     public function aChangeByTheTkEndsTheWindow(): void
     {
         $user = AppUserFactory::createOne();

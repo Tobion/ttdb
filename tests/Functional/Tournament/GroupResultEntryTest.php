@@ -214,6 +214,21 @@ final class GroupResultEntryTest extends WebTestCase
     }
 
     #[Test]
+    public function theFormKeepsADraftOnTheDevice(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->url('/edit'));
+
+        $form = $this->client->getCrawler()->filter('form[name="group_result"]');
+        self::assertStringContainsString('form-draft offline', (string) $form->attr('data-controller'));
+        self::assertSame('group_result:' . $this->group->id->toRfc4122(), $form->attr('data-form-draft-key-value'));
+        self::assertSelectorTextContains('[data-form-draft-target="notice"]', '«Resultate speichern»');
+        // The draft keeps the games as loaded too (conflicts with games others saved meanwhile).
+        self::assertSelectorExists('form[name="group_result"] input[type="hidden"][name="group_result[loaded]"]');
+        self::assertSelectorExists('input[name="group_result[_token]"][value="csrf-token"]');
+    }
+
+    #[Test]
     public function savesOfSeveralPeopleKeepEachOthersGames(): void
     {
         $first = AppUserFactory::createOne();

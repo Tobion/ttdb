@@ -678,6 +678,11 @@
         font-size: 0.875rem;
     }
 
+    /* Local draft of a result form (form_draft_controller.js): notice, restore/discard, offline messages. */
+    .draft-notice > * {
+        margin-block: var(--space-2);
+    }
+
     .breadcrumb {
         color: var(--color-text-muted);
         font-size: 0.875rem;

@@ -940,7 +940,7 @@ SPEC §2.3 "Results" and "Photo")
 - Tests: rewrite `GroupResultEntryTest` for the new rule (evening, late first entry, completion closes after 30
   minutes, incomplete after 24 h → TK, TK completion opens nothing); photo tests keep working.
 
-**M25 – Local draft and offline entry of the result forms** (planned 2026-12-18/19, SPEC §2.2.3 "Local draft and
+**M25 – Local draft and offline entry of the result forms** ✅ (done 2026-12-19; planned 2026-12-18/19, SPEC §2.2.3 "Local draft and
 offline entry"), in three independently useful steps:
 1. **Local draft and notice**: Stimulus controller `form_draft_controller.js` on the match report form and the
    tournament group result form: on every input (debounced) the fields go to `localStorage` under
@@ -960,6 +960,14 @@ offline entry"), in three independently useful steps:
    clears them). Offline banner from `online`/`offline` events.
 - Tests: rendered data attributes, texts and draft keys, stateless token, the `/sw.js` route and headers; manual
   checks in airplane mode on iOS Safari and Android Chrome (no browser tests in the project yet).
+- Done: `form_draft_controller.js`, `offline_controller.js`, `public/sw.js` (a static file instead of a route:
+  browsers check the worker script for updates bypassing the HTTP cache), `templates/_form_draft.html.twig`; the
+  CSRF tokens were already stateless (`submit`), `csrf_protection_controller.js` now loaded eagerly (offline).
+  A form shown after a rejected save adopts the server's values as the draft (found in the browser check: a
+  restore hid the conflict). Logged out: `app.js` deletes the offline copies (`body[data-signed-in]`).
+  Checked with Playwright (throwaway script, fake fixtures in a scratch database): draft, reload, offline reload
+  from the worker, offline save message, discard, autocomplete select, folded no-show, ask on a changed server
+  state, group conflict. Still open: a check on real iOS Safari / Android Chrome devices.
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

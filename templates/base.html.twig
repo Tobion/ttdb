@@ -40,7 +40,7 @@
             {% block importmap %}{{ importmap('app', {nonce: csp_nonce('script')}) }}{% endblock %}
         {% endblock %}
     </head>
-    <body>
+    <body data-signed-in="{{ app.user ? 'true' : 'false' }}">
         <a class="skip-link" href="#main">{{ 'layout.skip_to_content'|trans }}</a>
         {% if test_site %}
             <p class="test-site-banner" role="note">{{ 'layout.test_site'|trans }}</p>

@@ -11,6 +11,13 @@ document.addEventListener('turbo:load', () => {
     }
 });
 
+// Logged out: the offline copies of the result forms (public/sw.js) show the user's name – delete them.
+document.addEventListener('turbo:load', () => {
+    if (document.body.dataset.signedIn === 'false' && window.caches) {
+        window.caches.delete('result-forms-v1');
+    }
+});
+
 // Explanations of abbreviations (templates/_ui.html.twig): touch devices show no title tooltips, so a
 // tap (or click) on an abbreviation opens its explanation; the next tap anywhere closes it.
 document.addEventListener('click', (event) => {

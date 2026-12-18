@@ -35,8 +35,23 @@
         </section>
     {% endif %}
 
-    {{ form_start(form, {attr: {class: 'match-form', novalidate: 'novalidate', 'data-controller': 'set-score'}}) }}
+    {{
+        form_start(form, {
+            attr: {
+                class: 'match-form',
+                novalidate: 'novalidate',
+                'data-controller': 'set-score form-draft offline',
+                'data-form-draft-key-value': 'group_result:' ~ group.id,
+                'data-form-draft-prefilled-value': prefill ? 'true' : 'false',
+                'data-form-draft-submitted-value': app.request.method == 'POST' ? 'true' : 'false',
+                'data-form-draft-status-text-value': 'draft.status'|trans,
+                'data-form-draft-restored-text-value': 'draft.restored'|trans,
+                'data-form-draft-ask-text-value': 'draft.ask'|trans
+            }
+        })
+    }}
         {{ form_errors(form) }}
+        {% include '_form_draft.html.twig' with {save: 'tournament.save_results'|trans} only %}
         <h2>{{ 'tournament.games'|trans }}</h2>
         <p class="hint">{{ 'match.sets_help'|trans }}</p>
         <div class="table-scroll">

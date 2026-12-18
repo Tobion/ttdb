@@ -1,0 +1,23 @@
+{#
+    Notice of the local draft of a result form (form_draft_controller.js, SPEC §2.2.3): rendered hidden, shown by the
+    script only if the browser can keep the draft; the offline banner (offline_controller.js). "save" names the
+    form's button in the texts.
+#}
+<div class="draft-notice">
+    <p class="alert alert--error" data-offline-target="banner" role="status" hidden>{{ 'draft.offline_banner'|trans }}</p>
+    <p class="hint" data-form-draft-target="notice" hidden>
+        {{ 'draft.notice'|trans({'%save%': save}) }}
+        <strong data-form-draft-target="status" aria-live="polite"></strong>
+    </p>
+    <p class="alert alert--error" data-form-draft-target="warning" hidden>{{ 'draft.unavailable'|trans }}</p>
+    <p class="alert" data-form-draft-target="restored" role="status" hidden>
+        <span></span>
+        <button type="button" class="button button--link" data-action="form-draft#discard">{{ 'draft.discard'|trans }}</button>
+    </p>
+    <p class="alert" data-form-draft-target="ask" role="status" hidden>
+        <span data-form-draft-target="question"></span>
+        <button type="button" class="button button--link" data-action="form-draft#restore">{{ 'draft.restore'|trans }}</button>
+        <button type="button" class="button button--link" data-action="form-draft#discard">{{ 'draft.discard'|trans }}</button>
+    </p>
+    <p class="alert alert--error" data-form-draft-target="offline" role="alert" hidden>{{ 'draft.offline'|trans }}</p>
+</div>
