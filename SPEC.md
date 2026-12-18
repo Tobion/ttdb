@@ -467,10 +467,40 @@ for **individual tournaments** of players (singles now, doubles possible later);
   The order follows the positions (strongest first, also after the TK moved a player); it is worked out when
   shown, not stored – a game's number only identifies its pairing. Group page, result form and sheet show the
   passes ("1. Durchgang", …).
-- **Results**: as in the league – any logged-in user enters a group's results (set scores per game in the
-  fixed order, statuses of the players) while the season is not over (afterwards only the TK), the TK
-  corrects. "Unbekannter Spieler" is not needed (the players
-  of a group are known).
+- **Results**: set scores per game in the fixed order; "Unbekannter Spieler" is not needed (the players of a
+  group are known). The players' **statuses** (excused, disqualified, forfeited) are set by the TK only.
+  **Who enters and changes what** (decided 2026-12-18; before: any logged-in user added the missing games until
+  the season's end, entered games were read-only), in phases by the group's **date** (published groups always
+  have one; if the TK moves it, the phases move with it):
+  1. **Live entry – until 12 hours after the date** (e.g. 19:00 → 07:00 the next morning; also before the
+     date), as long as the group is not complete: any logged-in user enters and **changes any game**, also
+     clears a row, and **saves a partly filled form**. Players can record each game right after playing it
+     instead of tracking it on paper.
+  2. **Complete**: the save that completes the group (all games between players who count, see "Points"
+     below) ends live entry. The **user who made that save** may still change any game for **30 minutes**
+     (typos), as a league report (§2.2.3): counted from the completing save – a change doesn't restart it –,
+     ended early by a TK change, a save after the deadline is rejected with a message. Their saves must keep
+     the group complete.
+  3. **After the 12 hours**, depending on the state of the group:
+     - **nothing entered** (the sheet is typed in later, e.g. after the reminder): any logged-in user enters
+       the **whole group in one save** – all games required, like a league report –, then 30 minutes as in 2;
+     - **partly entered** (live entry stopped halfway, e.g. a missing game or a player who left): **only the
+       TK**, who also sets the statuses that complete it;
+     - **complete** and the 30 minutes over: **only the TK**.
+  - **Once the season is over** only the TK (as before; e.g. old seasons imported without all results).
+  - **The TK** corrects at any time: games (also clearing them) and statuses.
+  - **Several people entering at once** (live entry on several phones): the form also sends the values it
+    was loaded with, and saving applies **only the rows the user changed**, so one person's save never empties
+    a game someone else entered meanwhile. If a row the user changed was also changed by someone else since
+    loading, nothing is saved: the row shows the current value with an error ("Inzwischen von jemand anderem
+    geändert – bitte prüfen"), the user's other input stays in the form.
+  - **A player who doesn't turn up or stops**: users enter that player's remaining games as w.o. for the
+    opponent – then the group can be completed –, or leave them empty; the TK sets the status (which decides
+    the points) and completes the group.
+  - The group records who completed it and when (`entered_by/at`) and the TK's last change
+    (`admin_changed_by/at`); the group page shows "Erfasst von … am …" / "Geändert von … (TK) am …", the
+    button reads "Resultate erfassen" (live entry or nothing entered), "Bearbeiten (bis 23:30)" (the 30
+    minutes) or "Bearbeiten" (TK).
 - **Points count once a group is complete** (all games between players who played are entered); until
   then its table is shown as provisional (decided 2026-12-07).
 - **Pages**: tournament overview (rounds and groups per category, cumulative ranking with the points per
@@ -486,10 +516,16 @@ for **individual tournaments** of players (singles now, doubles possible later);
   always blank, also once results are entered; players who don't play (excused, disqualified, forfeited) and
   their games are struck through, as on the group page.
 - **Photo of the filled-in sheet** (decided 2026-12-16): as for league matches (§2.2.4), the group page has
-  "Matchblatt fotografieren" for users who may enter results – for the TK also once all games are entered
-  (correction). Claude reads the photo, the result form is **prefilled but not saved**; saving keeps the photo
+  "Matchblatt fotografieren" for users who may enter or change results (phases above) and for the TK. Claude
+  reads the photo, the result form is **prefilled but not saved**; saving keeps the photo
   with the group (logged-in users only, the TK can delete it; several photos possible, as the games can be
-  entered in steps). Same privacy note, rate limit, model and usage log.
+  entered in steps) and follows the phases above (after the 12 hours only a save that completes the group).
+  Same privacy note, rate limit, model and usage log.
+  - **Saved right away** (decided 2026-12-18, as in the league): when the user may save, the reading
+    **completes the group** (a valid result for every game between players who count), no game is uncertain
+    or invalid, there is no warning (header, written wins/sets), and it **agrees with every game already
+    entered** (it only adds games, never overwrites one). Then the group page with a notice to check it; the
+    user who uploaded it has the 30 minutes of phase 2. Otherwise the prefilled form as before.
   - Claude gets the category, round, group, date, the players' **names** and the games in the order of the
     printed sheet, and identifies each game by its two players. The app maps the sheet's rows to the pairings.
   - Games already entered stay as they are unless the TK corrects; rows without an entry stay empty;
@@ -755,7 +791,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `content_block` | key (unique, e.g. `home`), body (**Markdown**, rendered with a safe CommonMark renderer, raw HTML disabled), updated_at, updated_by_id | start page text; more keys later if needed |
 | `tournament_round` | competition_id, number, name, week_from, week_to | tournaments (§2.3); the final is the last round (by the ranking rule) |
 | `tournament_entry` | competition_id, player_id (unique per competition), category_id?, category_assignment (automatic/manual), registered_by/at | one player; doubles later add a partner column |
-| `tournament_group` | round_id, category_id, name, scheduled_at?, venue_id?, leader_entry_id?, published_at?, reminder_sent_at? | per round and category |
+| `tournament_group` | round_id, category_id, name, scheduled_at?, venue_id?, leader_entry_id?, published_at?, reminder_sent_at?, entered_by/at? (the save that completed it), admin_changed_by/at? | per round and category |
 | `tournament_group_entry` | group_id, entry_id, position (strongest first), status (played/excused/disqualified/forfeited) | |
 | `game` (extended) | match_id? **or** tournament_group_id? (exactly one) | tournament games reuse games, sets and game players |
 | `audit_log` | entity, entity_id, user_id, at, action, changes (jsonb) | report corrections, admin changes |
@@ -833,7 +869,7 @@ players stay one record across regions and joint tournaments are possible later.
 | Role | Capabilities |
 |---|---|
 | Public (anonymous) | Browse everything except personal contact data |
-| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the missing games of any published tournament group while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
+| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the games of any published tournament group – live entry until 12 hours after its date, later the whole group at once if nothing was entered (§2.3) – while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
@@ -934,7 +970,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/privacy` | Privacy statement: the TK's Markdown text "Datenschutz", default text until saved (§2.7) |
 | `/search?q=…` | Search results: clubs and players (§4.2); `/search/suggest?q=…` returns the suggestion list (HTML fragment) |
 | `/tournament/{uuid}` | Tournament (e.g. RLT): rounds and groups per category, cumulative ranking, final |
-| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in, while the season is not over; TK corrects); `/scoresheet.pdf` blank sheet to print; `/scoresheet` photo upload (§2.3) |
+| `/tournament-group/{uuid}` | Player group of a round: players with status, games with set scores, table, points of the round; `/edit` result entry (logged in: live until 12 hours after the date, later the whole group at once if nothing was entered, 30 minutes after completing it – §2.3; TK corrects); `/scoresheet.pdf` blank sheet to print; `/scoresheet` photo upload (§2.3) |
 | `/players` | **Elo ranking** across seasons ("Spieler" in the main navigation, after "Vereine"): every player's latest rating; by default only active players (played in a season that started in the last two years), ranked; "inklusive inaktive" adds the others greyed out without rank. Columns: rank, player (→ career page), club and classification of the latest season (the classification the Elo maps to in brackets when it differs), Elo, trend (change over the last 12 months), highest Elo (date on hover), singles, last game. Filters club and name; sortable by Elo, trend or singles (column headers). |
 | `/elo` | **How the Elo works** (linked from the career page and the ranking): what counts, the formula with an example table (difference → win chance, points for the stronger/weaker winner), starting values, classification by the Elo ranges (the current season's table). |
 | `/club/{club-slug}/history` | Club history ("Geschichte" tab after the season tabs): **titles** per competition and category and the **number of promotions and relegations** (the ▲/▼ below) (league: group won with all matches finished, category A = Regionalmeister; cup: final won; one line per category with its seasons) and a **league table with one row per season and one column per team number** – category (shaded by level) and final rank, ▲/▼ when the same team number plays a category higher/lower the next season (compared by the category letter – the sort only orders one competition; a season with a second league phase, as 2009/10, shows both: "C 6. → D 8.", the last one is compared), linked to the group table. Cup teams only count as titles (several per season and category, no continuity). |

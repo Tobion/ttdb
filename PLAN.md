@@ -900,6 +900,28 @@ SPEC §2.2.3/§2.2.4)
   balls), ignoring stored games (`StandingsQuery`).
 - Not done: tournament walkovers (group ranking), a dashboard list of no-shows for the TK (fines).
 
+**M23 – Tournament groups: live entry, 30 minutes after completing, direct save from a photo** (planned 2026-12-18,
+SPEC §2.3 "Results" and "Photo")
+- Migration: `tournament_group.entered_by_id`, `entered_at` (the save that completed it), `admin_changed_by_id`,
+  `admin_changed_at` (FKs `ON DELETE SET NULL`).
+- `TournamentGroup`: `isLive(now)` (not complete and before date + 12 h), `markEntered()` / `markChangedByAdmin()`,
+  `amendableUntil()` / `isAmendableBy(user, now)` as in `TeamMatch` (30 minutes from `entered_at`, not after a
+  TK change since). The 12 hours and 30 minutes as constants.
+- `TournamentGroupVoter`: REPORT = live, or nothing entered (after the 12 h), season not over; AMEND = the
+  30 minutes; EDIT = TK. `ScoresheetUploadForm::forGroup()` and the photo controller follow them.
+- Result form (`GroupResultType`, `TournamentController::edit`): no read-only rows for users; hidden original
+  value per row; saving applies only changed rows, a row changed meanwhile by someone else → error, nothing
+  saved. After the live phase (nothing entered, or the 30 minutes) a save must leave the group complete
+  (form error otherwise). The save that completes the group sets `entered_*` (users); TK saves set
+  `admin_changed_*`. Statuses stay TK-only.
+- Photo (`TournamentGroupPhotoController`): save right away when the reading completes the group, nothing is
+  uncertain/invalid, no warnings and it agrees with all entered games; otherwise prefill as before.
+- Group page: "Erfasst von … / Geändert von … (TK)", button "Resultate erfassen" / "Bearbeiten (bis HH:MM)" /
+  "Bearbeiten"; flash with the deadline after completing.
+- Tests: the phases with `MockClock` (live partial saves and changes, completion → 30 minutes for that user
+  only, after 12 h: empty → whole group only, partial → TK only), concurrent saves (other row kept, same row
+  conflict), TK change ends the window, direct save from a photo and its exceptions.
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).
