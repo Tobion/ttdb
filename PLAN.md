@@ -940,12 +940,41 @@ SPEC §2.3 "Results" and "Photo")
 - Tests: rewrite `GroupResultEntryTest` for the new rule (evening, late first entry, completion closes after 30
   minutes, incomplete after 24 h → TK, TK completion opens nothing); photo tests keep working.
 
+**M25 – Local draft and offline entry of the result forms** (planned 2026-12-18/19, SPEC §2.2.3 "Local draft and
+offline entry"), in three independently useful steps:
+1. **Local draft and notice**: Stimulus controller `form_draft_controller.js` on the match report form and the
+   tournament group result form: on every input (debounced) the fields go to `localStorage` under
+   `draft:<form>:<id>` with a timestamp and the server state's version (a hash of the rendered values / the
+   group's `loaded` field, as a data attribute). On connect: test write → show the notice (else the warning);
+   no draft → nothing; same version and no photo prefill → restore with "Verwerfen"; otherwise "Wiederherstellen"
+   / "Verwerfen". Restoring sets values and dispatches `input`/`change` (autocomplete selects, no-show toggle,
+   set-score expansion). Live status "Entwurf gespeichert um …". Clearing on `turbo:submit-end` with success and
+   on "Verwerfen". `turbo:fetch-request-error` → the "Keine Internetverbindung" message.
+2. **Stateless CSRF tokens** for `match_report` and `group_result` (`stateless_token_ids`, the existing
+   `csrf_protection_controller`); test that a save works without the session's token.
+3. **Service worker** (`/sw.js` via a route, `Cache-Control: no-cache`, `Service-Worker-Allowed`), registered
+   only on the two result forms with the scopes `/match/` and `/tournament-group/`; navigation preload;
+   network first for `…/edit` (stored without flash messages), cache first for `/assets/…` (versioned) and icons;
+   after registering, the page posts its own URL and asset URLs to the worker (the first load isn't controlled
+   yet); other requests pass through; old caches removed on activation (version) and on logout (the logout page
+   clears them). Offline banner from `online`/`offline` events.
+- Tests: rendered data attributes, texts and draft keys, stateless token, the `/sw.js` route and headers; manual
+  checks in airplane mode on iOS Safari and Android Chrome (no browser tests in the project yet).
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).
 - Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
 - Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).
 - Decision matches (WR 15), PDF match sheets for league and cup (tournament groups: done 2026-12-16).
+- Same edit window for league/cup reports as for tournament groups (idea 2026-12-18): open until the later of
+  date + 24 h and first entry + 30 min, once complete 30 minutes after completing, for anybody, a TK change
+  doesn't close it; one shared rule/implementation (an embeddable entry record for `TeamMatch` and
+  `TournamentGroup`, removing `MatchVoter::AMEND`).
+- Partly saved league/cup reports on the server (idea 2026-12-18): a "partly entered" state (lineup and some games
+  stored while the match has no result; "nicht angetreten" stored explicitly instead of a missing position),
+  completeness checks, row-wise saving as for groups, provisional match page, standings/cup/Elo only on
+  completion. Only needed for entering on several devices or a live score for spectators – the local draft
+  (M25) covers one device.
 
 ## Open decisions to take during implementation
 

@@ -285,6 +285,46 @@ when ball points are not known; or "w.o." per game. Live totals; mobile-friendly
   time it was **actually played** (prefilled with the scheduled date; **not in the future**). A change
   is recorded in the schedule history and shown as "Verschoben vom …". Only the TK sets future dates
   (rescheduling ahead, e.g. a final evening).
+- **Local draft and offline entry** (decided 2026-12-18/19): so the app can replace the paper while the match
+  is played – usually one device at the table, often with bad reception in the hall – and nothing typed is lost,
+  the report form keeps every input in the browser's **local storage** (per match), not on the server, and can
+  be **opened again without a connection**. The report is still saved as a whole; until then the match has no
+  result (standings, cup, Elo and reminders are unaffected).
+  - **Notice**: above the form "Deine Eingaben werden laufend auf diesem Gerät zwischengespeichert – auch ohne
+    Internet oder wenn der Browser geschlossen wird. Gezählt und für alle sichtbar sind sie erst mit
+    «Spielbericht speichern»." with a live status "Entwurf gespeichert um 21:14". Shown only when it is true:
+    rendered hidden, shown by the script after a test write to the local storage succeeded; otherwise a warning
+    "Zwischenspeichern auf diesem Gerät nicht möglich – bitte regelmässig speichern." Without JavaScript nothing
+    is shown.
+  - **Restoring**: opening the form again (reload, closed tab, crashed browser, logged in again, offline)
+    restores the draft with a notice "Nicht gespeicherte Eingaben vom 20.09. 21:14 wiederhergestellt" and a
+    "Verwerfen" button (back to the values from the server). It **asks instead** ("Nicht gespeicherte Eingaben
+    vom … – Wiederherstellen / Verwerfen") when the report on the server changed since the draft was taken
+    (e.g. somebody else saved it) or when the form is prefilled from a photo.
+  - **Clearing**: after a successful save; a failed or rejected save (network, validation) keeps it. "Verwerfen"
+    removes it.
+  - **Offline**: a **service worker** keeps a copy of the result forms the device has opened while online
+    (network first: online the page comes from the server and the copy is updated; offline the copy is shown)
+    and of the scripts, styles and icons they need. So once the form was opened online – e.g. at the start of
+    the evening –, it can be reloaded or reopened offline and the draft is restored on top of it. Only the two
+    result forms (match report, tournament group); other pages show the browser's offline page. An offline
+    banner says "Offline – deine Eingaben werden auf diesem Gerät gespeichert".
+  - **Saving offline** fails with "Keine Internetverbindung – deine Eingaben bleiben auf diesem Gerät gespeichert.
+    Bitte später nochmals speichern."; the draft stays. No automatic sending in the background (the user sees
+    the validation; not supported by iOS Safari).
+  - **CSRF tokens of the two result forms are stateless** (as the login): a form opened hours earlier or from the
+    offline copy can still be saved – the session (and its token) may have expired after 24 minutes without a
+    request, the user stays logged in by remember-me.
+  - **Logout** deletes the offline copies (they show the user's name).
+  - **Performance**: none for visitors who never open a result form – the service worker is only registered
+    there and only controls `/match/…` and `/tournament-group/…` pages (two scopes, navigation preload, so the
+    network request isn't delayed by starting the worker); other pages are passed through. The draft is a few
+    KB, written debounced; the offline copies a few hundred KB of cache storage per device.
+  - Not covered: continuing on another device, a private window or cleared browser data, a form never opened
+    online, a live score for others – that would need saving partly on the server (a later idea, PLAN).
+  - The same for the result form of tournament groups (§2.3), between its (partial) saves; the draft also keeps
+    the games as they were loaded, so a restored draft never silently overwrites games others saved meanwhile
+    (those rows show the usual conflict).
 - **Protests** (WR 34–37) and **fines** (Bussen, WR 38) are **handled outside the app** (not tracked). A match can carry a public note (e.g. "unter Protest", "Forfait").
 
 #### 2.2.4 Scoresheet photo recognition ("Spielbericht aus Foto erfassen")
@@ -495,6 +535,8 @@ for **individual tournaments** of players (singles now, doubles possible later);
     a game someone else entered meanwhile. If a row the user changed was also changed by someone else since
     loading, nothing is saved: the row shows the current value with an error ("Inzwischen von jemand anderem
     geändert – bitte prüfen"), the user's other input stays in the form.
+  - **Local draft and offline entry**: the form keeps its inputs in the browser until saved and can be reopened
+    offline, as the league report form (§2.2.3).
   - **A player who doesn't turn up or stops**: users enter that player's remaining games as w.o. for the
     opponent – then the group can be completed –, or leave them empty; the TK sets the status (which decides
     the points) and completes the group.
