@@ -5,36 +5,31 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Domain\Content\ContentKey;
+use App\Domain\Schedule\CurrentMatches;
 use App\Entity\Season;
 use App\Repository\CompetitionRepository;
 use App\Repository\ContentBlockRepository;
 use App\Repository\SeasonRepository;
-use App\Repository\TeamMatchRepository;
-use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Home page: the TK's start page text, links into the current season (league, cup, schedule), latest results, played matches still awaiting their result and upcoming matches across the current seasons (news follow in M11).
+ * Home page: the TK's start page text, links into the current season (league, cup, schedule), matches and tournament groups of the last and next 7 days and those still awaiting their result, across the current seasons (news follow in M11).
  */
 final class HomeController extends AbstractController
 {
-    private const int LIST_LENGTH = 10;
-
     public function __construct(
         private readonly SeasonRepository $seasons,
-        private readonly TeamMatchRepository $matches,
+        private readonly CurrentMatches $currentMatches,
         private readonly CompetitionRepository $competitions,
         private readonly ContentBlockRepository $contentBlocks,
-        private readonly ClockInterface $clock,
     ) {}
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function __invoke(): Response
     {
         $current = $this->seasons->findAllCurrent();
-        $now = $this->clock->now();
 
         return $this->render('home/index.html.twig', [
             'text' => $this->contentBlocks->findOneBy(['key' => ContentKey::Home])?->body,
@@ -44,9 +39,7 @@ final class HomeController extends AbstractController
                 'competitions' => $this->competitions->findBySeason($season),
             ], $current),
             // One list each across the current seasons of all regions.
-            'latest_results' => $this->matches->findLatestResults($current, self::LIST_LENGTH),
-            'awaiting_result' => $this->matches->findAwaitingResult($current, $now),
-            'upcoming' => $this->matches->findUpcoming($current, $now, self::LIST_LENGTH),
+            'matches' => $this->currentMatches->of($current),
             // Without a current season: the seasons there are (newest first).
             'seasons' => [] === $current ? $this->seasons->findAllNewestFirst() : [],
         ]);

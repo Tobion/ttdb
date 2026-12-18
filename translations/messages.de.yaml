@@ -63,9 +63,13 @@ home:
     no_current_season: Es ist noch keine aktuelle Saison festgelegt.
     set_current_season: Aktuelle Saison im Admin festlegen
     schedule_all: Alle Spiele und Resultate, filterbar nach Verein und Mannschaft
-    latest_results: Letzte Resultate
+    results: 7-Tage-Rückschau
+    no_results: Keine Spiele in den letzten 7 Tagen.
     awaiting_result: Resultat ausstehend
-    upcoming: Nächste Spiele
+    upcoming: 7-Tage-Vorschau
+    no_upcoming: Keine Spiele in den nächsten 7 Tagen.
+    provisional: vorläufig
+    group_winner: 'Sieger: %players%'
 
 error:
     title: Es ist ein Fehler aufgetreten

@@ -1,7 +1,7 @@
-{# Match list: "matches" (list of TeamMatch); "show_group" adds the category/group column, "show_region" the region's short name in it (matches of several regions); the winner in bold. #}
+{# Match list: "matches" (list of TeamMatch, on the home page also GroupListItem: a tournament group); "empty" (optional): the message without matches; "show_group" adds the category/group column, "show_region" the region's short name in it (matches of several regions); the winner in bold. #}
 {% import 'match/_macros.html.twig' as m %}
 {% if matches is empty %}
-    <p class="hint">{{ 'schedule.no_matches'|trans }}</p>
+    <p class="hint">{{ (empty|default('schedule.no_matches'))|trans }}</p>
 {% else %}
     <div class="table-scroll">
         <table class="match-list aligned-table">
@@ -24,6 +24,42 @@
             </thead>
             <tbody>
                 {% for match in matches %}
+                    {% if match.tournamentGroup is defined %}
+                        {% set group = match.tournamentGroup %}
+                        <tr>
+                            <td><time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time></td>
+                            {% if show_group|default(false) %}
+                                <td>
+                                    <a href="{{ path('app_tournament_group', {id: group.id}) }}">{{ group.round.competition.name }} {{ group.round.name }}, {{ group.category.name }} – {{ group.name }}</a>
+                                    {%- if show_region|default(false) %} <span class="hint">({{ group.round.competition.season.region.shortName }})</span>{% endif %}
+                                </td>
+                            {% endif %}
+                            {# A group has no home and away side: its players in one cell. #}
+                            <td colspan="2">
+                                {%- for membership in match.players -%}
+                                    <span{% if not membership.status.counts() %} class="hint"{% endif %} title="{{ membership.entry.player.person.fullName }}">{{ membership.entry.player.person.lastName }}</span>{% if not loop.last %}, {% endif %}
+                                {%- endfor -%}
+                            </td>
+                            <td class="numeric">
+                                <a href="{{ path('app_tournament_group', {id: group.id}) }}">
+                                    {%- if match.hasResult() -%}
+                                        {{
+                                            'home.group_winner'|trans(
+                                                {
+                                                    '%players%': match.winners|map(e => e.player.person.lastName)|join(
+                                                        ' / '
+                                                    )
+                                                }
+                                            )
+                                        }}
+                                    {%- else -%}
+                                        {{ 'match.state.scheduled'|trans }}
+                                    {%- endif -%}
+                                </a>
+                                {% if match.hasResult() and not match.complete %}<span class="hint" title="{{ 'tournament.provisional'|trans }}">({{ 'home.provisional'|trans }})</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
                     <tr>
                         <td>
                             {% if match.scheduledAt %}
@@ -57,6 +93,7 @@
                             {% if match.status.value == 'forfeit' %}<span class="badge">{{ 'match.state.forfeit'|trans }}</span>{% endif %}
                         </td>
                     </tr>
+                    {% endif %}
                 {% endfor %}
             </tbody>
         </table>

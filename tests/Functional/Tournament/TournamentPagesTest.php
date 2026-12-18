@@ -592,6 +592,66 @@ final class TournamentPagesTest extends WebTestCase
     }
 
     #[Test]
+    public function theHomePageListsTheGroupsWithTheirPlayersAndFirstPlace(): void
+    {
+        $this->registerAll();
+        $entries = $this->service(TournamentEntryRepository::class)->findWithPlayers(
+            $this->fixture->tournament,
+            $this->fixture->categories[1],
+        );
+        $group = new TournamentGroup($this->fixture->rounds[1], $this->fixture->categories[1], 'Gruppe A');
+
+        foreach (array_slice($entries, offset: 0, length: 3) as $entry) {
+            $group->add($entry);
+        }
+
+        $group->schedule(new \DateTimeImmutable('2027-09-03 19:30'), null, null);
+        $group->publish(new \DateTimeImmutable('2027-09-01'));
+        $entityManager = $this->service(EntityManagerInterface::class);
+        $entityManager->persist($group);
+        $entityManager->flush();
+        $players = implode(', ', array_map(
+            static fn(TournamentEntry $entry): string => $entry->player->person->lastName,
+            array_slice($entries, offset: 0, length: 3),
+        ));
+
+        // In two days: previewed, the players in one cell.
+        $this->client->enableProfiler();
+        $crawler = $this->client->request('GET', '/');
+        self::assertNoMissingTranslations($this->client);
+        $row = $crawler->filterXPath('//main//h2[.="7-Tage-Vorschau"]/following-sibling::div[1]//tbody/tr');
+        self::assertSame(
+            ['Fr. 03.09.2027 19:30', 'Ranglistenturnier 1. Runde, Kategorie 1 – Gruppe A', $players, 'offen'],
+            $row->filter('td')->each(static fn(Crawler $cell): string => $cell->text()),
+        );
+        self::assertSame('2', $row->filter('td')->eq(2)->attr('colspan'));
+
+        // Played, nothing entered: awaiting its result.
+        self::mockTime('2027-09-04 10:00');
+        $crawler = $this->client->request('GET', '/');
+        $row = $crawler->filterXPath('//main//h2[.="Resultat ausstehend"]/following-sibling::div[1]//tbody/tr');
+        self::assertStringContainsString('Gruppe A', $row->text());
+        self::assertStringEndsWith('offen', $row->text());
+
+        // One game entered: in the review, first place provisional.
+        // (The requests rebooted the kernel: the group from the current entity manager.)
+        $entityManager = $this->service(EntityManagerInterface::class);
+        $stored = $entityManager->find(TournamentGroup::class, $group->id);
+        \assert($stored instanceof TournamentGroup, description: 'group');
+        $stored->recordGame(1, 1, 2, GameResult::fromSetCount(3, 1, 3));
+        $entityManager->flush();
+        $crawler = $this->client->request('GET', '/');
+        self::assertCount(0, $crawler->filterXPath('//main//h2[.="Resultat ausstehend"]'));
+        $result = $crawler->filterXPath('//main//h2[.="7-Tage-Rückschau"]/following-sibling::div[1]//tbody/tr/td[4]');
+        self::assertSame('Sieger: ' . $entries[0]->player->person->lastName . ' (vorläufig)', $result->text());
+
+        // A week later: no longer listed.
+        self::mockTime('2027-09-11 10:00');
+        $this->client->request('GET', '/');
+        self::assertSelectorTextNotContains('main', 'Gruppe A');
+    }
+
+    #[Test]
     public function tkWithdrawsOnlyPlayersWhoAreInNoPublishedGroup(): void
     {
         $this->registerAll();

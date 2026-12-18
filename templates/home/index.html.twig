@@ -80,33 +80,15 @@
     {% if current_seasons is not empty %}
         {# One list each across the current seasons of all regions; with several regions the group names its region. #}
         {% set show_region = current_seasons|length > 1 %}
-        <h2>{{ 'home.latest_results'|trans }}</h2>
-        {%
-            include 'competition/_match_list.html.twig' with {
-                matches: latest_results,
-                show_group: true,
-                show_region: show_region
-            }
-        %}
+        <h2>{{ 'home.results'|trans }}</h2>
+        {% include 'competition/_match_list.html.twig' with {matches: matches.results, show_group: true, show_region: show_region, empty: 'home.no_results'} %}
 
-        {% if awaiting_result is not empty %}
+        {% if matches.awaitingResult is not empty %}
             <h2>{{ 'home.awaiting_result'|trans }}</h2>
-            {%
-                include 'competition/_match_list.html.twig' with {
-                    matches: awaiting_result,
-                    show_group: true,
-                    show_region: show_region
-                }
-            %}
+            {% include 'competition/_match_list.html.twig' with {matches: matches.awaitingResult, show_group: true, show_region: show_region} %}
         {% endif %}
 
         <h2>{{ 'home.upcoming'|trans }}</h2>
-        {%
-            include 'competition/_match_list.html.twig' with {
-                matches: upcoming,
-                show_group: true,
-                show_region: show_region
-            }
-        %}
+        {% include 'competition/_match_list.html.twig' with {matches: matches.upcoming, show_group: true, show_region: show_region, empty: 'home.no_upcoming'} %}
     {% endif %}
 {% endblock %}

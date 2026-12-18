@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Category;
 use App\Entity\Competition;
+use App\Entity\Season;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupEntry;
@@ -75,6 +76,52 @@ final class TournamentGroupRepository extends ServiceEntityRepository
             ->getQuery();
 
         return self::resultsOf($query->getResult(), TournamentGroup::class);
+    }
+
+    /**
+     * Published groups of the seasons for the home page lists, with their players and games: scheduled in
+     * [from, to), and before that those still without any game result.
+     *
+     * @param list<Season> $seasons
+     *
+     * @return list<TournamentGroup> by date
+     */
+    public function findForOverview(array $seasons, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        if ([] === $seasons) {
+            return [];
+        }
+
+        $groups = self::resultsOf(
+            $this
+                ->createQueryBuilder('g')
+                ->join('g.round', 'r')
+                ->join('r.competition', 'c')
+                ->join('c.season', 's')
+                ->join('s.region', 'region')
+                ->join('g.category', 'cat')
+                ->leftJoin('g.entries', 'ge')
+                ->leftJoin('ge.entry', 'e')
+                ->leftJoin('e.player', 'p')
+                ->leftJoin('p.person', 'person')
+                ->addSelect('r', 'c', 's', 'region', 'cat', 'ge', 'e', 'p', 'person')
+                ->andWhere('c.season IN (:seasons)')
+                ->andWhere('g.publishedAt IS NOT NULL')
+                ->andWhere('g.scheduledAt < :to')
+                ->andWhere('g.scheduledAt >= :from OR g.games IS EMPTY')
+                ->setParameter('seasons', $seasons)
+                ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
+                ->setParameter('to', $to, Types::DATETIMETZ_IMMUTABLE)
+                ->orderBy('g.scheduledAt', SortDirection::Ascending)
+                ->addOrderBy('g.name', SortDirection::Ascending)
+                ->getQuery()
+                ->getResult(),
+            TournamentGroup::class,
+        );
+
+        $this->loadGames($groups);
+
+        return $groups;
     }
 
     private function withoutResultsInCurrentSeasons(): QueryBuilder

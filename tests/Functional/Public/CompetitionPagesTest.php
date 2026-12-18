@@ -56,7 +56,7 @@ final class CompetitionPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('main', 'Nächste Spiele');
+        self::assertSelectorTextContains('main', '7-Tage-Vorschau');
         self::assertSelectorTextContains('main table.match-list', 'Heim 1');
         self::assertSelectorTextNotContains('main table.match-list', '(Zürich)', 'a single region: not named');
         self::assertSelectorExists(
@@ -78,12 +78,12 @@ final class CompetitionPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
-        // The match is listed under "Resultat ausstehend" and no longer under "Nächste Spiele".
+        // The match is listed under "Resultat ausstehend" and no longer under "7-Tage-Vorschau".
         $awaiting = $crawler->filterXPath('//main//h2[.="Resultat ausstehend"]/following-sibling::div[1]');
         self::assertStringContainsString('Heim 1', $awaiting->text());
         self::assertStringContainsString('offen', $awaiting->text());
-        $upcoming = $crawler->filterXPath('//main//h2[.="Nächste Spiele"]/following-sibling::*[1]');
-        self::assertSame('Keine Spiele.', $upcoming->text());
+        $upcoming = $crawler->filterXPath('//main//h2[.="7-Tage-Vorschau"]/following-sibling::*[1]');
+        self::assertSame('Keine Spiele in den nächsten 7 Tagen.', $upcoming->text());
     }
 
     #[Test]
@@ -97,8 +97,8 @@ final class CompetitionPagesTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/');
         self::assertSelectorCount(2, '.season-links');
-        self::assertCount(1, $crawler->filterXPath('//main//h2[.="Nächste Spiele"]'));
-        $upcoming = $crawler->filterXPath('//main//h2[.="Nächste Spiele"]/following-sibling::div[1]//tbody/tr');
+        self::assertCount(1, $crawler->filterXPath('//main//h2[.="7-Tage-Vorschau"]'));
+        $upcoming = $crawler->filterXPath('//main//h2[.="7-Tage-Vorschau"]/following-sibling::div[1]//tbody/tr');
         self::assertCount(2, $upcoming);
 
         self::mockTime('2027-09-07 22:00');
@@ -176,7 +176,7 @@ final class CompetitionPagesTest extends WebTestCase
 
         self::mockTime('2027-09-08 12:00');
         $this->client->request('GET', '/');
-        self::assertSelectorTextContains('main', 'Letzte Resultate');
+        self::assertSelectorTextContains('main', '7-Tage-Rückschau');
         self::assertSelectorTextContains('main table.match-list', '7:3');
         self::assertSelectorTextNotContains('main', 'Resultat ausstehend', 'the result is entered');
     }

@@ -144,11 +144,13 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * Matches with a result scheduled in [from, to) (home page: results of the last days).
+     *
      * @param list<Season> $seasons
      *
      * @return list<TeamMatch> most recent first
      */
-    public function findLatestResults(array $seasons, int $limit): array
+    public function findResultsBetween(array $seasons, \DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         if ([] === $seasons) {
             return [];
@@ -158,21 +160,26 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->listQuery()
             ->andWhere('c.season IN (:seasons)')
             ->andWhere('m.status IN (:finished)')
+            ->andWhere('m.scheduledAt >= :from AND m.scheduledAt < :to')
             ->setParameter('seasons', $seasons)
             ->setParameter('finished', [MatchStatus::Played, MatchStatus::Forfeit])
+            ->setParameter('from', $from)
+            ->setParameter('to', $to)
             ->orderBy('m.scheduledAt', SortDirection::Descending)
-            ->setMaxResults($limit)
+            ->addOrderBy('m.id', SortDirection::Descending)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), TeamMatch::class);
     }
 
     /**
+     * Open matches scheduled in [from, to) (home page: matches of the next days).
+     *
      * @param list<Season> $seasons
      *
-     * @return list<TeamMatch> open matches from now on, soonest first
+     * @return list<TeamMatch> soonest first
      */
-    public function findUpcoming(array $seasons, \DateTimeImmutable $now, int $limit): array
+    public function findOpenBetween(array $seasons, \DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         if ([] === $seasons) {
             return [];
@@ -182,11 +189,11 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->listQuery()
             ->andWhere('c.season IN (:seasons)')
             ->andWhere('m.status IN (:open)')
-            ->andWhere('m.scheduledAt >= :now')
+            ->andWhere('m.scheduledAt >= :from AND m.scheduledAt < :to')
             ->setParameter('seasons', $seasons)
             ->setParameter('open', [MatchStatus::Scheduled, MatchStatus::Postponed])
-            ->setParameter('now', $now)
-            ->setMaxResults($limit)
+            ->setParameter('from', $from)
+            ->setParameter('to', $to)
             ->getQuery();
 
         return self::resultsOf($query->getResult(), TeamMatch::class);
