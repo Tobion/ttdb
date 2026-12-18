@@ -26,6 +26,12 @@ use Symfony\Component\Uid\Uuid;
 #[Auditable(ignoredFields: ['reminderSentAt'])]
 final class TournamentGroup
 {
+    /** Live entry of the results: until this long after the group's date (SPEC §2.3). */
+    public const string LIVE_PERIOD = '+12 hours';
+
+    /** How long the user who completed the results may still change them (SPEC §2.3). */
+    public const string AMEND_PERIOD = '+30 minutes';
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
@@ -57,6 +63,21 @@ final class TournamentGroup
     /** When the result reminder for the scheduled date was sent (SPEC §2.2); null again on a new date. */
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $reminderSentAt = null;
+
+    /** Who completed the results (the save that entered the last missing game) and when. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?AppUser $enteredBy = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $enteredAt = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public private(set) ?AppUser $adminChangedBy = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $adminChangedAt = null;
 
     /** @var Collection<int, TournamentGroupEntry> */
     #[ORM\OneToMany(
@@ -278,6 +299,53 @@ final class TournamentGroup
         }
 
         $this->publishedAt ??= $at;
+    }
+
+    /**
+     * Until when results can be entered live, also partly (SPEC §2.3): 12 hours after the date.
+     */
+    public function liveUntil(): ?\DateTimeImmutable
+    {
+        return $this->scheduledAt?->modify(self::LIVE_PERIOD);
+    }
+
+    /**
+     * The save that completed the results (a user's, not the TK's).
+     */
+    public function markEntered(AppUser $by, \DateTimeImmutable $at): void
+    {
+        $this->enteredBy = $by;
+        $this->enteredAt = $at;
+    }
+
+    public function markChangedByAdmin(?AppUser $by, \DateTimeImmutable $at): void
+    {
+        $this->adminChangedBy = $by;
+        $this->adminChangedAt = $at;
+    }
+
+    /**
+     * Until when the user who completed the results may still change them (SPEC §2.3): 30 minutes after
+     * completing – not restarted by a change –, unless the TK has changed them since.
+     */
+    public function amendableUntil(): ?\DateTimeImmutable
+    {
+        if (
+            null === $this->enteredAt
+            || null === $this->enteredBy
+            || null !== $this->adminChangedAt && $this->adminChangedAt >= $this->enteredAt
+        ) {
+            return null;
+        }
+
+        return $this->enteredAt->modify(self::AMEND_PERIOD);
+    }
+
+    public function isAmendableBy(AppUser $user, \DateTimeImmutable $now): bool
+    {
+        $until = $this->amendableUntil();
+
+        return null !== $until && $now < $until && true === $this->enteredBy?->id->equals($user->id);
     }
 
     public function markReminded(\DateTimeImmutable $at): void

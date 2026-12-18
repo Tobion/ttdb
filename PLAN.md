@@ -900,7 +900,7 @@ SPEC §2.2.3/§2.2.4)
   balls), ignoring stored games (`StandingsQuery`).
 - Not done: tournament walkovers (group ranking), a dashboard list of no-shows for the TK (fines).
 
-**M23 – Tournament groups: live entry, 30 minutes after completing, direct save from a photo** (planned 2026-12-18,
+**M23 – Tournament groups: live entry, 30 minutes after completing, direct save from a photo** ✅ (done 2026-12-18,
 SPEC §2.3 "Results" and "Photo")
 - Migration: `tournament_group.entered_by_id`, `entered_at` (the save that completed it), `admin_changed_by_id`,
   `admin_changed_at` (FKs `ON DELETE SET NULL`).
@@ -921,6 +921,9 @@ SPEC §2.3 "Results" and "Photo")
 - Tests: the phases with `MockClock` (live partial saves and changes, completion → 30 minutes for that user
   only, after 12 h: empty → whole group only, partial → TK only), concurrent saves (other row kept, same row
   conflict), TK change ends the window, direct save from a photo and its exceptions.
+- Done as planned: `GroupEntryRules` (live / open), `GroupResultEntry` (saving, also from a photo),
+  `GroupResultChanges` (changed rows via a base64 hidden field of the loaded keys, `GameInputData::key()`),
+  `TournamentScoring::missing()`. A photo prefill still keeps the entered games for users (TK: photo values).
 
 ## Later versions (not in v1, design must not block them)
 

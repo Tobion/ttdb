@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Form\Match;
 
 use App\Domain\Scoresheet\ScoresheetReader;
-use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
 use App\Entity\TeamMatch;
 use App\Entity\TournamentGroup;
@@ -53,11 +52,11 @@ final readonly class ScoresheetUploadForm
 
     public function forGroup(TournamentGroup $group): ?FormInterface
     {
-        // Once all games are entered only the TK can still change something.
-        $mayReport = $this->security->isGranted(
-            TournamentScoring::isComplete($group) ? TournamentGroupVoter::EDIT : TournamentGroupVoter::REPORT,
-            $group,
-        );
+        // Live entry, a group without results, the 30 minutes after completing it, or the TK (SPEC §2.3).
+        $mayReport =
+            $this->security->isGranted(TournamentGroupVoter::REPORT, $group)
+            || $this->security->isGranted(TournamentGroupVoter::AMEND, $group)
+            || $this->security->isGranted(TournamentGroupVoter::EDIT, $group);
 
         return (
             $mayReport && $this->isAvailable()

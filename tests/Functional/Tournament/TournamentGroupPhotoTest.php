@@ -27,6 +27,7 @@ use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 use function Zenstruck\Foundry\Persistence\save;
 
@@ -97,7 +98,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
     }
 
     #[Test]
-    public function prefillsTheResultsByRowAndKeepsThePhotoWhenSaved(): void
+    public function savesTheResultsRightAwayWhenNothingNeedsACheck(): void
     {
         self::assertNotSame([1, 2, 3], array_column($this->order, 0), 'The sheet is not in the order of the numbers');
         FakeScoresheetReader::$groupReading = self::reading([
@@ -109,14 +110,32 @@ final class TournamentGroupPhotoTest extends WebTestCase
 
         $this->upload();
 
-        self::assertResponseRedirects($this->groupUrl() . '/edit?photo=1');
+        // Certain, no warnings and complete: saved, the user can still change it for 30 minutes.
+        self::assertResponseRedirects($this->groupUrl());
         $this->client->enableProfiler();
         $this->client->followRedirect();
-        self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('.scoresheet-result', 'Aus dem Foto erkannt.');
-        self::assertSelectorNotExists('.scoresheet-result li', 'No warnings: the header matches');
-        self::assertSelectorNotExists('.is-uncertain');
+        self::assertSelectorTextContains(
+            '.alert--success',
+            'Die Resultate wurden aus dem Foto erkannt und gespeichert. Bitte prüfe sie – du kannst sie bis 23:30 Uhr noch ändern.',
+        );
+        self::assertSelectorTextContains('table.games tr[data-tournament-group-target="game"]', '11:9, 11:7, 11:3');
+        self::assertSelectorTextContains('main', 'Erfasst von');
+        $context = FakeScoresheetReader::$lastGroupContext;
+        self::assertSame([1 => '1 Alpha', 2 => '1 Beta', 3 => '2 Alpha'], $context?->players);
+        self::assertSame([1, 3], self::sorted($context->games[0]), 'The players of the same club play first');
+        $recognition = repository(ScoresheetRecognition::class)->findOneBy([]);
+        self::assertInstanceOf(ScoresheetRecognition::class, $recognition);
+        self::assertSame(ScoresheetStatus::Recognized, $recognition->status);
+        self::assertTrue($recognition->tournamentGroup?->id->equals($this->group->id));
+        self::assertNull($recognition->match);
+        $scoresheet = repository(TournamentGroupScoresheet::class)->findOneBy([]);
+        self::assertInstanceOf(TournamentGroupScoresheet::class, $scoresheet);
+        self::assertFileExists($this->storage . '/' . $scoresheet->fileName);
+        self::assertSelectorExists(sprintf('.scoresheet-photos a[href="%s"]', $this->photoUrl($scoresheet)));
+
+        // The games by row, as read from the photo.
+        $this->client->clickLink('Bearbeiten (bis 23:30)');
         [$first, $second, $third] = array_column($this->order, 0);
         self::assertInputValueSame(sprintf('group_result[games][%d][set2]', $first), '11:7');
         self::assertInputValueSame(sprintf('group_result[games][%d][set4]', $second), '9:11');
@@ -124,34 +143,12 @@ final class TournamentGroupPhotoTest extends WebTestCase
             'select[name="group_result[games][%d][outcome]"] option[value="walkover_away"][selected]',
             $third,
         ));
-        $context = FakeScoresheetReader::$lastGroupContext;
-        self::assertSame([1 => '1 Alpha', 2 => '1 Beta', 3 => '2 Alpha'], $context?->players);
-        self::assertSame([1, 3], self::sorted($context->games[0]), 'The players of the same club play first');
 
-        // Recognised and logged, but nothing saved or linked yet.
-        self::assertSame(0, repository(TournamentGroupScoresheet::class)->count());
-        $recognition = repository(ScoresheetRecognition::class)->findOneBy([]);
-        self::assertInstanceOf(ScoresheetRecognition::class, $recognition);
-        self::assertSame(ScoresheetStatus::Recognized, $recognition->status);
-        self::assertTrue($recognition->tournamentGroup?->id->equals($this->group->id));
-        self::assertNull($recognition->match);
-        $this->client->request('GET', $this->groupUrl() . '/scoresheet/pending');
-        self::assertResponseHeaderSame('Content-Type', 'image/png');
-
-        $this->client->request('GET', $this->groupUrl() . '/edit?photo=1');
-        $this->client->submitForm('Resultate speichern');
-        self::assertResponseRedirects($this->groupUrl());
-        $this->client->enableProfiler();
-        $this->client->followRedirect();
-        self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('table.games tr[data-tournament-group-target="game"]', '11:9, 11:7, 11:3');
-        $scoresheet = repository(TournamentGroupScoresheet::class)->findOneBy([]);
-        self::assertInstanceOf(TournamentGroupScoresheet::class, $scoresheet);
-        self::assertFileExists($this->storage . '/' . $scoresheet->fileName);
-        self::assertSelectorExists(sprintf('.scoresheet-photos a[href="%s"]', $this->photoUrl($scoresheet)));
+        // Everyone else: complete, nothing to enter or upload.
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->groupUrl());
         self::assertSelectorNotExists('.scoresheet-upload', 'Everything is entered');
-        $this->client->request('GET', $this->groupUrl() . '/edit?photo=1');
-        self::assertSelectorNotExists('.scoresheet-result', 'The prefill is gone');
+        self::assertSelectorNotExists('main .actions a[href$="/edit"]');
     }
 
     #[Test]
@@ -225,14 +222,23 @@ final class TournamentGroupPhotoTest extends WebTestCase
     #[Test]
     public function aWinnerWithoutSetsWonByWalkover(): void
     {
-        FakeScoresheetReader::$groupReading = self::reading([
-            1 => self::played(),
-            2 => new GameReading([], '', GameReading::NOT_PLAYED, true),
-            3 => new GameReading([], '3:1', GameReading::PLAYED, true),
-        ], winners: [1 => Side::Away, 2 => Side::Home, 3 => Side::Home]);
+        FakeScoresheetReader::$groupReading = self::reading(
+            [
+                1 => self::played(),
+                2 => new GameReading([], '', GameReading::NOT_PLAYED, true),
+                3 => new GameReading([], '3:1', GameReading::PLAYED, true),
+            ],
+            winners: [1 => Side::Away, 2 => Side::Home, 3 => Side::Home],
+            sheet: [
+                ...self::HEADER,
+                'date' => '21.09.2027',
+            ],
+        );
         $this->client->loginUser(AppUserFactory::createOne());
 
+        // Another date on the sheet: not saved right away, the prefilled form.
         $this->upload();
+        self::assertResponseRedirects($this->groupUrl() . '/edit?photo=1');
         $this->client->followRedirect();
 
         self::assertSelectorNotExists('.is-uncertain');
@@ -247,6 +253,16 @@ final class TournamentGroupPhotoTest extends WebTestCase
         }
 
         self::assertInputValueSame(sprintf('group_result[games][%d][setScore]', $this->order[2][0]), '3:1');
+
+        // Saving keeps the photo and completes the group: the 30 minutes start.
+        self::assertSame(0, repository(TournamentGroupScoresheet::class)->count(), 'Nothing saved yet');
+        $this->client->submitForm('Resultate speichern');
+        self::assertResponseRedirects($this->groupUrl());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'Du kannst sie bis 23:30 Uhr noch ändern.');
+        self::assertSame(1, repository(TournamentGroupScoresheet::class)->count());
+        $this->client->request('GET', $this->groupUrl() . '/edit?photo=1');
+        self::assertSelectorNotExists('.scoresheet-result', 'The prefill is gone');
     }
 
     #[Test]
@@ -261,10 +277,8 @@ final class TournamentGroupPhotoTest extends WebTestCase
         $this->client->loginUser(AppUserFactory::createOne());
 
         $this->upload();
-        $this->client->followRedirect();
 
-        self::assertSelectorNotExists('.is-uncertain');
-        $this->client->submitForm('Resultate speichern');
+        self::assertResponseRedirects($this->groupUrl(), message: 'Nothing to check: saved right away');
         $this->client->followRedirect();
         self::assertSelectorTextContains('table.games tr[data-tournament-group-target="game"]', 'nicht gespielt');
     }
@@ -313,6 +327,31 @@ final class TournamentGroupPhotoTest extends WebTestCase
         $this->upload();
         $this->client->followRedirect();
         self::assertInputValueSame(sprintf('group_result[games][%d][set1]', $number), '11:9');
+    }
+
+    #[Test]
+    public function aPhotoThatAgreesWithTheEnteredGamesIsSavedRightAway(): void
+    {
+        [$number, $home, $away] = $this->order[0];
+        $this->group->recordGame(
+            $number,
+            $this->group->membership($home)->position ?? 0,
+            $this->group->membership($away)->position ?? 0,
+            GameResult::fromSetCount(3, 0, 3),
+        );
+        save($this->group);
+        $sameAsEntered = new GameReading([], '3:0', GameReading::PLAYED, true);
+        FakeScoresheetReader::$groupReading = self::reading([
+            1 => $sameAsEntered,
+            2 => self::played('11:9', '11:7', '11:3'),
+            3 => self::played('11:9', '11:7', '11:3'),
+        ]);
+        $this->client->loginUser(AppUserFactory::createOne());
+
+        $this->upload();
+
+        self::assertResponseRedirects($this->groupUrl(), message: 'Only adds games');
+        self::assertCount(3, refresh($this->group)->games);
     }
 
     #[Test]

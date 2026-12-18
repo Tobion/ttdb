@@ -92,6 +92,36 @@ final class GameInputData
     }
 
     /**
+     * Nothing entered: no sets, no set score, outcome "played".
+     */
+    public function isEmpty(): bool
+    {
+        return (
+            GameInputParser::OUTCOME_PLAYED === $this->outcome
+            && '' === trim((string) $this->setScore)
+            && [] === array_filter($this->sets(), static fn(?string $set): bool => '' !== trim((string) $set))
+        );
+    }
+
+    /**
+     * The result as a comparable string ('' when empty): the same for "5" and "11:5"; invalid input by its text.
+     */
+    public function key(): string
+    {
+        if ($this->isEmpty()) {
+            return '';
+        }
+
+        $result = $this->result();
+
+        return (string) json_encode(
+            null === $result
+                ? ['invalid', $this->sets(), $this->setScore, $this->outcome]
+                : [$result->status->value, $result->homeSets, $result->awaySets, array_map('strval', $result->sets)],
+        );
+    }
+
+    /**
      * @return list<string|null>
      */
     public function sets(): array

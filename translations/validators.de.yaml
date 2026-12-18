@@ -72,6 +72,10 @@ match:
     played_at_required: Bitte Datum und Zeit des Spiels angeben.
     played_in_future: Das Spiel kann nicht in der Zukunft stattgefunden haben.
 
+tournament:
+    changed_meanwhile: Inzwischen von jemand anderem geändert – bitte prüfen und erneut speichern.
+    complete_required: '{1} Nach dem Spieltag können die Resultate nur noch vollständig gespeichert werden – es fehlt noch 1 Spiel.|]1,Inf[ Nach dem Spieltag können die Resultate nur noch vollständig gespeichert werden – es fehlen noch %count% Spiele.'
+
 pairing:
     same_team: Eine Mannschaft kann nicht gegen sich selbst spielen.
     team_not_in_group: '%team% spielt nicht in dieser Gruppe.'

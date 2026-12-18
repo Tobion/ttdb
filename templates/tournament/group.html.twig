@@ -29,11 +29,18 @@
     {% endif %}
     {% if group.leader %}<p class="match-venue">{{ 'tournament.leader'|trans }}: {{ group.leader.player.person.fullName }}</p>{% endif %}
     {% set started = games|filter(item => item.game)|length > 0 %}
+    {# Users: live entry or a group without results; the 30 minutes after completing it; the TK (SPEC §2.3) #}
     {% set can_report = is_granted('TOURNAMENT_GROUP_REPORT', group) %}
+    {% set can_correct = is_granted('TOURNAMENT_GROUP_EDIT', group) %}
+    {% set can_amend = not can_report and not can_correct and is_granted('TOURNAMENT_GROUP_AMEND', group) %}
     {% set can_print = group.isPublished() and not complete %}
-    {% if can_report or can_print %}
+    {% if can_report or can_correct or can_amend or can_print %}
         <div class="actions">
-            {% if can_report %}<a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ (started ? 'tournament.edit_results' : 'tournament.enter_results')|trans }}</a>{% endif %}
+            {% if can_amend %}
+                <a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ 'match.edit_until'|trans({'%time%': group.amendableUntil()|date('H:i')}) }}</a>
+            {% elseif can_report or can_correct %}
+                <a class="button" href="{{ path('app_tournament_group_edit', {id: group.id}) }}">{{ (started ? 'tournament.edit_results' : 'tournament.enter_results')|trans }}</a>
+            {% endif %}
             {% if can_print %}<a class="button button--secondary" href="{{ path('app_tournament_group_scoresheet', {id: group.id}) }}" target="_blank" rel="noopener">{{ 'tournament.sheet.print'|trans }}</a>{% endif %}
             {% if scoresheet_form %}{% include 'scoresheet/_upload.html.twig' with {form: scoresheet_form, texts: 'scoresheet.group'} only %}{% endif %}
         </div>
@@ -100,6 +107,28 @@
         </table>
     </div>
     </div>
+
+    {% if group.enteredAt or group.adminChangedAt %}
+        <p class="hint">
+            {% if group.enteredAt %}
+                {{
+                    (group.enteredBy ? 'match.entered_by' : 'match.entered')|trans(
+                        {'%name%': group.enteredBy.person.fullName ?? '', '%date%': group.enteredAt|date('d.m.Y H:i')}
+                    )
+                }}<br>
+            {% endif %}
+            {% if group.adminChangedAt %}
+                {{
+                    (group.adminChangedBy ? 'match.changed_by' : 'match.changed')|trans(
+                        {
+                            '%name%': group.adminChangedBy.person.fullName ?? '',
+                            '%date%': group.adminChangedAt|date('d.m.Y H:i')
+                        }
+                    )
+                }}
+            {% endif %}
+        </p>
+    {% endif %}
 
     {%
         include 'scoresheet/_photos.html.twig' with {

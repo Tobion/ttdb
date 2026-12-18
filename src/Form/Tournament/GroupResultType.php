@@ -12,12 +12,13 @@ use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Games of a tournament group with the set inputs of the match report (same parser) and the players'
- * statuses. Games already entered are read-only unless "correct" (TK).
+ * Games of a tournament group with the set inputs of the match report (same parser), the players' statuses (only
+ * the TK – "correct" – changes them) and the games as loaded (to apply only the changed rows, SPEC §2.3).
  */
 final class GroupResultType extends AbstractType
 {
@@ -27,8 +28,6 @@ final class GroupResultType extends AbstractType
         $group = $options['group'] instanceof TournamentGroup
             ? $options['group']
             : throw new \LogicException('The "group" option is required.');
-        $entered = array_map(static fn($game): int => $game->number, $group->games->toArray());
-
         $games = $builder->create('games', FormType::class, ['label' => false, 'data_class' => null]);
 
         // The players' names are rendered by the template (from the game order), not as translated labels.
@@ -36,7 +35,6 @@ final class GroupResultType extends AbstractType
             $games->add((string) $number, GameInputType::class, [
                 'label' => false,
                 'property_path' => '[' . $number . ']',
-                'disabled' => !$options['correct'] && in_array($number, $entered, strict: true),
             ]);
         }
 
@@ -52,7 +50,7 @@ final class GroupResultType extends AbstractType
             ]);
         }
 
-        $builder->add($games)->add($statuses);
+        $builder->add($games)->add($statuses)->add('loaded', HiddenType::class);
     }
 
     #[Override]

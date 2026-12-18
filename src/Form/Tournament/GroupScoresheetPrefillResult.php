@@ -34,14 +34,15 @@ final readonly class GroupScoresheetPrefillResult implements PendingScoresheet
     }
 
     /**
-     * Puts the games into the form data, except those already entered that the user may not change.
+     * Puts the games found on the photo into the form data (the user checks them before saving), except those
+     * to keep: games already entered stay unless the TK corrects (SPEC §2.3).
      *
-     * @param list<int> $readOnly game numbers
+     * @param list<int> $keep game numbers
      */
-    public function applyTo(GroupResultData $data, array $readOnly): void
+    public function applyTo(GroupResultData $data, array $keep): void
     {
         foreach ($this->games as $number => $input) {
-            if (!(array_key_exists($number, $data->games) && !in_array($number, $readOnly, strict: true))) {
+            if (!array_key_exists($number, $data->games) || in_array($number, $keep, strict: true)) {
                 continue;
             }
 

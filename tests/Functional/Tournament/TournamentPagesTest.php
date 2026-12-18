@@ -270,12 +270,11 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Melde dich an, um Resultate zu erfassen.');
         $this->client->loginUser(AppUserFactory::createOne());
 
-        // Only the TK corrects an entered game and sets a status
+        // Live entry (before the date): any user changes the entered game too; only the TK sees and sets statuses
         $this->client->request('GET', $url . '/edit');
-        self::assertSelectorExists('input[name="group_result[games][1][set1]"][disabled]');
-        self::assertSelectorExists(
-            'select[name="group_result[statuses][' . $group->atPosition(1)->id->toRfc4122() . ']"][disabled]',
-        );
+        self::assertSelectorExists('input[name="group_result[games][1][set1]"]:not([disabled])');
+        self::assertSelectorNotExists('select[name^="group_result[statuses]"]', 'Statuses only for the TK');
+        self::assertSelectorTextNotContains('main', 'Status der Spieler');
 
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
         $this->client->request('GET', $url . '/edit');

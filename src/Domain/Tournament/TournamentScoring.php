@@ -105,7 +105,21 @@ final class TournamentScoring
      */
     public static function isComplete(TournamentGroup $group): bool
     {
-        $entered = array_map(static fn(Game $game): int => $game->number, $group->games->toArray());
+        return [] === self::missing($group);
+    }
+
+    /**
+     * The games between players who count that are not entered – of the group as stored, or with the given
+     * game numbers entered (e.g. before saving a change).
+     *
+     * @param list<int>|null $entered
+     *
+     * @return list<int> game numbers
+     */
+    public static function missing(TournamentGroup $group, ?array $entered = null): array
+    {
+        $entered ??= array_map(static fn(Game $game): int => $game->number, $group->games->toArray());
+        $missing = [];
 
         foreach (GroupResults::games($group) as [$number, $home, $away]) {
             $counts =
@@ -113,11 +127,11 @@ final class TournamentScoring
                 && true === $group->membership($away)?->status->counts();
 
             if ($counts && !in_array($number, $entered, strict: true)) {
-                return false;
+                $missing[] = $number;
             }
         }
 
-        return true;
+        return $missing;
     }
 
     /**

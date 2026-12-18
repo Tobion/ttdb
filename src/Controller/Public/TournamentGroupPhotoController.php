@@ -12,6 +12,7 @@ use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupScoresheet;
 use App\Form\Match\ScoresheetUploadForm;
 use App\Form\Match\UploadRejected;
+use App\Form\Tournament\GroupResultEntry;
 use App\Form\Tournament\GroupScoresheetImport;
 use App\Form\Tournament\GroupScoresheetPrefillResult;
 use App\Repository\TournamentGroupRepository;
@@ -29,7 +30,8 @@ use function Symfony\Component\Translation\t;
 
 /**
  * Photos of the filled-in sheet of a tournament group (SPEC §2.3), like {@see MatchScoresheetController}: upload
- * with recognition, then the prefilled, unsaved result form; the saved photos for logged-in users, and deleting
+ * with recognition, then the results saved right away when nothing needs a check, otherwise the prefilled, unsaved
+ * result form; the saved photos for logged-in users, and deleting
  * them for the TK. The sheet to print: {@see TournamentScoresheetController}.
  */
 #[Route('/tournament-group/{id}/scoresheet', requirements: ['id' => Requirement::UUID])]
@@ -38,20 +40,24 @@ final class TournamentGroupPhotoController extends AbstractController
     public function __construct(
         private readonly ScoresheetStorage $storage,
         private readonly PendingScoresheets $pending,
+        private readonly ScoresheetUploadForm $uploadForm,
+        private readonly GroupScoresheetImport $import,
+        private readonly TournamentGroupRepository $groups,
+        private readonly GroupResultEntry $resultEntry,
     ) {}
 
     #[Route('', name: 'app_tournament_group_photo', methods: ['POST'])]
-    public function upload(
-        #[MapEntity(id: 'id')]
-        TournamentGroup $group,
-        Request $request,
-        ScoresheetUploadForm $uploadForm,
-        GroupScoresheetImport $import,
-        TournamentGroupRepository $groups,
-    ): Response {
-        $this->denyAccessUnlessGranted(TournamentGroupVoter::REPORT, $group);
+    public function upload(#[MapEntity(id: 'id')] TournamentGroup $group, Request $request): Response
+    {
+        if (
+            !$this->isGranted(TournamentGroupVoter::REPORT, $group)
+            && !$this->isGranted(TournamentGroupVoter::AMEND, $group)
+            && !$this->isGranted(TournamentGroupVoter::EDIT, $group)
+        ) {
+            throw $this->createAccessDeniedException('Only users who may enter the results can upload a photo.');
+        }
 
-        if (!$uploadForm->isAvailable()) {
+        if (!$this->uploadForm->isAvailable()) {
             throw $this->createNotFoundException('Scoresheet recognition is not configured.');
         }
 
@@ -59,11 +65,11 @@ final class TournamentGroupPhotoController extends AbstractController
         \assert($user instanceof AppUser, description: 'the voter requires a logged-in user');
 
         try {
-            $photo = $uploadForm->receive($request, $user);
-            $groups->loadDetails($group);
+            $photo = $this->uploadForm->receive($request, $user);
+            $this->groups->loadDetails($group);
             // Recognition takes ~10–30 s, occasionally more (PHP-FPM's default limit is 30 s).
             set_time_limit(180);
-            $prefill = $import->import($group, $photo, $user);
+            $prefill = $this->import->import($group, $photo, $user);
         } catch (UploadRejected $exception) {
             foreach ($exception->messages as $message) {
                 $this->addFlash('error', $message);
@@ -77,6 +83,15 @@ final class TournamentGroupPhotoController extends AbstractController
         }
 
         $this->pending->store($request->getSession(), $group->id, $prefill);
+
+        // Nothing to check: saved right away, the user can still change it within 30 minutes.
+        if ($this->resultEntry->saveFromPhoto($group, $prefill)) {
+            $this->addFlash('success', t('scoresheet.group.saved_from_photo', [
+                '%time%' => $group->amendableUntil()?->format('H:i'),
+            ]));
+
+            return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);
+        }
 
         return $this->redirectToRoute('app_tournament_group_edit', ['id' => $group->id, 'photo' => 1]);
     }

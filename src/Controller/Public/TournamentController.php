@@ -5,23 +5,18 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Domain\Competition\CompetitionType;
-use App\Domain\Match\GameInputParser;
-use App\Domain\Match\GameResult;
-use App\Domain\Match\InvalidScore;
-use App\Domain\Match\MatchFormat;
 use App\Domain\Scoresheet\PendingScoresheets;
+use App\Domain\Tournament\GroupEntryRules;
 use App\Domain\Tournament\GroupGameOrder;
-use App\Domain\Tournament\GroupResults;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
 use App\Entity\Category;
 use App\Entity\Competition;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupScoresheet;
-use App\Form\Match\GameInputData;
 use App\Form\Match\ScoresheetUploadForm;
 use App\Form\Tournament\GroupResultData;
-use App\Form\Tournament\GroupResultType;
+use App\Form\Tournament\GroupResultEntry;
 use App\Form\Tournament\GroupScoresheetPrefillResult;
 use App\Query\TournamentView;
 use App\Repository\TournamentGroupRepository;
@@ -30,13 +25,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\Component\Translation\TranslatableMessage;
 
 use function Symfony\Component\Translation\t;
 
@@ -50,12 +43,12 @@ final class TournamentController extends AbstractController
         private readonly TournamentView $view,
         private readonly TournamentScoring $scoring,
         private readonly EntityManagerInterface $entityManager,
-        private readonly TranslatorInterface $translator,
         private readonly TournamentGroupRepository $groups,
         private readonly GroupGameOrder $gameOrder,
         private readonly ScoresheetUploadForm $uploadForm,
         private readonly PendingScoresheets $pendingScoresheets,
         private readonly ClockInterface $clock,
+        private readonly GroupResultEntry $resultEntry,
     ) {}
 
     #[Route(
@@ -133,12 +126,14 @@ final class TournamentController extends AbstractController
     public function edit(#[MapEntity(id: 'id')] TournamentGroup $group, Request $request): Response
     {
         $this->denyUnlessVisible($group);
-        $this->denyAccessUnlessGranted(TournamentGroupVoter::REPORT, $group);
-        $correct = $this->isGranted(TournamentGroupVoter::EDIT, $group);
         $this->groups->loadDetails($group);
-        $readOnly = $correct
-            ? []
-            : array_values(array_map(static fn($game): int => $game->number, $group->games->toArray()));
+        $correct = $this->isGranted(TournamentGroupVoter::EDIT, $group);
+        $amending = $this->isGranted(TournamentGroupVoter::AMEND, $group);
+
+        if (!$correct && !$amending && !$this->isGranted(TournamentGroupVoter::REPORT, $group)) {
+            return $this->denyChange($group, $request);
+        }
+
         $data = GroupResultData::forGroup($group);
         // After the upload of a photo (TournamentGroupPhotoController): the prefilled form, until saved
         $pending = $this->pendingScoresheets->find(
@@ -148,21 +143,24 @@ final class TournamentController extends AbstractController
             $this->user(),
         );
         $prefill = $request->query->has('photo') ? $pending : null;
-        $prefill?->applyTo($data, $readOnly);
-        $form = $this->createForm(GroupResultType::class, $data, ['group' => $group, 'correct' => $correct]);
+        // A photo doesn't overwrite the games already entered, unless the TK corrects.
+        $kept = $correct
+            ? []
+            : array_values(array_map(static fn($game): int => $game->number, $group->games->toArray()));
+        $prefill?->applyTo($data, $kept);
+        $form = $this->resultEntry->form($group, $data);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $results = $this->parse($data, $form, $readOnly);
+            $save = $this->resultEntry->save($group, $data, $form, $pending);
 
-            if (null !== $results) {
-                GroupResults::record($group, $results, $correct ? $data->statuses : self::statuses($group));
-                $this->attachPhoto($group, $pending, $request);
-                $this->entityManager->flush();
-                $this->addFlash('success', t('tournament.results_saved'));
+            if ($save->saved) {
+                $this->resultsSaved($save->completed && !$correct ? $group->amendableUntil() : null);
 
                 return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);
             }
+
+            $form = $save->form ?? $form;
         }
 
         return $this->render(
@@ -172,70 +170,67 @@ final class TournamentController extends AbstractController
                 'form' => $form,
                 'passes' => $this->gameOrder->passes($group),
                 'correct' => $correct,
+                'help' => $this->help($group, $correct, $amending),
                 'prefill' => $prefill,
+                'kept' => null === $prefill ? [] : $kept,
             ],
-            new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
+            // Also after a conflict, shown with a refreshed (not submitted) form.
+            new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
         );
     }
 
     /**
-     * The entered games; empty rows as null (not entered or taken back), read-only ones skipped.
-     *
-     * @param list<int> $readOnly game numbers that may not be changed
-     *
-     * @return array<int, ?GameResult>|null null when a game has errors (added to the form)
+     * What the user may do in the form (SPEC §2.3).
      */
-    private function parse(GroupResultData $data, FormInterface $form, array $readOnly): ?array
+    private function help(TournamentGroup $group, bool $correct, bool $amending): TranslatableMessage
     {
-        $results = [];
-        $valid = true;
+        $now = $this->clock->now();
 
-        foreach ($data->games as $number => $input) {
-            if (in_array($number, $readOnly, strict: true)) {
-                continue;
-            }
-
-            // An empty row: not entered yet, or an entered game taken back (the TK only, others can't change it)
-            if (self::isEmpty($input)) {
-                $results[$number] = null;
-
-                continue;
-            }
-
-            try {
-                $results[$number] = GameInputParser::parse(
-                    $input->sets(),
-                    $input->setScore,
-                    $input->outcome,
-                    MatchFormat::SETS_TO_WIN,
-                );
-            } catch (InvalidScore $exception) {
-                $valid = false;
-                $form->get('games')->get((string) $number)->addError(new FormError($this->translator->trans(
-                    $exception->messageKey,
-                    $exception->parameters,
-                    'validators',
-                )));
-            }
-        }
-
-        return $valid ? $results : null;
+        return match (true) {
+            $correct => t('tournament.edit_help_tk'),
+            $amending => t('tournament.edit_help_amend', [
+                '%time%' => $group->amendableUntil()?->format('H:i'),
+            ]),
+            GroupEntryRules::isLive($group, $now) => t('tournament.edit_help_live', [
+                '%until%' => $group->liveUntil()?->format('d.m.Y H:i'),
+            ]),
+            default => t('tournament.edit_help_whole'),
+        };
     }
 
     /**
-     * The results were saved from a photo: it becomes the group's photo.
+     * The flash after saving; the user who completed the results may change them until the window closes.
      */
-    private function attachPhoto(TournamentGroup $group, ?GroupScoresheetPrefillResult $prefill, Request $request): void
+    private function resultsSaved(?\DateTimeImmutable $until): void
     {
-        $photo = null === $prefill
-            ? null
-            : $this->pendingScoresheets->complete($request->getSession(), $group->id, $prefill);
+        $this->addFlash(
+            'success',
+            null === $until
+                ? t('tournament.results_saved')
+                : t('tournament.results_saved_amendable', ['%time%' => $until->format('H:i')]),
+        );
+    }
 
-        if (null !== $photo) {
-            $this->entityManager->persist(
-                new TournamentGroupScoresheet($group, $photo, $this->user(), $this->clock->now()),
-            );
+    /**
+     * A save after the window closed: a message instead of an error page (the input is lost, the TK corrects).
+     * Without a submitted form: may not change the results.
+     */
+    private function denyChange(TournamentGroup $group, Request $request): Response
+    {
+        $user = $this->user();
+
+        if (!$request->isMethod('POST') || null === $user) {
+            throw $this->createAccessDeniedException('Only the TK can change these results.');
         }
+
+        $this->addFlash(
+            'error',
+            true === $group->enteredBy?->id->equals($user->id)
+                ? t('tournament.amend_expired')
+                : t('tournament.entry_closed'),
+        );
+
+        return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);
     }
 
     private function user(): ?AppUser
@@ -243,29 +238,6 @@ final class TournamentController extends AbstractController
         $user = $this->getUser();
 
         return $user instanceof AppUser ? $user : null;
-    }
-
-    private static function isEmpty(GameInputData $input): bool
-    {
-        return (
-            GameInputParser::OUTCOME_PLAYED === $input->outcome
-            && '' === trim((string) $input->setScore)
-            && [] === array_filter($input->sets(), static fn(?string $set): bool => '' !== trim((string) $set))
-        );
-    }
-
-    /**
-     * @return array<string, \App\Domain\Tournament\EntryStatus> unchanged statuses (only the TK changes them)
-     */
-    private static function statuses(TournamentGroup $group): array
-    {
-        $statuses = [];
-
-        foreach ($group->entries as $membership) {
-            $statuses[$membership->entry->id->toRfc4122()] = $membership->status;
-        }
-
-        return $statuses;
     }
 
     private function denyUnlessVisible(TournamentGroup $group): void

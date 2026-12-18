@@ -599,12 +599,17 @@ tournament:
     leader: Gruppenchef
     enter_results: Resultate erfassen
     edit_results: Bearbeiten
-    edit_help: Nur noch nicht erfasste Spiele können eingetragen werden; Korrekturen nimmt die TK vor.
+    edit_help_live: 'Bis %until% Uhr können alle Spiele eingetragen und geändert werden, auch einzeln während des Spielabends. Sind alle Resultate erfasst, kann nur noch die Person, die sie vervollständigt hat, sie 30 Minuten lang ändern.'
+    edit_help_whole: 'Nach dem Spieltag können die Resultate nur noch vollständig erfasst werden – bitte alle Spiele eintragen. Danach kannst du sie 30 Minuten lang ändern, später nur noch die TK.'
+    edit_help_amend: 'Du kannst die Resultate bis %time% Uhr ändern, danach nur noch die TK.'
     edit_help_tk: Als TK kannst du alle Spiele und den Status der Spieler ändern.
     statuses: Status der Spieler
     statuses_help: 'Entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait: alle Spiele des Spielers in dieser Runde werden annulliert.'
     save_results: Resultate speichern
     results_saved: Die Resultate wurden gespeichert.
+    results_saved_amendable: 'Die Resultate wurden gespeichert und sind vollständig. Du kannst sie bis %time% Uhr noch ändern.'
+    amend_expired: Die Frist für Änderungen ist abgelaufen. Für eine Korrektur wende dich bitte an die TK.
+    entry_closed: Die Resultate können nicht mehr geändert werden. Für eine Korrektur wende dich bitte an die TK.
     annulled: die Spiele dieser Person in dieser Runde sind annulliert.
     sheet:
         print: Matchblatt drucken (PDF)
@@ -715,6 +720,7 @@ scoresheet:
         privacy: Das Foto wird zur Erkennung an Anthropic (Claude) übermittelt und mit den gespeicherten Resultaten bei der Gruppe abgelegt (nur für angemeldete Benutzer sichtbar).
         check: Bitte alle Angaben prüfen, gelb markierte Spiele sind unsicher oder auf dem Foto leer. Gespeichert wird erst mit «Resultate speichern».
         kept_when_saved: Das Foto wird bei der Gruppe gespeichert, sobald du die Resultate speicherst.
+        saved_from_photo: 'Die Resultate wurden aus dem Foto erkannt und gespeichert. Bitte prüfe sie – du kannst sie bis %time% Uhr noch ändern.'
         unreadable: Das Foto konnte nicht gelesen werden. Bitte die Resultate von Hand erfassen.
         doubt:
             empty: Auf dem Foto ist bei diesem Spiel nichts eingetragen.

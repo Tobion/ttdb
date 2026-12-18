@@ -19,7 +19,7 @@
         } only
     %}
     <h1>{{ 'tournament.enter_results'|trans }}: {{ group.name }}</h1>
-    <p class="hint">{{ (correct ? 'tournament.edit_help_tk' : 'tournament.edit_help')|trans }}</p>
+    <p class="hint">{{ help|trans }}</p>
 
     {% if prefill %}
         <section class="alert scoresheet-result" role="status">
@@ -55,8 +55,8 @@
                     {% for item in pass %}
                         {% set game = form.games[item[0]] %}
                         {% set label = item[1].player.person.sortName ~ ' – ' ~ item[2].player.person.sortName %}
-                        {# Games already entered are read-only: nothing to check. #}
-                        {% set doubts = prefill and not game.vars.disabled ? prefill.doubts[item[0]] ?? [] : [] %}
+                        {# Games kept as entered (not taken from the photo): nothing to check. #}
+                        {% set doubts = prefill and item[0] not in kept ? prefill.doubts[item[0]] ?? [] : [] %}
                         <tr{% if doubts is not empty %} class="is-uncertain"{% endif %}>
                             <th scope="row">{% if loop.first %}<span class="games__pass">{{ pass_label }}</span>{% endif %}{{ label }}</th>
                             {% for set in 1..5 %}<td>{{ form_widget(game['set' ~ set], {attr: {'aria-label': label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
@@ -74,17 +74,22 @@
             </table>
         </div>
 
-        <h2>{{ 'tournament.statuses'|trans }}</h2>
-        <p class="hint">{{ 'tournament.statuses_help'|trans }}</p>
-        <div class="form-columns">
-            {% for membership in group.entries %}
-                {% set field = form.statuses[membership.entry.id.toRfc4122()] %}
-                <div>
-                    <label for="{{ field.vars.id }}">{{ membership.entry.player.person.sortName }}</label>
-                    {{ form_widget(field) }}
-                </div>
-            {% endfor %}
-        </div>
+        {# Only the TK sets the players' statuses; for everybody else they are shown on the group page. #}
+        {% if correct %}
+            <h2>{{ 'tournament.statuses'|trans }}</h2>
+            <p class="hint">{{ 'tournament.statuses_help'|trans }}</p>
+            <div class="form-columns">
+                {% for membership in group.entries %}
+                    {% set field = form.statuses[membership.entry.id.toRfc4122()] %}
+                    <div>
+                        <label for="{{ field.vars.id }}">{{ membership.entry.player.person.sortName }}</label>
+                        {{ form_widget(field) }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            {% do form.statuses.setRendered() %}
+        {% endif %}
 
         <p><button type="submit" class="button">{{ 'tournament.save_results'|trans }}</button></p>
     {{ form_end(form) }}
