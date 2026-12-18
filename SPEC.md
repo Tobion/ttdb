@@ -676,7 +676,10 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     **career stats** (decided 2026-12-11) over all counted games (played, not annulled): overview
     (seasons, singles, sets, first/last game), highest Elo, best win / worst loss (largest Elo gap, start-of-day ratings), deciding sets
     (3:2/2:3), longest winning streak in singles, doubles record with the most frequent partner,
-    opponents (most frequent, most losses, most wins – the last two at least twice). Comebacks (won
+    opponents (most frequent; Angstgegner / Lieblingsgegner by the Elo points lost / won against them
+    over all singles – the per-game terms of the replay from start-of-day ratings, so losing to a weaker
+    player weighs more than to a stronger one; at least two singles and a negative / positive sum;
+    decided 2026-12-18, shown with record and sum, e.g. "1:3, −24 Elo"). Comebacks (won
     after trailing in sets) and the closest game (most sets, smallest point difference) need set scores
     and only appear once such games exist (the legacy results have set counts only).
   - **Only singles count**, but from **every competition** (league, cup, ranking tournament,

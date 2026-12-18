@@ -99,7 +99,8 @@
             <article class="record-card">
                 <h3>{{ 'career.opponents'|trans }}</h3>
                 {% for rival in rivals %}
-                    <p class="hint">{{ rival[0]|trans }}: {{ c.person(rival[1].person) }} ({{ rival[1].wins }}:{{ rival[1].losses }})</p>
+                    {# Angst- and Lieblingsgegner are chosen by the Elo points lost/won against them. #}
+                    <p class="hint">{{ rival[0]|trans }}: {{ c.person(rival[1].person) }} ({{ rival[1].wins }}:{{ rival[1].losses }}{% if rival[0] != 'career.most_frequent' %}, {{ 'player.elo_change_value'|trans({'%change%': c.signed(rival[1].elo|round)}) }}{% endif %})</p>
                 {% endfor %}
             </article>
         {% endif %}

@@ -144,6 +144,12 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorExists('section.career-stats a[href$="/career"]', 'players link to their career page');
         self::assertSelectorNotExists('section.career-stats a[href*="?season="]');
         self::assertSelectorTextNotContains('section.career-stats', 'Comebacks', 'no set scores');
+        self::assertSelectorTextContains('section.career-stats', 'Häufigster:');
+        self::assertSelectorTextNotContains(
+            'section.career-stats',
+            'Angstgegner',
+            'Angst- and Lieblingsgegner need at least two singles',
+        );
         self::assertSelectorExists('svg.rating-graph text.rating-graph__class', 'classification bands');
         self::assertSelectorTextContains('section.rating', 'Elo aktuell');
         self::assertSelectorExists('section.rating a[href="/elo"]');

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Query;
 
+use App\Domain\Rating\Elo;
+
 /**
  * A counted game of a player (played, not annulled) from the player's side, for the career stats.
  */
@@ -35,6 +37,21 @@ final readonly class CareerGame
     public function won(): bool
     {
         return $this->ownSets > $this->opponentSets;
+    }
+
+    /**
+     * The Elo points the player won (positive) or lost in this game: the same per-game term the rating
+     * replay sums up per day (both ratings at the start of the day); null if not rated (doubles, walkovers).
+     */
+    public function eloChange(): ?float
+    {
+        if (null === $this->ownRating || null === $this->opponentRating || $this->doubles) {
+            return null;
+        }
+
+        return $this->won()
+            ? Elo::gain($this->ownRating, $this->opponentRating)
+            : -Elo::gain($this->opponentRating, $this->ownRating);
     }
 
     public function opponent(): ?CareerPerson

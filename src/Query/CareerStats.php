@@ -6,7 +6,8 @@ namespace App\Query;
 
 /**
  * Career stats of a player across all seasons (SPEC §2.5), computed from the counted games: best win and worst loss, deciding sets, comebacks and the closest game (only with set
- * scores), longest winning streak, doubles, head-to-head and doubles partner.
+ * scores), longest winning streak, doubles, head-to-head (Angst-/Lieblingsgegner by the Elo points lost/won
+ * against them) and doubles partner.
  */
 final readonly class CareerStats
 {
@@ -172,7 +173,7 @@ final readonly class CareerStats
     /**
      * Singles per opponent, the most frequent first.
      *
-     * @return list<array{person: CareerPerson, games: int, wins: int, losses: int}>
+     * @return list<array{person: CareerPerson, games: int, wins: int, losses: int, elo: float}>
      */
     public function opponents(): array
     {
@@ -180,7 +181,7 @@ final readonly class CareerStats
     }
 
     /**
-     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int}
+     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int, elo: float}
      */
     public function mostFrequentOpponent(): ?array
     {
@@ -188,27 +189,28 @@ final readonly class CareerStats
     }
 
     /**
-     * The opponent the player lost to most often (at least twice).
+     * The opponent who cost the player the most Elo points over all singles against them (at least two):
+     * losing to a weaker player costs more than losing to a stronger one.
      *
-     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int}
+     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int, elo: float}
      */
     public function toughestOpponent(): ?array
     {
-        return self::top($this->opponents(), 'losses', 'wins');
+        return self::top($this->opponents(), -1);
     }
 
     /**
-     * The opponent the player beat most often (at least twice).
+     * The opponent the player gained the most Elo points from over all singles against them (at least two).
      *
-     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int}
+     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int, elo: float}
      */
     public function favouriteOpponent(): ?array
     {
-        return self::top($this->opponents(), 'wins', 'losses');
+        return self::top($this->opponents(), 1);
     }
 
     /**
-     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int}
+     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int, elo: float}
      */
     public function partner(): ?array
     {
@@ -255,7 +257,7 @@ final readonly class CareerStats
      * @param list<CareerGame> $games
      * @param \Closure(CareerGame): ?CareerPerson $person
      *
-     * @return list<array{person: CareerPerson, games: int, wins: int, losses: int}>
+     * @return list<array{person: CareerPerson, games: int, wins: int, losses: int, elo: float}>
      */
     private static function byPerson(array $games, \Closure $person): array
     {
@@ -268,8 +270,15 @@ final readonly class CareerStats
                 continue;
             }
 
-            $entry = $result[$other->id] ?? ['person' => $other, 'games' => 0, 'wins' => 0, 'losses' => 0];
+            $entry = $result[$other->id] ?? [
+                'person' => $other,
+                'games' => 0,
+                'wins' => 0,
+                'losses' => 0,
+                'elo' => 0.0,
+            ];
             ++$entry['games'];
+            $entry['elo'] += $game->eloChange() ?? 0.0;
             $game->won() ? ++$entry['wins'] : ++$entry['losses'];
             $result[$other->id] = $entry;
         }
@@ -281,16 +290,20 @@ final readonly class CareerStats
     }
 
     /**
-     * @param list<array{person: CareerPerson, games: int, wins: int, losses: int}> $opponents
-     * @param 'wins'|'losses' $by
-     * @param 'wins'|'losses' $then fewer is better on a tie
+     * The opponent with the largest Elo sum in the given direction (−1: lost, 1: won), at least two singles.
      *
-     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int}
+     * @param list<array{person: CareerPerson, games: int, wins: int, losses: int, elo: float}> $opponents
+     * @param -1|1 $direction
+     *
+     * @return ?array{person: CareerPerson, games: int, wins: int, losses: int, elo: float}
      */
-    private static function top(array $opponents, string $by, string $then): ?array
+    private static function top(array $opponents, int $direction): ?array
     {
-        $candidates = array_values(array_filter($opponents, static fn(array $o): bool => $o[$by] >= 2));
-        usort($candidates, static fn(array $a, array $b): int => [$b[$by], $a[$then]] <=> [$a[$by], $b[$then]]);
+        $candidates = array_values(array_filter(
+            $opponents,
+            static fn(array $o): bool => $o['games'] >= 2 && ($o['elo'] * $direction) > 0,
+        ));
+        usort($candidates, static fn(array $a, array $b): int => ($b['elo'] * $direction) <=> ($a['elo'] * $direction));
 
         return $candidates[0] ?? null;
     }

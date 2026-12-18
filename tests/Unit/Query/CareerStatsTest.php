@@ -13,11 +13,30 @@ use PHPUnit\Framework\TestCase;
 final class CareerStatsTest extends TestCase
 {
     #[Test]
-    public function computesTheCareerStats(): void
+    public function noAngstgegnerWithoutEloLostAndOnlyWithTwoSingles(): void
     {
         $anna = new CareerPerson('anna', 'Muster, Anna');
         $ben = new CareerPerson('ben', 'Beispiel, Ben');
         $stats = new CareerStats([
+            self::single('2025-10-01', $anna, 3, 0, 800, 800),
+            self::single('2025-10-08', $anna, 3, 1, 800, 800),
+            self::single('2025-10-15', $ben, 0, 3, 800, 600),
+        ]);
+
+        self::assertSame('anna', $stats->favouriteOpponent()['person']->id ?? null);
+        self::assertNull($stats->toughestOpponent(), 'Anna gave Elo, Ben only one single');
+    }
+
+    #[Test]
+    public function computesTheCareerStats(): void
+    {
+        $anna = new CareerPerson('anna', 'Muster, Anna');
+        $ben = new CareerPerson('ben', 'Beispiel, Ben');
+        $carl = new CareerPerson('carl', 'Stark, Carl');
+        $stats = new CareerStats([
+            // Two losses against a much stronger player cost only 0.15 Elo each.
+            self::single('2025-09-01', $carl, 0, 3, 800, 1200),
+            self::single('2025-09-08', $carl, 1, 3, 800, 1200),
             self::single('2025-10-01', $anna, 3, 2, 800, 1000),
             self::single('2025-10-08', $anna, 3, 0, 800, 900),
             self::single('2025-10-15', $ben, 1, 3, 820, 600),
@@ -29,7 +48,7 @@ final class CareerStatsTest extends TestCase
             self::doubles('2025-11-19', $ben, false),
         ]);
 
-        self::assertSame(9 - 2, count($stats->singles()));
+        self::assertSame(11 - 2, count($stats->singles()));
         self::assertSame(1000, $stats->bestWin()?->opponentRating, '+200');
         self::assertSame(600, $stats->worstLoss()?->opponentRating, '−220');
         self::assertSame([2, 1], CareerStats::record($stats->deciding()));
@@ -37,8 +56,12 @@ final class CareerStatsTest extends TestCase
         self::assertSame([1, 1], CareerStats::record($stats->doubles()));
         self::assertSame('ben', $stats->partner()['person']->id ?? null);
         self::assertSame('anna', $stats->mostFrequentOpponent()['person']->id ?? null);
-        self::assertSame(3, $stats->favouriteOpponent()['wins'] ?? null);
-        self::assertNull($stats->toughestOpponent(), 'nobody beat the player twice');
+        // Elo per opponent: Anna +13.64 +11.40 −2.49 +3.60 = +26.1; Ben −13.90 (loss to a 220 weaker
+        // player) +8.15 +3.30 = −2.4 despite 2:1; Carl −0.3 (0:2 against a 400 stronger player).
+        self::assertSame('anna', $stats->favouriteOpponent()['person']->id ?? null);
+        self::assertEqualsWithDelta(26.1, $stats->favouriteOpponent()['elo'] ?? null, 0.1);
+        self::assertSame('ben', $stats->toughestOpponent()['person']->id ?? null);
+        self::assertEqualsWithDelta(-2.4, $stats->toughestOpponent()['elo'] ?? null, 0.1);
         // with set scores: 9:11 first (comeback), 11:8 first then 1:1 (no deficit), clean 3:0
         self::assertCount(3, $stats->withSetScores());
         self::assertCount(1, $stats->comebacks());
