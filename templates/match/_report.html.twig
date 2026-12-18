@@ -91,12 +91,13 @@
             {% endif %}
         </table>
     </div>
+{% endif %}
 
+{# Also for a forfeit (e.g. a no-show with a remark). #}
+{% if match.remarks %}
     <dl class="match-info">
-        {% if match.remarks %}
-            <dt>{{ 'match.remarks'|trans }}</dt>
-            <dd>{{ match.remarks|nl2br }}</dd>
-        {% endif %}
+        <dt>{{ 'match.remarks'|trans }}</dt>
+        <dd>{{ match.remarks|nl2br }}</dd>
     </dl>
 {% endif %}
 

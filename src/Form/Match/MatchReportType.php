@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Match;
 
+use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameDefinition;
 use App\Domain\Match\MatchFormat;
 use App\Domain\Match\Side;
@@ -11,9 +12,11 @@ use Override;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -23,6 +26,8 @@ use Symfony\Component\Validator\Constraints\NotBlank;
  */
 final class MatchReportType extends AbstractType
 {
+    private const string PLAYED_GROUP = 'played';
+
     #[Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -33,6 +38,17 @@ final class MatchReportType extends AbstractType
             Side::Home->value => is_array($options['home_players']) ? $options['home_players'] : [],
             Side::Away->value => is_array($options['away_players']) ? $options['away_players'] : [],
         ];
+
+        $builder->add('noShow', EnumType::class, [
+            'class' => Forfeit::class,
+            'choices' => [Forfeit::Away, Forfeit::Home],
+            'choice_label' => static fn(Forfeit $team): string => 'match.no_show_' . $team->value,
+            'label' => 'match.no_show',
+            'help' => 'match.no_show_help',
+            'placeholder' => 'match.no_show_none',
+            'required' => false,
+            'attr' => ['data-action' => 'change->match-outcome#toggle'],
+        ]);
 
         $lineup = $builder->create('lineup', FormType::class, [
             'label' => false,
@@ -97,7 +113,13 @@ final class MatchReportType extends AbstractType
     #[Override]
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => MatchReportData::class]);
+        $resolver->setDefaults([
+            'data_class' => MatchReportData::class,
+            // The players are only required when the match was played (not for a no-show).
+            'validation_groups' => static fn(FormInterface $form): array => (
+                null === $form->get('noShow')->getData() ? ['Default', self::PLAYED_GROUP] : ['Default']
+            ),
+        ]);
         $resolver->setRequired(['format', 'home_players', 'away_players']);
         $resolver->setAllowedTypes('format', MatchFormat::class);
         $resolver->setAllowedTypes('home_players', 'array');
@@ -131,7 +153,7 @@ final class MatchReportType extends AbstractType
             ),
             'choice_translation_domain' => false,
             'placeholder' => '–',
-            'constraints' => [new NotBlank(message: 'match.player_required')],
+            'constraints' => [new NotBlank(message: 'match.player_required', groups: [self::PLAYED_GROUP])],
             'property_path' => '[' . $key . ']',
             'autocomplete' => true,
             'tom_select_options' => [

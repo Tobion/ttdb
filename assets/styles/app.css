@@ -2356,6 +2356,26 @@
         }
     }
 
+    /* The rare no-show choice of the report form: one small line until opened, a compact select. */
+    .no-show-details {
+        margin-block: var(--space-2) var(--space-4);
+        font-size: 0.875rem;
+
+        & > summary {
+            color: var(--color-text-muted);
+            cursor: pointer;
+        }
+
+        & .form {
+            margin-block: var(--space-2) 0;
+        }
+
+        & select {
+            inline-size: auto;
+            min-inline-size: 12rem;
+        }
+    }
+
     .badge--classification {
         margin-inline-start: var(--space-1);
         font-variant-numeric: tabular-nums;

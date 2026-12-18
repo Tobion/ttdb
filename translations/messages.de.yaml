@@ -279,6 +279,12 @@ match:
     sets_help: 'Pro Satz die Punkte eingeben, z. B. «11:5» – oder kurz nur die Punkte des Verlierers: «5» = 11:5, «-5» = 5:11, «10» = 12:10. Sind die Satzpunkte nicht bekannt, nur das Satzresultat eintragen (z. B. «3:1»).'
     set_score_only: Nur Sätze
     outcome: Ausgang
+    no_show: Nicht angetreten
+    no_show_summary: Eine Mannschaft ist nicht angetreten?
+    no_show_help: 'Falls eine Mannschaft nicht kam oder 15 Minuten nach Spielbeginn nicht spielbereit war: Forfait, alle Spiele für den Gegner.'
+    no_show_none: '–'
+    no_show_away: Gastmannschaft
+    no_show_home: Heimmannschaft
     outcome_played: gespielt
     outcome_walkover_home: w.o. für Heim
     outcome_walkover_away: w.o. für Gast

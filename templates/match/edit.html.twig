@@ -40,12 +40,20 @@
                 attr: {
                     class: 'match-form',
                     novalidate: 'novalidate',
-                    'data-controller': 'set-score'
+                    'data-controller': 'set-score match-outcome'
                 }
             }
         )
     }}
         {{ form_errors(form) }}
+        {# Rarely needed: a team that did not turn up (forfeit) – folded away unless chosen. #}
+        <details class="no-show-details"{% if form.noShow.vars.value is not empty %} open{% endif %}>
+            <summary>{{ 'match.no_show_summary'|trans }}</summary>
+            <div class="form">{{ form_row(form.noShow) }}</div>
+        </details>
+
+        {# Hidden for a no-show (forfeit): no lineup and games; without JavaScript they are ignored on saving. #}
+        <div data-match-outcome-target="played"{% if form.noShow.vars.value is not empty %} hidden{% endif %}>
         <h2>{{ 'match.lineups'|trans }}</h2>
         {{ form_errors(form.lineup) }}
         <div class="lineups">
@@ -107,6 +115,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+        </div>
         </div>
 
         <div class="form">

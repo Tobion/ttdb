@@ -37,6 +37,28 @@ final readonly class MatchReportMapper
      */
     public function toReport(TeamMatch $match, MatchReportData $data, FormInterface $form, array $players): ?MatchReport
     {
+        $noShow = $data->noShow;
+
+        if (null !== $noShow) {
+            $this->rejectFutureDate($data, $form);
+
+            return 0 === $form->getErrors(deep: true)->count()
+                ? MatchReport::noShow($noShow, $data->remarks, $data->playedAt)
+                : null;
+        }
+
+        return $this->playedReport($match, $data, $form, $players);
+    }
+
+    /**
+     * @param array<string, array<string, array{player: Player, label: string, group: string}>> $players
+     */
+    private function playedReport(
+        TeamMatch $match,
+        MatchReportData $data,
+        FormInterface $form,
+        array $players,
+    ): ?MatchReport {
         $format = $match->competition->format;
         $player = static fn(Side $side, ?string $id): ?Player => $players[$side->value][(string) $id]['player'] ?? null;
         $lineup = [];
@@ -68,6 +90,15 @@ final readonly class MatchReportMapper
         $games = $this->parseGames($format, $data, $form->get('games'));
         $this->rejectGamesWithoutPlayer($format, $data, $games, $form->get('games'));
 
+        $this->rejectFutureDate($data, $form);
+
+        return 0 === $form->getErrors(deep: true)->count()
+            ? new MatchReport($lineup, $doubles, $games, $data->remarks, $data->playedAt)
+            : null;
+    }
+
+    private function rejectFutureDate(MatchReportData $data, FormInterface $form): void
+    {
         if (null !== $data->playedAt && $data->playedAt > $this->clock->now()) {
             $form->get('playedAt')->addError(new FormError($this->translator->trans(
                 'match.played_in_future',
@@ -75,10 +106,6 @@ final readonly class MatchReportMapper
                 'validators',
             )));
         }
-
-        return 0 === $form->getErrors(deep: true)->count()
-            ? new MatchReport($lineup, $doubles, $games, $data->remarks, $data->playedAt)
-            : null;
     }
 
     /**

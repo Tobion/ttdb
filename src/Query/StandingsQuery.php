@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Query;
 
+use App\Domain\Match\Forfeit;
+use App\Domain\Match\GameStatus;
+use App\Domain\Match\MatchFormat;
 use App\Domain\Match\MatchStatus;
+use App\Domain\Match\Side;
 use App\Domain\Standings\MatchSummary;
 use App\Domain\Standings\StandingsCalculator;
 use App\Domain\Standings\StandingsRow;
@@ -20,7 +24,9 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Standings of a league group (SPEC §2.2): totals per match from SQL, ranking by the group's rule set.
- * Matches of a withdrawn team count 0:10 against it, played or not (WR 13.3).
+ * Matches of a withdrawn team count 0:10 against it, played or not (WR 13.3); like a forfeit, as if every
+ * game was a walkover: 3:0 sets and 33:0 balls each. Walkover balls only count where balls are known
+ * (imported results have set counts only): per match for walkover games, per group for forfeits.
  */
 final readonly class StandingsQuery
 {
@@ -101,7 +107,7 @@ final readonly class StandingsQuery
 
     /**
      * @param list<Team> $teams
-     * @param list<array{group_id: string, home_team_id: string, away_team_id: string, status: string, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int}> $totals
+     * @param list<array{group_id: string, home_team_id: string, away_team_id: string, status: string, forfeit: string|null, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int, home_walkovers: int, away_walkovers: int, has_balls: bool}> $totals
      *
      * @return list<StandingsEntry>
      */
@@ -115,11 +121,15 @@ final readonly class StandingsQuery
         }
 
         $withdrawn = array_keys(array_filter($byId, static fn(Team $team): bool => null !== $team->withdrawnAt));
-        $maxGames = count($group->category->competition->format->games());
+        $maxGames = $group->category->competition->format->maxGamesWon();
+        // Forfeits count 33:0 balls per game only where balls are known (not in imported groups).
+        $ballsPerForfeitedGame = array_any($totals, static fn(array $row): bool => $row['has_balls'])
+            ? MatchFormat::WALKOVER_BALLS
+            : 0;
         $matches = [];
 
         foreach ($totals as $row) {
-            $summary = self::summary($row, $withdrawn, $maxGames);
+            $summary = self::summary($row, $withdrawn, $maxGames, $ballsPerForfeitedGame);
 
             if (null !== $summary) {
                 $matches[] = $summary;
@@ -138,22 +148,35 @@ final readonly class StandingsQuery
     }
 
     /**
-     * @param array{group_id: string, home_team_id: string, away_team_id: string, status: string, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int} $row
+     * @param array{group_id: string, home_team_id: string, away_team_id: string, status: string, forfeit: string|null, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int, home_walkovers: int, away_walkovers: int, has_balls: bool} $row
      * @param list<string> $withdrawn
      */
-    private static function summary(array $row, array $withdrawn, int $maxGames): ?MatchSummary
-    {
+    private static function summary(
+        array $row,
+        array $withdrawn,
+        int $maxGames,
+        int $ballsPerForfeitedGame,
+    ): ?MatchSummary {
         [$home, $away] = [$row['home_team_id'], $row['away_team_id']];
         $homeWithdrawn = in_array($home, $withdrawn, strict: true);
         $awayWithdrawn = in_array($away, $withdrawn, strict: true);
 
-        if ($homeWithdrawn || $awayWithdrawn) {
-            return new MatchSummary($home, $away, $homeWithdrawn ? 0 : $maxGames, $awayWithdrawn ? 0 : $maxGames);
+        if ($homeWithdrawn || $awayWithdrawn || MatchStatus::Forfeit->value === $row['status']) {
+            $winner = match (true) {
+                $homeWithdrawn && $awayWithdrawn => null,
+                $homeWithdrawn => Side::Away,
+                $awayWithdrawn => Side::Home,
+                default => Forfeit::tryFrom((string) $row['forfeit'])?->winner(),
+            };
+
+            return self::wonWithoutPlaying($home, $away, $winner, $maxGames, $ballsPerForfeitedGame);
         }
 
         if (null === $row['home_games'] || null === $row['away_games']) {
             return null;
         }
+
+        $walkoverBalls = $row['has_balls'] ? MatchFormat::WALKOVER_BALLS : 0;
 
         return new MatchSummary(
             $home,
@@ -162,8 +185,33 @@ final readonly class StandingsQuery
             $row['away_games'],
             $row['home_sets'],
             $row['away_sets'],
-            $row['home_balls'],
-            $row['away_balls'],
+            $row['home_balls'] + ($row['home_walkovers'] * $walkoverBalls),
+            $row['away_balls'] + ($row['away_walkovers'] * $walkoverBalls),
+        );
+    }
+
+    /**
+     * Forfeit or withdrawn team: all games for the winner as walkovers (3:0 sets and 33:0 balls each, the
+     * balls only in groups where balls are known); nobody wins when both are at fault.
+     */
+    private static function wonWithoutPlaying(
+        string $home,
+        string $away,
+        ?Side $winner,
+        int $maxGames,
+        int $ballsPerGame,
+    ): MatchSummary {
+        $games = [Side::Home === $winner ? $maxGames : 0, Side::Away === $winner ? $maxGames : 0];
+
+        return new MatchSummary(
+            $home,
+            $away,
+            $games[0],
+            $games[1],
+            $games[0] * MatchFormat::SETS_TO_WIN,
+            $games[1] * MatchFormat::SETS_TO_WIN,
+            $games[0] * $ballsPerGame,
+            $games[1] * $ballsPerGame,
         );
     }
 
@@ -172,7 +220,7 @@ final readonly class StandingsQuery
      *
      * @param list<MatchGroup> $groups
      *
-     * @return list<array{group_id: string, home_team_id: string, away_team_id: string, status: string, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int}>
+     * @return list<array{group_id: string, home_team_id: string, away_team_id: string, status: string, forfeit: string|null, home_games: int|null, away_games: int|null, home_sets: int, away_sets: int, home_balls: int, away_balls: int, home_walkovers: int, away_walkovers: int, has_balls: bool}>
      */
     private function matchTotals(array $groups): array
     {
@@ -186,15 +234,24 @@ final readonly class StandingsQuery
                 m.home_team_id,
                 m.away_team_id,
                 m.status,
+                m.forfeit,
                 CASE WHEN m.status IN (:finished) THEN m.home_games END AS home_games,
                 CASE WHEN m.status IN (:finished) THEN m.away_games END AS away_games,
                 COALESCE(g.home_sets, 0) AS home_sets,
                 COALESCE(g.away_sets, 0) AS away_sets,
                 COALESCE(b.home_balls, 0) AS home_balls,
-                COALESCE(b.away_balls, 0) AS away_balls
+                COALESCE(b.away_balls, 0) AS away_balls,
+                COALESCE(g.home_walkovers, 0) AS home_walkovers,
+                COALESCE(g.away_walkovers, 0) AS away_walkovers,
+                CASE WHEN b.match_id IS NULL THEN 0 ELSE 1 END AS has_balls
             FROM team_match m
             LEFT JOIN (
-                SELECT match_id, SUM(home_sets) AS home_sets, SUM(away_sets) AS away_sets
+                SELECT
+                    match_id,
+                    SUM(home_sets) AS home_sets,
+                    SUM(away_sets) AS away_sets,
+                    COUNT(*) FILTER (WHERE status = :walkover AND home_sets > away_sets) AS home_walkovers,
+                    COUNT(*) FILTER (WHERE status = :walkover AND away_sets > home_sets) AS away_walkovers
                 FROM game
                 GROUP BY match_id
             ) g ON g.match_id = m.id
@@ -212,6 +269,7 @@ final readonly class StandingsQuery
             'groups' => array_map(static fn(MatchGroup $group): string => $group->id->toRfc4122(), $groups),
             'finished' => [MatchStatus::Played->value, MatchStatus::Forfeit->value],
             'cancelled' => MatchStatus::Cancelled->value,
+            'walkover' => GameStatus::Walkover->value,
         ], ['finished' => ArrayParameterType::STRING, 'groups' => ArrayParameterType::STRING]);
 
         return array_map(static fn(array $row): array => [
@@ -219,12 +277,16 @@ final readonly class StandingsQuery
             'home_team_id' => (string) $row['home_team_id'],
             'away_team_id' => (string) $row['away_team_id'],
             'status' => (string) $row['status'],
+            'forfeit' => null === $row['forfeit'] ? null : (string) $row['forfeit'],
             'home_games' => null === $row['home_games'] ? null : (int) $row['home_games'],
             'away_games' => null === $row['away_games'] ? null : (int) $row['away_games'],
             'home_sets' => (int) $row['home_sets'],
             'away_sets' => (int) $row['away_sets'],
             'home_balls' => (int) $row['home_balls'],
             'away_balls' => (int) $row['away_balls'],
+            'home_walkovers' => (int) $row['home_walkovers'],
+            'away_walkovers' => (int) $row['away_walkovers'],
+            'has_balls' => 1 === (int) $row['has_balls'],
         ], $rows);
     }
 }

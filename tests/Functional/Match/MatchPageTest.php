@@ -145,7 +145,7 @@ final class MatchPageTest extends WebTestCase
         // The lineup is folded away; the games show each player's classification on the match day.
         self::assertSelectorExists('details.lineups-details:not([open]) table.lineup');
         self::assertSelectorTextSame('table.games tbody tr:nth-child(1) td:nth-of-type(1) .badge--classification', '5');
-        self::assertSelectorTextContains('body', 'Bälle: 274:96');
+        self::assertSelectorTextContains('body', 'Bälle: 307:96');
         self::assertSelectorTextContains('table.games thead', '1. Satz');
         // The winner of each game in bold: game 1 (3:1) the home player, game 5 (1:3) the away player.
         self::assertSelectorExists('table.games tbody tr:nth-child(1) td:nth-of-type(1).game-winner');
@@ -155,7 +155,7 @@ final class MatchPageTest extends WebTestCase
         // The group standings show the balls too (set scores entered).
         self::assertNotNull($match->group);
         $this->client->request('GET', '/group/' . $match->group->id->toRfc4122());
-        self::assertSelectorTextContains('table.standings tbody [popover]', 'Bälle 274:96');
+        self::assertSelectorTextContains('table.standings tbody [popover]', 'Bälle 307:96');
         self::assertSelectorNotExists('a[href$="/edit"]', 'A result can only be changed by the TK.');
     }
 
@@ -210,6 +210,61 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function aTeamThatDidNotTurnUpLosesByForfeit(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $crawler = $this->client->request('GET', $this->url('/edit'));
+        self::assertSelectorExists('select[name="match_report[noShow]"] option[value=""]');
+        self::assertSelectorNotExists('select[name="match_report[noShow]"] option[selected]', 'Played by default');
+        self::assertSelectorExists('details.no-show-details:not([open])', 'Folded away: rarely needed');
+        self::assertCount(0, $crawler->filter('[data-match-outcome-target="played"][hidden]'));
+
+        // No lineup and games needed.
+        $this->client->submitForm('Spielbericht speichern', [
+            'match_report[noShow]' => 'away',
+            'match_report[remarks]' => 'Gast nicht erschienen.',
+        ]);
+
+        self::assertResponseRedirects($this->url());
+        $match = refresh($this->fixture->match);
+        self::assertSame(MatchStatus::Forfeit, $match->status);
+        self::assertSame([10, 0], [$match->homeGames, $match->awayGames]);
+        self::assertCount(0, $match->games);
+        self::assertNotNull($match->enteredAt);
+        self::assertNull($match->adminChangedAt);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main', 'Forfait der Gastmannschaft');
+        self::assertSelectorTextContains('main', 'Gast nicht erschienen.');
+        self::assertSelectorTextContains('.alert--success', 'Du kannst ihn bis 23:30 Uhr noch ändern.');
+
+        // Within the 30 minutes: the no-show is preselected, lineup and games hidden; back to a played match.
+        $crawler = $this->client->clickLink('Bearbeiten (bis 23:30)');
+        self::assertSelectorExists('select[name="match_report[noShow]"] option[value="away"][selected]');
+        self::assertSelectorExists('details.no-show-details[open]');
+        self::assertCount(1, $crawler->filter('[data-match-outcome-target="played"][hidden]'));
+        $this->client->submitForm('Spielbericht speichern', [
+            'match_report[noShow]' => '',
+            ...$this->report([]),
+        ]);
+        self::assertResponseRedirects($this->url());
+        $match = refresh($this->fixture->match);
+        self::assertSame(MatchStatus::Played, $match->status);
+        self::assertSame([10, 0], [$match->homeGames, $match->awayGames]);
+        self::assertCount(10, $match->games);
+    }
+
+    #[Test]
+    public function aPlayedMatchStillNeedsTheLineup(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('Spielbericht speichern', ['match_report[noShow]' => '']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(MatchStatus::Scheduled, refresh($this->fixture->match)->status);
+    }
+
+    #[Test]
     public function aChangeByTheTkEndsTheWindow(): void
     {
         $user = AppUserFactory::createOne();
@@ -232,18 +287,21 @@ final class MatchPageTest extends WebTestCase
     {
         $this->client->loginUser(AppUserFactory::createOne());
         $this->client->request('GET', $this->url('/edit'));
-        $this->client->submitForm('Spielbericht speichern', $this->report(array_fill(1, 10, [
-            'sets' => [],
-            'setScore' => '3:1',
-        ])));
+        $this->client->submitForm(
+            'Spielbericht speichern',
+            $this->report(array_replace(
+                array_fill(1, 10, ['sets' => [], 'setScore' => '3:1']),
+                [3 => ['sets' => [], 'outcome' => 'walkover_home']],
+            )),
+        );
         self::assertResponseRedirects($this->url());
 
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextNotContains('table.games thead', '1. Satz');
         self::assertCount(5, $crawler->filter('table.games thead th'), 'game, teams, sets, games');
         self::assertCount(4, $crawler->filter('table.games tbody tr')->first()->filter('td'));
-        self::assertSelectorTextContains('table.games tfoot', '30:10');
-        self::assertSelectorTextNotContains('main', 'Bälle');
+        self::assertSelectorTextContains('table.games tfoot', '30:9');
+        self::assertSelectorTextNotContains('main', 'Bälle', 'Not even the 33 balls of the walkover');
     }
 
     #[Test]

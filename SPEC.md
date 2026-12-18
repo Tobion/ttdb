@@ -92,7 +92,7 @@ manual standings/PDFs.
   responsibility; at most a non-blocking hint in the admin.
 - Group of ~7 teams, **double round robin** (Vor- und Rückrunde, WR 13.1) → 12 matches per team, 42 per group.
 - Winner of category A = **Regionalmeister** (WR 16), qualifies for the Swiss team championship.
-- **Team withdrawal** after entry deadline (WR 13.3): all its matches are scored 0:10, team is placed
+- **Team withdrawal** after entry deadline (WR 13.3): all its matches are scored 0:10 (counted like a forfeit: 30:0 sets, 330:0 balls), team is placed
   last and relegated. Its matches stay in the schedule (they carry the 0:10 in the standings – they must not
   be cancelled), marked "zurückgezogen" in match lists and on the match page. A team withdrawn before the
   schedule is generated gets no matches (the ranking of the others is the same; their point totals lack
@@ -121,12 +121,22 @@ manual standings/PDFs.
 - **Incomplete teams** (WR 14.2): a team may play with only 2 players; a 3rd listed player arriving
   later may join, but skipped games count as lost. A team playing with 2 can win at most 7:3; if both
   play with 2, max. 7:2 (one game not played at all). → games need a **status**: `Played`,
-  `Walkover` (w.o.), `NotPlayed`. A walkover counts as **3:0 sets, no balls** (as in the STT example:
-  "Hinnen, Oliver (wo)" → 3:0 sets, 1:0 games, no set points; included in the set total 21:10).
+  `Walkover` (w.o.), `NotPlayed`. A walkover counts as **3:0 sets and 33:0 balls** (11:0 per set) in the
+  totals, without set scores of its own (STT example: "Hinnen, Oliver (wo)" → 3:0 sets, 1:0 games, no set
+  points shown, but included in the totals 21:10 sets and 310:232 balls – 277 + 33; corrected 2026-12-18).
+  The balls of a walkover only count when the match has ball points (imported results have set counts
+  only: no balls at all).
 - **Forfeit** (WR 31/33): match not played / not finished by a team's fault → **0:10**. Also 0:10
   if a not-eligible player was used (all games of that player lost, WR 31.2), and for the home club
   if no result is entered 16 days after a postponed date without approval (WR 10.2).
-  All of these are **set manually by the TK** (nothing automatic in v1).
+  All of these are **set manually by the TK** (nothing automatic in v1) – except a team that **did not
+  turn up** or wasn't ready to play 15 minutes after the start (WR 8.2/31.1): whoever enters the report
+  chooses "Nicht angetreten: Gast-/Heimmannschaft" (a select, empty by default) instead of the lineup and games (decided 2026-12-18; the
+  30-minute change window applies, 2.2.3). Both teams absent: only the TK.
+  **A forfeit counts as if every game was a walkover** (decided 2026-12-18, WR 40 – WR 33 only fixes the
+  games): 30:0 sets and 330:0 balls (cup 15:0 and 165:0), so not turning up never improves the set or ball
+  ratio; stored games (the TK's forfeit over a report) are ignored. The balls only in groups where balls
+  are known (any match with ball points; imported groups have none). Both at fault: 0:0.
   → match has a status: `Scheduled`, `Played`, `Forfeit(home|away|both)`, `Postponed`, `Cancelled`;
   TK can set a forfeit with a public note. Partial forfeits (single games lost, WR 31.1/31.2) are
   done by the TK editing the games (status `Walkover`).

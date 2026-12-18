@@ -202,11 +202,16 @@ final readonly class MatchReportQuery
 
         $sets = [0, 0];
         $balls = [0, 0];
+        $walkovers = [0, 0];
         $hasBalls = false;
 
         foreach ($match->games as $game) {
             $sets[0] += $game->homeSets;
             $sets[1] += $game->awaySets;
+
+            if (GameStatus::Walkover === $game->status) {
+                ++$walkovers[Side::Home === $game->winner() ? 0 : 1];
+            }
 
             foreach ($game->setScores() as $set) {
                 $hasBalls = true;
@@ -214,6 +219,10 @@ final readonly class MatchReportQuery
                 $balls[1] += $set->away;
             }
         }
+
+        // A walkover counts 33:0 balls – only when the balls are known (imported results: set counts only).
+        $balls[0] += $walkovers[0] * MatchFormat::WALKOVER_BALLS;
+        $balls[1] += $walkovers[1] * MatchFormat::WALKOVER_BALLS;
 
         return [
             'balls' => $hasBalls ? $balls : null,

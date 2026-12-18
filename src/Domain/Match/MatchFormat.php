@@ -27,6 +27,13 @@ enum MatchFormat: string
     public const int SETS_TO_WIN = 3;
 
     /**
+     * Balls of a walkover in the totals (SPEC §2.2): won 11:0 in every set ({@see SetScore::POINTS_TO_WIN} ×
+     * {@see self::SETS_TO_WIN}), like the sets (3:0). The STT example counts "(wo)" as 3:0 sets and 33:0 balls
+     * (310:232).
+     */
+    public const int WALKOVER_BALLS = 33;
+
+    /**
      * @return list<string>
      */
     public function positions(Side $side): array

@@ -890,6 +890,16 @@ SPEC §2.2.3/§2.2.4)
   result, nothing is uncertain, no warnings, no "Unbekannter Spieler" and the validation passes.
 - Tournament groups: not yet (their games would need `entered_by`/`entered_at`).
 
+**M22 – No-show in the report form; walkovers and forfeits in the totals** ✅ (done 2026-12-18, SPEC §2.2)
+- Report form, folded into "Eine Mannschaft ist nicht angetreten?": select "Nicht angetreten" – / Gastmannschaft / Heimmannschaft (`MatchReportData::$noShow`, players
+  only required when played – validation group); a no-show is saved as a forfeit without lineup and games
+  (`MatchReport::noShow()`, `MatchReporter`), lineup and games hidden (`match_outcome_controller.js`).
+  Remarks shown for forfeits too.
+- Totals: a walkover 33:0 balls when the match has ball points (`MatchFormat::WALKOVER_BALLS`, match page and
+  standings); forfeits and withdrawn teams as all games walkovers (30:0 sets; 330:0 balls in groups with
+  balls), ignoring stored games (`StandingsQuery`).
+- Not done: tournament walkovers (group ranking), a dashboard list of no-shows for the TK (fines).
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

@@ -77,6 +77,15 @@ final readonly class MatchReporter
             $this->scheduler->reschedule($match, $report->playedAt, $match->venue, $by);
         }
 
+        // A team did not turn up: forfeit, without lineup and games (SPEC §2.2).
+        if (null !== $report->noShow) {
+            $match->removeResult();
+            $match->forfeit($report->noShow);
+            $match->changeRemarks($report->remarks);
+
+            return;
+        }
+
         $format = $match->competition->format;
 
         foreach ([Side::Home, Side::Away] as $side) {

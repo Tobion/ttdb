@@ -27,5 +27,12 @@ final readonly class MatchReport
         public ?string $remarks = null,
         /** when the match was actually played (null: keep the scheduled date) */
         public ?\DateTimeImmutable $playedAt = null,
+        /** the team that did not turn up (WR 31.1): no lineup and games, all games for the opponent */
+        public ?Forfeit $noShow = null,
     ) {}
+
+    public static function noShow(Forfeit $team, ?string $remarks, ?\DateTimeImmutable $playedAt): self
+    {
+        return new self([], ['home' => [], 'away' => []], [], $remarks, $playedAt, $team);
+    }
 }
