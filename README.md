@@ -49,7 +49,7 @@ nightly encrypted backups. Server setup, deployment (`docker/deploy.sh`), backup
 German user guides, shown in the app from the same files – all of them publicly under «Hilfe» (`/help`,
 linked in the footer):
 
-- [docs/hilfe.md](docs/hilfe.md) – the overview: features, open source, differences to click-tt, links to
+- [docs/hilfe.md](docs/hilfe.md) – the overview: features, source code on GitHub, differences to click-tt, links to
   the guides (`/help`).
 - [docs/tk-anleitung.md](docs/tk-anleitung.md) – for the TK: a season from setup to corrections
   (administration, menu «Anleitung»).

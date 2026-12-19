@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The public help, linked in the footer: the overview (docs/hilfe.md – features, open source, the guides) and the
+ * The public help, linked in the footer: the overview (docs/hilfe.md – features, source code, the guides) and the
  * guides from docs/ – entering results, club admins, TK, calendars – readable without logging in.
  */
 final class HelpController extends AbstractController

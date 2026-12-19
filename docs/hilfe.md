@@ -5,7 +5,7 @@ Meisterschaft, der Cup, das Ranglistenturnier, Spieler mit Elo und Klassierung u
 wie am Computer. Captains und Spieler erfassen hier ihre Resultate, Club-Admins melden Spieler und Mannschaften
 an, die Technische Kommission (TK) organisiert die Saison.
 
-Entwickelt wird die App von Tobias Schultze. Sie ist **Open Source**: Der Quellcode ist öffentlich auf
+Entwickelt wird die App von Tobias Schultze. Der **Quellcode ist öffentlich einsehbar** auf
 [GitHub](https://github.com/tobion/ttdb). Dort können alle nachvollziehen, wie sie funktioniert, Fehler melden
 und Verbesserungen vorschlagen.
 
@@ -79,7 +79,8 @@ und Verbesserungen vorschlagen.
 - **Einfach**: für das Handy gemacht, ohne Passwort, mit hellem und dunklem Design.
 - **Datenschutz**: Telefonnummern, E-Mail-Adressen und Adressen von Captains, Club-Admins und TK sehen nur
   angemeldete Personen – öffentlich sind nur Namen und Funktionen.
-- **Open Source**: Der Firmensport kann die App selbst weiterentwickeln und betreiben, gehostet in der Schweiz.
+- **Offen für Vorschläge**: Der Quellcode ist öffentlich einsehbar. So können alle auf GitHub neue Funktionen
+  oder Anpassungen vorschlagen – oder direkt als Änderung einreichen. Gehostet in der Schweiz.
 
 ## Dank
 
