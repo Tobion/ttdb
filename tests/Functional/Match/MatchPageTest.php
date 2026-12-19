@@ -326,7 +326,14 @@ final class MatchPageTest extends WebTestCase
     public function withSetCountsOnlyTheSetColumnsAreLeftOut(): void
     {
         $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->enableProfiler();
         $this->client->request('GET', $this->url('/edit'));
+        self::assertNoMissingTranslations($this->client);
+        // Nothing entered: the points per set, "Nur Sätze" only after switching (set_columns_controller.js).
+        self::assertSelectorExists('[data-controller="set-columns"][data-set-columns-mode-value="points"]');
+        self::assertSelectorTextContains('.set-help--points button', 'Satzpunkte nicht bekannt?');
+        self::assertSelectorExists('th.games__score');
+        self::assertSelectorExists('td.games__set input[name="match_report[games][1][set1]"]');
         $this->client->submitForm(
             'Spielbericht speichern',
             $this->report(array_replace(
@@ -342,6 +349,22 @@ final class MatchPageTest extends WebTestCase
         self::assertCount(4, $crawler->filter('table.games tbody tr')->first()->filter('td'));
         self::assertSelectorTextContains('table.games tfoot', '30:9');
         self::assertSelectorTextNotContains('main', 'Bälle', 'Not even the 33 balls of the walkover');
+
+        // Changing it: only the set results are entered, so the form starts with "Nur Sätze".
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertSelectorExists('[data-set-columns-mode-value="score"]');
+        self::assertSelectorTextContains('.set-help--score button', 'Satzpunkte eintragen');
+    }
+
+    #[Test]
+    public function aReportWithPointsAndSetResultsShowsBothColumns(): void
+    {
+        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('Spielbericht speichern', $this->report([5 => ['setScore' => '1:3']]));
+
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertSelectorExists('[data-set-columns-mode-value="both"]', 'Nothing entered is hidden');
     }
 
     #[Test]

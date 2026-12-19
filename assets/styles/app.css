@@ -678,6 +678,14 @@
         font-size: 0.875rem;
     }
 
+    /* Set columns of a result form (set_columns_controller.js): points per set or only the set result. */
+    [data-set-columns-mode-value='points'] :is(.games__score, .set-help--score, .set-help--both),
+    [data-set-columns-mode-value='score'] :is(.games__set, .set-help--points, .set-help--both),
+    [data-set-columns-mode-value='both'] :is(.set-help--points, .set-help--score, .games__score-alone),
+    [data-set-columns-mode-value='score'] .games__score-both {
+        display: none;
+    }
+
     /* Local draft of a result form (form_draft_controller.js): notice, restore/discard, offline messages. */
     .draft-notice > * {
         margin-block: var(--space-2);

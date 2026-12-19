@@ -292,6 +292,10 @@ match:
     changed_by: 'Geändert von %name% (TK) am %date%'
     changed: 'Geändert durch die TK am %date%'
     sets_help: 'Pro Satz die Punkte eingeben, z. B. «11:5» – oder kurz nur die Punkte des Verlierers: «5» = 11:5, «-5» = 5:11, «10» = 12:10. Sind die Satzpunkte nicht bekannt, nur das Satzresultat eintragen (z. B. «3:1»).'
+    sets_help_points: 'Pro Satz die Punkte eingeben, z. B. «11:5» – oder kurz nur die Punkte des Verlierers: «5» = 11:5, «-5» = 5:11, «10» = 12:10.'
+    sets_switch_to_score: Satzpunkte nicht bekannt? Nur das Satzresultat eintragen (z. B. «3:1»).
+    sets_help_score: 'Pro Spiel das Satzresultat eintragen, z. B. «3:1».'
+    sets_switch_to_points: Satzpunkte eintragen
     set_score_only: Nur Sätze
     outcome: Ausgang
     no_show: Nicht angetreten

@@ -97,14 +97,16 @@
         {% if form.doubles is defined %}{{ form_errors(form.doubles) }}{% endif %}
 
         <h2>{{ 'match.games'|trans }}</h2>
-        <p class="hint">{{ 'match.sets_help'|trans }}</p>
+        {% import '_set_columns.html.twig' as set_columns %}
+        <div data-controller="set-columns" data-set-columns-mode-value="{{ set_columns.mode(form.games) }}">
+        {{ set_columns.help() }}
         <div class="table-scroll">
             <table class="games games--edit">
                 <thead>
                     <tr>
                         <th><span class="visually-hidden">{{ 'match.game'|trans }}</span></th>
-                        {% for set in 1..5 %}<th>{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
-                        <th>{{ 'match.set_score_only'|trans }}</th>
+                        {% for set in 1..5 %}<th class="games__set">{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
+                        <th class="games__score"><span class="games__score-both">{{ 'match.set_score_only'|trans }}</span><span class="games__score-alone">{{ 'match.sets'|trans }}</span></th>
                         <th>{{ 'match.outcome'|trans }}</th>
                     </tr>
                 </thead>
@@ -112,8 +114,8 @@
                     {% for number, game in form.games %}
                         <tr{% if ('games.' ~ number) in uncertain %} class="is-uncertain"{% endif %}>
                             <th scope="row">{{ game.vars.label }}</th>
-                            {% for set in 1..5 %}<td>{{ form_widget(game['set' ~ set], {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
-                            <td>{{ form_widget(game.setScore, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
+                            {% for set in 1..5 %}<td class="games__set">{{ form_widget(game['set' ~ set], {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
+                            <td class="games__score">{{ form_widget(game.setScore, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
                             <td>{{ form_widget(game.outcome, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>
                         </tr>
                         {% if game.vars.errors|length > 0 %}
@@ -122,6 +124,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+        </div>
         </div>
         </div>
 

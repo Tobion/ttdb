@@ -53,14 +53,16 @@
         {{ form_errors(form) }}
         {% include '_form_draft.html.twig' with {save: 'tournament.save_results'|trans} only %}
         <h2>{{ 'tournament.games'|trans }}</h2>
-        <p class="hint">{{ 'match.sets_help'|trans }}</p>
+        {% import '_set_columns.html.twig' as set_columns %}
+        <div data-controller="set-columns" data-set-columns-mode-value="{{ set_columns.mode(form.games) }}">
+        {{ set_columns.help() }}
         <div class="table-scroll">
             <table class="games games--edit">
                 <thead>
                     <tr>
                         <th><span class="visually-hidden">{{ 'match.game'|trans }}</span></th>
-                        {% for set in 1..5 %}<th>{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
-                        <th>{{ 'match.set_score_only'|trans }}</th>
+                        {% for set in 1..5 %}<th class="games__set">{{ 'match.set'|trans({'%number%': set}) }}</th>{% endfor %}
+                        <th class="games__score"><span class="games__score-both">{{ 'match.set_score_only'|trans }}</span><span class="games__score-alone">{{ 'match.sets'|trans }}</span></th>
                         <th>{{ 'match.outcome'|trans }}</th>
                     </tr>
                 </thead>
@@ -74,8 +76,8 @@
                         {% set doubts = prefill and item[0] not in kept ? prefill.doubts[item[0]] ?? [] : [] %}
                         <tr{% if doubts is not empty %} class="is-uncertain"{% endif %}>
                             <th scope="row">{% if loop.first %}<span class="games__pass">{{ pass_label }}</span>{% endif %}{{ label }}</th>
-                            {% for set in 1..5 %}<td>{{ form_widget(game['set' ~ set], {attr: {'aria-label': label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
-                            <td>{{ form_widget(game.setScore, {attr: {'aria-label': label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
+                            {% for set in 1..5 %}<td class="games__set">{{ form_widget(game['set' ~ set], {attr: {'aria-label': label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
+                            <td class="games__score">{{ form_widget(game.setScore, {attr: {'aria-label': label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
                             <td>{{ form_widget(game.outcome, {attr: {'aria-label': label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>
                         </tr>
                         {% if game.vars.errors|length > 0 %}
@@ -87,6 +89,7 @@
                 </tbody>
                 {% endfor %}
             </table>
+        </div>
         </div>
 
         <p><button type="submit" class="button">{{ 'tournament.save_results'|trans }}</button></p>

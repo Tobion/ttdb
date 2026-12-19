@@ -1,0 +1,31 @@
+{#
+    The set columns of a result form (set_columns_controller.js): either the points per set (1.–5. Satz) or only the
+    set result ("Nur Sätze"), switchable on the page. Starts with the set results if only those are entered
+    (e.g. imported results), with both if both are, otherwise with the points.
+#}
+{% macro mode(games) %}
+    {%- set score = games|filter(game => game.setScore.vars.value is not empty)|length > 0 -%}
+    {%-
+        set points = games|filter(
+            game =>
+                [game.set1, game.set2, game.set3, game.set4, game.set5]|filter(
+                    set => set.vars.value is not empty
+                )|length
+                    > 0
+        )|length
+            > 0
+    -%}
+    {{- score and points ? 'both' : (score ? 'score' : 'points') -}}
+{% endmacro %}
+
+{% macro help() %}
+    <p class="hint set-help set-help--points">
+        {{ 'match.sets_help_points'|trans }}
+        <button type="button" class="button button--link" data-action="set-columns#score">{{ 'match.sets_switch_to_score'|trans }}</button>
+    </p>
+    <p class="hint set-help set-help--score">
+        {{ 'match.sets_help_score'|trans }}
+        <button type="button" class="button button--link" data-action="set-columns#points">{{ 'match.sets_switch_to_points'|trans }}</button>
+    </p>
+    <p class="hint set-help set-help--both">{{ 'match.sets_help'|trans }}</p>
+{% endmacro %}
