@@ -6,7 +6,7 @@ wie am Computer. Captains und Spieler erfassen hier ihre Resultate, Club-Admins 
 an, die Technische Kommission (TK) organisiert die Saison.
 
 Entwickelt wird die App von Tobias Schultze. Der **Quellcode ist öffentlich einsehbar** auf
-[GitHub](https://github.com/tobion/ttdb). Dort können alle nachvollziehen, wie sie funktioniert, Fehler melden
+[GitHub](https://github.com/Tobion/ttdb). Dort können alle nachvollziehen, wie sie funktioniert, Fehler melden
 und Verbesserungen vorschlagen.
 
 ## Anleitungen

@@ -78,7 +78,7 @@ The repository is public: the server clones and pulls over HTTPS without credent
 
 ```sh
 sudo mkdir -p /opt/ttdb && sudo chown "$USER": /opt/ttdb
-git clone https://github.com/tobion/ttdb.git /opt/ttdb && cd /opt/ttdb
+git clone https://github.com/Tobion/ttdb.git /opt/ttdb && cd /opt/ttdb
 cp docker/prod.env.dist prod.env && chmod 600 prod.env
 # Fill in prod.env: domain, APP_SECRET (openssl rand -hex 32), database password (twice), mail,
 # Claude key (optional), restic repository/password/keys, ping URL.
@@ -249,7 +249,7 @@ Set up once:
 
    ```sh
    sudo mkdir -p /opt/ttdb-test && sudo chown "$USER": /opt/ttdb-test
-   git clone https://github.com/tobion/ttdb.git /opt/ttdb-test && cd /opt/ttdb-test
+   git clone https://github.com/Tobion/ttdb.git /opt/ttdb-test && cd /opt/ttdb-test
    cp docker/test.env.dist test.env && chmod 600 test.env
    # Fill in test.env: domain, its own APP_SECRET, app_test's password, mail (same mailbox, sender "(Test)").
    ./docker/deploy.sh

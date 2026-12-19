@@ -30,7 +30,7 @@ final class HelpPagesTest extends WebTestCase
         self::assertNoMissingTranslations($client);
         self::assertSelectorTextSame('h1', 'Hilfe');
         self::assertSelectorExists('.site-footer a[aria-current="page"][href="/help"]');
-        self::assertSelectorExists('.guide a[href="https://github.com/tobion/ttdb"]');
+        self::assertSelectorExists('.guide a[href="https://github.com/Tobion/ttdb"]');
         self::assertSelectorTextContains('.guide', 'click-tt');
 
         // docs/hilfe.md links the guides as files and app pages on the production site (so it works on GitHub)
