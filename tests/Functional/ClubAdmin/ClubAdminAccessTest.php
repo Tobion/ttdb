@@ -46,10 +46,11 @@ final class ClubAdminAccessTest extends WebTestCase
         $client->click(
             $crawler
                 ->filter('main .hint')
-                ->selectLink('Anleitung für Club-Admins – Anmelden, Spieler, Mannschaften, Spielberichte')
+                ->selectLink('Anleitung für Club-Admins – Anmelden, Spieler, Mannschaften, Turniere, Spiellokale')
                 ->link(),
         );
         self::assertResponseIsSuccessful();
+        self::assertSame('/help/club-admin', $client->getRequest()->getPathInfo());
         self::assertSelectorTextSame('h1', 'Anleitung für Club-Admins');
     }
 

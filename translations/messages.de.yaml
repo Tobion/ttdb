@@ -104,7 +104,7 @@ club_admin:
     venues: Spiellokale
     tournaments: Turniere
     help: Anleitung
-    help_link: Anleitung für Club-Admins – Anmelden, Spieler, Mannschaften, Spielberichte
+    help_link: Anleitung für Club-Admins – Anmelden, Spieler, Mannschaften, Turniere, Spiellokale
     choose_club: 'Wähle einen Verein:'
     public_page: Öffentliche Vereinsseite
     overview_deadline: 'Meldeschluss für Spieler und Mannschaften: %deadline%'
