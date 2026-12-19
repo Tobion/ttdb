@@ -1,4 +1,4 @@
-// Screenshots for the guides (docs/tk-anleitung.md, docs/club-admin-anleitung.md): one per feature, desktop
+// Screenshots for the guides (docs/*.md): one per feature, desktop
 // width, light mode, from the local dev instance with the dev fixtures (fake data). Run via `make
 // screenshots`; logs in with the login link from Mailpit. Output: assets/guide/<name>.png
 import { chromium } from 'playwright';

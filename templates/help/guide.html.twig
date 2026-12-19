@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{# The help overview or a guide from docs/ (HelpController), readable without logging in. #}
+{% block title %}{{ overview ? 'help.title'|trans : title }} – {{ parent() }}{% endblock %}
+{% block description %}{{ overview ? 'meta.help'|trans : parent() }}{% endblock %}
+
+{% block body %}
+    {% if not overview %}
+        <p class="hint"><a href="{{ path('app_help') }}">{{ 'help.back'|trans }}</a></p>
+    {% endif %}
+    <h1>{{ title }}</h1>
+    <div class="guide">{{ text|markdown }}</div>
+{% endblock %}

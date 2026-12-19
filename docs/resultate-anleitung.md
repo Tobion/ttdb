@@ -1,0 +1,117 @@
+# Resultate erfassen – Anleitung für Captains und Spieler
+
+Diese Anleitung zeigt, wie du Spielberichte der Meisterschaft und des Cups und die Resultate einer Gruppe
+des Ranglistenturniers erfasst – am Computer, auf dem Handy direkt am Tisch, aus einem Foto des Matchblatts
+oder zu mehreren gleichzeitig. Die Begriffe in «Anführungszeichen» sind die Beschriftungen in der App.
+
+## Anmelden
+
+- Zum Anschauen von Resultaten brauchst du kein Konto. Zum Erfassen schon: Dein Konto erstellt die
+  Technische Kommission (TK) – frag sie oder deinen Club-Admin. Ein Passwort gibt es nicht.
+- Klicke oben rechts auf **«Anmelden»** und gib deine E-Mail-Adresse ein. Du erhältst einen Anmeldelink, der
+  **15 Minuten** gültig ist. Danach bleibst du auf diesem Gerät **60 Tage** angemeldet – melde dich also am
+  besten vor dem Spielabend auf dem Handy an, mit dem du die Resultate erfasst.
+
+## Spielbericht der Meisterschaft und des Cups
+
+Das Resultat erfasst der **Platzclub** (die erstgenannte Mannschaft) innerhalb von **48 Stunden** (WR
+Art. 7.3). Technisch kann es jede angemeldete Person erfassen, z. B. auch der Gastclub. Ist zwei Tage nach
+dem Spieltermin noch nichts erfasst, erhält der Captain der Heimmannschaft eine Erinnerung per E-Mail.
+
+![Spielbericht erfassen: Aufstellung und Spiele](../assets/guide/match-report.png)
+
+1. Öffne das Spiel – über den Spielplan der Gruppe oder deine Mannschaft – und wähle
+   **«Resultat erfassen»**.
+2. **Datum und Zeit**: Vorausgefüllt ist der geplante Termin. Wurde an einem anderen Tag gespielt, trage den
+   tatsächlichen Termin ein; die Verschiebung erscheint dann im Spielplan.
+3. **Aufstellung**: Pro Mannschaft die drei Spieler und die Doppelpaarung. Fehlte ein Spieler, wähle **«Nicht
+   angetreten»** und trage seine Spiele als **w.o.** für den Gegner ein. Steht ein Spieler nicht in der
+   Auswahl, ist er für diese Saison nicht gemeldet: Wähle vorläufig **«Unbekannter Spieler»** und melde den
+   Umstand dem Club-Admin und der TK.
+4. **Sätze**: Pro Satz die Punkte, z. B. «11:5» – oder kurz nur die Punkte des Verlierers aus Sicht der
+   Heimmannschaft: «5» = 11:5, «-5» = 5:11, «10» = 12:10. Sind die Satzpunkte nicht bekannt, wechsle mit
+   **«Satzpunkte nicht bekannt? Satzresultat eintragen»** auf die Eingabe des Satzresultats (z. B. «3:1»).
+5. **«Spielbericht speichern»**. Der Spielbericht ist sofort veröffentlicht; Tabelle, Spielerbilanzen und
+   Elo werden gleich nachgeführt.
+
+Nach dem Speichern kannst du den Spielbericht **30 Minuten** lang noch ändern (Tippfehler). Danach korrigiert
+nur noch die TK – melde Fehler per E-Mail an die TK. Das Matchblatt auf Papier bewahrt der Platzclub bis
+Saisonende auf.
+
+## Live am Tisch erfassen – auch ohne Internet
+
+Statt auf Papier kannst du die Resultate direkt während des Spielabends auf dem Handy oder Tablet eintragen.
+Dabei geht nichts verloren:
+
+- **Jede Eingabe wird sofort auf deinem Gerät zwischengespeichert** – über dem Formular steht «Entwurf
+  gespeichert um 21:14». Das gilt auch ohne Internet, beim Neuladen der Seite, wenn du den Browser schliesst,
+  der Akku leer ist oder das Handy die Seite aus dem Speicher wirft.
+- **Öffnest du das Formular wieder**, sind deine Eingaben zurück («Nicht gespeicherte Eingaben vom …
+  wiederhergestellt»). Mit **«Verwerfen»** kehrst du zum Stand auf dem Server zurück.
+- **Offline**: Öffne das Formular einmal **mit Internet**, z. B. zu Beginn des Abends. Danach kannst du es
+  auch im Keller ohne Empfang neu laden und weiter erfassen; oben erscheint «Offline – deine Eingaben werden
+  auf diesem Gerät gespeichert».
+- **Speichern** geht nur mit Verbindung. Versuchst du es offline, bleibt alles auf dem Gerät («Keine
+  Internetverbindung …») – speichere einfach nochmals, sobald du wieder Empfang hast, z. B. nach dem Spiel
+  draussen.
+- Gezählt und für alle sichtbar sind die Resultate erst nach dem Speichern.
+
+Gut zu wissen: Der Zwischenspeicher gilt nur für **dieses Gerät und diesen Browser**. Auf einem anderen Gerät,
+in einem privaten Fenster oder nach dem Löschen der Browserdaten ist er nicht vorhanden. Beim Abmelden werden
+die Offline-Kopien der Formulare gelöscht.
+
+## Aus einem Foto des Matchblatts erfassen
+
+Habt ihr auf Papier gespielt, musst du das Matchblatt nicht abtippen:
+
+1. Auf der Erfassungsseite **«Matchblatt fotografieren»** wählen. Auf dem Handy öffnet sich die Kamera, am
+   Computer wählst du ein Bild aus. Fotografiere das ganze Blatt gerade von oben und gut lesbar.
+2. Das Foto wird gelesen (etwa **10–30 Sekunden**). Erkannt werden die Spieler beider Mannschaften (aus den
+   gemeldeten Spielern, meist am Namen), die Doppelpaarung, die Sätze jedes Spiels, w.o. und Bemerkungen.
+   Durchgestrichene Einträge gelten als Korrektur.
+3. Das Formular ist **vorausgefüllt, aber noch nicht gespeichert**. **Gelb markierte Felder sind unsicher** –
+   prüfe alles und speichere mit **«Spielbericht speichern»**.
+4. Ist alles eindeutig erkannt und stimmt es mit dem Endresultat auf dem Blatt überein, wird der Spielbericht
+   **direkt gespeichert**. Prüfe ihn trotzdem – du kannst ihn 30 Minuten lang noch ändern.
+
+Das Foto wird mit dem Spielbericht beim Spiel abgelegt (sichtbar nur für angemeldete Personen, als Beleg für
+die TK). Zur Erkennung wird es an Anthropic (Claude) übermittelt – siehe
+[Datenschutz](https://matchblatt.online/privacy). Klappt die Erkennung
+nicht, erfasst du den Spielbericht wie gewohnt von Hand.
+
+## Ranglistenturnier: Resultate einer Gruppe
+
+Beim Ranglistenturnier (RLT) spielt jede Gruppe an einem Abend jeder gegen jeden. Die Gruppenseite zeigt die
+Spieler, den Gruppenchef und die Spiele.
+
+- **Matchblatt drucken**: Auf der Gruppenseite gibt es **«Matchblatt drucken (PDF)»** mit allen Spielen in der
+  Spielreihenfolge und einem QR-Code, der direkt zur Gruppenseite führt.
+- **Erfassen**: Auf der Gruppenseite **«Resultate erfassen»** bzw. **«Bearbeiten»** wählen. **Jede angemeldete
+  Person** kann jedes Spiel der Gruppe eintragen und ändern – auch nur einzelne Spiele: Du kannst jedes Spiel
+  gleich nach dem Spielen speichern, der Rest bleibt leer.
+- **Zu mehreren gleichzeitig**: Mehrere Spieler können am selben Abend auf ihren eigenen Handys erfassen. Beim
+  Speichern werden **nur die Spiele übernommen, die du geändert hast** – was andere inzwischen gespeichert haben,
+  wird nicht überschrieben. Hat jemand anderes dasselbe Spiel inzwischen geändert, wird nichts gespeichert: Das
+  Spiel zeigt den aktuellen Stand mit «Inzwischen von jemand anderem geändert – bitte prüfen und erneut
+  speichern», deine übrigen Eingaben bleiben im Formular.
+- **Live und offline**: Wie beim Spielbericht werden deine Eingaben laufend auf dem Gerät zwischengespeichert
+  und das Formular lässt sich offline wieder öffnen (siehe oben).
+- **Foto**: Mit **«Matchblatt fotografieren»** auf der Gruppenseite werden die Resultate aus dem ausgefüllten
+  Blatt gelesen. Bereits erfasste Spiele bleiben, wie sie sind; das Foto ergänzt nur. Stimmt alles und ist die
+  Gruppe damit vollständig, wird direkt gespeichert, sonst prüfst du das vorausgefüllte Formular und speicherst.
+- **Spieler nicht erschienen oder ausgefallen**: Trage seine restlichen Spiele als **w.o.** für den Gegner ein
+  oder lass sie leer. Den Status des Spielers (entschuldigt, Forfait …) setzt die TK.
+
+**Wie lange kann man erfassen und ändern?**
+
+- Bis **24 Stunden nach dem Gruppentermin** (z. B. 19:30 → bis 19:30 am nächsten Abend) – und in jedem Fall
+  **30 Minuten nach dem ersten Eintrag**, falls das Blatt erst Tage später erfasst wird.
+- Ist die Gruppe **vollständig**, sind Änderungen noch **30 Minuten** nach dem Speichern möglich.
+- Die Schaltfläche zeigt die Frist an, z. B. «Bearbeiten (bis 20.09. 19:30)». Danach korrigiert nur noch die TK.
+
+Die Punkte der Gruppe zählen, sobald alle Spiele erfasst sind; bis dahin ist die Tabelle provisorisch.
+
+## Fragen
+
+Bei Fragen zu Spielplan, Resultaten oder Spielberechtigungen hilft die TK – die Kontaktangaben stehen unter
+«Kontakt & Impressum» in der Fusszeile.

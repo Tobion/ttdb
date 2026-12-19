@@ -13,6 +13,7 @@ meta:
     club_history: 'Titel und Mannschaften von %club% über alle Saisons.'
     ranking: 'Elo-Rangliste der aktiven Spielerinnen und Spieler.'
     elo_help: 'Wie der Elo berechnet wird und wie er die Klassierung bestimmt.'
+    help: 'Was die App kann und wie Captains, Spieler, Club-Admins und die TK sie benutzen.'
 
 layout:
     theme: Darstellung
@@ -571,6 +572,10 @@ search:
     too_short: 'Bitte mindestens %min% Zeichen eingeben.'
     more: Es gibt weitere Treffer – bitte die Suche verfeinern.
     results_count: '{0} Keine Treffer|{1} 1 Treffer|]1,Inf[ %count% Treffer'
+
+help:
+    title: Hilfe
+    back: Zurück zur Hilfe
 
 contact:
     title: Kontakt & Impressum

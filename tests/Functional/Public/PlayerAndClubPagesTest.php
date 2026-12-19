@@ -152,7 +152,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         );
         self::assertSelectorExists('svg.rating-graph text.rating-graph__class', 'classification bands');
         self::assertSelectorTextContains('section.rating', 'Elo aktuell');
-        self::assertSelectorExists('section.rating a[href="/elo"]');
+        self::assertSelectorExists('section.rating a[href="/help/elo"]');
         self::assertSelectorTextContains('table.career-table tbody tr', '2026/27');
         self::assertSelectorTextContains('table.career-table tbody [popover]', 'Elo ');
         self::assertSelectorExists('.pills a[aria-current="page"].pills__career');

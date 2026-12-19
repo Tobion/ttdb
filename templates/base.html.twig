@@ -149,6 +149,7 @@
                 <p>{{ 'app.organisation'|trans({'%sffs%': '<abbr title="' ~ 'app.sffs'|trans ~ '">SFFS</abbr>'})|raw }}</p>
                 <nav aria-label="{{ 'layout.footer_navigation'|trans }}">
                     <ul class="site-footer__links">
+                        <li><a href="{{ path('app_help') }}" {{ app.current_route starts with 'app_help' or app.current_route == 'app_elo_help' ? 'aria-current="page"' }}>{{ 'help.title'|trans }}</a></li>
                         <li><a href="{{ path('app_contact') }}">{{ 'contact.title'|trans }}</a></li>
                         <li><a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a></li>
                     </ul>

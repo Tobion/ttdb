@@ -4,6 +4,9 @@ Als Club-Admin meldest du für deinen Verein Spieler, Mannschaften und Spielloka
 für das Ranglistenturnier an. Alles findest du in der **Vereinsverwaltung**. Die Begriffe in
 «Anführungszeichen» sind die Beschriftungen in der App.
 
+Wie Resultate erfasst werden, zeigt die Anleitung [Resultate erfassen](resultate-anleitung.md), wie man die
+Spiele in den eigenen Kalender übernimmt, [Kalender abonnieren](kalender.md).
+
 ## Anmelden
 
 - Dein Konto erstellt die Technische Kommission (TK). Ein Passwort gibt es nicht.
@@ -12,8 +15,8 @@ für das Ranglistenturnier an. Alles findest du in der **Vereinsverwaltung**. Di
   diesem Gerät **60 Tage** angemeldet.
 - Keine E-Mail erhalten? Prüfe den Spam-Ordner und ob du dieselbe Adresse verwendest, die die TK
   erfasst hat, und fordere einen neuen Link an.
-- Angemeldet erscheint in der Navigation **«Vereinsverwaltung»**. Verwaltest du mehrere Vereine, wählst du
-  zuerst den Verein.
+- Angemeldet erscheint oben rechts statt «Anmelden» dein Vorname. Er öffnet das Kontomenü mit der
+  **«Vereinsverwaltung»**. Verwaltest du mehrere Vereine, wählst du zuerst den Verein.
 
 ## Übersicht
 
@@ -91,30 +94,6 @@ des Spielplans. Ein Spiellokal, das ihr nicht mehr benutzt, setzt du auf **«nic
 
 Unter **«Vereinsangaben»** hinterlegst du die **Website** und das **Logo** deines Vereins (PNG, JPEG oder
 WebP, max. 1 MB, am besten quadratisch). Beides erscheint auf der öffentlichen Vereinsseite.
-
-## Spielberichte erfassen
-
-![Spielbericht erfassen: Aufstellung und Spiele](../assets/guide/match-report.png)
-
-Spielberichte erfassen kann **jede angemeldete Person** – du als Club-Admin oder z. B. der Captain mit
-einem eigenen Konto:
-
-1. Auf der Seite des Spiels (über den Spielplan oder die Mannschaft) **«Resultat erfassen»** wählen.
-2. Aufstellung und Sätze eintragen – oder ein **Foto des Matchblatts** hochladen: Die Angaben werden
-   erkannt und vorausgefüllt. Bitte alle Angaben prüfen, gelb markierte Felder sind unsicher.
-3. **«Spielbericht speichern»**.
-
-Steht ein Spieler nicht in der Auswahl, ist er für diese Saison nicht angemeldet – vorläufig
-«Unbekannter Spieler» wählen und den Spieler nachmelden. Ein gespeicherter Spielbericht kann nur noch
-von der TK korrigiert werden; melde Fehler der TK.
-
-## Kalender
-
-![Vereinsseite mit den Kalender-Links](../assets/guide/club-calendar.png)
-
-Auf der Vereinsseite und auf jeder Mannschaftsseite gibt es einen **Kalender** zum Abonnieren
-(«abonnieren») oder als iCal-Datei. Als Abonnement übernimmt dein Kalender Verschiebungen und Resultate
-automatisch.
 
 ## Fragen
 

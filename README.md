@@ -3,6 +3,7 @@
 Results service for the table tennis company sports league (SFFS Tischtennis Region Zürich):
 fixtures, match reports, standings, team cup, players and classifications.
 
+- Help (German): [docs/hilfe.md](docs/hilfe.md) – what the app offers and the user guides
 - Specification: [SPEC.md](SPEC.md)
 - Implementation plan: [PLAN.md](PLAN.md)
 
@@ -45,12 +46,22 @@ nightly encrypted backups. Server setup, deployment (`docker/deploy.sh`), backup
 
 ## Guides
 
-German user guides, shown in the app from the same files:
+German user guides, shown in the app from the same files – all of them publicly under «Hilfe» (`/help`,
+linked in the footer):
 
+- [docs/hilfe.md](docs/hilfe.md) – the overview: features, open source, differences to click-tt, links to
+  the guides (`/help`).
 - [docs/tk-anleitung.md](docs/tk-anleitung.md) – for the TK: a season from setup to corrections
   (administration, menu «Anleitung»).
 - [docs/club-admin-anleitung.md](docs/club-admin-anleitung.md) – for club admins: login, players, teams,
-  tournaments, venues, match reports (club administration, tab «Anleitung»).
+  tournaments, venues, club profile (club administration, tab «Anleitung»).
+- [docs/resultate-anleitung.md](docs/resultate-anleitung.md) – for captains and players: entering results,
+  live and offline, from a photo, several people at once in tournament groups.
+- [docs/kalender.md](docs/kalender.md) – subscribing to the team and club calendars.
+
+Links are written so they work on GitHub too: screenshots as `../assets/guide/….png`, other guides as
+`resultate-anleitung.md`, app pages as `https://matchblatt.online/…` – the app turns them into its asset,
+`/help/…` and own URLs (`GuideReader`).
 
 Screenshots (`assets/guide/`, one per feature) are regenerated with `make screenshots` against the running
 dev stack with the dev fixtures (Playwright in Docker, logs in via the Mailpit login link; on demand only,

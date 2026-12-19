@@ -25,7 +25,7 @@ final class EloHelpController extends AbstractController
         private readonly EloRangeTables $rangeTables,
     ) {}
 
-    #[Route('/elo', name: 'app_elo_help', methods: ['GET'])]
+    #[Route('/help/elo', name: 'app_elo_help', methods: ['GET'])]
     public function __invoke(): Response
     {
         $season = $this->seasons->findNewestCurrent();

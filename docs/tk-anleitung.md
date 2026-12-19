@@ -10,7 +10,7 @@ der Administration.
 
 - Anmelden unter **«Anmelden»** (oben rechts) mit deiner E-Mail-Adresse: Du erhältst einen Link, der 15
   Minuten gültig ist und einmal verwendet werden kann. Danach bleibst du 60 Tage angemeldet.
-- Als TK-Mitglied findest du in der Navigation **«Administration»**. Die **«Übersicht»** zeigt die aktuelle
+- Als TK-Mitglied findest du im Kontomenü (oben rechts dein Vorname) **«Administration»**. Die **«Übersicht»** zeigt die aktuelle
   Saison, offene Spieleranmeldungen und die Kosten der Fotoerkennung.
 - Jede Änderung wird mit Name und Zeitpunkt protokolliert. Was die Vereine selbst erfassen (Spieler,
   Mannschaften, Spiellokale), erledigen sie in der **Vereinsverwaltung** – als TK hast du dort Zugriff auf
