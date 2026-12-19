@@ -244,7 +244,7 @@ and the backend parser accepts the shorthand as well (works without JavaScript; 
 when ball points are not known; or "w.o." per game. Live totals; mobile-friendly (often entered right after the match in the hall).
 **Set points or set results** (decided 2026-12-19; result forms of league, cup and tournament groups): the form
 shows either the columns "1.–5. Satz" or the column "Sätze" (set result only), switched on the page by a link in the
-help text ("Satzpunkte nicht bekannt? Nur das Satzresultat eintragen" / "Satzpunkte eintragen"); if the columns
+help text ("Satzpunkte nicht bekannt? Satzresultat eintragen" / "Satzpunkte eintragen"); if the columns
 to be hidden have values, both are shown instead (a game can't be saved with both, the user must see what to
 clear). It starts with the set results when only those are entered (e.g. imported results),
 with both columns ("Nur Sätze") when both are, otherwise with the set points.
