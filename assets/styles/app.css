@@ -2359,7 +2359,7 @@
     }
 
     /* Out to the right and down (upper match of a pair) or up (lower one) to the middle of the pair … */
-    .bracket-round:not(:last-of-type) .bracket-slot::after {
+    .bracket-round:has(~ .bracket-round) .bracket-slot::after {
         content: '';
         position: absolute;
         inset-inline-start: 100%;
@@ -2368,18 +2368,18 @@
         border-inline-end: var(--bracket-line);
     }
 
-    .bracket-round:not(:last-of-type) .bracket-slot:nth-child(odd)::after {
+    .bracket-round:has(~ .bracket-round) .bracket-slot:nth-child(odd)::after {
         inset-block-start: 50%;
         border-block-start: var(--bracket-line);
     }
 
-    .bracket-round:not(:last-of-type) .bracket-slot:nth-child(even)::after {
+    .bracket-round:has(~ .bracket-round) .bracket-slot:nth-child(even)::after {
         inset-block-end: 50%;
         border-block-end: var(--bracket-line);
     }
 
     /* … and on into the match of the next round. */
-    .bracket-round:not(:first-of-type) .bracket-slot::before {
+    .bracket-round ~ .bracket-round .bracket-slot::before {
         content: '';
         position: absolute;
         inset-block-start: 50%;
