@@ -968,6 +968,37 @@ offline entry"), in three independently useful steps:
   Checked with Playwright (throwaway script, fake fixtures in a scratch database): draft, reload, offline reload
   from the worker, offline save message, discard, autocomplete select, folded no-show, ask on a changed server
   state, group conflict. Still open: a check on real iOS Safari / Android Chrome devices.
+
+**M26 – Confirmation of a match report by the other team** (planned 2026-12-20, SPEC §2.2.3 "Confirmation by the
+other team"), optional and information only:
+- **Fingerprint**: a builder for the current `MatchReport` of a `TeamMatch` (check whether the edit form's prefill
+  can be reused) and `ReportFingerprint` – canonical JSON (sorted keys, player ids, date in UTC, `v1:` prefix)
+  and its SHA-256. Unit tests: same content → same fingerprint (also after a re-save or change and change back),
+  every content field changes it, the public note/venue/reminder don't.
+- **Entity** `MatchConfirmation` (`#[Auditable]`): match, team, confirmed-by person, confirmed at, fingerprint,
+  snapshot (jsonb). Migration with unique (match_id, team_id) and FKs `ON DELETE CASCADE` (match) / `SET NULL`
+  (person). `confirm(person, fingerprint, snapshot, at)` replaces an outdated one; the first insert races via
+  `ON CONFLICT DO NOTHING` (or catching the unique violation) → "bereits bestätigt".
+- `src/Domain/ResultConfirmation/`: `TeamMembership` (captain, regular players, played for the side in the match;
+  in both teams → the side played, else neither), `ConfirmationRequest` (teams asked from the reporter: home
+  member → away, away member → home, TK in neither → none, others → both; recipients as `ResultReminder`:
+  captain, else the players, without e-mail skipped), `ConfirmationMailer` (`emails/result_confirmation.*.twig`
+  with the report summary and the signed link via `UriSigner`, 14 days), `ReportConfirmer` (checks the
+  14 days after `entered_at`, the result, membership and the posted fingerprint).
+- Sending from `MatchReporter::enter()`'s callers (`Form/Match/MatchReportEntry`, also `saveFromPhoto()`) after
+  the flush; not on amend/correct; a `TransportExceptionInterface` is logged, the save succeeds.
+- `MatchConfirmationController` `/match/{id}/confirm`: GET with a valid signature → report and button (or
+  "bereits bestätigt", expired/invalid link message); POST with CSRF token and fingerprint, from the signed
+  page (signed team/person) or the match page (logged-in member, `MatchVoter::CONFIRM`). A changed report →
+  message with the change date and the current report. The page is under the service worker's `/match/` scope
+  (network, not cached – only `…/edit` is cached).
+- Match page: "Bestätigt von … (Team) am …" / "…, danach geändert" per existing confirmation, the button for
+  members of a team that may confirm. Read model extended for that (no extra query per match in lists).
+- Help: `docs/resultate-anleitung.md` (what the e-mail is, confirming is optional).
+- Tests: who is asked in the four cases and the recipients, e-mail content and signed link, GET doesn't confirm,
+  POST confirms, outdated fingerprint rejected, second member sees "bereits bestätigt", a change → "danach
+  geändert" and a new confirmation replaces it, expired/tampered link, imported matches and after 14 days no
+  button, failed mail transport doesn't fail the save, derby and person in both teams.
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).
@@ -991,3 +1022,4 @@ offline entry"), in three independently useful steps:
 | ~~EasyAdmin vs. custom admin for CRUD screens~~ | decided | EasyAdmin for simple CRUD, custom pages for workflows |
 | ~~Production hosting/deployment~~ | decided 2026-12-08 | Infomaniak VPS Lite (alternative: Nine Deploio), SPEC §6 |
 | ~~Legacy data source~~ | decided 2026-12-08 | SQL exports of the old app, 2024/25–2026/27 (M16) |
+| Objections to a report in the app (SPEC §2.2.3 "Confirmation by the other team") | after M26 | outside the app: e-mail to the TK (WR 7.3); a later "Einspruch" would be a second kind of answer in `match_confirmation` |
