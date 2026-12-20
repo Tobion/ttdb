@@ -107,6 +107,26 @@ final class CupPagesTest extends WebTestCase
             'a click on a team in a later round pins the highlight too',
         );
         self::assertSelectorExists(sprintf('.bracket a[href="/match/%s"]', $this->match(1, 1)->id->toRfc4122()));
+        self::assertSelectorTextSame(
+            sprintf('.bracket a[href="/match/%s"]', $this->match(1, 1)->id->toRfc4122()),
+            'Datum offen',
+        );
+        // A team not decided yet: where it comes from instead of "offen" – the two teams of the earlier match
+        // (Team2 1 is already in: bye), else its round; no date line while a team is not known.
+        $quarterFinal = $this->match(1, 1);
+        self::assertSelectorTextSame('.bracket-round:nth-child(2) .bracket-slot:nth-child(1) .bracket-origin', sprintf(
+            'Sieger Viertelfinal: %s / %s',
+            $quarterFinal->homeTeam?->name,
+            $quarterFinal->awayTeam?->name,
+        ));
+        self::assertSelectorExists(
+            '.bracket-round:nth-child(2) .bracket-slot:nth-child(1) .bracket-origin[title="Sieger Viertelfinal"]',
+        );
+        self::assertSelectorNotExists('.bracket-round:nth-child(2) .bracket-slot:nth-child(1) .bracket-details');
+        self::assertSelectorCount(2, '.bracket-round:nth-child(3) .bracket-origin');
+        self::assertSelectorTextSame('.bracket-round:nth-child(3) .bracket-origin', 'Sieger Halbfinal');
+        self::assertSelectorNotExists('.bracket-round:nth-child(3) .bracket-details');
+        self::assertSelectorNotExists('.bracket-team span.hint:not(.bracket-origin)', 'no plain «offen»');
         self::assertSelectorTextContains('.seeding tbody tr:first-child', 'Team2 1');
         self::assertSelectorTextContains('.seeding tbody tr:first-child', '20');
         // The players link to their page of the cup's season (not the current one).
@@ -179,12 +199,11 @@ final class CupPagesTest extends WebTestCase
     }
 
     #[Test]
-    public function aMatchForThirdPlaceIsShownWithTheFinal(): void
+    public function aMatchForThirdPlaceIsShownBelowTheFinal(): void
     {
         self::service(CupDraw::class)->publish($this->fixture->category);
-        $semiFinals = [$this->match(2, 0), $this->match(2, 1)];
         // Slot 1 of the final round (imported from the old app; the draw builds only the final).
-        $thirdPlace = new TeamMatch($this->fixture->cup, $semiFinals[0]->homeTeam, $semiFinals[1]->homeTeam);
+        $thirdPlace = new TeamMatch($this->fixture->cup, null, null);
         $thirdPlace->placeInBracket($this->fixture->category, 3, 1);
         $this->entityManager()->persist($thirdPlace);
         $this->entityManager()->flush();
@@ -195,7 +214,17 @@ final class CupPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorCount(1, '.bracket-round:nth-child(3) .bracket-slot', 'the final only');
-        self::assertSelectorTextSame('.bracket-round:nth-child(3) .bracket-third-place h4', 'Spiel um Platz 3');
+        self::assertSelectorTextSame('.bracket > .bracket-third-place h3', 'Spiel um Platz 3');
+        self::assertSelectorCount(2, '.bracket-third-place .bracket-origin');
+        self::assertSelectorTextSame('.bracket-third-place .bracket-origin', 'Verlierer Halbfinal');
+
+        // Once the semi-finals are played and their losers placed, the link to the match appears.
+        $semiFinal = $this->match(2, 0);
+        $thirdPlace->pairCupTeams($semiFinal->homeTeam, $this->match(2, 1)->homeTeam);
+        $this->entityManager()->flush();
+        $this->client->request('GET', $this->cupUrl());
+
+        self::assertSelectorNotExists('.bracket-third-place .bracket-origin');
         self::assertSelectorExists(sprintf('.bracket-third-place a[href="/match/%s"]', $thirdPlace->id->toRfc4122()));
     }
 

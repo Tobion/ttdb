@@ -2310,17 +2310,22 @@
         text-decoration: line-through;
     }
 
-    /* Cup bracket: one column per round, matches spread evenly so pairings line up with the next round. */
+    /* Cup bracket: one column per round (--rounds), each slot as high as two of the round before, so a match sits
+       between the two it is fed by; lines join each pair to it. The 3rd place is below the final. */
     .bracket {
+        --bracket-gap: var(--space-6);
+        --bracket-line: 1px solid color-mix(in srgb, var(--color-text-muted) 45%, transparent);
+
         display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: minmax(13rem, 1fr);
-        gap: var(--space-4);
+        grid-template-columns: repeat(var(--rounds, 1), minmax(13rem, 1fr));
+        column-gap: var(--bracket-gap);
+        row-gap: var(--space-4);
         overflow-x: auto;
         padding-block-end: var(--space-2);
     }
 
     .bracket-round {
+        grid-row: 1;
         display: flex;
         flex-direction: column;
 
@@ -2334,20 +2339,67 @@
         display: flex;
         flex: 1;
         flex-direction: column;
-        justify-content: space-around;
-        gap: var(--space-2);
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .bracket-third-place {
-        margin-block-start: var(--space-4);
+    .bracket-slot {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        padding-block: var(--space-1);
 
-        & h4 {
-            margin-block: 0 var(--space-2);
-            font-size: 0.875rem;
+        & > * {
+            position: relative;
+            z-index: 1;
         }
+    }
+
+    /* Out to the right and down (upper match of a pair) or up (lower one) to the middle of the pair … */
+    .bracket-round:not(:last-of-type) .bracket-slot::after {
+        content: '';
+        position: absolute;
+        inset-inline-start: 100%;
+        inline-size: calc(var(--bracket-gap) / 2);
+        block-size: 50%;
+        border-inline-end: var(--bracket-line);
+    }
+
+    .bracket-round:not(:last-of-type) .bracket-slot:nth-child(odd)::after {
+        inset-block-start: 50%;
+        border-block-start: var(--bracket-line);
+    }
+
+    .bracket-round:not(:last-of-type) .bracket-slot:nth-child(even)::after {
+        inset-block-end: 50%;
+        border-block-end: var(--bracket-line);
+    }
+
+    /* … and on into the match of the next round. */
+    .bracket-round:not(:first-of-type) .bracket-slot::before {
+        content: '';
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-end: 100%;
+        inline-size: calc(var(--bracket-gap) / 2);
+        border-block-start: var(--bracket-line);
+    }
+
+    .bracket-third-place {
+        grid-row: 2;
+        grid-column: -2;
+
+        & h3 {
+            margin-block: 0 var(--space-2);
+            font-size: 1rem;
+        }
+    }
+
+    .bracket-origin {
+        font-size: 0.875rem;
     }
 
     .bracket-match {

@@ -366,6 +366,9 @@ cup:
     points: Klassierungssumme
     withdrawn: zurückgezogen
     open: offen
+    winner_of: 'Sieger %round%'
+    loser_of: 'Verlierer %round%'
+    no_date: Datum offen
     bye: Freilos
     report: Spielbericht
     walkover: w.o.
