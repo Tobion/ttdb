@@ -125,9 +125,9 @@ $I doctrine:migrations:migrate --no-interaction
 # Zürich (region "zh", created by the migrations): all seasons, oldest first (2007/08 is lost) – a later
 # season updates clubs and persons, so importing an older one afterwards would bring back old names.
 for year in 2006 $(seq 2008 2026); do $I app:legacy:import $year --no-interaction || break; done
-# Bern (PLAN M16b): its region first, then its seasons, oldest first (2015/16 and 2019/20 are missing).
+# Bern (PLAN M16b): its region first, then its seasons, oldest first (2019/20 is missing).
 $I app:region:create be 'SFFS Tischtennis Region Bern' Bern
-for year in 2013 2014 2016 2017 2018 2020 2021; do $I app:legacy:import $year --region=be --no-interaction || break; done
+for year in 2013 2014 2015 2016 2017 2018 2020 2021; do $I app:legacy:import $year --region=be --no-interaction || break; done
 # The import recalculates the Elo ratings of all regions together (PLAN M17, M18b), so the dump contains the
 # warmed-up history. Freeze the finished seasons (their classifications stay) only after all regions are
 # imported – games before a freeze are never rated again: Zürich up to 2025/26 (2026/27 only after its final

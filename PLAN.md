@@ -708,7 +708,7 @@ old app is switched off – the import is repeatable, so 2026/27 can be imported
 
 ## M16b – Import of the Bern legacy data (2026-12-13)
 
-Source: `reference/previous_data/bern<yy><yy>.sql` (git-ignored, real personal data): 2013/14, 2014/15, 2016/17,
+Source: `reference/previous_data/bern<yy><yy>.sql` (git-ignored, real personal data): 2013/14, 2014/15, 2015/16 (added 2026-12-20), 2016/17,
 2017/18, 2018/19, 2020/21, 2021/22 – some seasons missing, some incomplete (dumps taken during the season, e.g.
 2017/18 with 11 of 56 league results, 2020/21 with 6 of 44). Same schema as Zürich's, without `MCMatches`
 (cup matches) and `Logs`. `make legacy-load` loads them as `legacy_be<yy><yy>`.
@@ -730,7 +730,7 @@ Source: `reference/previous_data/bern<yy><yy>.sql` (git-ignored, real personal d
 - A season that is over never becomes current (Bern's newest imported season 2021/22 is not current).
 - Clubs and venues per region (club `legacy_id` unique per region); the newest season of the region decides
   club slugs and active venues.
-- Imported on dev: all seven seasons; a repeated import creates no duplicates; Zürich's import unchanged.
+- Imported on dev: all eight seasons; a repeated import creates no duplicates; Zürich's import unchanged.
 - Teams without slugs (decided 2026-12-13): team pages `/team/{uuid}`, feeds `/calendar/team/{uuid}.ics`
   (stable when a team is renumbered or its club renamed); the name is club short name + the league's team prefix
   (`Competition::teamPrefix`, "Mannschaftszusatz" in the competition form) + number. The season switcher finds
