@@ -4,5 +4,5 @@
 
 {% block body %}
     <h1>{{ 'privacy.title'|trans }}</h1>
-    <div class="prose">{{ text|markdown }}</div>
+    {{ include('_markdown_document.html.twig', {text: text, class: 'prose'}) }}
 {% endblock %}

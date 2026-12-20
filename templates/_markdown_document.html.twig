@@ -1,0 +1,11 @@
+{#
+    A long Markdown text (help, privacy) with a table of contents of its ## headings: beside the text on wide
+    screens (sticky), above it on narrow ones. Variables: text (Markdown), class (of the text: guide or prose).
+#}
+{% set doc = markdown_document(text) %}
+<div class="{{ doc.headings|length >= 2 ? 'document document--with-toc' : 'document' }}">
+    {% if doc.headings|length >= 2 %}
+        {{ include('_toc.html.twig', {headings: doc.headings}) }}
+    {% endif %}
+    <div class="document__text {{ class }}">{{ doc.html|raw }}</div>
+</div>

@@ -9,5 +9,5 @@
         <p class="hint"><a href="{{ path('app_help') }}">{{ 'help.back'|trans }}</a></p>
     {% endif %}
     <h1>{{ title }}</h1>
-    <div class="guide">{{ text|markdown }}</div>
+    {{ include('_markdown_document.html.twig', {text: text, class: 'guide'}) }}
 {% endblock %}

@@ -65,6 +65,31 @@ final class HelpPagesTest extends WebTestCase
     }
 
     #[Test]
+    public function tableOfContentsLinksToTheSections(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/help/tk');
+
+        $toc = $crawler->filter('nav.document__toc');
+        self::assertSame('Auf dieser Seite', $toc->filter('h2')->text());
+        $link = $toc->selectLink('6. Cup');
+        self::assertSame('#6-cup', $link->attr('href'));
+        self::assertSelectorTextSame('.guide h2#6-cup', '6. Cup');
+        self::assertCount(0, $toc->filter('a[href="#elo-wert-und-klassierungen"]'), 'only ## headings');
+    }
+
+    #[Test]
+    public function eloPageHasATableOfContents(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/help/elo');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('#startwert', $crawler->filter('.document__toc')->selectLink('Startwert')->attr('href'));
+        self::assertSelectorTextSame('.prose h2#startwert', 'Startwert');
+    }
+
+    #[Test]
     public function screenshotsAreServedAsAssets(): void
     {
         $client = static::createClient();

@@ -47,6 +47,8 @@ final class PrivacyPageTest extends WebTestCase
         self::assertSelectorTextContains('.prose', 'Anthropic');
         self::assertSelectorTextContains('.prose', 'Infomaniak');
         self::assertSelectorExists('.prose a[href="/contact"]');
+        self::assertSelectorExists('.document__toc a[href="#cookies"]');
+        self::assertSelectorExists('.prose h2#cookies');
 
         $this->client->request('GET', '/login');
         self::assertSelectorExists('a[href="/privacy"]');

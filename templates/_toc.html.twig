@@ -1,0 +1,12 @@
+{#
+    Table of contents of a long text (in a .document--with-toc): headings – a list of {id, title}, the ids of the
+    text's h2 headings.
+#}
+<nav class="document__toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">{{ 'toc.title'|trans }}</h2>
+    <ul>
+        {% for heading in headings %}
+            <li><a href="#{{ heading.id }}">{{ heading.title }}</a></li>
+        {% endfor %}
+    </ul>
+</nav>

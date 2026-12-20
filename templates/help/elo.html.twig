@@ -6,115 +6,125 @@
 
 {% block body %}
     <p class="hint"><a href="{{ path('app_help') }}">{{ 'help.back'|trans }}</a></p>
-    <div class="prose">
-        <h1>So funktioniert der Elo</h1>
-        <p>
-            Jeder Spieler hat einen <strong>Elo</strong>: eine Zahl, die seine Spielstärke misst. Wir verwenden dasselbe
-            System wie Swiss Table Tennis (STT). Wer gewinnt, gewinnt Punkte, wer verliert, verliert gleich viele. Wie
-            viele, hängt vom Unterschied der beiden Elo ab: Ein Sieg gegen einen stärkeren Gegner bringt viel, ein Sieg
-            gegen einen schwächeren wenig.
-        </p>
+    <h1>So funktioniert der Elo</h1>
+    {% set headings = {
+        'was-zaehlt': 'Was zählt',
+        'wie-viele-punkte': 'Wie viele Punkte?',
+        'startwert': 'Startwert',
+        'elo-und-klassierung': 'Elo und Klassierung',
+        'wo-sehe-ich-den-elo': 'Wo sehe ich den Elo?',
+    } %}
+    <div class="document document--with-toc">
+        {{ include('_toc.html.twig', {headings: headings|map((title, id) => {id: id, title: title})}) }}
+        <div class="document__text prose">
+            <p>
+                Jeder Spieler hat einen <strong>Elo</strong>: eine Zahl, die seine Spielstärke misst. Wir verwenden dasselbe
+                System wie Swiss Table Tennis (STT). Wer gewinnt, gewinnt Punkte, wer verliert, verliert gleich viele. Wie
+                viele, hängt vom Unterschied der beiden Elo ab: Ein Sieg gegen einen stärkeren Gegner bringt viel, ein Sieg
+                gegen einen schwächeren wenig.
+            </p>
 
-        <h2>Was zählt</h2>
-        <ul>
-            <li>Alle <strong>Einzel</strong> aus Meisterschaft, Cup und Ranglistenturnier.</li>
-            <li>Nicht: Doppel, w.o.-Spiele, nicht gespielte Spiele und annullierte Turnierspiele.</li>
-            <li>
-                Alle Einzel eines <strong>Spieltags</strong> werden zusammen gerechnet: jedes mit den Elo vom Beginn des
-                Tages, die Änderungen werden am Ende des Tages zusammengezählt. Die Reihenfolge auf dem Matchblatt spielt
-                also keine Rolle, und der Elo schwankt innerhalb eines Abends nicht hin und her.
-            </li>
-            <li>
-                Der Elo wird nach jedem gespeicherten Resultat neu berechnet, auch bei Korrekturen und nachgetragenen
-                Spielen.
-            </li>
-        </ul>
+            <h2 id="was-zaehlt">{{ headings['was-zaehlt'] }}</h2>
+            <ul>
+                <li>Alle <strong>Einzel</strong> aus Meisterschaft, Cup und Ranglistenturnier.</li>
+                <li>Nicht: Doppel, w.o.-Spiele, nicht gespielte Spiele und annullierte Turnierspiele.</li>
+                <li>
+                    Alle Einzel eines <strong>Spieltags</strong> werden zusammen gerechnet: jedes mit den Elo vom Beginn des
+                    Tages, die Änderungen werden am Ende des Tages zusammengezählt. Die Reihenfolge auf dem Matchblatt spielt
+                    also keine Rolle, und der Elo schwankt innerhalb eines Abends nicht hin und her.
+                </li>
+                <li>
+                    Der Elo wird nach jedem gespeicherten Resultat neu berechnet, auch bei Korrekturen und nachgetragenen
+                    Spielen.
+                </li>
+            </ul>
 
-        <h2>Wie viele Punkte?</h2>
-        <p>
-            Vor jedem Einzel ergibt sich aus den beiden Elo die <strong>Gewinnerwartung</strong> E, zum Beispiel 50&nbsp;% bei
-            gleich starken Spielern. Daraus folgt die <strong>Änderung</strong>; das Resultat ist 1 für einen Sieg und 0
-            für eine Niederlage. Der Verlierer verliert, was der Gewinner gewinnt.
-        </p>
-        <p class="formula">
-            E = 1 / (1 + 10<sup>(Elo des Gegners − eigener Elo) / 200</sup>)<br>
-            Änderung = 15 × (Resultat − E)
-        </p>
-        <div class="table-scroll">
-            <table class="help-table">
-                <thead>
-                    <tr>
-                        <th class="num">{{ 'elo_help.difference'|trans }}</th>
-                        <th class="num">{{ 'elo_help.chance'|trans }}</th>
-                        <th class="num">{{ 'elo_help.favourite_wins'|trans }}</th>
-                        <th class="num">{{ 'elo_help.underdog_wins'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for example in examples %}
+            <h2 id="wie-viele-punkte">{{ headings['wie-viele-punkte'] }}</h2>
+            <p>
+                Vor jedem Einzel ergibt sich aus den beiden Elo die <strong>Gewinnerwartung</strong> E, zum Beispiel 50&nbsp;% bei
+                gleich starken Spielern. Daraus folgt die <strong>Änderung</strong>; das Resultat ist 1 für einen Sieg und 0
+                für eine Niederlage. Der Verlierer verliert, was der Gewinner gewinnt.
+            </p>
+            <p class="formula">
+                E = 1 / (1 + 10<sup>(Elo des Gegners − eigener Elo) / 200</sup>)<br>
+                Änderung = 15 × (Resultat − E)
+            </p>
+            <div class="table-scroll">
+                <table class="help-table">
+                    <thead>
                         <tr>
-                            <td class="num">{{ example.difference }}</td>
-                            <td class="num">{{ (example.chance * 100)|number_format(0) }}&nbsp;%</td>
-                            <td class="num">± {{ example.favouriteWins|number_format(1, '.', "'") }}</td>
-                            <td class="num">± {{ example.underdogWins|number_format(1, '.', "'") }}</td>
+                            <th class="num">{{ 'elo_help.difference'|trans }}</th>
+                            <th class="num">{{ 'elo_help.chance'|trans }}</th>
+                            <th class="num">{{ 'elo_help.favourite_wins'|trans }}</th>
+                            <th class="num">{{ 'elo_help.underdog_wins'|trans }}</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        <p class="hint">
-            Gewinnt bei 200 Punkten Unterschied der Stärkere, gewinnt er 1.4 Punkte und der Schwächere verliert 1.4.
-            Gewinnt der Schwächere, gewinnt er 13.6 und der Stärkere verliert 13.6. Gerechnet wird mit Dezimalen, angezeigt
-            wird gerundet.
-        </p>
+                    </thead>
+                    <tbody>
+                        {% for example in examples %}
+                            <tr>
+                                <td class="num">{{ example.difference }}</td>
+                                <td class="num">{{ (example.chance * 100)|number_format(0) }}&nbsp;%</td>
+                                <td class="num">± {{ example.favouriteWins|number_format(1, '.', "'") }}</td>
+                                <td class="num">± {{ example.underdogWins|number_format(1, '.', "'") }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="hint">
+                Gewinnt bei 200 Punkten Unterschied der Stärkere, gewinnt er 1.4 Punkte und der Schwächere verliert 1.4.
+                Gewinnt der Schwächere, gewinnt er 13.6 und der Stärkere verliert 13.6. Gerechnet wird mit Dezimalen, angezeigt
+                wird gerundet.
+            </p>
 
-        <h2>Startwert</h2>
-        <p>
-            Wer zum ersten Mal spielt, startet mit dem <strong>Startwert seiner Klassierung</strong> (Tabelle unten). Danach
-            läuft der Elo über alle Saisons weiter. Die Elo sind für alle Spiele seit der Saison 2006/07 berechnet.
-        </p>
+            <h2 id="startwert">{{ headings['startwert'] }}</h2>
+            <p>
+                Wer zum ersten Mal spielt, startet mit dem <strong>Startwert seiner Klassierung</strong> (Tabelle unten). Danach
+                läuft der Elo über alle Saisons weiter. Die Elo sind für alle Spiele seit der Saison 2006/07 berechnet.
+            </p>
 
-        <h2>Elo und Klassierung</h2>
-        <p>
-            Nach der Saison bestimmt der Elo die <strong>Klassierung für die nächste Saison</strong>: Wer zum Beispiel am
-            Saisonende einen Elo zwischen 930 und 989 hat, erhält Klassierung 6. Die Klassierungen entsprechen den
-            STT-Klassen (1 = D1 … 22 = A22), die Bereiche der STT-Tabelle. Die TK kann einzelne Klassierungen ändern und
-            dabei den Elo auf den Startwert der neuen Klassierung zurücksetzen.
-        </p>
-        <div class="table-scroll">
-            <table class="help-table">
-                <caption>{{ season ? 'elo_help.ranges_of'|trans({'%season%': season.name}) : 'elo_help.ranges'|trans }}</caption>
-                <thead>
-                    <tr>
-                        <th class="num">{{ 'player.classification'|trans }}</th>
-                        <th>STT</th>
-                        <th class="num">{{ 'player.elo'|trans }}</th>
-                        <th class="num">{{ 'elo_help.starting'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for class in classes %}
+            <h2 id="elo-und-klassierung">{{ headings['elo-und-klassierung'] }}</h2>
+            <p>
+                Nach der Saison bestimmt der Elo die <strong>Klassierung für die nächste Saison</strong>: Wer zum Beispiel am
+                Saisonende einen Elo zwischen 930 und 989 hat, erhält Klassierung 6. Die Klassierungen entsprechen den
+                STT-Klassen (1 = D1 … 22 = A22), die Bereiche der STT-Tabelle. Die TK kann einzelne Klassierungen ändern und
+                dabei den Elo auf den Startwert der neuen Klassierung zurücksetzen.
+            </p>
+            <div class="table-scroll">
+                <table class="help-table">
+                    <caption>{{ season ? 'elo_help.ranges_of'|trans({'%season%': season.name}) : 'elo_help.ranges'|trans }}</caption>
+                    <thead>
                         <tr>
-                            <td class="num">{{ class.classification }}</td>
-                            <td>{{ class.stt }}</td>
-                            <td class="num">
-                                {%- if class.min is null %}{{ 'elo_help.up_to'|trans({'%max%': class.max}) }}
-                                {%- elseif class.max is null %}{{ 'elo_help.from'|trans({'%min%': class.min}) }}
-                                {%- else %}{{ class.min }}–{{ class.max }}{% endif -%}
-                            </td>
-                            <td class="num">{{ class.starting }}</td>
+                            <th class="num">{{ 'player.classification'|trans }}</th>
+                            <th>STT</th>
+                            <th class="num">{{ 'player.elo'|trans }}</th>
+                            <th class="num">{{ 'elo_help.starting'|trans }}</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        {% for class in classes %}
+                            <tr>
+                                <td class="num">{{ class.classification }}</td>
+                                <td>{{ class.stt }}</td>
+                                <td class="num">
+                                    {%- if class.min is null %}{{ 'elo_help.up_to'|trans({'%max%': class.max}) }}
+                                    {%- elseif class.max is null %}{{ 'elo_help.from'|trans({'%min%': class.min}) }}
+                                    {%- else %}{{ class.min }}–{{ class.max }}{% endif -%}
+                                </td>
+                                <td class="num">{{ class.starting }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
 
-        <h2>Wo sehe ich den Elo?</h2>
-        <ul>
-            <li>Auf der <strong>Spielerseite</strong>: der Elo der Saison mit der Veränderung (▲/▼) und in Klammern die Klassierung, die er ergibt.</li>
-            <li>Bei jeder <strong>Begegnung</strong> eines Spielers: die gewonnenen oder verlorenen Punkte.</li>
-            <li>In der <strong>Karriere</strong> eines Spielers: der Verlauf über alle Saisons.</li>
-            <li>In der <a href="{{ path('app_player_ranking') }}">Elo-Rangliste</a> aller aktiven Spieler.</li>
-        </ul>
+            <h2 id="wo-sehe-ich-den-elo">{{ headings['wo-sehe-ich-den-elo'] }}</h2>
+            <ul>
+                <li>Auf der <strong>Spielerseite</strong>: der Elo der Saison mit der Veränderung (▲/▼) und in Klammern die Klassierung, die er ergibt.</li>
+                <li>Bei jeder <strong>Begegnung</strong> eines Spielers: die gewonnenen oder verlorenen Punkte.</li>
+                <li>In der <strong>Karriere</strong> eines Spielers: der Verlauf über alle Saisons.</li>
+                <li>In der <a href="{{ path('app_player_ranking') }}">Elo-Rangliste</a> aller aktiven Spieler.</li>
+            </ul>
+        </div>
     </div>
 {% endblock %}
