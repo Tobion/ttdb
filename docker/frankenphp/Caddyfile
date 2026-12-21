@@ -14,8 +14,13 @@
 	root /app/public
 	encode zstd br gzip
 
-	# Uploaded files (club logos): static only, never sniffed as another content type.
-	header /uploads/* X-Content-Type-Options nosniff
+	# Uploaded files (club logos): static only, never sniffed as another content type. An SVG logo may
+	# contain scripts: in an <img> they never run, and opened directly the sandbox keeps them from running
+	# (and from acting on this site). Inline styles and embedded images/fonts stay allowed.
+	header /uploads/* {
+		X-Content-Type-Options nosniff
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox"
+	}
 	# Compiled assets (production) have a content hash in their names: cache them for a year.
 	header /assets/* Cache-Control "public, max-age=31536000, immutable"
 

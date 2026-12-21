@@ -29,7 +29,7 @@ final class ClubProfileType extends AbstractType
             'label' => 'club_profile.logo',
             'help' => 'club_profile.logo_help',
             'required' => false,
-            'attr' => ['accept' => 'image/png,image/jpeg,image/webp'],
+            'attr' => ['accept' => 'image/png,image/jpeg,image/webp,image/svg+xml'],
         ]);
 
         if (true === $options['has_logo']) {

@@ -96,8 +96,8 @@ final class ClubProfileTest extends WebTestCase
     public function rejectsOtherFilesAndInvalidHomepages(): void
     {
         $this->client->loginUser(AppUserFactory::new()->adminOf($this->club)->create());
-        $text = sys_get_temp_dir() . '/club-logo-' . bin2hex(random_bytes(4)) . '.svg';
-        file_put_contents($text, data: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+        $text = sys_get_temp_dir() . '/club-logo-' . bin2hex(random_bytes(4)) . '.png';
+        file_put_contents($text, data: 'not an image');
 
         $crawler = $this->client->request('GET', '/club-admin/muster/profile');
         $form = $crawler->selectButton('Speichern')->form(['club_profile[homepage]' => 'ftp://example.ch']);
@@ -105,10 +105,34 @@ final class ClubProfileTest extends WebTestCase
         $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('main', 'Das Logo muss ein PNG-, JPEG- oder WebP-Bild sein.');
+        self::assertSelectorTextContains('main', 'Das Logo muss ein PNG-, JPEG-, WebP- oder SVG-Bild sein.');
         self::assertSelectorTextContains('main', 'Bitte eine gültige Website-Adresse eingeben');
         self::assertNull(refresh($this->club)->logo);
         unlink($text);
+    }
+
+    #[Test]
+    public function acceptsAnSvgLogo(): void
+    {
+        $this->client->loginUser(AppUserFactory::new()->adminOf($this->club)->create());
+        // Without width/height, as many exported logos: the pixel limits don't apply to SVG.
+        $svg = sys_get_temp_dir() . '/club-logo-' . bin2hex(random_bytes(4)) . '.svg';
+        file_put_contents($svg, data: '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>');
+
+        $crawler = $this->client->request('GET', '/club-admin/muster/profile');
+        self::assertSelectorExists('input[name="club_profile[logo]"][accept*="image/svg+xml"]');
+        $form = $crawler->selectButton('Speichern')->form();
+        self::upload($form, 'club_profile[logo]', $svg);
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/club-admin/muster/profile');
+        $club = refresh($this->club);
+        self::assertMatchesRegularExpression('/^muster-[0-9a-f]{8}\.svg$/', (string) $club->logo);
+        self::assertFileExists($this->logoDir . '/' . ($club->logo ?? ''));
+
+        $this->client->request('GET', '/club/muster');
+        self::assertSelectorExists(sprintf('.club-header img[src="/uploads/club-logos/%s"]', $club->logo));
+        unlink($svg);
     }
 
     #[Test]

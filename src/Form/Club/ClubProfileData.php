@@ -18,10 +18,14 @@ final class ClubProfileData
     #[Assert\Length(max: 255)]
     public ?string $homepage = null;
 
-    /** PNG, JPEG or WebP; no SVG (could contain scripts when served from our domain) */
+    /**
+     * PNG, JPEG, WebP or SVG. An SVG may contain scripts: they never run in an <img>, and the web server
+     * sends a sandboxing Content-Security-Policy for uploads (docker/frankenphp/Caddyfile), so they don't
+     * run either when the file is opened directly. The pixel limits don't apply to SVG.
+     */
     #[Assert\Image(
         maxSize: '1M',
-        mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+        mimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'],
         maxWidth: 2000,
         maxHeight: 2000,
         mimeTypesMessage: 'club.logo_type',

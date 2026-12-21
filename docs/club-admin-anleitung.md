@@ -92,8 +92,8 @@ des Spielplans. Ein Spiellokal, das ihr nicht mehr benutzt, setzt du auf **«nic
 
 ![Logo und Website des Vereins](../assets/guide/club-profile.png)
 
-Unter **«Vereinsangaben»** hinterlegst du die **Website** und das **Logo** deines Vereins (PNG, JPEG oder
-WebP, max. 1 MB, am besten quadratisch). Beides erscheint auf der öffentlichen Vereinsseite.
+Unter **«Vereinsangaben»** hinterlegst du die **Website** und das **Logo** deines Vereins (PNG, JPEG,
+WebP oder SVG, max. 1 MB, am besten quadratisch). Beides erscheint auf der öffentlichen Vereinsseite.
 
 ## Fragen
 
