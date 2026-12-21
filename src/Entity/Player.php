@@ -35,6 +35,15 @@ final class Player
         $this->person = $person;
     }
 
+    /**
+     * The player belongs to another record of the same person (merging duplicates); games, registrations and
+     * ratings stay with the player.
+     */
+    public function moveTo(Person $person): void
+    {
+        $this->person = $person;
+    }
+
     public function assignLicenceNumber(int $licenceNumber): void
     {
         if (null !== $this->licenceNumber) {

@@ -13,13 +13,14 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * One-off clean-up after the legacy import: persons entered twice (same name and e-mail) where one is the player
- * and the other only captain of teams. Lists the cases; after confirmation the player's person becomes captain of
- * those teams and the duplicate is deleted (one with a login account stays and is listed).
+ * One-off clean-up after the legacy import: persons entered twice (same name and e-mail), once for the player and
+ * once only as captain of teams. The captain's record has the contact data and is kept: after confirmation the
+ * player (with the player record's login account and captaincies) moves to it and the player's record is deleted.
+ * Cases that need a decision (two login accounts, several captain records) are listed and left alone.
  */
 #[AsCommand(
     name: 'app:person:merge-captain-duplicates',
-    description: 'Replace duplicate persons used only as captain by the same person used as player',
+    description: 'Merge duplicate persons: the player moves to the record used as captain (with the contact data)',
 )]
 final readonly class MergeCaptainDuplicatesCommand
 {
@@ -29,67 +30,73 @@ final readonly class MergeCaptainDuplicatesCommand
 
     public function __invoke(SymfonyStyle $io, #[MapInput] MergeCaptainDuplicatesInput $input): int
     {
-        $cases = $this->duplicates->find();
+        $all = $this->duplicates->find();
+        $cases = array_values(array_filter($all, static fn(CaptainDuplicate $case): bool => null === $case->problem));
+        $problems = array_values(array_filter(
+            $all,
+            static fn(CaptainDuplicate $case): bool => null !== $case->problem,
+        ));
 
-        if ([] === $cases) {
-            $io->success('No duplicate persons used only as captain.');
+        if ([] === $all) {
+            $io->success('No duplicate persons of a player used only as captain.');
 
             return Command::SUCCESS;
         }
 
+        if ([] !== $problems) {
+            $io->section('Left alone (needs a decision)');
+            $io->table(['Name', 'E-mail', 'Player record', 'Problem'], array_map(
+                static fn(CaptainDuplicate $case): array => [
+                    $case->removed->fullName,
+                    $case->removed->email ?? '–',
+                    $case->removed->id->toRfc4122(),
+                    $case->problem,
+                ],
+                $problems,
+            ));
+        }
+
+        if ([] === $cases) {
+            $io->success('Nothing to merge.');
+
+            return Command::SUCCESS;
+        }
+
+        $io->section('To merge: the player moves to the captain record, the player record is deleted');
         $io->table(
-            ['Name', 'E-mail', 'Player person', 'Duplicate (captain)', 'Captain of', 'Duplicate has account'],
+            ['Name', 'E-mail', 'Licence', 'Kept (captain)', 'Deleted (player)', 'Captain of', 'Login account moves'],
             array_map(static fn(CaptainDuplicate $case): array => [
-                $case->player->fullName,
-                $case->player->email ?? '–',
-                $case->player->id->toRfc4122(),
-                $case->duplicate->id->toRfc4122(),
+                $case->kept->fullName,
+                $case->kept->email ?? '–',
+                $case->player->licenceNumber ?? '–',
+                $case->kept->id->toRfc4122(),
+                $case->removed->id->toRfc4122(),
                 implode(', ', array_map(static fn(Team $team): string => sprintf(
                     '%s (%s)',
                     $team->name,
                     $team->competition->season->label,
                 ), $case->teams)),
-                $case->duplicateHasAccount ? 'yes – kept' : 'no',
+                $case->movingAccount->email ?? '–',
             ], $cases),
         );
 
         if ($input->dryRun) {
-            $io->note(sprintf('%d duplicates (dry run, nothing changed).', count($cases)));
+            $io->note(sprintf('%d duplicates to merge (dry run, nothing changed).', count($cases)));
 
             return Command::SUCCESS;
         }
 
-        if (!$io->confirm(
-            sprintf('Make the player\'s person captain of these teams and delete the %d duplicates?', count($cases)),
-            default: false,
-        )) {
+        if (!$io->confirm(sprintf('Merge these %d duplicates?', count($cases)), default: false)) {
             $io->note('Nothing changed.');
 
             return Command::SUCCESS;
         }
 
-        $kept = [];
-
         foreach ($cases as $case) {
-            if ($this->duplicates->resolve($case)) {
-                continue;
-            }
-
-            $kept[] = sprintf('%s (%s)', $case->duplicate->fullName, $case->duplicate->id->toRfc4122());
+            $this->duplicates->merge($case);
         }
 
-        if ([] !== $kept) {
-            $io->warning(array_merge(
-                ['Captain replaced, but these duplicates are still in use (e.g. a login account) and were kept:'],
-                $kept,
-            ));
-        }
-
-        $io->success(sprintf(
-            '%d captain duplicates replaced, %d deleted.',
-            count($cases),
-            count($cases) - count($kept),
-        ));
+        $io->success(sprintf('%d duplicates merged.', count($cases)));
 
         return Command::SUCCESS;
     }

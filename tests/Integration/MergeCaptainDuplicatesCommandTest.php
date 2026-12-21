@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Entity\Embeddable\Address;
+use App\Entity\LegacyImportKey;
 use App\Entity\Person;
+use App\Entity\Player;
 use App\Entity\Team;
 use App\Factory\AppUserFactory;
 use App\Factory\PersonFactory;
@@ -17,34 +20,37 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
+use function Zenstruck\Foundry\Persistence\persist;
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * app:person:merge-captain-duplicates – a person entered twice (same name and e-mail), once as player and once
- * only as captain: the player's person becomes captain, the duplicate is deleted.
+ * app:person:merge-captain-duplicates – a person entered twice (same name and e-mail), once for the player and
+ * once only as captain (with the contact data): the player moves to the captain's record, the player's record is
+ * deleted.
  */
 #[ResetDatabase]
 final class MergeCaptainDuplicatesCommandTest extends KernelTestCase
 {
-    private Person $player;
-    private Person $duplicate;
+    private Player $player;
+    private Person $playerRecord;
+    private Person $captainRecord;
     private Team $team;
 
     #[\Override]
     protected function setUp(): void
     {
-        $this->player = PlayerFactory::createOne([
+        $this->player = PlayerFactory::new()->withLicenceNumber(4711)->create([
             'person' => PersonFactory::new(['firstName' => 'Anna', 'lastName' => 'Muster'])->withEmail(
                 'anna@example.com',
             ),
-        ])->person;
+        ]);
+        $this->playerRecord = $this->player->person;
         // Case and surrounding spaces don't matter.
-        $this->duplicate = PersonFactory::new([
-            'firstName' => 'anna ',
-            'lastName' => 'MUSTER',
-        ])->withEmail('Anna@Example.com')->create();
-        $this->team = $this->captainedBy($this->duplicate);
+        $this->captainRecord = PersonFactory::new(['firstName' => 'anna ', 'lastName' => 'MUSTER'])->withEmail(
+            'anna@example.com',
+        )->create();
+        $this->team = $this->captainedBy($this->captainRecord);
     }
 
     #[Test]
@@ -54,9 +60,10 @@ final class MergeCaptainDuplicatesCommandTest extends KernelTestCase
         $tester->execute(['--dry-run' => true]);
 
         $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString($this->duplicate->id->toRfc4122(), $tester->getDisplay());
-        self::assertStringContainsString($this->team->name, $tester->getDisplay());
-        self::assertSame($this->duplicate->id->toRfc4122(), refresh($this->team)->captain?->id->toRfc4122());
+        self::assertStringContainsString($this->captainRecord->id->toRfc4122(), $tester->getDisplay());
+        self::assertStringContainsString($this->playerRecord->id->toRfc4122(), $tester->getDisplay());
+        self::assertStringContainsString('4711', $tester->getDisplay());
+        self::assertSame($this->playerRecord->id->toRfc4122(), refresh($this->player)->person->id->toRfc4122());
     }
 
     #[Test]
@@ -67,48 +74,92 @@ final class MergeCaptainDuplicatesCommandTest extends KernelTestCase
         $tester->execute([]);
 
         $tester->assertCommandIsSuccessful();
-        self::assertSame($this->duplicate->id->toRfc4122(), refresh($this->team)->captain?->id->toRfc4122());
+        self::assertSame($this->playerRecord->id->toRfc4122(), refresh($this->player)->person->id->toRfc4122());
     }
 
     #[Test]
-    public function replacesTheCaptainAndDeletesTheDuplicate(): void
+    public function movesThePlayerAndAllElseToTheCaptainRecord(): void
     {
-        $duplicateId = $this->duplicate->id;
-        // A duplicate with a login account: the captain is replaced, the person stays.
-        $withAccount = AppUserFactory::createOne([
-            'person' => PersonFactory::new(['firstName' => 'Ben', 'lastName' => 'Chef'])->withEmail('ben@example.com'),
-            'email' => 'ben@example.com',
-        ])->person;
-        $benPlayer = PlayerFactory::createOne([
-            'person' => PersonFactory::new(['firstName' => 'Ben', 'lastName' => 'Chef'])->withEmail('ben@example.com'),
-        ])->person;
-        $benTeam = $this->captainedBy($withAccount);
-        // Not the same: another e-mail, or two players of that name (nothing to decide automatically).
-        $other = PersonFactory::new(['firstName' => 'Anna', 'lastName' => 'Muster'])->withEmail(
-            'anna@firma.ch',
-        )->create();
-        $otherTeam = $this->captainedBy($other);
-        $twin = PersonFactory::new(['firstName' => 'Carla', 'lastName' => 'Zwilling'])->withEmail(null)->create();
-        PlayerFactory::createOne([
-            'person' => PersonFactory::new(['firstName' => 'Carla', 'lastName' => 'Zwilling'])->withEmail(null),
-        ]);
-        PlayerFactory::createOne([
-            'person' => PersonFactory::new(['firstName' => 'Carla', 'lastName' => 'Zwilling'])->withEmail(null),
-        ]);
-        $twinTeam = $this->captainedBy($twin);
+        $playerRecordId = $this->playerRecord->id;
+        $kept = $this->captainRecord;
+        // The captain record has the address, the player record only what was entered since.
+        flush_after(static function () use ($kept): void {
+            $kept->changeAddress(new Address('Bahnhofstrasse 1', '8001', 'Zürich'));
+            $kept->changeEmployer(null, null);
+        });
+        $playerRecord = $this->playerRecord;
+        flush_after(static function () use ($playerRecord): void {
+            $playerRecord->changeAddress(new Address(null, null, 'Bern'));
+            $playerRecord->changeEmployer('Muster AG', null);
+        });
+        $account = AppUserFactory::createOne(['person' => $playerRecord, 'email' => 'anna@example.com']);
+        $otherTeam = $this->captainedBy($playerRecord);
+        persist(LegacyImportKey::class, ['key' => 'zh:official:12', 'entityId' => $playerRecordId]);
 
         $tester = self::tester();
         $tester->setInputs(['yes']);
         $tester->execute([]);
 
         $tester->assertCommandIsSuccessful();
-        self::assertSame($this->player->id->toRfc4122(), refresh($this->team)->captain?->id->toRfc4122());
-        self::assertNull(repository(Person::class)->find($duplicateId));
-        self::assertSame($benPlayer->id->toRfc4122(), refresh($benTeam)->captain?->id->toRfc4122());
-        self::assertNotNull(repository(Person::class)->find($withAccount->id), 'kept: it has a login account');
-        self::assertStringContainsString('2 captain duplicates replaced, 1 deleted.', $tester->getDisplay());
-        self::assertSame($other->id->toRfc4122(), refresh($otherTeam)->captain?->id->toRfc4122());
-        self::assertSame($twin->id->toRfc4122(), refresh($twinTeam)->captain?->id->toRfc4122());
+        self::assertStringContainsString('1 duplicates merged.', $tester->getDisplay());
+        self::assertSame($kept->id->toRfc4122(), refresh($this->player)->person->id->toRfc4122());
+        self::assertSame(4711, $this->player->licenceNumber);
+        self::assertNull(repository(Person::class)->find($playerRecordId));
+        self::assertSame($kept->id->toRfc4122(), refresh($account)->person->id->toRfc4122());
+        self::assertSame($kept->id->toRfc4122(), refresh($this->team)->captain?->id->toRfc4122());
+        self::assertSame($kept->id->toRfc4122(), refresh($otherTeam)->captain?->id->toRfc4122());
+        $kept = refresh($kept);
+        self::assertSame('Zürich', $kept->address->city, 'The captain record\'s data is kept');
+        self::assertSame('Muster AG', $kept->company, 'Empty fields are filled from the player record');
+        self::assertSame(
+            $kept->id->toRfc4122(),
+            repository(LegacyImportKey::class)->findOneBy(['key' => 'zh:official:12'])?->entityId->toRfc4122(),
+        );
+    }
+
+    #[Test]
+    public function casesNeedingADecisionAreLeftAlone(): void
+    {
+        // Two records used only as captain: which one to keep?
+        $ben = $this->playerOf('Ben', 'Chef', 'ben@example.com');
+        $this->captainedBy($this->person('Ben', 'Chef', 'ben@example.com'));
+        $this->captainedBy($this->person('Ben', 'Chef', 'ben@example.com'));
+        // Both records have a login account.
+        $carla = $this->playerOf('Carla', 'Konto', 'carla@example.com');
+        AppUserFactory::createOne(['person' => $carla->person, 'email' => 'carla@example.com']);
+        $carlaCaptain = $this->person('Carla', 'Konto', 'carla@example.com');
+        AppUserFactory::createOne(['person' => $carlaCaptain, 'email' => 'carla@firma.ch']);
+        $this->captainedBy($carlaCaptain);
+        // Not the same person: another e-mail; and two players of that name are not handled at all.
+        $this->captainedBy($this->person('Anna', 'Muster', 'anna@firma.ch'));
+        $this->playerOf('Dora', 'Zwilling', null);
+        $this->playerOf('Dora', 'Zwilling', null);
+        $this->captainedBy($this->person('Dora', 'Zwilling', null));
+
+        $tester = self::tester();
+        $tester->setInputs(['yes']);
+        $tester->execute([]);
+
+        $tester->assertCommandIsSuccessful();
+        $display = $tester->getDisplay();
+        self::assertStringContainsString('2 records used only as captain', $display);
+        self::assertStringContainsString('both records have a login account', $display);
+        self::assertStringNotContainsString('Zwilling', $display);
+        self::assertStringContainsString('1 duplicates merged.', $display, 'only Anna');
+        self::assertSame($ben->person->id->toRfc4122(), refresh($ben)->person->id->toRfc4122());
+        self::assertSame($carla->person->id->toRfc4122(), refresh($carla)->person->id->toRfc4122());
+    }
+
+    private function person(string $firstName, string $lastName, ?string $email): Person
+    {
+        return PersonFactory::new(['firstName' => $firstName, 'lastName' => $lastName])->withEmail($email)->create();
+    }
+
+    private function playerOf(string $firstName, string $lastName, ?string $email): Player
+    {
+        return PlayerFactory::createOne([
+            'person' => PersonFactory::new(['firstName' => $firstName, 'lastName' => $lastName])->withEmail($email),
+        ]);
     }
 
     private function captainedBy(Person $person): Team

@@ -63,6 +63,14 @@ final class AppUser implements UserInterface
         $this->changeEmail($email);
     }
 
+    /**
+     * The account belongs to another record of the same person (merging duplicates).
+     */
+    public function moveTo(Person $person): void
+    {
+        $this->person = $person;
+    }
+
     public function changeEmail(string $email): void
     {
         $email = mb_strtolower(trim($email));

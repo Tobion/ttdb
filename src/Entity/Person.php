@@ -113,6 +113,26 @@ final class Person
         $this->address = $address;
     }
 
+    /**
+     * Takes over what this person lacks from another record of the same person (a duplicate about to be deleted):
+     * only empty fields are filled, existing values are kept. The address is taken as a whole if this one is empty.
+     */
+    public function completeFrom(self $other): void
+    {
+        $this->email ??= $other->email;
+        $this->phoneMobile ??= $other->phoneMobile;
+        $this->phoneBusiness ??= $other->phoneBusiness;
+        $this->phonePrivate ??= $other->phonePrivate;
+        $this->company ??= $other->company;
+        $this->department ??= $other->department;
+        $this->gender ??= $other->gender;
+        $this->birthYear ??= $other->birthYear;
+
+        if ($this->address->isEmpty()) {
+            $this->address = $other->address;
+        }
+    }
+
     public function changeDemographics(?Gender $gender, ?int $birthYear): void
     {
         if (null !== $birthYear && ($birthYear < 1900 || $birthYear > 2100)) {
