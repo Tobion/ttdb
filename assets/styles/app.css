@@ -256,17 +256,45 @@
         }
     }
 
-    /* Several regions on small screens: name and account, search, navigation. */
-    @media (width < 40rem) {
-        .site-header--regions {
-            .site-search {
-                order: 1;
-            }
+    /*
+     * Up to tablet width the header has two parts: name and account on the first line, then navigation and
+     * search (on small screens: search, then navigation). The empty ::after item forces the line break after
+     * the first line, whatever the navigation holds (one region's competitions or a menu per region).
+     */
+    @media (width < 64rem) {
+        .site-header__inner {
+            row-gap: 0;
 
-            .site-nav {
-                order: 2;
+            &::after {
+                content: '';
+                order: 1;
                 flex-basis: 100%;
             }
+        }
+
+        .site-nav,
+        .site-search {
+            margin-block-start: var(--space-2);
+        }
+
+        .site-nav {
+            order: 2;
+        }
+
+        .site-search {
+            order: 3;
+            margin-inline-start: auto;
+        }
+    }
+
+    @media (width < 40rem) {
+        .site-search {
+            order: 2;
+        }
+
+        .site-nav {
+            order: 3;
+            flex-basis: 100%;
         }
     }
 
@@ -307,6 +335,11 @@
 
         @media (width >= 40rem) {
             min-inline-size: 22rem;
+        }
+
+        /* The search at the right end of the second header line: the wider list grows to the left. */
+        @media (40rem <= width < 64rem) {
+            inset-inline-start: auto;
         }
     }
 
