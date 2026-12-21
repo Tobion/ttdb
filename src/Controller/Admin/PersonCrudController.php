@@ -4,22 +4,39 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Domain\Person\PersonDeletion;
+use App\Domain\Person\PersonUses;
 use App\Entity\Person;
 use App\Form\Admin\PersonData;
 use App\Form\Admin\PersonType;
+use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
+use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TelephoneField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Override;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+use function Symfony\Component\Translation\t;
 
 /**
+ * Persons; deleting one (e.g. a duplicate from the legacy import) only while nothing refers to it: the button is
+ * on the detail page of an unused person only (checking every row of the list would cost queries per row), and
+ * the delete itself checks again.
+ *
  * @extends DtoCrudController<Person, PersonData>
  */
 final class PersonCrudController extends DtoCrudController
 {
+    public function __construct(
+        private readonly PersonDeletion $deletion,
+    ) {}
+
     #[Override]
     public static function getEntityFqcn(): string
     {
@@ -55,7 +72,68 @@ final class PersonCrudController extends DtoCrudController
     #[Override]
     public function configureActions(Actions $actions): Actions
     {
-        return $actions->add(Crud::PAGE_INDEX, Action::DETAIL)->disable(Action::DELETE, Action::BATCH_DELETE);
+        return $actions
+            ->add(Crud::PAGE_INDEX, Action::DETAIL)
+            ->remove(Crud::PAGE_INDEX, Action::DELETE)
+            ->disable(Action::BATCH_DELETE)
+            ->update(Crud::PAGE_DETAIL, Action::DELETE, fn(Action $action): Action => $action->displayIf(
+                fn(Person $person): bool => $this->deletion->uses($person)->none(),
+            ));
+    }
+
+    #[Override]
+    public function delete(AdminContext $context): KeyValueStore|Response
+    {
+        $person = $context->getEntity()->getInstance();
+
+        if ($person instanceof Person) {
+            $uses = $this->deletion->uses($person);
+
+            if (!$uses->none()) {
+                foreach (self::usesMessages($uses) as $message) {
+                    $this->addFlash('danger', $message);
+                }
+
+                return $this->redirectToRoute('admin_person_detail', ['entityId' => $person->id->toRfc4122()]);
+            }
+        }
+
+        return parent::delete($context);
+    }
+
+    #[Override]
+    public function deleteEntity(EntityManagerInterface $entityManager, object $entityInstance): void
+    {
+        \assert($entityInstance instanceof Person, description: 'person');
+        $this->deletion->delete($entityInstance);
+    }
+
+    /**
+     * @return list<TranslatableInterface>
+     */
+    private static function usesMessages(PersonUses $uses): array
+    {
+        $messages = [];
+
+        if (null !== $uses->player) {
+            $messages[] = null === $uses->player->licenceNumber
+                ? t('person.delete_refused.player', domain: 'admin')
+                : t(
+                    'person.delete_refused.licensed_player',
+                    ['%licence%' => $uses->player->licenceNumber],
+                    domain: 'admin',
+                );
+        }
+
+        if (null !== $uses->account) {
+            $messages[] = t('person.delete_refused.account', ['%email%' => $uses->account->email], domain: 'admin');
+        }
+
+        if ($uses->captaincies > 0) {
+            $messages[] = t('person.delete_refused.captain', ['%count%' => $uses->captaincies], domain: 'admin');
+        }
+
+        return $messages;
     }
 
     #[Override]

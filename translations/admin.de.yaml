@@ -148,6 +148,11 @@ person:
     street: Strasse
     zip: PLZ
     city: Ort
+    delete_refused:
+        player: 'Die Person kann nicht gelöscht werden: Sie ist Spieler (mit Registrierungen und Spielen).'
+        licensed_player: 'Die Person kann nicht gelöscht werden: Sie ist Spieler mit Lizenz %licence%.'
+        account: 'Die Person kann nicht gelöscht werden: Sie hat ein Login-Konto (%email%).'
+        captain: '{1}Die Person kann nicht gelöscht werden: Sie ist Captain eines Teams.|]1,Inf[Die Person kann nicht gelöscht werden: Sie ist Captain von %count% Teams.'
 
 account:
     singular: Konto
