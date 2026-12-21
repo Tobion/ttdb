@@ -44,8 +44,18 @@ final class HomeControllerTest extends WebTestCase
         $public = dirname(__DIR__, 3) . '/public/';
         $manifest = (string) file_get_contents($public . 'site.webmanifest');
         self::assertJson($manifest);
+        // Installable as an app (not only a shortcut): a display mode other than "browser"; minimal-ui keeps
+        // back and reload.
+        self::assertStringContainsString('"display": "minimal-ui"', $manifest);
+        // App shortcuts (long press on the icon, right click in the taskbar): the user's player page, players, clubs.
+        foreach (['/me', '/players', '/clubs'] as $url) {
+            self::assertStringContainsString(sprintf('"url": "%s"', $url), $manifest);
+            $client->request('GET', $url);
+            self::assertTrue($client->getResponse()->isSuccessful() || $client->getResponse()->isRedirect(), $url);
+        }
         self::assertStringContainsString('/icon-192.png', $manifest);
         self::assertStringContainsString('/icon-512.png', $manifest);
+        self::assertStringContainsString('/icon-maskable-512.png', $manifest);
 
         foreach ([
             'favicon.svg',
@@ -54,6 +64,7 @@ final class HomeControllerTest extends WebTestCase
             'apple-touch-icon.png',
             'icon-192.png',
             'icon-512.png',
+            'icon-maskable-512.png',
         ] as $file) {
             self::assertFileExists($public . $file);
         }

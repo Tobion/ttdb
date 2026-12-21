@@ -40,6 +40,9 @@ nav:
     my_profile: Mein Spielerprofil
     admin: Administration
 
+account:
+    no_player_page: Zu deinem Konto gibt es keine Spielerseite – du bist bisher nicht als Spieler erfasst.
+
 login:
     title: Anmelden
     intro: Gib deine E-Mail-Adresse ein. Wir senden dir einen Link, mit dem du dich ohne Passwort anmelden kannst.

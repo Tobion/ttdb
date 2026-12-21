@@ -2,13 +2,20 @@
     "name": "Firmensport Tischtennis",
     "short_name": "Tischtennis",
     "lang": "de-CH",
+    "id": "/",
     "start_url": "/",
-    "display": "browser",
+    "display": "minimal-ui",
     "theme_color": "#c8102e",
     "background_color": "#ffffff",
     "icons": [
         { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
         { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
         { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+    ],
+    "shortcuts": [
+        { "name": "Mein Spielerprofil", "short_name": "Mein Profil", "url": "/me" },
+        { "name": "Spieler", "url": "/players" },
+        { "name": "Vereine", "url": "/clubs" }
     ]
 }

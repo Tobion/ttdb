@@ -1,22 +1,28 @@
-// Renders the PNG icons from public/favicon.svg (browser tab fallback, home screen, web manifest) and
+// Renders the PNG icons from public/favicon.svg (browser tab fallback, home screen, web manifest incl. maskable) and
 // public/favicon.ico (the 32 px PNG in an ICO container), with the Playwright of tools/screenshots:
 //   docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work/tools/icons \
 //       mcr.microsoft.com/playwright:v1.58.0-noble node render.mjs
 import { chromium } from '../screenshots/node_modules/playwright/index.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 const svg = readFileSync('../../public/favicon.svg', 'utf8');
-// Home screen icons need an opaque background (iOS fills transparency with black): the clipboard at
-// its natural size on a full-bleed square of the app's red (the system rounds the corners).
-const square = svg.replace(
+// The clipboard on white, scaled by s around its centre (the board spans y 5.5–57 of the 64 box).
+const onWhite = (background, s) => svg.replace(
     /<g id="clipboard" transform="[^"]*">/,
-    '<rect width="64" height="64" fill="#c8102e"/><g id="clipboard">',
+    `${background}<g id="clipboard" transform="translate(32 32) scale(${s}) translate(-32 -31.25)">`,
 );
+// Web manifest "maskable" (Android): white to the edges, the clipboard inside the safe zone (the central
+// circle of 80 % diameter), so the system's circle mask shows the same white circle.
+const maskable = onWhite('<rect width="64" height="64" fill="#fff"/>', 0.6);
+// iPhone home screen: must be opaque (iOS fills transparency with black) and is rounded by the system.
+const square = onWhite('<rect width="64" height="64" fill="#fff"/>', 0.8);
 const browser = await chromium.launch();
 for (const [file, size, source] of [
   ['favicon-32.png', 32, svg],
   ['apple-touch-icon.png', 180, square],
-  ['icon-192.png', 192, square],
-  ['icon-512.png', 512, square],
+  // Web manifest ("any": desktop install, link previews): transparent like the favicon.
+  ['icon-192.png', 192, svg],
+  ['icon-512.png', 512, svg],
+  ['icon-maskable-512.png', 512, maskable],
 ]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
   const uri = 'data:image/svg+xml;base64,' + Buffer.from(source).toString('base64');
