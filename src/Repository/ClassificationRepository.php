@@ -10,7 +10,6 @@ use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\Criteria;
-use Doctrine\Common\Collections\Order;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -35,7 +34,7 @@ final class ClassificationRepository extends ServiceEntityRepository
         $criteria = Criteria::create()
             ->where(Criteria::expr()->eq('player', $player))
             ->andWhere(Criteria::expr()->lte('validFrom', $on->setTime(hour: 0, minute: 0)))
-            ->orderBy(['setAt' => Order::Descending, 'id' => Order::Descending])
+            ->orderBy(['setAt' => \SortDirection::Descending, 'id' => \SortDirection::Descending])
             ->setMaxResults(1);
 
         $first = $this->matching($criteria)->first();
