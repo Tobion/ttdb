@@ -19,6 +19,14 @@ final class PersonFactory extends PersistentObjectFactory
         return Person::class;
     }
 
+    /** A given e-mail address instead of a random one (null: none). */
+    public function withEmail(?string $email): self
+    {
+        return $this->afterInstantiate(static function (Person $person) use ($email): void {
+            $person->changeContact($email, $person->phoneMobile, $person->phoneBusiness, $person->phonePrivate);
+        });
+    }
+
     #[Override]
     protected function defaults(): array
     {
