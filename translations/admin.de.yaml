@@ -148,6 +148,14 @@ person:
     street: Strasse
     zip: PLZ
     city: Ort
+    usage:
+        account: Login-Konto
+        player: Spieler
+        captain_of: Captain von
+        tk: TK
+        club_admin_of: 'Club-Admin von %club%'
+        licence: 'Lizenz %licence%'
+        without_licence: ohne Lizenz
     delete_refused:
         player: 'Die Person kann nicht gelöscht werden: Sie ist Spieler (mit Registrierungen und Spielen).'
         licensed_player: 'Die Person kann nicht gelöscht werden: Sie ist Spieler mit Lizenz %licence%.'

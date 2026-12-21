@@ -25,12 +25,26 @@ final readonly class PersonDeletion
 
     public function uses(Person $person): PersonUses
     {
-        $captaincies = $this->entityManager->getRepository(Team::class)->count(['captain' => $person]);
+        /** @var list<Team> $captainOf */
+        $captainOf = $this->entityManager
+            ->createQueryBuilder()
+            ->select('t', 'competition', 'season', 'club')
+            ->from(Team::class, 't')
+            ->join('t.competition', 'competition')
+            ->join('competition.season', 'season')
+            ->join('t.club', 'club')
+            ->where('t.captain = :person')
+            ->setParameter('person', $person)
+            ->orderBy('season.startsOn', 'DESC')
+            ->addOrderBy('club.shortName')
+            ->addOrderBy('t.number')
+            ->getQuery()
+            ->getResult();
 
         return new PersonUses(
             $this->entityManager->getRepository(Player::class)->findOneBy(['person' => $person]),
             $this->entityManager->getRepository(AppUser::class)->findOneBy(['person' => $person]),
-            $captaincies,
+            $captainOf,
         );
     }
 

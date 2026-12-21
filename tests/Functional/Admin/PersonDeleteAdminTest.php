@@ -9,6 +9,7 @@ use App\Entity\AuditLog;
 use App\Entity\LegacyImportKey;
 use App\Entity\Person;
 use App\Factory\AppUserFactory;
+use App\Factory\ClubFactory;
 use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\TeamFactory;
@@ -24,7 +25,8 @@ use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * Deleting a person in the admin (e.g. a duplicate from the legacy import): only while nothing refers to it.
+ * The person's detail page in the admin: where the person is used, and deleting it (e.g. a duplicate from the
+ * legacy import) only while nothing refers to it.
  */
 #[ResetDatabase]
 final class PersonDeleteAdminTest extends WebTestCase
@@ -88,6 +90,27 @@ final class PersonDeleteAdminTest extends WebTestCase
         }
 
         self::assertNotNull(refresh($team)->captain, 'The captaincy is not cleared');
+    }
+
+    #[Test]
+    public function theDetailPageShowsWhereThePersonIsUsed(): void
+    {
+        $club = ClubFactory::createOne(['name' => 'TTC Muster']);
+        $player = PlayerFactory::new()->withLicenceNumber(4711)->create();
+        $person = $player->person;
+        $account = AppUserFactory::new()->adminOf($club)->create(['person' => $person, 'email' => 'anna@example.com']);
+        $team = TeamFactory::createOne();
+        flush_after(static fn() => $team->changeContact($person, null));
+
+        $this->client->request('GET', $this->detailUrl($person));
+
+        self::assertSelectorTextSame(sprintf('a[href="/admin/player/%s"]', $player->id->toRfc4122()), 'Lizenz 4711');
+        self::assertSelectorTextSame(
+            sprintf('a[href="/admin/app-user/%s"]', $account->id->toRfc4122()),
+            'anna@example.com',
+        );
+        self::assertSelectorTextContains('body', 'Club-Admin von TTC Muster');
+        self::assertSelectorTextSame(sprintf('a[href="/admin/team/%s"]', $team->id->toRfc4122()), $team->name);
     }
 
     private function detailUrl(Person $person): string
