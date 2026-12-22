@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Person;
 
-use App\Entity\LegacyImportKey;
 use App\Entity\Person;
 use App\Entity\Player;
 use Doctrine\DBAL\Connection;
@@ -24,6 +23,7 @@ final readonly class CaptainDuplicates
         private Connection $connection,
         private EntityManagerInterface $entityManager,
         private PersonDeletion $deletion,
+        private PersonMerger $merger,
     ) {}
 
     /**
@@ -77,33 +77,9 @@ final readonly class CaptainDuplicates
 
         $this->entityManager->wrapInTransaction(function () use ($case): void {
             foreach ($case->removed as $removed) {
-                $this->mergeInto($case->kept, $removed);
+                $this->merger->merge($case->kept, $removed);
             }
         });
-    }
-
-    private function mergeInto(Person $kept, Person $removed): void
-    {
-        $uses = $this->deletion->uses($removed);
-        $uses->player?->moveTo($kept);
-        $uses->account?->moveTo($kept);
-
-        foreach ($uses->captainOf as $team) {
-            $team->changeContact($kept, $team->venue);
-        }
-
-        $kept->completeFrom($removed);
-        $this->entityManager
-            ->createQueryBuilder()
-            ->update(LegacyImportKey::class, 'k')
-            ->set('k.entityId', ':kept')
-            ->where('k.entityId = :removed')
-            ->setParameter('kept', $kept->id, 'uuid')
-            ->setParameter('removed', $removed->id, 'uuid')
-            ->getQuery()
-            ->execute();
-        $this->entityManager->flush();
-        $this->deletion->delete($removed);
     }
 
     /**
