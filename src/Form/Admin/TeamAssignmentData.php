@@ -6,12 +6,15 @@ namespace App\Form\Admin;
 
 use App\Entity\Category;
 use App\Entity\MatchGroup;
+use App\Entity\Person;
 use App\Entity\Team;
+use App\Entity\Venue;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * TK: category and group (league) or category and seed (cup) of a team, and its withdrawal.
+ * TK: category and group (league) or category and seed (cup) of a team, its venue and captain (league) and
+ * its withdrawal.
  */
 final class TeamAssignmentData
 {
@@ -22,6 +25,10 @@ final class TeamAssignmentData
     #[Assert\Positive]
     public ?int $seed = null;
 
+    public ?Venue $venue = null;
+
+    public ?Person $captain = null;
+
     public ?\DateTimeImmutable $withdrawnAt = null;
 
     public static function fromEntity(Team $team): self
@@ -30,6 +37,8 @@ final class TeamAssignmentData
         $data->category = $team->category;
         $data->group = $team->group;
         $data->seed = $team->seed;
+        $data->venue = $team->venue;
+        $data->captain = $team->captain;
         $data->withdrawnAt = $team->withdrawnAt;
 
         return $data;
@@ -50,6 +59,7 @@ final class TeamAssignmentData
     {
         $team->assignTo($this->category, $this->group);
         $team->changeSeed($this->seed);
+        $team->changeContact($this->captain, $this->venue);
         $team->withdraw($this->withdrawnAt);
     }
 }

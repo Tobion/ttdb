@@ -15,11 +15,13 @@ use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
+use App\Factory\VenueFactory;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
+use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\save;
 
 /**
@@ -107,5 +109,58 @@ final class TeamAdminTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('tr[data-unassigned-team]');
         self::assertSelectorTextNotContains('body', 'Nicht zugeteilt');
+    }
+
+    #[Test]
+    public function theTkChangesVenueAndCaptainOfALeagueTeam(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(AppUserFactory::new()->tk()->create());
+        $club = ClubFactory::createOne(['shortName' => 'Muster', 'slug' => 'muster']);
+        $oldVenue = VenueFactory::createOne(['club' => $club, 'name' => 'Alte Halle']);
+        $newVenue = VenueFactory::createOne(['club' => $club, 'name' => 'Neue Halle']);
+        $inactiveVenue = VenueFactory::createOne(['club' => $club, 'name' => 'Geschlossene Halle']);
+        $inactiveVenue->activate(false);
+        save($inactiveVenue);
+        VenueFactory::createOne(['name' => 'Fremde Halle']);
+        $oldCaptain = PersonFactory::createOne(['firstName' => 'Otto', 'lastName' => 'Alt']);
+        $newCaptain = PersonFactory::createOne(['firstName' => 'Nina', 'lastName' => 'Neu']);
+        $team = self::team($club, ['number' => 1]);
+        $team->changeContact($oldCaptain, $oldVenue);
+        save($team);
+
+        $client->enableProfiler();
+        $crawler = $client->request('GET', sprintf('/admin/team/%s/edit', $team->id->toRfc4122()));
+
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($client);
+        $venues = $crawler
+            ->filter('select[name="team_assignment[venue]"] option')
+            ->each(static fn($option): string => $option->text());
+        self::assertSame(['– kein Spiellokal –', 'Alte Halle', 'Neue Halle'], $venues);
+
+        $client->submitForm('Speichern', [
+            'team_assignment[venue]' => $newVenue->id->toRfc4122(),
+            'team_assignment[captain]' => $newCaptain->id->toRfc4122(),
+        ]);
+
+        self::assertResponseRedirects();
+        $team = refresh($team);
+        self::assertSame($newVenue->id->toRfc4122(), $team->venue?->id->toRfc4122());
+        self::assertSame($newCaptain->id->toRfc4122(), $team->captain?->id->toRfc4122());
+    }
+
+    #[Test]
+    public function cupTeamsHaveNeitherVenueNorCaptain(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(AppUserFactory::new()->tk()->create());
+        $team = TeamFactory::createOne(['competition' => CompetitionFactory::new()->cup()]);
+
+        $client->request('GET', sprintf('/admin/team/%s/edit', $team->id->toRfc4122()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('select[name="team_assignment[venue]"]');
+        self::assertSelectorNotExists('select[name="team_assignment[captain]"]');
     }
 }

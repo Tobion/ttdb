@@ -480,6 +480,8 @@ team:
     players: Spieler
     captain: Captain
     venue: Spiellokal
+    no_venue: '– kein Spiellokal –'
+    no_captain: '– kein Captain –'
     withdrawn_at: Zurückgezogen am
     withdrawn_at_help: Zurückgezogene Mannschaften werden in der Tabelle zuletzt aufgeführt (WR Art. 13 Abs. 3).
 

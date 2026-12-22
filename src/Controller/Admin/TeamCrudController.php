@@ -28,8 +28,9 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use Override;
 
 /**
- * Teams of all clubs: the TK assigns category and group (league) or category and seed (cup). Teams and
- * their players are registered by the clubs (club admin area, where the TK has access to every club).
+ * Teams of all clubs: the TK assigns category and group (league) or category and seed (cup) and can change
+ * venue and captain (league). Teams and their players are registered by the clubs (club admin area, where the
+ * TK has access to every club).
  *
  * @extends DtoCrudController<Team, TeamAssignmentData>
  */
@@ -175,7 +176,7 @@ final class TeamCrudController extends DtoCrudController
     #[Override]
     protected function formOptions(?object $entity): array
     {
-        return null === $entity ? [] : ['competition' => $entity->competition];
+        return null === $entity ? [] : ['team' => $entity];
     }
 
     #[Override]
