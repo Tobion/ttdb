@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Admin;
 
 use App\Entity\Classification;
+use App\Entity\RatingDay;
 use App\Factory\AppUserFactory;
 use App\Factory\ClassificationFactory;
 use App\Factory\PlayerFactory;
@@ -13,6 +14,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
+
+use function Zenstruck\Foundry\Persistence\save;
 
 #[ResetDatabase]
 final class PlayerAdminTest extends WebTestCase
@@ -85,5 +88,26 @@ final class PlayerAdminTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, ClassificationFactory::repository()->count(['player' => $player]));
+    }
+
+    #[Test]
+    public function showsLatestRatingWithItsClassification(): void
+    {
+        $previous = SeasonFactory::new()->forYear(2025)->create();
+        $current = SeasonFactory::new()->forYear(2026)->current()->create();
+        $player = PlayerFactory::createOne();
+        save(new RatingDay($player, $previous, new \DateTimeImmutable('2026-03-10'), 3, 1, 1200, 1210, false));
+        save(new RatingDay($player, $current, new \DateTimeImmutable('2026-10-06'), 3, 3, 1270, 1290, false));
+        save(new RatingDay($player, $previous, new \DateTimeImmutable('2025-11-04'), 3, 2, 1190, 1200, false));
+
+        $this->client->request('GET', sprintf('/admin/player/%s', $player->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Letzter Elo-Wert');
+        // STT 2026/27 ranges: classification 13 from 1280, 14 from 1320.
+        self::assertSelectorTextContains('body', sprintf(
+            '1290 (Stand 06.10.2026, Saison %s) → Klassierung 13 (Elo 1280–1319)',
+            $current->name,
+        ));
     }
 }

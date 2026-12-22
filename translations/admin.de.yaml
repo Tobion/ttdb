@@ -200,6 +200,7 @@ player:
     licence_number: Lizenz
     current_classification: Klassierung (aktuelle Saison)
     classification_history: Klassierungsverlauf
+    latest_rating: Letzter Elo-Wert
     change_classification: Klassierung ändern
     change_classification_of: 'Klassierung von %player% ändern'
     classification_changed: 'Klassierung von %player% gespeichert.'

@@ -61,6 +61,41 @@ final readonly class PlayerRatingQuery
     }
 
     /**
+     * The player's newest rating (after their last day in any season) and the classification it maps to by the
+     * Elo ranges of the newest current season, as the bands of the graph; null without any rating day.
+     *
+     * @return ?array{rating: int, day: \DateTimeImmutable, season: string, classification: int, min: ?int, max: ?int}
+     */
+    public function latest(Player $player): ?array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT rd.rating, rd.day, s.name AS season
+            FROM rating_day rd JOIN season s ON s.id = rd.season_id
+            WHERE rd.player_id = ? ORDER BY rd.day DESC LIMIT 1',
+            [$player->id->toRfc4122()],
+        );
+
+        if (false === $row) {
+            return null;
+        }
+
+        $rating = (int) $row['rating'];
+        $newest = $this->seasons->findNewestCurrent();
+        $ranges = null === $newest ? EloRangeTable::stt() : $this->rangeTables->forSeason($newest);
+        $classification = $ranges->classificationOf($rating);
+        [$min, $max] = $ranges->range($classification);
+
+        return [
+            'rating' => $rating,
+            'day' => new \DateTimeImmutable((string) $row['day']),
+            'season' => (string) $row['season'],
+            'classification' => $classification,
+            'min' => $min,
+            'max' => $max,
+        ];
+    }
+
+    /**
      * The history as a graph, with the classification bands of the newest season's Elo ranges.
      */
     public function graph(Player $player): ?RatingGraph

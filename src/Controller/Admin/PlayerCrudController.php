@@ -10,6 +10,7 @@ use App\Entity\Classification;
 use App\Entity\Player;
 use App\Form\Admin\ClassificationData;
 use App\Form\Admin\ClassificationType;
+use App\Query\PlayerRatingQuery;
 use App\Repository\ClassificationRepository;
 use App\Repository\SeasonRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -52,6 +53,7 @@ final class PlayerCrudController extends AbstractCrudController
         private readonly SeasonRepository $seasons,
         private readonly EntityManagerInterface $entityManager,
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
+        private readonly PlayerRatingQuery $ratings,
     ) {}
 
     #[Override]
@@ -103,6 +105,11 @@ final class PlayerCrudController extends AbstractCrudController
             ->setValue('')
             ->setSortable(false)
             ->formatValue($this->formatCurrentClassification(...));
+        yield TextField::new('latestRating', 'player.latest_rating')
+            ->setVirtual(true)
+            ->setValue('')
+            ->onlyOnDetail()
+            ->formatValue($this->formatLatestRating(...));
         yield TextField::new('classificationHistory', 'player.classification_history')
             ->setVirtual(true)
             ->setValue('')
@@ -216,6 +223,31 @@ final class PlayerCrudController extends AbstractCrudController
         $classification = $this->currentClassifications[$player->id->toRfc4122()] ?? null;
 
         return null === $classification ? '–' : self::describe($classification);
+    }
+
+    private function formatLatestRating(mixed $value, Player $player): string
+    {
+        $latest = $this->ratings->latest($player);
+
+        if (null === $latest) {
+            return '–';
+        }
+
+        $range = match (true) {
+            null === $latest['min'] && null === $latest['max'] => 'alle',
+            null === $latest['min'] => sprintf('bis %d', (int) $latest['max']),
+            null === $latest['max'] => sprintf('ab %d', $latest['min']),
+            default => sprintf('%d–%d', $latest['min'], $latest['max']),
+        };
+
+        return sprintf(
+            '%d (Stand %s, Saison %s) → Klassierung %d (Elo %s)',
+            $latest['rating'],
+            $latest['day']->format('d.m.Y'),
+            $latest['season'],
+            $latest['classification'],
+            $range,
+        );
     }
 
     private function formatClassificationHistory(mixed $value, Player $player): string
