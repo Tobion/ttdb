@@ -204,7 +204,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         flush_after(static fn() => $match->markEntered($account, new \DateTimeImmutable()));
         $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));
         self::assertSelectorTextContains('section.career-stats', 'Engagement');
-        self::assertSelectorTextContains('section.career-stats', '1 Spielbericht erfasst');
+        self::assertSelectorTextContains('section.career-stats', '1 Resultat erfasst');
         self::assertSelectorTextNotContains('section.career-stats', 'Captain');
 
         // The results of a tournament group count as a report as well.
@@ -221,7 +221,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         $group->markEntered(refresh($account), new \DateTimeImmutable());
         save($group);
         $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));
-        self::assertSelectorTextContains('section.career-stats', '2 Spielberichte erfasst');
+        self::assertSelectorTextContains('section.career-stats', '2 Resultate erfasst');
 
         // Captain of the team as well, linking to the latest team.
         $team = refresh($fixture->match)->homeTeam;
@@ -230,7 +230,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         flush_after(static fn() => $team->changeContact($captain, $team->venue));
         $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));
         self::assertSelectorTextContains('section.career-stats', '1× Captain');
-        self::assertSelectorTextContains('section.career-stats', '2 Spielberichte erfasst');
+        self::assertSelectorTextContains('section.career-stats', '2 Resultate erfasst');
         self::assertSelectorExists(sprintf('section.career-stats a[href="/team/%s"]', $team->id->toRfc4122()));
         self::assertSelectorTextNotContains('section.career-stats', 'Überblick', 'no games');
     }
