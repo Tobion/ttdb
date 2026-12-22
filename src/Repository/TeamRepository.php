@@ -9,6 +9,7 @@ use App\Entity\Category;
 use App\Entity\Club;
 use App\Entity\Competition;
 use App\Entity\MatchGroup;
+use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\Team;
@@ -179,6 +180,29 @@ final class TeamRepository extends ServiceEntityRepository
             ->setParameter('player', $player)
             ->setParameter('season', $season)
             ->orderBy('c.type', SortDirection::Descending)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), Team::class);
+    }
+
+    /**
+     * Teams the person is (or was) captain of, newest season first, with competition, season and club.
+     *
+     * @return list<Team>
+     */
+    public function findCaptainedBy(Person $person): array
+    {
+        $query = $this
+            ->createQueryBuilder('t')
+            ->join('t.competition', 'competition')
+            ->join('competition.season', 'season')
+            ->join('t.club', 'club')
+            ->addSelect('competition', 'season', 'club')
+            ->andWhere('t.captain = :person')
+            ->setParameter('person', $person)
+            ->orderBy('season.startsOn', SortDirection::Descending)
+            ->addOrderBy('club.shortName')
+            ->addOrderBy('t.number')
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class);

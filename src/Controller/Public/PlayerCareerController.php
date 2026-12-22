@@ -8,6 +8,7 @@ use App\Entity\Player;
 use App\Query\PlayerCareerQuery;
 use App\Query\PlayerRatingQuery;
 use App\Query\PlayerSeasonQuery;
+use App\Repository\TeamRepository;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +17,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * A player's career across all seasons (SPEC §2.5): Elo history graph with the corresponding classifications
- * and a row per season.
+ * and a row per season; above them the career stats, including the teams the player was captain of.
  */
 final class PlayerCareerController extends AbstractController
 {
@@ -24,6 +25,7 @@ final class PlayerCareerController extends AbstractController
         private readonly PlayerRatingQuery $ratings,
         private readonly PlayerSeasonQuery $seasons,
         private readonly PlayerCareerQuery $careerStats,
+        private readonly TeamRepository $teams,
     ) {}
 
     #[Route(
@@ -40,6 +42,7 @@ final class PlayerCareerController extends AbstractController
             'graph' => $this->ratings->graph($player),
             'career' => $this->ratings->seasons($player),
             'stats' => $this->careerStats->stats($player),
+            'captainOf' => $this->teams->findCaptainedBy($player->person),
         ]);
     }
 }

@@ -563,6 +563,10 @@ career:
     comebacks_help: Einzel gewonnen nach einem Satzrückstand. Nur Spiele mit erfassten Satzresultaten.
     comebacks_detail: 'von %wins% Siegen mit Satzresultaten'
     closest: Knappstes Spiel
+    captain: Captain
+    captain_teams: '{1} 1 Mannschaft|]1,Inf[ %count% Mannschaften'
+    captain_seasons: '{1} in 1 Saison|]1,Inf[ in %count% Saisons'
+    captain_latest: Zuletzt
 
 search:
     title: Suche

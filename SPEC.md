@@ -814,7 +814,9 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     player weighs more than to a stronger one; at least two singles and a negative / positive sum;
     decided 2026-12-18, shown with record and sum, e.g. "1:3, −24 Elo"). Comebacks (won
     after trailing in sets) and the closest game (most sets, smallest point difference) need set scores
-    and only appear once such games exist (the legacy results have set counts only).
+    and only appear once such games exist (the legacy results have set counts only). A **Captain** card
+    (decided 2026-12-22) counts the teams the player's person was captain of, the seasons and the latest team; only
+    shown for players who were captain at least once.
   - **Only singles count**, but from **every competition** (league, cup, ranking tournament,
     individual championships and other tournaments); doubles never change the rating.
 

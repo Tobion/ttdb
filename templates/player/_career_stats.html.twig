@@ -24,12 +24,14 @@
         {% set first = stats.first() %}
         {% set last = stats.last() %}
         {% set sets = stats.singlesSets() %}
+        {% if first and last %}
         <article class="record-card">
             <h3>{{ 'career.overview'|trans }}</h3>
             <p class="record-card__main"><span class="record-card__score">{{ 'career.seasons'|trans({'%count%': stats.seasons()}) }}</span></p>
             <p class="hint">{{ 'career.singles_sets'|trans({'%singles%': stats.singles()|length, '%won%': sets[0], '%lost%': sets[1]}) }}</p>
             <p class="hint">{{ 'career.first_last'|trans({'%first%': c.date(first.day), '%last%': c.date(last.day)}) }}</p>
         </article>
+        {% endif %}
 
         {% if stats.highest %}
             <article class="record-card">
@@ -118,6 +120,22 @@
                 <h3>{{ 'career.closest'|trans }}</h3>
                 <p class="record-card__main">{% if closest.opponent() %}{{ c.person(closest.opponent()) }}{% else %}{{ 'match.no_player'|trans }}{% endif %}</p>
                 <p class="hint">{{ c.played(closest) }} ({{ closest.setScores() }})</p>
+            </article>
+        {% endif %}
+
+        {% if captainOf is not empty %}
+            {% set latest = captainOf|first %}
+            <article class="record-card">
+                <h3>{{ 'career.captain'|trans }}</h3>
+                <p class="record-card__main"><span class="record-card__score">{{ 'career.captain_teams'|trans({'%count%': captainOf|length}) }}</span></p>
+                {%
+                    set captainSeasons = captainOf|reduce(
+                        (seasons, team) => seasons|merge({(team.competition.season.slug): true}),
+                        {}
+                    )
+                %}
+                <p class="hint">{{ 'career.captain_seasons'|trans({'%count%': captainSeasons|length}) }}</p>
+                <p class="hint">{{ 'career.captain_latest'|trans }}: <a href="{{ path('app_team_show', {id: latest.id}) }}">{{ latest.name }}</a> ({{ latest.competition.season|season_name }})</p>
             </article>
         {% endif %}
     </div>

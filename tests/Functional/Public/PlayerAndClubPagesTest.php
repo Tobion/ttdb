@@ -37,6 +37,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
+use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\save;
 
 /**
@@ -144,6 +145,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorExists('section.career-stats a[href$="/career"]', 'players link to their career page');
         self::assertSelectorNotExists('section.career-stats a[href*="?season="]');
         self::assertSelectorTextNotContains('section.career-stats', 'Comebacks', 'no set scores');
+        self::assertSelectorTextNotContains('section.career-stats', 'Captain', 'never captain');
         self::assertSelectorTextContains('section.career-stats', 'Häufigster:');
         self::assertSelectorTextNotContains(
             'section.career-stats',
@@ -183,6 +185,19 @@ final class PlayerAndClubPagesTest extends WebTestCase
 
         $this->client->clickLink('Karriere');
         self::assertSelectorTextContains('main', 'Noch kein Elo-Wert');
+        self::assertSelectorNotExists('section.career-stats', 'no games and never captain');
+
+        // Captain of the team: a card even without games, linking to the latest team.
+        $team = refresh($fixture->match)->homeTeam;
+        $captain = refresh($fixture->home[2])->person;
+        self::assertNotNull($team);
+        flush_after(static fn() => $team->changeContact($captain, $team->venue));
+        $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));
+        self::assertSelectorTextContains('section.career-stats', 'Captain');
+        self::assertSelectorTextContains('section.career-stats', '1 Mannschaft');
+        self::assertSelectorTextContains('section.career-stats', 'in 1 Saison');
+        self::assertSelectorExists(sprintf('section.career-stats a[href="/team/%s"]', $team->id->toRfc4122()));
+        self::assertSelectorTextNotContains('section.career-stats', 'Überblick', 'no games');
     }
 
     #[Test]

@@ -8,7 +8,7 @@ use App\Entity\AppUser;
 use App\Entity\LegacyImportKey;
 use App\Entity\Person;
 use App\Entity\Player;
-use App\Entity\Team;
+use App\Repository\TeamRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -21,30 +21,15 @@ final readonly class PersonDeletion
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private TeamRepository $teams,
     ) {}
 
     public function uses(Person $person): PersonUses
     {
-        /** @var list<Team> $captainOf */
-        $captainOf = $this->entityManager
-            ->createQueryBuilder()
-            ->select('t', 'competition', 'season', 'club')
-            ->from(Team::class, 't')
-            ->join('t.competition', 'competition')
-            ->join('competition.season', 'season')
-            ->join('t.club', 'club')
-            ->where('t.captain = :person')
-            ->setParameter('person', $person)
-            ->orderBy('season.startsOn', 'DESC')
-            ->addOrderBy('club.shortName')
-            ->addOrderBy('t.number')
-            ->getQuery()
-            ->getResult();
-
         return new PersonUses(
             $this->entityManager->getRepository(Player::class)->findOneBy(['person' => $person]),
             $this->entityManager->getRepository(AppUser::class)->findOneBy(['person' => $person]),
-            $captainOf,
+            $this->teams->findCaptainedBy($person),
         );
     }
 
