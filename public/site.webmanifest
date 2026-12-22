@@ -14,8 +14,30 @@
         { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
     ],
     "shortcuts": [
-        { "name": "Mein Spielerprofil", "short_name": "Mein Profil", "url": "/me" },
-        { "name": "Spieler", "url": "/players" },
-        { "name": "Vereine", "url": "/clubs" }
+        {
+            "name": "Mein Spielerprofil",
+            "short_name": "Mein Profil",
+            "url": "/me",
+            "icons": [
+            { "src": "/shortcut-profile.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+            { "src": "/shortcut-profile.png", "sizes": "192x192", "type": "image/png" }
+        ]
+        },
+        {
+            "name": "Spieler",
+            "url": "/players",
+            "icons": [
+            { "src": "/shortcut-players.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+            { "src": "/shortcut-players.png", "sizes": "192x192", "type": "image/png" }
+        ]
+        },
+        {
+            "name": "Vereine",
+            "url": "/clubs",
+            "icons": [
+            { "src": "/shortcut-clubs.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+            { "src": "/shortcut-clubs.png", "sizes": "192x192", "type": "image/png" }
+        ]
+        }
     ]
 }

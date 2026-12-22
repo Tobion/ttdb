@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Mein Profil": one person. -->
+  <rect width="64" height="64" fill="#fff"/>
+  <g fill="#c8102e">
+    <circle cx="32" cy="24.5" r="7.5"/>
+    <path d="M18 46.5c0-8 6.3-13 14-13s14 5 14 13v1.5H18z"/>
+  </g>
+</svg>

@@ -48,10 +48,23 @@ final class HomeControllerTest extends WebTestCase
         // back and reload.
         self::assertStringContainsString('"display": "minimal-ui"', $manifest);
         // App shortcuts (long press on the icon, right click in the taskbar): the user's player page, players, clubs.
-        foreach (['/me', '/players', '/clubs'] as $url) {
-            self::assertStringContainsString(sprintf('"url": "%s"', $url), $manifest);
-            $client->request('GET', $url);
-            self::assertTrue($client->getResponse()->isSuccessful() || $client->getResponse()->isRedirect(), $url);
+        // Each with its own icon (else Android shows an empty one), maskable for the launcher's circle.
+        /** @var array{shortcuts: list<array{url: string, icons?: list<array{src: string, purpose?: string}>}>} $data */
+        $data = json_decode($manifest, associative: true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['/me', '/players', '/clubs'], array_column($data['shortcuts'], 'url'));
+
+        foreach ($data['shortcuts'] as $shortcut) {
+            $client->request('GET', $shortcut['url']);
+            self::assertTrue(
+                $client->getResponse()->isSuccessful() || $client->getResponse()->isRedirect(),
+                $shortcut['url'],
+            );
+            $icons = $shortcut['icons'] ?? [];
+            self::assertContains('maskable', array_column($icons, 'purpose'), $shortcut['url']);
+
+            foreach ($icons as $icon) {
+                self::assertFileExists($public . ltrim($icon['src'], '/'));
+            }
         }
         self::assertStringContainsString('/icon-192.png', $manifest);
         self::assertStringContainsString('/icon-512.png', $manifest);

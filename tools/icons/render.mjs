@@ -1,4 +1,5 @@
-// Renders the PNG icons from public/favicon.svg (browser tab fallback, home screen, web manifest incl. maskable) and
+// Renders the PNG icons from public/favicon.svg (browser tab fallback, home screen, web manifest incl. maskable), the
+// web manifest shortcut icons from shortcuts/*.svg and
 // public/favicon.ico (the 32 px PNG in an ICO container), with the Playwright of tools/screenshots:
 //   docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work/tools/icons \
 //       mcr.microsoft.com/playwright:v1.58.0-noble node render.mjs
@@ -23,6 +24,12 @@ for (const [file, size, source] of [
   ['icon-192.png', 192, svg],
   ['icon-512.png', 512, svg],
   ['icon-maskable-512.png', 512, maskable],
+  // Web manifest shortcuts (long press on the installed app): maskable, the glyph inside the safe zone.
+  ...['profile', 'players', 'clubs'].map((name) => [
+    `shortcut-${name}.png`,
+    192,
+    readFileSync(`shortcuts/${name}.svg`, 'utf8'),
+  ]),
 ]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
   const uri = 'data:image/svg+xml;base64,' + Buffer.from(source).toString('base64');
