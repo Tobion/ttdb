@@ -118,12 +118,33 @@ final class MergeCaptainDuplicatesCommandTest extends KernelTestCase
     }
 
     #[Test]
+    public function severalCaptainRecordsAreMergedIntoTheOneWithALoginAccount(): void
+    {
+        $firstCaptainRecord = $this->captainRecord;
+        $secondCaptainRecord = $this->person('Anna', 'Muster', 'anna@example.com');
+        $secondTeam = $this->captainedBy($secondCaptainRecord);
+        $account = AppUserFactory::createOne(['person' => $secondCaptainRecord, 'email' => 'anna@example.com']);
+        $firstCaptainRecordId = $firstCaptainRecord->id;
+        $playerRecordId = $this->playerRecord->id;
+
+        $tester = self::tester();
+        $tester->setInputs(['yes']);
+        $tester->execute([]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('1 duplicates merged.', $tester->getDisplay());
+        $kept = $secondCaptainRecord->id->toRfc4122();
+        self::assertSame($kept, refresh($this->player)->person->id->toRfc4122());
+        self::assertSame($kept, refresh($account)->person->id->toRfc4122());
+        self::assertSame($kept, refresh($this->team)->captain?->id->toRfc4122());
+        self::assertSame($kept, refresh($secondTeam)->captain?->id->toRfc4122());
+        self::assertNull(repository(Person::class)->find($firstCaptainRecordId));
+        self::assertNull(repository(Person::class)->find($playerRecordId));
+    }
+
+    #[Test]
     public function casesNeedingADecisionAreLeftAlone(): void
     {
-        // Two records used only as captain: which one to keep?
-        $ben = $this->playerOf('Ben', 'Chef', 'ben@example.com');
-        $this->captainedBy($this->person('Ben', 'Chef', 'ben@example.com'));
-        $this->captainedBy($this->person('Ben', 'Chef', 'ben@example.com'));
         // Both records have a login account.
         $carla = $this->playerOf('Carla', 'Konto', 'carla@example.com');
         AppUserFactory::createOne(['person' => $carla->person, 'email' => 'carla@example.com']);
@@ -142,11 +163,9 @@ final class MergeCaptainDuplicatesCommandTest extends KernelTestCase
 
         $tester->assertCommandIsSuccessful();
         $display = $tester->getDisplay();
-        self::assertStringContainsString('2 records used only as captain', $display);
-        self::assertStringContainsString('both records have a login account', $display);
+        self::assertStringContainsString('2 records have a login account', $display);
         self::assertStringNotContainsString('Zwilling', $display);
         self::assertStringContainsString('1 duplicates merged.', $display, 'only Anna');
-        self::assertSame($ben->person->id->toRfc4122(), refresh($ben)->person->id->toRfc4122());
         self::assertSame($carla->person->id->toRfc4122(), refresh($carla)->person->id->toRfc4122());
     }
 

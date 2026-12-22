@@ -10,20 +10,21 @@ use App\Entity\Player;
 use App\Entity\Team;
 
 /**
- * A person entered twice (same first name, last name and e-mail): once for the player, once only as captain of
- * teams – mostly from the legacy import, where officials and players were linked by name in the same season only.
+ * A person entered several times (same first name, last name and e-mail): once for the player, once or more only
+ * as captain of teams – mostly from the legacy import, where officials and players were linked by name in the same season only.
  * The captain's record has the contact data, so it is kept: the player (and anything else of the player's record)
- * moves to it, and the player's record is deleted.
+ * moves to one of them, and the other records are deleted.
  */
 final readonly class CaptainDuplicate
 {
     /**
-     * @param list<Team> $teams the teams the kept record is captain of
+     * @param non-empty-list<Person> $removed the player's record and further captain records, deleted on merge
+     * @param list<Team> $teams the teams the records are captain of
      * @param ?string $problem why the case is left alone (null: it can be merged)
      */
     public function __construct(
         public Person $kept,
-        public Person $removed,
+        public array $removed,
         public Player $player,
         public array $teams,
         public ?AppUser $movingAccount,

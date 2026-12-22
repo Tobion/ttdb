@@ -12,10 +12,10 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Finds persons entered twice – same first name, last name and e-mail (case and surrounding spaces ignored, no
- * e-mail on both counts as the same) – where one record is the player's and exactly one other is not a player
- * but captain of teams. Merging keeps the captain's record (it has the contact data): the player, the player
- * record's login account and captaincies move to it, its empty fields are filled from the player's record, the
- * legacy import keys are pointed to it, and the player's record is deleted. The player keeps its id, so games,
+ * e-mail on both counts as the same) – where one record is the player's and one or more others are not a player
+ * but captain of teams. Merging keeps one captain record (it has the contact data; the one with a login account,
+ * otherwise the first): the player, login accounts and captaincies of the other records move to it, its empty
+ * fields are filled from them, the legacy import keys are pointed to it, and the other records are deleted. The player keeps its id, so games,
  * registrations and ratings are untouched.
  */
 final readonly class CaptainDuplicates
@@ -66,7 +66,8 @@ final readonly class CaptainDuplicates
     }
 
     /**
-     * Merges the player's record into the captain's record and deletes it.
+     * Merges the other records (the player's and further captain records) into the kept captain record and deletes
+     * them.
      */
     public function merge(CaptainDuplicate $case): void
     {
@@ -75,27 +76,34 @@ final readonly class CaptainDuplicates
         }
 
         $this->entityManager->wrapInTransaction(function () use ($case): void {
-            $removedUses = $this->deletion->uses($case->removed);
-            $case->player->moveTo($case->kept);
-            $removedUses->account?->moveTo($case->kept);
-
-            foreach ($removedUses->captainOf as $team) {
-                $team->changeContact($case->kept, $team->venue);
+            foreach ($case->removed as $removed) {
+                $this->mergeInto($case->kept, $removed);
             }
-
-            $case->kept->completeFrom($case->removed);
-            $this->entityManager
-                ->createQueryBuilder()
-                ->update(LegacyImportKey::class, 'k')
-                ->set('k.entityId', ':kept')
-                ->where('k.entityId = :removed')
-                ->setParameter('kept', $case->kept->id, 'uuid')
-                ->setParameter('removed', $case->removed->id, 'uuid')
-                ->getQuery()
-                ->execute();
-            $this->entityManager->flush();
-            $this->deletion->delete($case->removed);
         });
+    }
+
+    private function mergeInto(Person $kept, Person $removed): void
+    {
+        $uses = $this->deletion->uses($removed);
+        $uses->player?->moveTo($kept);
+        $uses->account?->moveTo($kept);
+
+        foreach ($uses->captainOf as $team) {
+            $team->changeContact($kept, $team->venue);
+        }
+
+        $kept->completeFrom($removed);
+        $this->entityManager
+            ->createQueryBuilder()
+            ->update(LegacyImportKey::class, 'k')
+            ->set('k.entityId', ':kept')
+            ->where('k.entityId = :removed')
+            ->setParameter('kept', $kept->id, 'uuid')
+            ->setParameter('removed', $removed->id, 'uuid')
+            ->getQuery()
+            ->execute();
+        $this->entityManager->flush();
+        $this->deletion->delete($removed);
     }
 
     /**
@@ -128,19 +136,37 @@ final readonly class CaptainDuplicates
             return null;
         }
 
-        $removed = $this->person($players[0]['id']);
-        $removedUses = $this->deletion->uses($removed);
-        [$kept, $keptUses] = $captains[0];
-        $player = $removedUses->player;
+        $playerRecord = $this->person($players[0]['id']);
+        $playerUses = $this->deletion->uses($playerRecord);
+        $player = $playerUses->player;
         \assert($player instanceof Player, description: 'the player record has a player');
+        // Keep the captain record with a login account, if any (otherwise the first one).
+        $withAccount = array_values(array_filter(
+            $captains,
+            static fn(array $captain): bool => null !== $captain[1]->account,
+        ));
+        [$kept] = $withAccount[0] ?? $captains[0];
+        $removed = [$playerRecord];
+        $teams = [];
+        $accounts = null !== $playerUses->account ? [$playerUses->account] : [];
 
-        $problem = match (true) {
-            count($captains) > 1 => sprintf('%d records used only as captain – which one to keep?', count($captains)),
-            null !== $removedUses->account && null !== $keptUses->account => 'both records have a login account',
-            default => null,
-        };
+        foreach ($captains as [$person, $uses]) {
+            $teams = [...$teams, ...$uses->captainOf];
 
-        return new CaptainDuplicate($kept, $removed, $player, $keptUses->captainOf, $removedUses->account, $problem);
+            if (null !== $uses->account) {
+                $accounts[] = $uses->account;
+            }
+
+            if ($person !== $kept) {
+                $removed[] = $person;
+            }
+        }
+
+        $problem = count($accounts) > 1 ? sprintf('%d records have a login account', count($accounts)) : null;
+        // At most one account (else it's a problem): it moves unless it is the kept record's.
+        $movingAccount = 1 === count($accounts) && $accounts[0]->person !== $kept ? $accounts[0] : null;
+
+        return new CaptainDuplicate($kept, $removed, $player, $teams, $movingAccount, $problem);
     }
 
     private function person(string $id): Person
