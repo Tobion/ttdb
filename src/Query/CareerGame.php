@@ -32,6 +32,8 @@ final readonly class CareerGame
         /** the team match, or for a tournament game the group */
         public ?string $matchId = null,
         public ?string $groupId = null,
+        /** played on the away side of the team match (at the opponent's venue) */
+        public bool $away = false,
     ) {}
 
     public function won(): bool

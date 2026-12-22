@@ -546,6 +546,7 @@ career:
     first_last: 'Erstes Spiel %first%, letztes %last%'
     highest: Elo-Höchstwert
     highest_on: 'am %date%'
+    highest_classification: 'entspricht Klassierung %classification%'
     best_win: Bester Sieg
     worst_loss: Bitterste Niederlage
     elo_vs: 'Elo %own% gegen %opponent% (%difference%)'
@@ -563,10 +564,14 @@ career:
     comebacks_help: Einzel gewonnen nach einem Satzrückstand. Nur Spiele mit erfassten Satzresultaten.
     comebacks_detail: 'von %wins% Siegen mit Satzresultaten'
     closest: Knappstes Spiel
-    captain: Captain
-    captain_teams: '{1} 1 Mannschaft|]1,Inf[ %count% Mannschaften'
-    captain_seasons: '{1} in 1 Saison|]1,Inf[ in %count% Saisons'
+    engagement: Engagement
+    captain_teams: '%count%× Captain'
     captain_latest: Zuletzt
+    home_away: Heimvorteil?
+    home: Heim
+    away: Auswärts
+    team_matches: '{1} 1 Begegnung|]1,Inf[ %count% Begegnungen'
+    singles_won: '%rate% der Einzel gewonnen'
 
 search:
     title: Suche

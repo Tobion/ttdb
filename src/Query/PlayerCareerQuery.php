@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Query;
 
+use App\Domain\Rating\EloRangeTables;
 use App\Entity\Player;
 use Doctrine\DBAL\Connection;
 
@@ -18,6 +19,7 @@ final readonly class PlayerCareerQuery
     public function __construct(
         private Connection $connection,
         private CareerGameDetails $details,
+        private EloRangeTables $rangeTables,
     ) {}
 
     public function stats(Player $player): CareerStats
@@ -65,7 +67,21 @@ final readonly class PlayerCareerQuery
 
         usort($games, static fn(CareerGame $a, CareerGame $b): int => $a->order <=> $b->order);
 
-        return new CareerStats($games, $this->details->highest($id));
+        $highest = $this->details->highest($id);
+
+        return new CareerStats(
+            $games,
+            null === $highest
+                ? null
+                : [
+                    'rating' => $highest['rating'],
+                    'day' => $highest['day'],
+                    // by the Elo ranges of the season it was reached in, like the career table's last column
+                    'classification' => $this->rangeTables
+                        ->forYear($highest['startYear'])
+                        ->classificationOf($highest['rating']),
+                ],
+        );
     }
 
     /**
@@ -108,6 +124,7 @@ final readonly class PlayerCareerQuery
             $doubles || null === $opponent ? null : $ratings[$opponent->id][$dayKey] ?? null,
             null === $row['match_id'] ? null : (string) $row['match_id'],
             null === $row['tournament_group_id'] ? null : (string) $row['tournament_group_id'],
+            null !== $row['match_id'] && !$home,
         );
     }
 }

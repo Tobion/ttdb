@@ -138,6 +138,8 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorExists('section.rating svg.rating-graph polyline');
         self::assertSelectorTextNotContains('section.career-stats', 'Elo-Leistung');
         self::assertSelectorTextContains('section.career-stats', 'Bester Sieg');
+        self::assertSelectorTextContains('section.career-stats', 'entspricht Klassierung');
+        self::assertSelectorTextContains('section.career-stats', 'Heimvorteil?');
         self::assertSelectorExists(
             sprintf('section.career-stats a[href="/match/%s"]', $fixture->match->id->toRfc4122()),
             'best win and worst loss link to the match',
@@ -145,7 +147,9 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorExists('section.career-stats a[href$="/career"]', 'players link to their career page');
         self::assertSelectorNotExists('section.career-stats a[href*="?season="]');
         self::assertSelectorTextNotContains('section.career-stats', 'Comebacks', 'no set scores');
-        self::assertSelectorTextNotContains('section.career-stats', 'Captain', 'never captain');
+        self::assertSelectorTextNotContains('section.career-stats', 'Engagement', 'never captain');
+        self::assertSelectorTextContains('section.career-stats', 'Heim: 1 Begegnung');
+        self::assertSelectorTextNotContains('section.career-stats', 'Auswärts:');
         self::assertSelectorTextContains('section.career-stats', 'Häufigster:');
         self::assertSelectorTextNotContains(
             'section.career-stats',
@@ -158,6 +162,10 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextContains('table.career-table tbody tr', '2026/27');
         self::assertSelectorTextContains('table.career-table tbody [popover]', 'Elo ');
         self::assertSelectorExists('.pills a[aria-current="page"].pills__career');
+        $this->client->request('GET', sprintf('/player/%s/career', $fixture->away[0]->id->toRfc4122()));
+        self::assertSelectorTextContains('section.career-stats', 'Auswärts: 1 Begegnung');
+        self::assertSelectorTextNotContains('section.career-stats', 'Heim:');
+        $this->client->back();
         $this->client->clickLink('2026/27');
         self::assertSelectorTextSame('.pills a[aria-current="page"]', '2026/27');
 
@@ -193,9 +201,8 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertNotNull($team);
         flush_after(static fn() => $team->changeContact($captain, $team->venue));
         $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));
-        self::assertSelectorTextContains('section.career-stats', 'Captain');
-        self::assertSelectorTextContains('section.career-stats', '1 Mannschaft');
-        self::assertSelectorTextContains('section.career-stats', 'in 1 Saison');
+        self::assertSelectorTextContains('section.career-stats', 'Engagement');
+        self::assertSelectorTextContains('section.career-stats', '1× Captain');
         self::assertSelectorExists(sprintf('section.career-stats a[href="/team/%s"]', $team->id->toRfc4122()));
         self::assertSelectorTextNotContains('section.career-stats', 'Überblick', 'no games');
     }

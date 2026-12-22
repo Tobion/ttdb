@@ -28,6 +28,39 @@ final class CareerStatsTest extends TestCase
     }
 
     #[Test]
+    public function countsTheHomeAndAwayMatchesOnce(): void
+    {
+        $game = static fn(?string $match, bool $away, bool $doubles = false): CareerGame => new CareerGame(
+            's',
+            new \DateTimeImmutable('2025-10-01'),
+            '1',
+            $doubles,
+            3,
+            0,
+            [],
+            [null],
+            null,
+            null,
+            null,
+            matchId: $match,
+            away: $away,
+        );
+        $stats = new CareerStats([
+            $game('m1', true),
+            $game('m1', true, doubles: true),
+            $game('m2', true),
+            $game('m3', false),
+            $game(null, false),
+        ]);
+
+        self::assertSame(2, $stats->teamMatches(away: true), 'm1 (single and doubles) and m2');
+        self::assertSame(1, $stats->teamMatches(away: false), 'm3; the tournament game is no team match');
+        self::assertCount(2, $stats->teamMatchSingles(away: true));
+        self::assertCount(1, $stats->teamMatchSingles(away: false));
+        self::assertSame(0, new CareerStats([])->teamMatches(away: true));
+    }
+
+    #[Test]
     public function computesTheCareerStats(): void
     {
         $anna = new CareerPerson('anna', 'Muster, Anna');

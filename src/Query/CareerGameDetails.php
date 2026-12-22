@@ -111,18 +111,29 @@ final readonly class CareerGameDetails
     }
 
     /**
-     * @return ?array{rating: int, day: \DateTimeImmutable}
+     * The player's highest rating (the latest day on a tie) and the start year of its season.
+     *
+     * @return ?array{rating: int, day: \DateTimeImmutable, startYear: int}
      */
     public function highest(string $player): ?array
     {
-        $row = $this->connection->fetchAssociative('SELECT rating, day FROM rating_day WHERE player_id = ? ORDER BY rating DESC, day DESC LIMIT 1', [
-            $player,
-        ]);
+        $row = $this->connection->fetchAssociative(<<<'SQL'
+            SELECT r.rating, r.day, substr(s.name, 1, 4)::int AS start_year
+            FROM rating_day r
+            JOIN season s ON s.id = r.season_id
+            WHERE r.player_id = ?
+            ORDER BY r.rating DESC, r.day DESC
+            LIMIT 1
+            SQL, [$player]);
 
         return (
             false === $row
                 ? null
-                : ['rating' => (int) $row['rating'], 'day' => new \DateTimeImmutable((string) $row['day'])]
+                : [
+                    'rating' => (int) $row['rating'],
+                    'day' => new \DateTimeImmutable((string) $row['day']),
+                    'startYear' => (int) $row['start_year'],
+                ]
         );
     }
 }

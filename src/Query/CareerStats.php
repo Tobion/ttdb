@@ -16,7 +16,7 @@ final readonly class CareerStats
      */
     public function __construct(
         public array $games,
-        /** @var ?array{rating: int, day: \DateTimeImmutable} */
+        /** @var ?array{rating: int, day: \DateTimeImmutable, classification: int} the classification by the Elo ranges then */
         public ?array $highest = null,
     ) {}
 
@@ -39,6 +39,30 @@ final readonly class CareerStats
     public function seasons(): int
     {
         return count(array_unique(array_map(static fn(CareerGame $game): string => $game->season, $this->games)));
+    }
+
+    /**
+     * Number of team matches (league and cup) the player played in at home (false) or away (true).
+     */
+    public function teamMatches(bool $away): int
+    {
+        return count(array_unique(array_map(
+            static fn(CareerGame $game): string => (string) $game->matchId,
+            $this->teamMatchGames($away),
+        )));
+    }
+
+    /**
+     * Singles of team matches at home (false) or away (true).
+     *
+     * @return list<CareerGame>
+     */
+    public function teamMatchSingles(bool $away): array
+    {
+        return array_values(array_filter(
+            $this->teamMatchGames($away),
+            static fn(CareerGame $game): bool => !$game->doubles,
+        ));
     }
 
     public function first(): ?CareerGame
@@ -306,5 +330,16 @@ final readonly class CareerStats
         usort($candidates, static fn(array $a, array $b): int => ($b['elo'] * $direction) <=> ($a['elo'] * $direction));
 
         return $candidates[0] ?? null;
+    }
+
+    /**
+     * @return list<CareerGame>
+     */
+    private function teamMatchGames(bool $away): array
+    {
+        return array_values(array_filter(
+            $this->games,
+            static fn(CareerGame $game): bool => null !== $game->matchId && $game->away === $away,
+        ));
     }
 }

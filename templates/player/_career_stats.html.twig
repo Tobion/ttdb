@@ -38,6 +38,7 @@
                 <h3>{{ 'career.highest'|trans }}</h3>
                 <p class="record-card__main"><span class="record-card__score">{{ stats.highest.rating }}</span></p>
                 <p class="hint">{{ 'career.highest_on'|trans({'%date%': c.date(stats.highest.day)}) }}</p>
+                <p class="hint">{{ 'career.highest_classification'|trans({'%classification%': stats.highest.classification}) }}</p>
             </article>
         {% endif %}
 
@@ -123,18 +124,27 @@
             </article>
         {% endif %}
 
+        {%
+            set venues = [[false, 'career.home'], [true, 'career.away']]|filter(
+                venue => stats.teamMatches(venue[0]) > 0
+            )
+        %}
+        {% if venues is not empty %}
+            <article class="record-card">
+                <h3>{{ 'career.home_away'|trans }}</h3>
+                {% for venue in venues %}
+                    {% set singles = stats.teamMatchSingles(venue[0]) %}
+                    {% set record = stats.record(singles) %}
+                    <p class="hint">{{ venue[1]|trans }}: {{ 'career.team_matches'|trans({'%count%': stats.teamMatches(venue[0])}) }}{% if singles is not empty %}, {{ 'career.singles_won'|trans({'%rate%': c.rate(record[0], singles|length)}) }}{% endif %}</p>
+                {% endfor %}
+            </article>
+        {% endif %}
+
         {% if captainOf is not empty %}
             {% set latest = captainOf|first %}
             <article class="record-card">
-                <h3>{{ 'career.captain'|trans }}</h3>
+                <h3>{{ 'career.engagement'|trans }}</h3>
                 <p class="record-card__main"><span class="record-card__score">{{ 'career.captain_teams'|trans({'%count%': captainOf|length}) }}</span></p>
-                {%
-                    set captainSeasons = captainOf|reduce(
-                        (seasons, team) => seasons|merge({(team.competition.season.slug): true}),
-                        {}
-                    )
-                %}
-                <p class="hint">{{ 'career.captain_seasons'|trans({'%count%': captainSeasons|length}) }}</p>
                 <p class="hint">{{ 'career.captain_latest'|trans }}: <a href="{{ path('app_team_show', {id: latest.id}) }}">{{ latest.name }}</a> ({{ latest.competition.season|season_name }})</p>
             </article>
         {% endif %}

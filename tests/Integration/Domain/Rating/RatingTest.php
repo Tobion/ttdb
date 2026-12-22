@@ -161,6 +161,7 @@ final class RatingTest extends KernelTestCase
         self::assertCount(1, $stats->doubles());
         self::assertSame($home[1]->id->toRfc4122(), $stats->partner()['person']->id ?? null);
         self::assertSame(623, $stats->highest['rating'] ?? null);
+        self::assertSame(1, $stats->highest['classification'], 'built-in STT ranges: up to 629 is class 1');
         self::assertSame(3, $stats->longestStreak()['length'] ?? null);
         self::assertSame($away[0]->id->toRfc4122(), $stats->singles()[0]->opponent()?->id, 'A-X first');
     }
