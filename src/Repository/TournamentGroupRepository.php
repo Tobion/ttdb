@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Category;
 use App\Entity\Competition;
+use App\Entity\Person;
 use App\Entity\Season;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
@@ -27,6 +28,22 @@ final class TournamentGroupRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, TournamentGroup::class);
+    }
+
+    /**
+     * Tournament groups whose results a person entered first with one of their accounts (career page,
+     * SPEC §2.5); TK corrections don't count.
+     */
+    public function countEnteredBy(Person $person): int
+    {
+        return (int) $this
+            ->createQueryBuilder('g')
+            ->select('COUNT(g.id)')
+            ->join('g.enteredBy', 'u')
+            ->andWhere('u.person = :person')
+            ->setParameter('person', $person)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     public function findOneByCompetition(Competition $tournament): ?TournamentGroup

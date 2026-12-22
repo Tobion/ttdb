@@ -9,6 +9,7 @@ use App\Domain\Schedule\VenueOccupancy;
 use App\Entity\Category;
 use App\Entity\MatchGroup;
 use App\Entity\MatchScoresheet;
+use App\Entity\Person;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
@@ -225,6 +226,22 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->getQuery();
 
         return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
+     * Match reports (team matches, league and cup) a person entered with one of their accounts (career page,
+     * SPEC §2.5); TK corrections don't count, imported results have no reporter.
+     */
+    public function countEnteredBy(Person $person): int
+    {
+        return (int) $this
+            ->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->join('m.enteredBy', 'u')
+            ->andWhere('u.person = :person')
+            ->setParameter('person', $person)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     /**

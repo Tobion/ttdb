@@ -817,7 +817,9 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     and only appear once such games exist (the legacy results have set counts only). The highest Elo shows the classification it corresponds to (Elo ranges of
     its season). A **home/away** card ("Heimvorteil?", decided 2026-12-22): team matches (league and cup, with a counted game) at home and away, each with the share of
     singles won. An **Engagement** card shows how often the player's person was captain ("4× Captain", one per team)
-    with the latest team; only for players who were captain at least once.
+    with the latest team, and how many match reports the person entered – team matches and tournament groups,
+    one each ("12 Spielberichte erfasst", decided 2026-12-22; TK corrections and imported results don't count); only for players who were
+    captain or entered a report at least once.
   - **Only singles count**, but from **every competition** (league, cup, ranking tournament,
     individual championships and other tournaments); doubles never change the rating.
 

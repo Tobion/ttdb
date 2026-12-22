@@ -14,6 +14,8 @@ use App\Entity\Club;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
 use App\Entity\TournamentEntry;
+use App\Entity\TournamentGroup;
+use App\Entity\TournamentRound;
 use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
 use App\Factory\ClassificationFactory;
@@ -193,16 +195,42 @@ final class PlayerAndClubPagesTest extends WebTestCase
 
         $this->client->clickLink('Karriere');
         self::assertSelectorTextContains('main', 'Noch kein Elo-Wert');
-        self::assertSelectorNotExists('section.career-stats', 'no games and never captain');
+        self::assertSelectorNotExists('section.career-stats', 'no games, never captain, no report entered');
 
-        // Captain of the team: a card even without games, linking to the latest team.
+        // Entered a match report: a card even without games.
+        $match = refresh($fixture->match);
+        $captain = refresh($fixture->home[2])->person;
+        $account = AppUserFactory::createOne(['person' => $captain]);
+        flush_after(static fn() => $match->markEntered($account, new \DateTimeImmutable()));
+        $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));
+        self::assertSelectorTextContains('section.career-stats', 'Engagement');
+        self::assertSelectorTextContains('section.career-stats', '1 Spielbericht erfasst');
+        self::assertSelectorTextNotContains('section.career-stats', 'Captain');
+
+        // The results of a tournament group count as a report as well.
+        $tournament = CompetitionFactory::new()->tournament()->create(['season' => $match->competition->season]);
+        $round = new TournamentRound(
+            $tournament,
+            1,
+            '1. Runde',
+            new \DateTimeImmutable('2026-10-05'),
+            new \DateTimeImmutable('2026-10-09'),
+        );
+        save($round);
+        $group = new TournamentGroup($round, CategoryFactory::createOne(['competition' => $tournament]), 'Gruppe A');
+        $group->markEntered(refresh($account), new \DateTimeImmutable());
+        save($group);
+        $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));
+        self::assertSelectorTextContains('section.career-stats', '2 Spielberichte erfasst');
+
+        // Captain of the team as well, linking to the latest team.
         $team = refresh($fixture->match)->homeTeam;
         $captain = refresh($fixture->home[2])->person;
         self::assertNotNull($team);
         flush_after(static fn() => $team->changeContact($captain, $team->venue));
         $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));
-        self::assertSelectorTextContains('section.career-stats', 'Engagement');
         self::assertSelectorTextContains('section.career-stats', '1× Captain');
+        self::assertSelectorTextContains('section.career-stats', '2 Spielberichte erfasst');
         self::assertSelectorExists(sprintf('section.career-stats a[href="/team/%s"]', $team->id->toRfc4122()));
         self::assertSelectorTextNotContains('section.career-stats', 'Überblick', 'no games');
     }

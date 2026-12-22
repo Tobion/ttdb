@@ -567,6 +567,7 @@ career:
     engagement: Engagement
     captain_teams: '%count%× Captain'
     captain_latest: Zuletzt
+    reports_entered: '{1} 1 Spielbericht erfasst|]1,Inf[ %count% Spielberichte erfasst'
     home_away: Heimvorteil?
     home: Heim
     away: Auswärts

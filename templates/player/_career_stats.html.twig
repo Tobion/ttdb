@@ -140,12 +140,22 @@
             </article>
         {% endif %}
 
-        {% if captainOf is not empty %}
-            {% set latest = captainOf|first %}
+        {% if captainOf is not empty or reportsEntered > 0 %}
             <article class="record-card">
                 <h3>{{ 'career.engagement'|trans }}</h3>
-                <p class="record-card__main"><span class="record-card__score">{{ 'career.captain_teams'|trans({'%count%': captainOf|length}) }}</span></p>
-                <p class="hint">{{ 'career.captain_latest'|trans }}: <a href="{{ path('app_team_show', {id: latest.id}) }}">{{ latest.name }}</a> ({{ latest.competition.season|season_name }})</p>
+                {% if captainOf is not empty %}
+                    {% set latest = captainOf|first %}
+                    <p class="record-card__main"><span class="record-card__score">{{ 'career.captain_teams'|trans({'%count%': captainOf|length}) }}</span></p>
+                    <p class="hint">{{ 'career.captain_latest'|trans }}: <a href="{{ path('app_team_show', {id: latest.id}) }}">{{ latest.name }}</a> ({{ latest.competition.season|season_name }})</p>
+                {% endif %}
+                {% if reportsEntered > 0 %}
+                    {% set reports = 'career.reports_entered'|trans({'%count%': reportsEntered}) %}
+                    {% if captainOf is empty %}
+                        <p class="record-card__main"><span class="record-card__score">{{ reports }}</span></p>
+                    {% else %}
+                        <p class="hint">{{ reports }}</p>
+                    {% endif %}
+                {% endif %}
             </article>
         {% endif %}
     </div>
