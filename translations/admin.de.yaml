@@ -201,6 +201,7 @@ player:
     current_classification: Klassierung (aktuelle Saison)
     classification_history: Klassierungsverlauf
     latest_rating: Letzter Elo-Wert
+    filter_in_current_season: In aktueller Saison gemeldet
     change_classification: Klassierung ändern
     change_classification_of: 'Klassierung von %player% ändern'
     classification_changed: 'Klassierung von %player% gespeichert.'

@@ -21,6 +21,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
@@ -116,6 +117,12 @@ final class PlayerCrudController extends AbstractCrudController
             ->onlyOnDetail()
             ->renderAsHtml()
             ->formatValue($this->formatClassificationHistory(...));
+    }
+
+    #[Override]
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters->add(PlayerCurrentSeasonFilter::new('inCurrentSeason', 'player.filter_in_current_season'));
     }
 
     #[Override]

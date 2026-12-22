@@ -9,6 +9,7 @@ use App\Entity\RatingDay;
 use App\Factory\AppUserFactory;
 use App\Factory\ClassificationFactory;
 use App\Factory\PlayerFactory;
+use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -109,5 +110,40 @@ final class PlayerAdminTest extends WebTestCase
             '1290 (Stand 06.10.2026, Saison %s) → Klassierung 13 (Elo 1280–1319)',
             $current->name,
         ));
+    }
+
+    #[Test]
+    public function filtersPlayersOfTheCurrentSeason(): void
+    {
+        $previous = SeasonFactory::new()->forYear(2025)->create();
+        $current = SeasonFactory::new()->forYear(2026)->current()->create();
+        PlayerRegistrationFactory::createOne([
+            'player' => PlayerFactory::new()->withLicenceNumber(5101),
+            'season' => $current,
+        ]);
+        PlayerRegistrationFactory::createOne([
+            'player' => PlayerFactory::new()->withLicenceNumber(5102),
+            'season' => $previous,
+        ]);
+        PlayerFactory::new()->withLicenceNumber(5103)->create();
+
+        $this->client->request('GET', '/admin/player?filters[inCurrentSeason]=1');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['5101'], $this->licenceNumbers());
+
+        $this->client->request('GET', '/admin/player?filters[inCurrentSeason]=0');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['5102', '5103'], $this->licenceNumbers());
+    }
+
+    /**
+     * @return list<string> the licence numbers of the list, in order
+     */
+    private function licenceNumbers(): array
+    {
+        return array_values(array_map(trim(...), $this->client
+            ->getCrawler()
+            ->filter('td[data-column="licenceNumber"]')
+            ->each(static fn($cell): string => $cell->text())));
     }
 }
