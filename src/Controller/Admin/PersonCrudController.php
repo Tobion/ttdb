@@ -69,7 +69,7 @@ final class PersonCrudController extends DtoCrudController
         yield TelephoneField::new('phoneMobile', 'person.phone_mobile');
         yield TelephoneField::new('phoneBusiness', 'person.phone_business')->hideOnIndex();
         yield TelephoneField::new('phonePrivate', 'person.phone_private')->hideOnIndex();
-        yield TextField::new('company', 'person.company');
+        yield TextField::new('company', 'person.company')->hideOnIndex();
         yield TextField::new('department', 'person.department')->hideOnIndex();
         yield TextField::new('address.street', 'person.street')->hideOnIndex();
         yield TextField::new('address.zip', 'person.zip')->hideOnIndex();
