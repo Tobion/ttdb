@@ -47,6 +47,9 @@ final class HomeControllerTest extends WebTestCase
         // Installable as an app (not only a shortcut): a display mode other than "browser"; minimal-ui keeps
         // back and reload.
         self::assertStringContainsString('"display": "minimal-ui"', $manifest);
+        // The installed app's name (the site itself stays «Firmensport Tischtennis»).
+        self::assertStringContainsString('"name": "Matchblatt online"', $manifest);
+        self::assertStringContainsString('"short_name": "Matchblatt"', $manifest);
         // App shortcuts (long press on the icon, right click in the taskbar): the user's player page, players, clubs.
         // Each with its own icon (else Android shows an empty one), maskable for the launcher's circle.
         /** @var array{shortcuts: list<array{url: string, icons?: list<array{src: string, purpose?: string}>}>} $data */
