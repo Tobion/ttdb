@@ -6,12 +6,22 @@
         <meta name="color-scheme" content="light dark">
         {# Content Security Policy: Turbo gives the scripts it inserts this nonce. #}
         <meta name="csp-nonce" content="{{ csp_nonce('script') }}">
+        {# Browser and installed-app bars in the colour of the site header (--color-surface) of each scheme; a fixed
+           light/dark choice in the footer sets both tags to that scheme's colour (data-color). #}
+        <meta name="theme-color" content="#f5f6f8" data-color="#f5f6f8" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#1c1f24" data-color="#1c1f24" media="(prefers-color-scheme: dark)">
         {# The light/dark choice of the footer (theme_controller.js) before the page is drawn, so it does not flash;
-           Turbo navigations keep the attribute on <html> and need not run it again. #}
+           Turbo navigations keep the attribute on <html> and need not run it again (the theme-color tags are put
+           back by Turbo, the controller sets them again). #}
         <script nonce="{{ csp_nonce('script') }}" data-turbo-eval="false">
             try {
                 const theme = localStorage.getItem('theme');
-                if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+                if (theme === 'light' || theme === 'dark') {
+                    document.documentElement.dataset.theme = theme;
+                    const metas = document.querySelectorAll('meta[name="theme-color"]');
+                    const color = [...metas].find((meta) => meta.media.includes(theme)).dataset.color;
+                    metas.forEach((meta) => { meta.content = color; });
+                }
             } catch (e) {}
         </script>
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>

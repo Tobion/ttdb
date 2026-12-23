@@ -108,6 +108,18 @@ final class HomeControllerTest extends WebTestCase
                 ->each(static fn($button): string => $button->text()),
         );
         self::assertSelectorExists('head script[nonce][data-turbo-eval="false"]');
+        // The browser bars in the colour of the header, per scheme; the switch sets them to the chosen one.
+        self::assertSame(
+            ['(prefers-color-scheme: light)' => '#f5f6f8', '(prefers-color-scheme: dark)' => '#1c1f24'],
+            array_column(
+                $client
+                    ->getCrawler()
+                    ->filter('head meta[name="theme-color"]')
+                    ->each(static fn($meta): array => [$meta->attr('media'), $meta->attr('data-color')]),
+                1,
+                0,
+            ),
+        );
     }
 
     #[Test]

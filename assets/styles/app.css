@@ -60,6 +60,7 @@
         --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
         --color-bg: light-dark(#ffffff, #121417);
+        /* Also the browser bars: <meta name="theme-color"> (base.html.twig) and site.webmanifest. */
         --color-surface: light-dark(#f5f6f8, #1c1f24);
         --color-text: light-dark(#1b1e23, #e6e8eb);
         --color-text-muted: light-dark(#5b626d, #a2a9b3);
