@@ -7,7 +7,7 @@
     <rect x="44.5" y="43" width="2.5" height="7" rx="1"/>
   </g>
   <!-- Top with white edge and centre lines -->
-  <path d="M21 21h22l7 23H14z" fill="#c8102e"/>
+  <path d="M21 21h22l7 23H14z" fill="#b01e0e"/>
   <g fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">
     <path d="M21.8 22h20.4l6.4 21H15.4z"/>
     <path d="M32 22v21"/>

@@ -3,7 +3,7 @@
   <rect width="64" height="64" fill="#fff"/>
   <g transform="rotate(-40 32 32)">
     <rect x="29" y="36" width="6" height="13" rx="2" fill="#b5834f"/>
-    <circle cx="32" cy="27" r="11.5" fill="#c8102e"/>
+    <circle cx="32" cy="27" r="11.5" fill="#b01e0e"/>
   </g>
   <circle cx="44.5" cy="21" r="4" fill="#fff" stroke="#6b7480" stroke-width="1.2"/>
 </svg>

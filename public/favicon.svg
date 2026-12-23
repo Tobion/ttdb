@@ -5,7 +5,7 @@
     <rect x="12" y="10" width="40" height="47" rx="4" fill="#b5834f"/>
     <!-- Sheet -->
     <rect x="16" y="16" width="32" height="37" fill="#fff"/>
-    <g stroke="#c8102e" stroke-width="3" stroke-linecap="round">
+    <g stroke="#b01e0e" stroke-width="3" stroke-linecap="round">
       <path d="M21 28h14M21 36h14M21 44h14"/>
       <path d="M40 28h3M40 36h3M40 44h3"/>
     </g>

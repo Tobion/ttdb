@@ -5,7 +5,7 @@
  * Everything else passes through. The forms' drafts live in localStorage (form_draft_controller.js).
  */
 const PAGES = 'result-forms-v1';
-const ASSETS = 'result-assets-v1';
+const ASSETS = 'result-assets-v2';
 const FORM = /^\/(match|tournament-group)\/[0-9a-f-]{36}\/edit$/;
 
 self.addEventListener('install', () => self.skipWaiting());

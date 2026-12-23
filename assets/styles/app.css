@@ -64,7 +64,7 @@
         --color-text: light-dark(#1b1e23, #e6e8eb);
         --color-text-muted: light-dark(#5b626d, #a2a9b3);
         --color-border: light-dark(#dde1e6, #2e333a);
-        --color-accent: light-dark(#c8102e, #ff5a6e);
+        --color-accent: light-dark(#b01e0e, #f36666);
         /* Text on the accent colour: at least 4.5:1 in both schemes. */
         --color-accent-contrast: light-dark(#ffffff, #121417);
         --color-focus: light-dark(#0b5fff, #7aa7ff);
@@ -169,7 +169,7 @@
         margin: 0;
         padding: var(--space-2) var(--space-4);
         /* The light accent in both themes: white text stays readable. */
-        background: #c8102e;
+        background: #b01e0e;
         color: #fff;
         font-weight: 600;
         text-align: center;
