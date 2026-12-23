@@ -275,8 +275,7 @@ with both columns ("Nur Sätze") when both are, otherwise with the set points.
   counted from the entry – a change doesn't restart it, a save after the deadline is rejected – and ended early
   once the TK has changed the match; afterwards only the TK can change it. Paper match form kept by the club until
   season end. Errors: home club emails TK; away club may object within **7 days by email** to
-  TK president + Technischer Leiter (outside the app; whether the app records objections is open, see
-  "Confirmation by the other team" below). After 7 days the result is final.
+  TK president + Technischer Leiter (outside the app). After 7 days the result is final.
   TK can correct any report in the admin (audit log keeps who changed what).
   Late entry is fined (WR 7.4) – the app does not track fines. **Reminder e-mail** (decided 2026-12-15,
   PLAN M19): two days after the scheduled date (daily run at 09:00, e.g. match on 15.12. 19:30 → reminder
@@ -333,53 +332,24 @@ with both columns ("Nur Sätze") when both are, otherwise with the set points.
   - The same for the result form of tournament groups (§2.3), between its (partial) saves; the draft also keeps
     the games as they were loaded, so a restored draft never silently overwrites games others saved meanwhile
     (those rows show the usual conflict).
-- **Confirmation by the other team** (decided 2026-12-20, PLAN M26): the digital counterpart of the captains'
-  signatures on the paper form. **Optional, information only** – a missing confirmation is never shown and has no
-  effect (publishing, standings, cup, Elo, the 30 minutes to change and TK corrections stay as they are). League
-  and cup matches; not tournament groups.
-  - **One confirmation per team** and match: the first member of the team who confirms confirms for the team.
-    **Team members**: the captain, the team's regular players and whoever played for the team in this match. A
-    person in both teams counts only for the side they played for in this match, otherwise for neither.
-    Club admins don't count (derbies of two teams of the same club).
-  - **Who is asked**: the team(s) the user who entered the report doesn't belong to – entered by a member of
-    the home team → the away team (the usual case, WR 7.3); by a member of the away team → the home team; by
-    anybody else → both teams; by a TK member who belongs to neither team → nobody (usually a submitted
-    paper form, a forfeit or a correction). The reporter's own team is not asked: entering it stands for its
-    signature ("Erfasst von …" as today).
-  - **E-mail right away**, sent with the first entry of the report (also a direct save from a photo) – not
-    after a change within the 30 minutes, not after a TK correction. Recipients: the captain of the team asked,
-    else all its players (cup teams have no captain), as the reminder; persons without an e-mail address are
-    skipped. Content: teams, date played, final result (games, sets), lineup, one line per game with the
-    winner and set scores, remarks, "Erfasst von … am …", a button "Resultat bestätigen" and a link to the
-    match page. No contact data. Sent synchronously after the report was saved; a failed sending is logged and
-    doesn't fail the save.
-  - **Signed link** per recipient: match + team + person, valid **14 days** (Symfony `UriSigner`), no login
-    needed and **no auto-login** (company mail scanners open links in advance; a forwarded e-mail would hand
-    over the account). Opening it never confirms (scanners make GET requests too): it shows a confirmation
-    page with the current report and the button "Resultat bestätigen" (POST, CSRF token). A forwarded e-mail
-    lets somebody else confirm in the recipient's name – accepted, it is information only.
-  - **On the match page** logged-in team members of a team that may confirm get the same button (their
-    person is the one confirming).
-  - **What is confirmed – the report's fingerprint**: a canonical serialization of the report's content
-    (`MatchReport`: lineup and doubles by player id, unknown/nobody played, every game's status and set
-    scores or set result, no-show, the date played in UTC, remarks; not the public note, venue or other match
-    data), prefixed with a format version (`v1:`) and hashed with SHA-256. The confirmation stores the
-    fingerprint and the serialization itself (**snapshot**: what was confirmed, for the TK in a dispute).
-    The button posts the fingerprint of the report shown; if the report changed meanwhile, the confirmation
-    is rejected and the current report shown with "Der Spielbericht wurde am … geändert".
-  - **Possible** until 14 days after the entry, while the match has a result. Matches without `entered_by`
-    (imported) or entered earlier never offer it – old and imported data show nothing.
-  - **Display** (match page; only confirmations that exist): "Bestätigt von *Name* (*Team*) am …" while the
-    fingerprint matches; "Bestätigt von *Name* (*Team*) am …, danach geändert" when the report changed since
-    (a change by the reporter or the TK) – any member of the team may then confirm the current version,
-    which replaces the team's confirmation (the audit log keeps the old one). A second member opening their
-    link after the team confirmed the current version sees "Bereits bestätigt von … am …". Two at the same
-    moment: one confirmation is stored, the other sees "bereits bestätigt". No e-mail to the other recipients
-    after a confirmation.
-  - ❓ **Objections** (the away club's objection within 7 days, above): undecided whether the app records them
-    (a second kind of answer of a team – "Einspruch" with a text – in the same confirmation, notifying the TK)
-    or they stay an e-mail to the TK. Until decided: outside the app; the model must not block it.
-- **Protests** (WR 34–37) and **fines** (Bussen, WR 38) are **handled outside the app** (not tracked). A match can carry a public note (e.g. "unter Protest", "Forfait").
+- **E-mail when a result is entered** (decided 2026-12-23, PLAN M26; replaces the optional confirmation planned on
+  2026-12-20): **information only** – the captains know that the result is entered, needn't enter it and can check
+  it. The app has **no confirmation and no objection**: confirming would make no difference to doing nothing, as a
+  result without an objection is final after 7 days anyway; the rare objections and protests are handled by
+  e-mail. The same for league and cup matches and tournament groups (§2.3):
+  - **Recipients**: the captains of both teams; for a team without a captain (cup teams) all its players. The
+    **person who entered the result is left out**; otherwise it doesn't matter who entered it (a captain, a
+    player, anybody else or the TK). Persons without an e-mail address are skipped, somebody who is a recipient for
+    both teams gets it once. One e-mail to all with the recipients in **BCC**, so the addresses aren't disclosed
+    to each other (greeting "Hallo zusammen"; the app's no-reply address in "To", without a copy delivered to it).
+  - **When**: right after the save that enters the result (also directly from a photo, or a no-show) – not after
+    later changes or TK corrections, and not once the season is over (old results completed by the TK). A failed
+    sending is logged and doesn't fail the save.
+  - **Content**: teams, date played, final result (games, sets), lineup, one line per game with the winner and
+    set scores, remarks, "Erfasst von … am …", a link to the match page (public, no login needed) and a note that
+    nothing needs to be done if the result is correct, otherwise to contact the TK by e-mail within 7 days
+    (WR 7.3). No contact data.
+- **Objections** (WR 7.3), **protests** (WR 34–37) and **fines** (Bussen, WR 38) are **handled outside the app** (not tracked). A match can carry a public note (e.g. "unter Protest", "Forfait").
 
 #### 2.2.4 Scoresheet photo recognition ("Spielbericht aus Foto erfassen")
 
@@ -598,6 +568,14 @@ for **individual tournaments** of players (singles now, doubles possible later);
     it (`completed_at`) and the TK's last change (`admin_changed_by/at`); the group page shows "Erfasst von … am
     …" / "Geändert von … (TK) am …", the button reads "Resultate erfassen" (nothing entered), "Bearbeiten (bis
     20.09. 19:30)" (open, with the deadline) or "Bearbeiten" (TK).
+- **E-mail when a group is complete** (decided 2026-12-23, PLAN M26): the same rules as for league and cup matches
+  (§2.2.3 "E-mail when a result is entered"), with these differences:
+  - **Recipients**: all players of the group, whatever their status, except the person whose save completed it.
+  - **When**: right after the save that completes the group (also by a status the TK sets, when no game is missing
+    any more), not for partial saves. Not again when a game is emptied and the group completed again after a user had
+    completed it (`completed_at` is already set).
+  - **Content**: tournament, category, round, group, date, the group table with the points of the round, one line per
+    game with the winner and set scores, a link to the group page and a note to report errors to the TK by e-mail.
 - **Points count once a group is complete** (all games between players who played are entered); until
   then its table is shown as provisional (decided 2026-12-07).
 - **Pages**: tournament overview (rounds and groups per category, cumulative ranking with the points per
@@ -882,7 +860,6 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `team` | competition_id, club_id, number (chosen by the club, strongest team = 1; unique per club and competition; may be changed), no slug (decided 2026-12-13: pages by id; the name is club short name + the league's team prefix + number, e.g. «Swiss Life 1», «RUAG Thun S1»), category_id?, group_id?, captain_person_id?, venue_id? (league), seed? (cup), withdrawn_at? | league and cup teams; registered and changed by the clubs until the regular registration deadline (not during the late registration period, which is for players only) and only while not yet assigned – all players required, venue and captain for league teams (cup teams have no captain) –; category/group assigned by the TK, after which only the TK changes the team |
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at, reminder_sent_at? | `?` team null = bye / not yet determined (cup) |
-| `match_confirmation` | match_id, team_id, confirmed_by_person_id, confirmed_at, fingerprint, snapshot (jsonb) | confirmation of a report by a team (2.2.3); unique (match, team); replaced when a newer version is confirmed (audited) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
 | `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at | photo the report was saved with (2.2.4); the TK can delete it |
 | `tournament_group_scoresheet` | tournament_group_id, file (private storage), uploaded_by, uploaded_at | the same for tournament groups (§2.3) |
@@ -974,7 +951,6 @@ players stay one record across regions and joint tournaments are possible later.
 | Public (anonymous) | Browse everything except personal contact data |
 | Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the games of any published tournament group – also partly, until 24 hours after its date or 30 minutes after the first entry, once complete 30 minutes after completing it (§2.3) – while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead). See contact data. |
 | Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
-| Team member (captain, regular player, or played for the team in the match) | **Confirm a match report** for the team (2.2.3) – logged in on the match page or without login via the signed link in the confirmation e-mail |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
 
@@ -1064,7 +1040,6 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |
 | `/match/{uuid}` | Match report (league or cup): date and venue with its full address (the name links to the venue on the club page; Google Maps link up to the day of the match – the same on the tournament group page); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten (bis 23:30)" (the user who entered it, 30 minutes) / "Bearbeiten" (TK) |
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
-| `/match/{uuid}/confirm` | Confirmation of the report by a team (2.2.3): GET with the signed parameters from the e-mail (team, person, expiry) shows the report and the button; POST (fingerprint, CSRF token) confirms – from the signed page or the match page (logged-in team member) |
 | `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs, grouped by region – not season-scoped |
 | `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{id}` used by match pages – venues have no slug, decided 2026-12-13), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |
