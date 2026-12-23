@@ -1,0 +1,25 @@
+{% import 'emails/_macros.txt.twig' as m %}
+Hallo zusammen
+
+Alle Resultate eurer Gruppe sind eingetragen:
+
+{{ title }}
+{{ group.round.competition.name }}, {{ group.round.name }}
+{% if group.scheduledAt %}{{ group.scheduledAt|date('d.m.Y H:i') }} Uhr
+{% endif %}
+
+{% for s in view.table %}
+{{ s.rank ? s.rank ~ '.' : '–' }} {{ view.entries[s.entry].player.person.fullName }}: Siege {{ s.record.wins }}, Sätze {{ s.record.setsWon }}:{{ s.record.setsLost }}{% if not final %}, Punkte {{ s.points }}{% endif %}
+
+{% endfor %}
+
+{% for item in view.games|filter(item => item.game) %}
+{{ item.home.player.person.fullName }} – {{ item.away.player.person.fullName }} {{ m.result(item.game) }}
+{% endfor %}
+
+Gruppe ansehen:
+{{ url }}
+
+Stimmen die Resultate, musst du nichts tun. Fehler meldest du per E-Mail der TK.
+Kontaktangaben der TK: {{ contact_url }}
+Auf diese E-Mail kannst du nicht antworten.

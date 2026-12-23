@@ -112,6 +112,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
 
         // Certain, no warnings and complete: saved, the user can still change it for 30 minutes.
         self::assertResponseRedirects($this->groupUrl());
+        self::assertEmailCount(1, message: 'The players are told');
         $this->client->enableProfiler();
         $this->client->followRedirect();
         self::assertNoMissingTranslations($this->client);

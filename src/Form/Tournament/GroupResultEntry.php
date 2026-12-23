@@ -6,6 +6,7 @@ namespace App\Form\Tournament;
 
 use App\Domain\Match\GameResult;
 use App\Domain\Match\InvalidScore;
+use App\Domain\ResultNotification\ResultNotifier;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Domain\Tournament\GroupResults;
 use App\Domain\Tournament\TournamentScoring;
@@ -26,7 +27,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Saves the results of a tournament group (SPEC §2.3) from the result form or directly from a photo of the sheet:
  * only the rows the user changed since loading the form (a row someone else changed meanwhile is a conflict);
  * outside live entry a user's save must leave the group complete; the save that completes it starts the user's
- * 30 minutes, the TK's saves are recorded as such. A photo the results were read from is kept with the group.
+ * 30 minutes, the TK's saves are recorded as such. The players are told by e-mail the first time the group is
+ * complete. A photo the results were read from is kept with the group.
  */
 final readonly class GroupResultEntry
 {
@@ -38,6 +40,7 @@ final readonly class GroupResultEntry
         private Security $security,
         private PendingScoresheets $pendingScoresheets,
         private RequestStack $requestStack,
+        private ResultNotifier $notifier,
     ) {}
 
     public function form(TournamentGroup $group, GroupResultData $data): FormInterface
@@ -67,6 +70,7 @@ final readonly class GroupResultEntry
             return GroupResultSave::failed($form);
         }
 
+        $completedBefore = null !== $group->completedAt;
         $completed = $this->record($group, $results);
 
         if (null !== $photo) {
@@ -74,6 +78,10 @@ final readonly class GroupResultEntry
         }
 
         $this->entityManager->flush();
+
+        if ($completed && !$completedBefore) {
+            $this->notifier->groupCompleted($group, $this->user());
+        }
 
         return GroupResultSave::saved($completed);
     }
@@ -120,9 +128,14 @@ final readonly class GroupResultEntry
             return false;
         }
 
+        $completedBefore = null !== $group->completedAt;
         $this->record($group, $results);
         $this->keepPhoto($group, $prefill);
         $this->entityManager->flush();
+
+        if (!$completedBefore) {
+            $this->notifier->groupCompleted($group, $this->user());
+        }
 
         return true;
     }

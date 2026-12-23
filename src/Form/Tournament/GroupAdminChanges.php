@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Form\Tournament;
 
 use App\Domain\Tournament\TournamentDraw;
+use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
 use App\Entity\TournamentGroup;
 use App\Entity\Venue;
@@ -40,10 +41,13 @@ final readonly class GroupAdminChanges
     }
 
     /**
+     * @return bool the group is complete for the first time (no game missing any more because of a status)
+     *
      * @throws \App\Domain\Tournament\TournamentImpossible without a date
      */
-    public function apply(TournamentGroup $group, GroupAdminData $data, ?AppUser $by): void
+    public function apply(TournamentGroup $group, GroupAdminData $data, ?AppUser $by): bool
     {
+        $completedBefore = null !== $group->completedAt || TournamentScoring::isComplete($group);
         $this->draw->schedule($group, $data->scheduledAt, $data->venue, $data->leader);
 
         foreach ($group->entries as $membership) {
@@ -52,5 +56,7 @@ final readonly class GroupAdminChanges
         }
 
         $group->markChangedByAdmin($by, $this->clock->now());
+
+        return !$completedBefore && TournamentScoring::isComplete($group);
     }
 }

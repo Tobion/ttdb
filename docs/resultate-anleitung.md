@@ -38,6 +38,10 @@ Nach dem Speichern kannst du den Spielbericht **30 Minuten** lang noch ändern (
 nur noch die TK – melde Fehler per E-Mail an die TK. Das Matchblatt auf Papier bewahrt der Platzclub bis
 Saisonende auf.
 
+Die Captains beider Mannschaften (im Cup die Spieler) erhalten eine E-Mail mit dem eingetragenen Resultat –
+ausser wer es selbst erfasst hat. Sie dient nur zur Information: Stimmt alles, ist nichts zu tun. Einsprachen sind
+innerhalb von 7 Tagen per E-Mail an die TK zu richten (WR Art. 7.3).
+
 ## Live am Tisch erfassen – auch ohne Internet
 
 Statt auf Papier kannst du die Resultate direkt während des Spielabends auf dem Handy oder Tablet eintragen.
@@ -110,6 +114,8 @@ Spieler, den Gruppenchef und die Spiele.
 - Die Schaltfläche zeigt die Frist an, z. B. «Bearbeiten (bis 20.09. 19:30)». Danach korrigiert nur noch die TK.
 
 Die Punkte der Gruppe zählen, sobald alle Spiele erfasst sind; bis dahin ist die Tabelle provisorisch.
+Sobald die Gruppe vollständig ist, erhalten ihre Spieler eine E-Mail mit Tabelle und Resultaten (ausser wer die
+letzten Resultate selbst erfasst hat).
 
 ## Fragen
 

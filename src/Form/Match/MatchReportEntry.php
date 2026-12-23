@@ -6,6 +6,7 @@ namespace App\Form\Match;
 
 use App\Domain\Match\MatchReporter;
 use App\Domain\Match\Side;
+use App\Domain\ResultNotification\ResultNotifier;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Entity\AppUser;
 use App\Entity\MatchScoresheet;
@@ -23,7 +24,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 /**
  * Saves a match report from the report form – or directly from a scoresheet photo whose reading is
  * certain (SPEC §2.2.4) – as the first entry, a change by the user who entered it (within 30 minutes) or
- * a TK correction (SPEC §2.2.3). A photo the report was read from is attached to the match.
+ * a TK correction (SPEC §2.2.3). The first entry is announced to the teams by e-mail.
+ * A photo the report was read from is attached to the match.
  */
 final readonly class MatchReportEntry
 {
@@ -34,6 +36,7 @@ final readonly class MatchReportEntry
         private FormFactoryInterface $formFactory,
         private ValidatorInterface $validator,
         private PendingScoresheets $pendingScoresheets,
+        private ResultNotifier $notifier,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private Security $security,
@@ -74,8 +77,9 @@ final readonly class MatchReportEntry
             return null;
         }
 
+        $firstEntry = !$match->hasResult();
         $bracketUpdated = match (true) {
-            !$match->hasResult() => $this->reporter->enter($match, $report, $user),
+            $firstEntry => $this->reporter->enter($match, $report, $user),
             $this->security->isGranted(MatchVoter::EDIT, $match) => $this->reporter->correct($match, $report, $user),
             null !== $user => $this->reporter->amend($match, $report, $user),
             default => throw new \LogicException('Only the TK or the user who entered it can change a report.'),
@@ -85,6 +89,10 @@ final readonly class MatchReportEntry
 
         if (null !== $photo) {
             $this->attachPhoto($match, $photo, $user);
+        }
+
+        if ($firstEntry) {
+            $this->notifier->matchEntered($match, $user);
         }
 
         return $bracketUpdated;

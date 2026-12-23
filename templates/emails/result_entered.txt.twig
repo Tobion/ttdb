@@ -1,0 +1,47 @@
+{% import 'emails/_macros.txt.twig' as m %}
+{% set match = report.match %}
+Hallo zusammen
+
+Das Resultat eures Spiels ist eingetragen:
+
+{{ title }}
+{{ match.competition.name }}{% if match.group %}, {{ match.group.name }}{% endif %}
+
+{% if match.scheduledAt %}{{ match.scheduledAt|date('d.m.Y H:i') }} Uhr
+{% endif %}
+{% if forfeit %}{{ forfeit }}
+{% endif %}
+{% if report.totals %}Sätze {{ report.totals.sets|join(':') }}{% if report.totals.balls %}, Bälle {{ report.totals.balls|join(':') }}{% endif %}
+
+{% endif %}
+{% if report.games is not empty %}
+{% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
+
+{{ team.name }}
+{% for row in report.lineups[side] %}
+{{ row.position }}: {{ m.names([row]) }}
+{% endfor %}
+{% if report.doubles[side] is defined %}
+Doppel: {{ m.names(report.doubles[side]) }}
+{% endif %}
+{% endfor %}
+
+{% for row in report.games %}
+{{ row.game.label }}: {{ m.names(row.home) }} – {{ m.names(row.away) }} {{ m.result(row.game) }}
+{% endfor %}
+{% endif %}
+{% if match.remarks %}
+
+Bemerkungen: {{ match.remarks }}
+{% endif %}
+{% if match.enteredBy and match.enteredAt %}
+
+Erfasst von {{ match.enteredBy.person.fullName }} am {{ match.enteredAt|date('d.m.Y H:i') }}
+{% endif %}
+
+Spielbericht ansehen:
+{{ url }}
+
+Stimmt das Resultat, musst du nichts tun. Sonst melde dich innert 7 Tagen per E-Mail bei der TK (Wettspielreglement 7.3).
+Kontaktangaben der TK: {{ contact_url }}
+Auf diese E-Mail kannst du nicht antworten.

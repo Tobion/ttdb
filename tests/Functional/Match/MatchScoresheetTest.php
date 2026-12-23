@@ -153,6 +153,7 @@ final class MatchScoresheetTest extends WebTestCase
         $this->upload();
 
         self::assertResponseRedirects($this->matchUrl());
+        self::assertEmailCount(1, message: 'The players are told, the teams have no captain');
         $match = refresh($this->fixture->match);
         self::assertSame(MatchStatus::Played, $match->status);
         self::assertSame([7, 3], [$match->homeGames, $match->awayGames]);

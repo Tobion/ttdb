@@ -1,0 +1,15 @@
+{# Plain text, not escaped: HTML e-mails have to escape the output with |e('html'). #}
+{# Names of the players in a slot list of the match report (MatchReportView), for the text and HTML version. #}
+{% macro names(slots) -%}
+    {% for slot in slots %}{{ slot.absent ? 'nicht angetreten' : (slot.player ? slot.player.person.fullName : 'Unbekannter Spieler') }}{% if not loop.last %} / {% endif %}{% endfor %}
+{%- endmacro %}
+
+{# "3:1 (11:5, 9:11, 11:8, 11:4)", "3:0 (w.o.)" or "nicht gespielt". #}
+{% macro result(game) -%}
+    {%- if game.status.value == 'not_played' -%}
+        nicht gespielt
+    {%- else -%}
+        {{ game.homeSets }}:{{ game.awaySets }}
+        {%- if game.status.value == 'walkover' %} (w.o.){% elseif game.setScores() is not empty %} ({{ game.setScores()|join(', ') }}){% endif -%}
+    {%- endif -%}
+{%- endmacro %}

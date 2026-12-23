@@ -969,8 +969,8 @@ offline entry"), in three independently useful steps:
   from the worker, offline save message, discard, autocomplete select, folded no-show, ask on a changed server
   state, group conflict. Still open: a check on real iOS Safari / Android Chrome devices.
 
-**M26 – E-mail when a result is entered** (planned 2026-12-20, reduced 2026-12-23 to the e-mail: no confirmation or
-objection in the app; SPEC §2.2.3 "E-mail when a result is entered", §2.3 "E-mail when a group is complete"):
+**M26 – E-mail when a result is entered** ✅ (done 2026-12-23; planned 2026-12-20, reduced to the e-mail: no
+confirmation or objection in the app; SPEC §2.2.3 "E-mail when a result is entered", §2.3 "E-mail when a group is complete"):
 - `src/Domain/ResultNotification/ResultNotifier` for matches and tournament groups: recipients (match: both
   captains, else the team's players; group: all its players) without the person who entered the result, without
   duplicates and persons without e-mail; one e-mail with the sender address in "To" and all of them as

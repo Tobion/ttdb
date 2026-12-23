@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Domain\Competition\CompetitionType;
+use App\Domain\ResultNotification\ResultNotifier;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Domain\Tournament\GroupEntryRules;
 use App\Domain\Tournament\GroupGameOrder;
@@ -50,6 +51,7 @@ final class TournamentController extends AbstractController
         private readonly TournamentGroupRepository $groups,
         private readonly GroupGameOrder $gameOrder,
         private readonly ScoresheetUploadForm $uploadForm,
+        private readonly ResultNotifier $notifier,
         private readonly PendingScoresheets $pendingScoresheets,
         private readonly ClockInterface $clock,
         private readonly GroupResultEntry $resultEntry,
@@ -208,8 +210,13 @@ final class TournamentController extends AbstractController
 
     private function saveAdminChanges(TournamentGroup $group, GroupAdminData $data): Response
     {
-        $this->adminChanges->apply($group, $data, $this->user());
+        $completed = $this->adminChanges->apply($group, $data, $this->user());
         $this->entityManager->flush();
+
+        if ($completed) {
+            $this->notifier->groupCompleted($group, $this->user());
+        }
+
         $this->addFlash('success', t('tournament.admin_saved'));
 
         return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);

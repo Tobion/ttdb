@@ -1,0 +1,43 @@
+{# A match result is entered (SPEC §2.2.3, ResultNotifier); text version: result_entered.txt.twig. #}
+{% extends 'emails/_layout.html.twig' %}
+{% import 'emails/_macros.txt.twig' as m %}
+
+{% block content %}
+    {% set match = report.match %}
+    {% set cell = 'padding:4px 8px 4px 0;border-bottom:1px solid #dde1e6;text-align:left;vertical-align:top;' %}
+    <p style="margin:0 0 16px;">Das Resultat eures Spiels ist eingetragen:</p>
+    <p style="margin:0 0 24px;padding:12px 16px;background:#f5f6f8;border-radius:6px;">
+        <strong>{{ title }}</strong><br>
+        {{ match.competition.name }}{% if match.group %}, {{ match.group.name }}{% endif %}
+        {% if match.scheduledAt %}<br>{{ match.scheduledAt|date('d.m.Y H:i') }} Uhr{% endif %}
+        {% if forfeit %}<br>{{ forfeit }}{% endif %}
+        {% if report.totals %}<br>Sätze {{ report.totals.sets|join(':') }}{% if report.totals.balls %}, Bälle {{ report.totals.balls|join(':') }}{% endif %}{% endif %}
+    </p>
+    {% if report.games is not empty %}
+        {% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
+            <p style="margin:0 0 16px;font-size:14px;">
+                <strong>{{ team.name }}</strong><br>
+                {% for row in report.lineups[side] %}{{ row.position }}: {{ m.names([row])|e('html') }}<br>{% endfor %}
+                {% if report.doubles[side] is defined %}Doppel: {{ m.names(report.doubles[side])|e('html') }}{% endif %}
+            </p>
+        {% endfor %}
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border-collapse:collapse;font-size:14px;">
+            {% for row in report.games %}
+                {% set winner = row.game.winner().value ?? null %}
+                <tr>
+                    <td style="{{ cell }}">{{ row.game.label }}</td>
+                    <td style="{{ cell }}{% if winner == 'home' %}font-weight:600;{% endif %}">{{ m.names(row.home)|e('html') }}</td>
+                    <td style="{{ cell }}{% if winner == 'away' %}font-weight:600;{% endif %}">{{ m.names(row.away)|e('html') }}</td>
+                    <td style="{{ cell }}">{{ m.result(row.game)|e('html') }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+    {% if match.remarks %}<p style="margin:0 0 16px;"><strong>Bemerkungen:</strong> {{ match.remarks|nl2br }}</p>{% endif %}
+    {% if match.enteredBy and match.enteredAt %}
+        <p style="margin:0 0 24px;font-size:14px;color:#5b626d;">Erfasst von {{ match.enteredBy.person.fullName }} am {{ match.enteredAt|date('d.m.Y H:i') }}</p>
+    {% endif %}
+{% endblock %}
+
+{% block button %}Spielbericht ansehen{% endblock %}
+{% block note %}Stimmt das Resultat, musst du nichts tun. Sonst melde dich innert 7 Tagen per E-Mail bei der TK (Wettspielreglement 7.3).{% endblock %}

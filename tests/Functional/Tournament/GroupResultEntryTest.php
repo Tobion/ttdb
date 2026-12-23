@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Tournament;
 
+use App\Domain\Match\GameResult;
+use App\Domain\Match\Side;
 use App\Domain\Tournament\CategoryAssignment;
+use App\Domain\Tournament\EntryStatus;
+use App\Domain\Tournament\GameOrder;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Factory\AppUserFactory;
 use App\Tests\Support\NoMissingTranslationsTrait;
+use App\Tests\Support\ResultMail;
 use App\Tests\Support\TournamentFixture;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -288,6 +293,110 @@ final class GroupResultEntryTest extends WebTestCase
         $this->client->loginUser($first);
         $this->client->submit($stale, [$this->field(1) => '3:1']);
         self::assertResponseRedirects($this->url());
+    }
+
+    #[Test]
+    public function thePlayersAreToldOnceWhenTheGroupIsComplete(): void
+    {
+        $user = AppUserFactory::createOne(['person' => $this->group->atPosition(1)->player->person]);
+        $this->client->loginUser($user);
+        $this->save([1 => '3:1', 2 => '3:0']);
+        self::assertEmailCount(0);
+
+        $this->save([3 => '1:3']);
+        self::assertEmailCount(1);
+        $email = ResultMail::assertSentTo(
+            [$this->group->atPosition(2)->player->person, $this->group->atPosition(3)->player->person],
+            'Resultate vollständig: Kategorie 1, Gruppe 1 vom 20.09.2027',
+            self::getMailerEvent(),
+        );
+        $url = $this->url();
+
+        foreach ([
+            "Kategorie 1, Gruppe 1\nRanglistenturnier, 1. Runde\n20.09.2027 19:30 Uhr\n",
+            $url . "\n",
+        ] as $expected) {
+            self::assertEmailTextBodyContains($email, $expected);
+        }
+
+        self::assertMatchesRegularExpression(
+            '/^1\. .+: Siege \d, Sätze \d:\d, Punkte \d+$/m',
+            (string) $email->getTextBody(),
+        );
+        self::assertMatchesRegularExpression('/^\d Alpha – \d (Alpha|Beta) \d:\d$/m', (string) $email->getTextBody());
+        self::assertEmailHtmlBodyContains($email, $url . '"');
+
+        // A change, and completing it again after emptying a game: no other e-mail.
+        $this->save([1 => '3:2']);
+        self::assertEmailCount(1);
+        $this->save([1 => '']);
+        $this->save([1 => '3:0']);
+        self::assertEmailCount(1);
+    }
+
+    #[Test]
+    public function thePlayersAreToldWhenTheTkCompletesTheGroup(): void
+    {
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->save([1 => '3:1', 2 => '3:0', 3 => '3:0']);
+
+        self::assertEmailCount(1);
+        ResultMail::assertSentTo(
+            [
+                $this->group->atPosition(1)->player->person,
+                $this->group->atPosition(2)->player->person,
+                $this->group->atPosition(3)->player->person,
+            ],
+            'Resultate vollständig: Kategorie 1, Gruppe 1 vom 20.09.2027',
+            self::getMailerEvent(),
+        );
+    }
+
+    #[Test]
+    public function thePlayersAreToldWhenAStatusCompletesTheGroup(): void
+    {
+        // Only the game between two of the players is entered, the third didn't turn up.
+        $absent = $this->group->atPosition(3);
+
+        foreach (GameOrder::pairs(3) as $index => [$home, $away]) {
+            if (3 === $home || 3 === $away) {
+                continue;
+            }
+
+            $this->group->recordGame($index + 1, $home, $away, GameResult::walkover(Side::Home, 3));
+        }
+
+        save($this->group);
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $status = 'group_admin[statuses][' . $absent->id->toRfc4122() . ']';
+
+        // Saved again, nothing changes: no other e-mail.
+        foreach (['completed', 'saved again'] as $step) {
+            $this->client->request('GET', $this->url('/edit'));
+            $this->client->submitForm('TK-Änderungen speichern', [$status => EntryStatus::Excused->value]);
+            self::assertResponseRedirects($this->url());
+            self::assertEmailCount(1, message: $step);
+        }
+    }
+
+    #[Test]
+    public function nobodyIsToldOnceTheSeasonIsOver(): void
+    {
+        self::mockTime(
+            $this->group
+                ->round
+                ->competition
+                ->season
+                ->endsOn
+                ->modify('+1 day'),
+        );
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+
+        $this->save([1 => '3:1', 2 => '3:0', 3 => '3:0']);
+
+        self::assertCount(3, $this->results());
+        self::assertEmailCount(0);
     }
 
     /**
