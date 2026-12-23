@@ -104,7 +104,7 @@ final class PersonCrudController extends DtoCrudController
             ->remove(Crud::PAGE_INDEX, Action::DELETE)
             ->disable(Action::BATCH_DELETE)
             ->update(Crud::PAGE_DETAIL, Action::DELETE, fn(Action $action): Action => $action->displayIf(
-                fn(Person $person): bool => $this->usesOf($person)->none(),
+                fn(Person $person): bool => $this->usesOf($person)->deletable(),
             ));
     }
 
@@ -116,7 +116,7 @@ final class PersonCrudController extends DtoCrudController
         if ($person instanceof Person) {
             $uses = $this->deletion->uses($person);
 
-            if (!$uses->none()) {
+            if (!$uses->deletable()) {
                 foreach (self::usesMessages($uses) as $message) {
                     $this->addFlash('danger', $message);
                 }
@@ -217,7 +217,7 @@ final class PersonCrudController extends DtoCrudController
     {
         $messages = [];
 
-        if (null !== $uses->player) {
+        if (null !== $uses->player && $uses->playerTookPart) {
             $messages[] = null === $uses->player->licenceNumber
                 ? t('person.delete_refused.player', domain: 'admin')
                 : t(

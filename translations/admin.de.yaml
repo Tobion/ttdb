@@ -157,8 +157,8 @@ person:
         licence: 'Lizenz %licence%'
         without_licence: ohne Lizenz
     delete_refused:
-        player: 'Die Person kann nicht gelöscht werden: Sie ist Spieler (mit Registrierungen und Spielen).'
-        licensed_player: 'Die Person kann nicht gelöscht werden: Sie ist Spieler mit Lizenz %licence%.'
+        player: 'Die Person kann nicht gelöscht werden: Sie ist Spieler mit Spielen, Mannschaften oder Turnieren.'
+        licensed_player: 'Die Person kann nicht gelöscht werden: Sie ist Spieler mit Lizenz %licence% und hat Spiele, Mannschaften oder Turniere.'
         account: 'Die Person kann nicht gelöscht werden: Sie hat ein Login-Konto (%email%).'
         captain: '{1}Die Person kann nicht gelöscht werden: Sie ist Captain eines Teams.|]1,Inf[Die Person kann nicht gelöscht werden: Sie ist Captain von %count% Teams.'
 

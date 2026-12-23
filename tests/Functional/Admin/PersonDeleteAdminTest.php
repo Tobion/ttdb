@@ -6,12 +6,17 @@ namespace App\Tests\Functional\Admin;
 
 use App\Domain\Audit\AuditAction;
 use App\Entity\AuditLog;
+use App\Entity\Classification;
 use App\Entity\LegacyImportKey;
 use App\Entity\Person;
+use App\Entity\Player;
+use App\Entity\PlayerRegistration;
 use App\Factory\AppUserFactory;
+use App\Factory\ClassificationFactory;
 use App\Factory\ClubFactory;
 use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
+use App\Factory\PlayerRegistrationFactory;
 use App\Factory\TeamFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -65,16 +70,46 @@ final class PersonDeleteAdminTest extends WebTestCase
     }
 
     #[Test]
-    public function aPlayerAccountOrCaptainCannotBeDeleted(): void
+    public function aPlayerWithOnlyRegistrationsIsDeletedAlong(): void
     {
-        $player = PlayerFactory::new()->withLicenceNumber(4711)->create()->person;
+        $player = PlayerFactory::new()->withLicenceNumber(4711)->create();
+        $registration = PlayerRegistrationFactory::createOne(['player' => $player]);
+        $classification = ClassificationFactory::createOne(['player' => $player]);
+        persist(LegacyImportKey::class, ['key' => 'zh:licence:4711', 'entityId' => $player->id]);
+        [$personId, $playerId] = [$player->person->id, $player->id];
+        [$registrationId, $classificationId] = [$registration->id, $classification->id];
+
+        $crawler = $this->client->request('GET', $this->detailUrl($player->person));
+        $delete = $crawler->filter('.action-delete');
+        self::assertCount(1, $delete, 'Only registrations: the person can be deleted');
+        $this->client->request('POST', (string) $delete->attr('href'), ['token' => $this->token($crawler)]);
+
+        self::assertResponseRedirects();
+        self::assertNull(repository(Person::class)->find($personId));
+        self::assertNull(repository(Player::class)->find($playerId));
+        self::assertNull(repository(PlayerRegistration::class)->find($registrationId));
+        self::assertNull(repository(Classification::class)->find($classificationId));
+        self::assertNull(repository(LegacyImportKey::class)->findOneBy(['entityId' => $playerId]));
+        self::assertNotNull(
+            repository(AuditLog::class)->findOneBy(['entityId' => $registrationId, 'action' => AuditAction::Delete]),
+            'The audit log keeps the deleted registration',
+        );
+    }
+
+    #[Test]
+    public function aPlayerWhoTookPartAnAccountOrACaptainCannotBeDeleted(): void
+    {
+        $licensed = PlayerFactory::new()->withLicenceNumber(4711)->create();
+        $regularTeam = TeamFactory::createOne();
+        flush_after(static fn() => $regularTeam->replacePlayers([$licensed]));
+        $player = $licensed->person;
         $account = AppUserFactory::createOne(['email' => 'konto@example.com'])->person;
         $captain = PersonFactory::createOne();
         $team = TeamFactory::createOne();
         flush_after(static fn() => $team->changeContact($captain, null));
 
         foreach ([
-            [$player,  'Sie ist Spieler mit Lizenz 4711.'],
+            [$player,  'Sie ist Spieler mit Lizenz 4711 und hat Spiele, Mannschaften oder Turniere.'],
             [$account, 'Sie hat ein Login-Konto (konto@example.com).'],
             [$captain, 'Sie ist Captain eines Teams.'],
         ] as [$person, $reason]) {
