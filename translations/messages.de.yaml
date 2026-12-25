@@ -258,9 +258,11 @@ match:
     no_date: Datum noch offen
     postponed_from: 'Verschoben vom %date%'
     date:
-        title: Termin eintragen
-        intro: 'Im Cup vereinbaren die beiden Mannschaften den Termin selbst. Tragt ihn hier ein, sobald ihr euch geeinigt habt: Er erscheint im Tableau und im Kalender, und die Spieler beider Mannschaften erhalten eine E-Mail.'
-        enter: Termin eintragen
+        title: Termin vereinbaren
+        intro: 'Im Cup vereinbaren die beiden Mannschaften den Termin selbst. Sobald er feststeht, erscheint er im Tableau und im Kalender.'
+        enter: Termin vereinbaren
+        direct: Schon geeinigt? Termin eintragen
+        direct_help: 'Zum Beispiel nach einem Telefongespräch. Der Termin gilt sofort, die Spieler beider Mannschaften erhalten eine E-Mail.'
         change: Termin ändern
         venue_help: Mit dem üblichen Spielabend des Vereins.
         other_venues: Weitere Spiellokale
@@ -268,8 +270,45 @@ match:
         saved: Der Termin wurde gespeichert.
         not_allowed: 'Den Termin eines offenen Cupspiels können nur die Spieler der beiden Mannschaften und die Club-Admins eintragen – ausser die TK hat ihn festgelegt.'
         contacts: Kontakt
-        sign_in_to_enter: ', um den Termin einzutragen (Spieler der beiden Mannschaften und Club-Admins).'
+        sign_in_to_enter: ', um den Termin zu vereinbaren (Spieler der beiden Mannschaften und Club-Admins).'
         back: Zurück zum Spiel
+    proposal:
+        new: Termine vorschlagen
+        change: Vorschlag ändern
+        counter: Andere Termine vorschlagen
+        intro: 'Schlagt der anderen Mannschaft einen oder mehrere Termine vor. Ihre Spieler erhalten eine E-Mail und können einen davon annehmen. Zeilen ohne Datum werden nicht berücksichtigt.'
+        replaces: Der neue Vorschlag ersetzt den bisherigen. Zeilen ohne Datum werden nicht berücksichtigt.
+        option: 'Termin %number%'
+        more: Weitere Termine
+        date: Datum
+        time: Zeit
+        note: Bemerkung
+        note_help: 'Freiwillig, z. B. «Halle erst ab 19 Uhr offen».'
+        send: Vorschlag senden
+        sent: 'Der Vorschlag wurde gespeichert. Die andere Mannschaft wird per E-Mail benachrichtigt.'
+        title: 'Terminvorschlag von %team%'
+        by: '%name%, %date%'
+        current_stands: Bis zu einer Einigung gilt der bisherige Termin.
+        accept: Annehmen
+        accepted: Der Termin ist vereinbart.
+        over: vorbei
+        none_suits: Keiner passt
+        decline: Vorschlag ablehnen
+        decline_help: 'Oder schlagt gleich unten andere Termine vor – das ersetzt diesen Vorschlag.'
+        declined: Der Vorschlag wurde abgelehnt.
+        was_declined: '%name% hat den Vorschlag von %team% am %date% abgelehnt: Keiner der Termine passt.'
+        withdraw: Vorschlag zurückziehen
+        withdrawn: Der Vorschlag wurde zurückgezogen.
+        view: Terminvorschlag ansehen
+        pending: '{1} %team% schlägt einen Termin vor.|]1,Inf[ %team% schlägt %count% Termine vor.'
+        impossible:
+            closed: Dieser Vorschlag ist nicht mehr offen.
+            date_passed: Dieser Termin ist schon vorbei.
+            match_closed: Der Termin dieses Spiels kann nicht mehr vereinbart werden.
+        warning:
+            blocked: 'Gesperrt: %reason%'
+            venue_full: '%venue% ist an diesem Tag schon besetzt.'
+            other_match: '%players%: an diesem Tag schon ein Spiel (%match%)'
     state:
         scheduled: offen
         played: gespielt

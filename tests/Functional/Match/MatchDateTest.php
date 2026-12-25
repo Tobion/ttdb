@@ -54,7 +54,7 @@ final class MatchDateTest extends WebTestCase
         $this->client->request('GET', $this->url());
         self::assertSelectorTextContains('.match-meta', 'Datum noch offen');
         $this->client->enableProfiler();
-        $this->client->clickLink('Termin eintragen');
+        $this->client->clickLink('Termin vereinbaren');
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         $this->submit('2027-10-20T19:30');
@@ -251,7 +251,7 @@ final class MatchDateTest extends WebTestCase
         $this->submit($date);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('form.form', $error);
+        self::assertSelectorTextContains('form[name="match_date"]', $error);
         self::assertNull(refresh($this->fixture->match)->scheduledAt);
         self::assertEmailCount(0);
     }

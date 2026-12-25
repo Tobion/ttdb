@@ -6,12 +6,15 @@ namespace App\Domain\MatchDate;
 
 use App\Domain\Notification\GroupMailer;
 use App\Entity\AppUser;
+use App\Entity\MatchDateProposal;
+use App\Entity\Team;
 use App\Entity\TeamMatch;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Tells the players of both cup teams about the date of their match (SPEC §2.4 "Arranging the date"), except the
- * person who entered it.
+ * E-mails about arranging the date of a cup match (SPEC §2.4 "Arranging the date"): a date to the players of both teams,
+ * proposals and answers to the players of the other team. Never to the person who caused it.
  */
 final readonly class MatchDateNotifier
 {
@@ -22,37 +25,92 @@ final readonly class MatchDateNotifier
 
     /**
      * @param \DateTimeImmutable|null $previous the date before, null if there was none
+     * @param bool $accepted a proposed date was accepted (otherwise: entered directly)
      */
-    public function agreed(TeamMatch $match, ?\DateTimeImmutable $previous, AppUser $by): void
+    public function agreed(TeamMatch $match, ?\DateTimeImmutable $previous, AppUser $by, bool $accepted = false): void
     {
-        $recipients = GroupMailer::recipients([
-            ...($match->homeTeam?->contactPersons() ?? []),
-            ...($match->awayTeam?->contactPersons() ?? []),
-        ], $by);
+        $moved = null !== $previous && $previous->getTimestamp() !== $match->scheduledAt?->getTimestamp();
+        $subject = match (true) {
+            $accepted => 'Termin vereinbart',
+            null === $previous => 'Termin eingetragen',
+            default => 'Termin geändert',
+        };
 
+        $this->send(
+            self::recipients([$match->homeTeam, $match->awayTeam], $by),
+            $match,
+            $subject,
+            'match_date_agreed',
+            [
+                'by' => $by->person->fullName,
+                'accepted' => $accepted,
+                'changed' => null !== $previous,
+                'previous' => $moved ? $previous : null,
+                'url' => $this->url('app_match_show', $match),
+            ],
+        );
+    }
+
+    public function proposed(MatchDateProposal $proposal, AppUser $by): void
+    {
+        $this->sendProposal($proposal, $proposal->answeringTeam(), $by, 'Terminvorschlag');
+    }
+
+    public function declined(MatchDateProposal $proposal, AppUser $by): void
+    {
+        $this->sendProposal($proposal, $proposal->team, $by, 'Kein Termin passt');
+    }
+
+    public function withdrawn(MatchDateProposal $proposal, AppUser $by): void
+    {
+        $this->sendProposal($proposal, $proposal->answeringTeam(), $by, 'Terminvorschlag zurückgezogen');
+    }
+
+    private function sendProposal(MatchDateProposal $proposal, ?Team $to, AppUser $by, string $subject): void
+    {
+        $this->send(self::recipients([$to], $by), $proposal->match, $subject, 'match_date_proposal', [
+            'by' => $by->person->fullName,
+            'proposal' => $proposal,
+            'url' => $this->url('app_match_dates', $proposal->match),
+        ]);
+    }
+
+    /**
+     * @param list<Team|null> $teams
+     *
+     * @return list<Address>
+     */
+    private static function recipients(array $teams, AppUser $by): array
+    {
+        $persons = [];
+
+        foreach ($teams as $team) {
+            $persons = [...$persons, ...($team?->contactPersons() ?? [])];
+        }
+
+        return GroupMailer::recipients($persons, $by);
+    }
+
+    /**
+     * @param list<Address> $recipients
+     * @param array<string, mixed> $context
+     */
+    private function send(array $recipients, TeamMatch $match, string $subject, string $template, array $context): void
+    {
         if ([] === $recipients) {
             return;
         }
 
         $title = sprintf('%s – %s', $match->homeTeam?->name, $match->awayTeam?->name);
-        $moved = null !== $previous && $previous->getTimestamp() !== $match->scheduledAt?->getTimestamp();
+        $this->mailer->send($recipients, $subject . ': ' . $title, $template, [
+            ...$context,
+            'title' => $title,
+            'match' => $match,
+        ]);
+    }
 
-        $this->mailer->send(
-            $recipients,
-            sprintf('%s: %s', null === $previous ? 'Termin eingetragen' : 'Termin geändert', $title),
-            'match_date_agreed',
-            [
-                'title' => $title,
-                'match' => $match,
-                'changed' => null !== $previous,
-                'previous' => $moved ? $previous : null,
-                'by' => $by->person->fullName,
-                'url' => $this->urlGenerator->generate(
-                    'app_match_show',
-                    ['id' => $match->id],
-                    UrlGeneratorInterface::ABSOLUTE_URL,
-                ),
-            ],
-        );
+    private function url(string $route, TeamMatch $match): string
+    {
+        return $this->urlGenerator->generate($route, ['id' => $match->id], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 }

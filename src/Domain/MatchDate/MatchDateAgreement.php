@@ -9,10 +9,11 @@ use App\Domain\Match\MatchStatus;
 use App\Entity\AppUser;
 use App\Entity\TeamMatch;
 use App\Entity\Venue;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Cup teams arrange the date of their match themselves (SPEC §2.4 "Arranging the date"). Who may do so and when:
+ * Cup teams enter a date they agreed on outside the app (SPEC §2.4 "Arranging the date"). Who may do so and when:
  * {@see \App\Security\Voter\MatchVoter::ARRANGE_DATE}.
  */
 final readonly class MatchDateAgreement
@@ -24,23 +25,49 @@ final readonly class MatchDateAgreement
     ) {}
 
     /**
-     * Enters a date the teams agreed on outside the app and tells them by e-mail; entering the current date and
-     * venue again does nothing. Flushes.
+     * Stores the date and tells the teams by e-mail; an open proposal ends. Entering the current date and venue again
+     * does nothing.
+     *
+     * @throws ProposalImpossible the date can't be arranged any more
      */
     public function enter(TeamMatch $match, \DateTimeImmutable $scheduledAt, ?Venue $venue, AppUser $by): void
     {
-        $previous = $match->scheduledAt;
+        $previous = null;
+        $changed = $this->entityManager->wrapInTransaction(function () use (
+            $match,
+            $scheduledAt,
+            $venue,
+            $by,
+            &$previous,
+        ): bool {
+            $this->entityManager->refresh($match, LockMode::PESSIMISTIC_WRITE);
 
-        if (
-            MatchStatus::Scheduled === $match->status
-            && $previous?->getTimestamp() === $scheduledAt->getTimestamp()
-            && $match->venue?->id->toRfc4122() === $venue?->id->toRfc4122()
-        ) {
-            return;
+            if (!$match->isDateArrangeable()) {
+                throw ProposalImpossible::matchClosed();
+            }
+
+            $previous = $match->scheduledAt;
+
+            if (self::isCurrent($match, $scheduledAt, $venue)) {
+                return false;
+            }
+
+            $this->scheduler->agreeDate($match, $scheduledAt, $venue, $by);
+
+            return true;
+        });
+
+        if ($changed) {
+            $this->notifier->agreed($match, $previous, $by);
         }
+    }
 
-        $this->scheduler->agreeDate($match, $scheduledAt, $venue, $by);
-        $this->entityManager->flush();
-        $this->notifier->agreed($match, $previous, $by);
+    private static function isCurrent(TeamMatch $match, \DateTimeImmutable $scheduledAt, ?Venue $venue): bool
+    {
+        return (
+            MatchStatus::Scheduled === $match->status
+            && $match->scheduledAt?->getTimestamp() === $scheduledAt->getTimestamp()
+            && $match->venue?->id->toRfc4122() === $venue?->id->toRfc4122()
+        );
     }
 }

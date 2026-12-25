@@ -11,9 +11,11 @@ use App\Entity\Category;
 use App\Entity\MatchGroup;
 use App\Entity\MatchScoresheet;
 use App\Entity\Person;
+use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
+use App\Entity\TeamPlayer;
 use App\Form\Schedule\ScheduleFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -119,6 +121,38 @@ final class TeamMatchRepository extends ServiceEntityRepository
         }
 
         return new VenueOccupancy($counts);
+    }
+
+    /**
+     * Published open matches in [from, to) of the teams the players are registered in, with these teams' players.
+     *
+     * @param list<Player> $players
+     *
+     * @return list<TeamMatch> by date
+     */
+    public function findOfPlayersBetween(array $players, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $query = $this
+            ->betweenTeamsInCurrentSeasons()
+            ->leftJoin('home.teamPlayers', 'htp')
+            ->leftJoin('away.teamPlayers', 'atp')
+            ->addSelect('htp', 'atp')
+            ->andWhere('m.status = :scheduled')
+            ->andWhere('m.scheduledAt >= :from AND m.scheduledAt < :to')
+            ->andWhere(
+                'EXISTS (SELECT 1 FROM '
+                . TeamPlayer::class
+                . ' tp WHERE (tp.team = home OR tp.team = away) AND tp.player IN (:players))',
+            )
+            ->setParameter('scheduled', MatchStatus::Scheduled)
+            ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATETIMETZ_IMMUTABLE)
+            ->setParameter('players', $players)
+            ->orderBy('m.scheduledAt', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
     }
 
     /**

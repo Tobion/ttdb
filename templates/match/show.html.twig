@@ -28,10 +28,14 @@
             )
     %}
     {% set can_arrange_date = is_granted('MATCH_ARRANGE_DATE', match) %}
+    {% set date_proposal = can_arrange_date ? match.openDateProposal() %}
+    {% if date_proposal %}
+        <p class="notes">{{ 'match.proposal.pending'|trans({'%team%': date_proposal.team.name, '%count%': date_proposal.options|length}) }}</p>
+    {% endif %}
     {% if edit_label or can_arrange_date %}
         <div class="actions">
             {% if can_arrange_date %}
-                <a class="button{{ match.scheduledAt ? ' button--secondary' }}" href="{{ path('app_match_dates', {id: match.id}) }}">{{ (match.scheduledAt ? 'match.date.change' : 'match.date.enter')|trans }}</a>
+                <a class="button{{ match.scheduledAt and not date_proposal ? ' button--secondary' }}" href="{{ path('app_match_dates', {id: match.id}) }}">{{ (date_proposal ? 'match.proposal.view' : (match.scheduledAt ? 'match.date.change' : 'match.date.enter'))|trans }}</a>
             {% endif %}
             {% if edit_label %}<a class="button{{ can_arrange_date and not match.scheduledAt ? ' button--secondary' }}" href="{{ path('app_match_edit', {id: match.id}) }}">{{ edit_label }}</a>{% endif %}
             {% if scoresheet_form %}

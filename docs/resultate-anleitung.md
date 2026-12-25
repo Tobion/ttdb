@@ -44,17 +44,22 @@ innerhalb von 7 Tagen per E-Mail an die TK zu richten (WR Art. 7.3).
 
 ## Cup: Termin vereinbaren
 
-Im Cup vereinbaren die beiden Mannschaften den Termin selbst – meistens schlägt die Heimmannschaft mehrere Termine
-vor. Bis wann eine Runde gespielt sein muss, steht unter «Hinweise» auf der Cup-Seite.
+Im Cup vereinbaren die beiden Mannschaften den Termin selbst. Bis wann eine Runde gespielt sein muss, steht unter
+«Hinweise» auf der Cup-Seite. Vereinbaren können ihn die Spieler beider Mannschaften und die Club-Admins der beiden
+Vereine: Öffne das Spiel im Tableau des Cups, melde dich an und wähle **«Termin vereinbaren»**.
 
-1. Öffne das Spiel im Tableau des Cups und melde dich an. Unter **«Kontakt»** stehen E-Mail und Telefon der Spieler
-   beider Mannschaften.
-2. Habt ihr euch geeinigt, wähle **«Termin eintragen»** und gib Datum, Zeit und Spiellokal ein. Das können die Spieler
-   beider Mannschaften und die Club-Admins der beiden Vereine.
-3. Die Spieler beider Mannschaften erhalten eine E-Mail. Der Termin erscheint im Tableau und im Kalender.
+1. **Termine vorschlagen**: Meistens beginnt die Heimmannschaft. Gib einen oder mehrere Termine mit Zeit und Spiellokal
+   ein und wähle **«Vorschlag senden»**. Die Spieler der anderen Mannschaft erhalten eine E-Mail.
+2. **Antworten**: Die andere Mannschaft wählt bei einem der Termine **«Annehmen»**. Passt keiner, schlägt sie andere
+   Termine vor oder lehnt unter **«Keiner passt»** ab. Hinweise bei den Terminen zeigen z. B. Ferien, ein besetztes
+   Spiellokal oder ein anderes Spiel eines Spielers.
+3. **Vereinbart**: Die Spieler beider Mannschaften erhalten eine E-Mail. Der Termin erscheint im Tableau und im Kalender.
 
-Mit **«Termin ändern»** könnt ihr ihn wieder verschieben. Hat die TK den Termin festgelegt (z. B. für den Finalabend),
-ändert ihn nur die TK.
+Habt ihr euch bereits geeinigt, z. B. am Telefon, trage den Termin unter **«Schon geeinigt? Termin eintragen»** direkt
+ein. E-Mail und Telefon der Spieler stehen beim Spiel unter **«Kontakt»**.
+
+Mit **«Termin ändern»** könnt ihr einen Termin verschieben; bis zu einer Einigung gilt der bisherige. Hat die TK den
+Termin festgelegt (z. B. für den Finalabend), ändert ihn nur die TK.
 
 ## Live am Tisch erfassen – auch ohne Internet
 

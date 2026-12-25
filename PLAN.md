@@ -1002,10 +1002,12 @@ steps:
      in the audit log).
    - `Domain/MatchDate` (`MatchDateAgreement`, `MatchDateNotifier`), `MatchDateController`, `MatchDateType` with all active
      venues in groups (`MatchVenueChoices`); `Domain/Notification/GroupMailer`: sending shared with `ResultNotifier`.
-2. **Proposals**: entities `MatchDateProposal` and `MatchDateOption` (partial unique index: one open per match), logic in
-   `src/Domain/MatchDate` (propose, accept, decline, withdraw; the acting team from the user; accepting
-   locks the proposal, so a replaced or answered one can't be accepted); prefill and warnings from `Venue`,
-   `BlockedDate`, `VenueOccupancy` and the players' league matches; e-mails for proposal, answer and agreement.
+2. **Proposals** ✅ (done 2026-12-25): entities `MatchDateProposal` and `MatchDateOption` (partial unique indexes: one open
+   per match, one accepted date per proposal), `MatchDateProposals` (propose, accept, decline, withdraw; every change locks
+   and reloads the match, so a replaced or answered proposal can't be accepted), `ActingTeam` (for which team a user
+   proposes), `MatchVoter::PROPOSE_DATE`, `MatchDateProposalVoter` (answer, withdraw), `MatchDateWarnings`; `TeamMatch` ends
+   an open proposal with a new date, a result, a cancellation or a changed pairing. The dates page has the open proposal,
+   the proposal form (six rows, the empty ones ignored) and the form for an agreed date.
 3. **Pairing e-mail**: when the bracket is published and when a winner advances (`CupAdvancement`), once per pairing; only in
    the rounds before the semi-finals.
 4. **Deadlines** (open, SPEC ❓): optional date per round, warning for later proposals, reminder without a date.
@@ -1016,6 +1018,9 @@ steps:
 
 ## Later versions (not in v1, design must not block them)
 
+- Date proposals for postponing league matches (idea 2026-12-25; the proposals aren't tied to the cup, the rules differ):
+  the other team has to accept (no direct entry), captains and club admins act, the TK is told by e-mail; 14 days or more
+  after the date the TK scheduled need its approval (WR 10), so that original date must be kept.
 - Legacy data import: planned as M16 (above).
 - Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
 - Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).

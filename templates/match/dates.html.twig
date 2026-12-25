@@ -9,15 +9,65 @@
 
     <h2>{{ 'match.date.title'|trans }}</h2>
     <p>{{ 'match.date.intro'|trans }}</p>
-    {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
-        {{ form_errors(form) }}
-        {{ form_row(form.scheduledAt) }}
-        {{ form_row(form.venue) }}
-        {{ form_rest(form) }}
-        <button type="submit" class="button">{{ 'match.date.save'|trans }}</button>
-    {{ form_end(form) }}
+
+    {% if proposal %}
+        {% include 'match/_date_proposal.html.twig' %}
+    {% elseif declined %}
+        <section class="notes">
+            <p>{{ 'match.proposal.was_declined'|trans({'%name%': declined.answeredBy ? declined.answeredBy.person.fullName : declined.answeringTeam().name, '%team%': declined.team.name, '%date%': declined.answeredAt|date('d.m.Y')}) }}</p>
+            {% if declined.answerNote %}<p>«{{ declined.answerNote|nl2br }}»</p>{% endif %}
+        </section>
+    {% endif %}
+
+    {% if proposal_form %}
+        {% set own = proposal and proposal.team.id == team.id %}
+        {%
+            set proposal_heading = (
+                own ? 'match.proposal.change' : (proposal ? 'match.proposal.counter' : 'match.proposal.new')
+            )|trans
+        %}
+        {# Answering comes first: the form for a new proposal is folded away while one is open. #}
+        <details class="date-section"{% if not proposal or proposal_form.vars.submitted %} open{% endif %}>
+            <summary>{{ proposal_heading }}</summary>
+            <p class="hint">{{ (proposal ? 'match.proposal.replaces' : 'match.proposal.intro')|trans }}</p>
+            {{ form_start(proposal_form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+                {{ form_errors(proposal_form) }}
+                {% for row in proposal_form.dates|slice(0, 3) %}{{ _self.date_row(row, loop.index) }}{% endfor %}
+                {% set more = proposal_form.dates|slice(3) %}
+                <details{% if more|filter(row => row.date.vars.value is not empty)|length > 0 %} open{% endif %}>
+                    <summary>{{ 'match.proposal.more'|trans }}</summary>
+                    <div class="form">{% for row in more %}{{ _self.date_row(row, loop.index + 3) }}{% endfor %}</div>
+                </details>
+                {{ form_row(proposal_form.note) }}
+                {{ form_rest(proposal_form) }}
+                <button type="submit" class="button">{{ 'match.proposal.send'|trans }}</button>
+            {{ form_end(proposal_form) }}
+        </details>
+    {% endif %}
+
+    <details class="date-section"{% if not proposal_form or form.vars.submitted %} open{% endif %}>
+        <summary>{{ 'match.date.direct'|trans }}</summary>
+        <p class="hint">{{ 'match.date.direct_help'|trans }}</p>
+        {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.scheduledAt) }}
+            {{ form_row(form.venue) }}
+            {{ form_rest(form) }}
+            <button type="submit" class="button">{{ 'match.date.save'|trans }}</button>
+        {{ form_end(form) }}
+    </details>
 
     {% include 'match/_cup_contacts.html.twig' %}
 
     <p><a href="{{ path('app_match_show', {id: match.id}) }}">{{ 'match.date.back'|trans }}</a></p>
 {% endblock %}
+
+{% macro date_row(row, number) %}
+    <fieldset class="date-option">
+        <legend>{{ 'match.proposal.option'|trans({'%number%': number}) }}</legend>
+        {{ form_errors(row) }}
+        {{ form_row(row.date) }}
+        {{ form_row(row.time) }}
+        {{ form_row(row.venue) }}
+    </fieldset>
+{% endmacro %}

@@ -674,10 +674,12 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     account** (no signed links, no access without login). The same group sees the proposals, makes them and answers
     them; everybody else sees only "Datum noch offen" until a date is agreed. Substitutes who are not
     registered in the cup team have no access.
-  - **Propose**: one or more dates, each with time and venue, and an optional note. Usually the home team starts, but
-    either team can. Weekday, start time and venue are prefilled from the home club's venue; all active
-    venues can be chosen, those of the home club listed first, then the away club's. Blocked dates, a full venue and league matches of the players on that day are shown as warnings and never prevent a proposal.
-    Only future dates within the season. At most **one open proposal per match**: a new one replaces it.
+  - **Propose**: one to six dates, each with time and venue, and an optional note. Usually the home team starts, but
+    either team can. Venue and start time are prefilled from the home club's venue (its weekday is shown with it); all
+    active venues can be chosen, those of the home club listed first, then the away club's. Blocked dates, a full venue
+    and other matches of the registered players on that day are shown as warnings with the proposed dates, to both
+    teams, and never prevent anything. Only future dates within the season. At most **one open proposal per match**: a
+    new one replaces it (the own one is prefilled to change it).
   - **Answer**: the other team accepts one of the dates, declines ("Keiner passt", optional note) or makes a
     counter-proposal. Nobody accepts the proposal of their **own team**; the proposing team can withdraw it. A person
     belonging to both sides (club admin when both teams are from the same club) can do both.
@@ -900,7 +902,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at, reminder_sent_at? | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
-| `match_date_proposal` | match_id, team_id (proposing team), proposed_by, proposed_at, note?, status (`Open`/`Accepted`/`Declined`/`Withdrawn`/`Replaced`), answered_by?, answered_at?, answer_note? | cup (§2.4), planned (M27); at most one open per match |
+| `match_date_proposal` | match_id, team_id (proposing team), proposed_by?, proposed_at, note?, status (`Open`/`Accepted`/`Declined`/`Withdrawn`/`Replaced`/`Ended` – no longer needed), answered_by?, answered_at?, answer_note? | cup (§2.4); at most one open per match |
 | `match_date_option` | proposal_id, starts_at, venue_id?, accepted | the dates of a proposal; at most one accepted |
 | `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at | photo the report was saved with (2.2.4); the TK can delete it |
 | `tournament_group_scoresheet` | tournament_group_id, file (private storage), uploaded_by, uploaded_at | the same for tournament groups (§2.3) |
@@ -1081,7 +1083,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |
 | `/match/{uuid}` | Match report (league or cup): date and venue with its full address (the name links to the venue on the club page; Google Maps link up to the day of the match – the same on the tournament group page); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten (bis 23:30)" (the user who entered it, 30 minutes) / "Bearbeiten" (TK) |
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
-| `/match/{uuid}/dates` | Cup, planned (M27): arrange the date – propose, answer, enter an agreed date (players and club admins of the two teams, TK; anonymous: login first, then back here) |
+| `/match/{uuid}/dates` | Cup: arrange the date – propose, answer, enter an agreed date (players and club admins of the two teams, TK; anonymous: login first, then back here) |
 | `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs, grouped by region – not season-scoped |
 | `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{id}` used by match pages – venues have no slug, decided 2026-12-13), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |

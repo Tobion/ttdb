@@ -183,6 +183,14 @@ final class Team
     }
 
     /**
+     * Whether the user arranges match dates for the team: its players and the admins of its club.
+     */
+    public function isRepresentedBy(AppUser $user): bool
+    {
+        return $user->isAdminOf($this->club) || $this->hasPlayer($user->person);
+    }
+
+    /**
      * @return list<Person>
      */
     private function playerPersons(): array

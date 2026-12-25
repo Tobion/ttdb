@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Security\Voter;
 
-use App\Domain\Competition\CompetitionType;
 use App\Domain\Match\MatchStatus;
+use App\Domain\MatchDate\ActingTeam;
 use App\Entity\AppUser;
-use App\Entity\Team;
 use App\Entity\TeamMatch;
 use Override;
 use Psr\Clock\ClockInterface;
@@ -23,6 +22,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * AMEND: the user who entered the report changes it within 30 minutes (SPEC §2.2.3, {@see TeamMatch::amendableUntil()});
  * ARRANGE_DATE: cup – the registered players of both teams, the admins of their clubs and the TK arrange the date as long
  * as there is no result and the TK has not set the date (SPEC §2.4);
+ * PROPOSE_DATE: the same for proposing dates to the other team – without the TK, which sets the date directly;
  * EDIT: the TK corrects results, sets forfeits and changes date/venue at any time.
  *
  * @extends Voter<string, TeamMatch>
@@ -34,6 +34,7 @@ final class MatchVoter extends Voter
     public const string REPORT_OPEN = 'MATCH_REPORT_OPEN';
     public const string AMEND = 'MATCH_AMEND';
     public const string ARRANGE_DATE = 'MATCH_ARRANGE_DATE';
+    public const string PROPOSE_DATE = 'MATCH_PROPOSE_DATE';
     public const string EDIT = 'MATCH_EDIT';
 
     public function __construct(
@@ -45,7 +46,15 @@ final class MatchVoter extends Voter
     {
         return in_array(
             $attribute,
-            [self::VIEW, self::REPORT, self::REPORT_OPEN, self::AMEND, self::ARRANGE_DATE, self::EDIT],
+            [
+                self::VIEW,
+                self::REPORT,
+                self::REPORT_OPEN,
+                self::AMEND,
+                self::ARRANGE_DATE,
+                self::PROPOSE_DATE,
+                self::EDIT,
+            ],
             strict: true,
         )
         && $subject instanceof TeamMatch;
@@ -83,28 +92,19 @@ final class MatchVoter extends Voter
         }
 
         if (self::ARRANGE_DATE === $attribute) {
-            return $this->canArrangeDate($subject, $user);
+            return $this->isDateOpen($subject) && ($user->tk || null !== ActingTeam::of($subject, $user));
+        }
+
+        if (self::PROPOSE_DATE === $attribute) {
+            return $this->isDateOpen($subject) && null !== ActingTeam::of($subject, $user);
         }
 
         return $this->isReportOpen($subject);
     }
 
-    private function canArrangeDate(TeamMatch $match, AppUser $user): bool
+    private function isDateOpen(TeamMatch $match): bool
     {
-        if (
-            CompetitionType::Cup !== $match->competition->type
-            || !$this->isReportOpen($match)
-            || $match->isDateFixed()
-        ) {
-            return false;
-        }
-
-        return $user->tk || self::belongsTo($match->homeTeam, $user) || self::belongsTo($match->awayTeam, $user);
-    }
-
-    private static function belongsTo(?Team $team, AppUser $user): bool
-    {
-        return null !== $team && ($user->isAdminOf($team->club) || $team->hasPlayer($user->person));
+        return $match->isDateArrangeable() && $this->isReportOpen($match);
     }
 
     private function isReportOpen(TeamMatch $match): bool

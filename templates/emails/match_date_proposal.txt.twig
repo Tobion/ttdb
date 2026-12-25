@@ -1,0 +1,37 @@
+{% set status = proposal.status.value %}
+Hallo zusammen
+
+{% if status == 'declined' %}
+{{ by }} hat euren Terminvorschlag für das Cupspiel abgelehnt: Keiner der Termine passt.
+{% elseif status == 'withdrawn' %}
+{{ by }} hat den Terminvorschlag von {{ proposal.team.name }} für euer Cupspiel zurückgezogen.
+{% else %}
+{{ by }} schlägt für euer Cupspiel {{ proposal.options|length == 1 ? 'einen Termin' : proposal.options|length ~ ' Termine' }} vor:
+{% endif %}
+
+{{ title }}
+{{ match.competition.name }}{% if match.category %}, {{ match.category.name }}{% endif %}
+
+{% if status == 'open' %}
+
+{% for option in proposal.options %}
+- {{ option.startsAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr{% if option.venue %}, {{ option.venue.name }}{% endif %}
+
+{% endfor %}
+{% endif %}
+{% set note = status == 'open' ? proposal.note : (status == 'declined' ? proposal.answerNote) %}
+{% if note %}
+
+Bemerkung: {{ note }}
+{% endif %}
+{% if match.scheduledAt %}
+
+Bis ihr euch auf einen neuen Termin einigt, gilt der bisherige: {{ match.scheduledAt|date('d.m.Y H:i') }} Uhr.
+{% endif %}
+
+{{ status == 'open' ? 'Vorschlag beantworten' : 'Termine vorschlagen' }}:
+{{ url }}
+
+Es genügt, wenn jemand aus der Mannschaft antwortet. Dafür brauchst du ein Konto; du erhältst es von der TK.
+Kontaktangaben der TK: {{ contact_url }}
+Auf diese E-Mail kannst du nicht antworten.

@@ -3,7 +3,7 @@
 
 {% block content %}
     {% set venue = match.venue %}
-    <p style="margin:0 0 16px;">{{ by }} hat den Termin eures Cupspiels {{ changed ? 'geändert' : 'eingetragen' }}:</p>
+    <p style="margin:0 0 16px;">{{ by }} hat {{ accepted ? 'einen vorgeschlagenen Termin für euer Cupspiel angenommen' : 'den Termin eures Cupspiels ' ~ (changed ? 'geändert' : 'eingetragen') }}:</p>
     <p style="margin:0 0 24px;padding:12px 16px;background:#f5f6f8;border-radius:6px;">
         <strong>{{ title }}</strong><br>
         {{ match.competition.name }}{% if match.category %}, {{ match.category.name }}{% endif %}<br>

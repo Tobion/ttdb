@@ -22,20 +22,19 @@ final class MatchDateData
     {
         $data = new self();
         $data->scheduledAt = $match->scheduledAt;
-        $data->venue = $match->venue;
-
-        if (null !== $match->scheduledAt) {
-            return $data;
-        }
-
-        foreach ($match->homeTeam?->club->venues ?? [] as $venue) {
-            if (!$venue->active) {
-                continue;
-            }
-
-            $data->venue ??= $venue;
-        }
+        $data->venue = null === $match->scheduledAt ? self::homeVenue($match) : $match->venue;
 
         return $data;
+    }
+
+    /**
+     * The home club's (first) active venue, null if it has none.
+     */
+    public static function homeVenue(TeamMatch $match): ?Venue
+    {
+        return array_find(
+            $match->homeTeam?->club->venues->toArray() ?? [],
+            static fn(Venue $venue): bool => $venue->active,
+        );
     }
 }

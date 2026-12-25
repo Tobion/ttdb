@@ -11,6 +11,7 @@ use App\Domain\Match\GameDefinition;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchStatus;
 use App\Domain\Match\Side;
+use App\Domain\MatchDate\ProposedDate;
 use App\Repository\TeamMatchRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -132,6 +133,11 @@ final class TeamMatch
     #[ORM\OrderBy(['number' => SortDirection::Ascending])]
     public private(set) Collection $games;
 
+    /** @var Collection<int, MatchDateProposal> cup: the dates the teams proposed to each other, oldest first */
+    #[ORM\OneToMany(targetEntity: MatchDateProposal::class, mappedBy: 'match', cascade: ['persist'])]
+    #[ORM\OrderBy(['proposedAt' => SortDirection::Ascending])]
+    public private(set) Collection $dateProposals;
+
     public function __construct(
         Competition $competition,
         ?Team $homeTeam,
@@ -151,6 +157,7 @@ final class TeamMatch
         $this->venue = $venue;
         $this->lineup = new ArrayCollection();
         $this->games = new ArrayCollection();
+        $this->dateProposals = new ArrayCollection();
     }
 
     public function placeInGroup(MatchGroup $group): void
@@ -208,6 +215,8 @@ final class TeamMatch
 
         $this->homeTeam = $homeTeam;
         $this->awayTeam = $awayTeam;
+
+        $this->endDateProposal();
 
         if ($this->dateAgreed) {
             $this->reschedule(null, null);
@@ -334,6 +343,7 @@ final class TeamMatch
         $this->awayGames = $this->games->filter(static fn(Game $game): bool => Side::Away === $game->winner())->count();
         $this->status = MatchStatus::Played;
         $this->forfeit = null;
+        $this->endDateProposal();
     }
 
     /**
@@ -405,6 +415,7 @@ final class TeamMatch
         if ($this->scheduledAt?->getTimestamp() !== $scheduledAt?->getTimestamp()) {
             $this->reminderSentAt = null;
             $this->dateAgreed = false;
+            $this->endDateProposal();
         }
 
         $this->scheduledAt = $scheduledAt;
@@ -421,21 +432,79 @@ final class TeamMatch
     }
 
     /**
+     * Cup: whether the two teams can (still) arrange the date themselves (SPEC §2.4).
+     */
+    public function isDateArrangeable(): bool
+    {
+        return (
+            CompetitionType::Cup === $this->competition->type
+            && null !== $this->homeTeam
+            && null !== $this->awayTeam
+            && !$this->hasResult()
+            && MatchStatus::Cancelled !== $this->status
+            && !$this->isDateFixed()
+        );
+    }
+
+    /**
+     * Cup: a team proposes dates to the other one. An open proposal has to be replaced first.
+     *
+     * @internal use {@see \App\Domain\MatchDate\MatchDateProposals::propose()}
+     *
+     * @param list<ProposedDate> $dates
+     */
+    public function proposeDates(
+        Team $team,
+        array $dates,
+        ?string $note,
+        AppUser $by,
+        \DateTimeImmutable $at,
+    ): MatchDateProposal {
+        if (!$this->isDateArrangeable() || null !== $this->openDateProposal()) {
+            throw new \LogicException('No dates can be proposed for this match now.');
+        }
+
+        if (!in_array($team, [$this->homeTeam, $this->awayTeam], strict: true)) {
+            throw new \InvalidArgumentException('Only the two teams of the match propose dates.');
+        }
+
+        $proposal = new MatchDateProposal($this, $team, $dates, $note, $by, $at);
+        $this->dateProposals->add($proposal);
+
+        return $proposal;
+    }
+
+    public function openDateProposal(): ?MatchDateProposal
+    {
+        return array_find(
+            $this->dateProposals->toArray(),
+            static fn(MatchDateProposal $proposal): bool => $proposal->isOpen(),
+        );
+    }
+
+    /**
+     * Only for cup matches: saves loading the proposals of league matches, which have none.
+     */
+    private function endDateProposal(): void
+    {
+        if (CompetitionType::Cup === $this->competition->type) {
+            $this->openDateProposal()?->end();
+        }
+    }
+
+    /**
      * Cup: the date and venue the two teams agreed on (SPEC §2.4); a postponed match is open again.
      *
      * @internal use {@see \App\Domain\Match\MatchScheduler::agreeDate()}, which keeps the history
      */
     public function agreeDate(\DateTimeImmutable $scheduledAt, ?Venue $venue): void
     {
-        if (CompetitionType::Cup !== $this->competition->type || null === $this->homeTeam || null === $this->awayTeam) {
-            throw new \LogicException('Only the two teams of a cup match agree on its date.');
-        }
-
-        if ($this->hasResult() || MatchStatus::Cancelled === $this->status || $this->isDateFixed()) {
-            throw new \LogicException('The date of this match cannot be arranged any more.');
+        if (!$this->isDateArrangeable()) {
+            throw new \LogicException('The teams cannot arrange the date of this match (any more).');
         }
 
         $this->reschedule($scheduledAt, $venue);
+        $this->endDateProposal();
         $this->dateAgreed = true;
         $this->status = MatchStatus::Scheduled;
     }
@@ -453,6 +522,7 @@ final class TeamMatch
         };
         $this->status = MatchStatus::Forfeit;
         $this->forfeit = $forfeit;
+        $this->endDateProposal();
     }
 
     public function postpone(): void
@@ -465,6 +535,7 @@ final class TeamMatch
     {
         $this->removeResult();
         $this->status = MatchStatus::Cancelled;
+        $this->endDateProposal();
     }
 
     /**

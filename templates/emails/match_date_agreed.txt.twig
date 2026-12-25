@@ -1,7 +1,7 @@
 {% set venue = match.venue %}
 Hallo zusammen
 
-{{ by }} hat den Termin eures Cupspiels {{ changed ? 'geändert' : 'eingetragen' }}:
+{{ by }} hat {{ accepted ? 'einen vorgeschlagenen Termin für euer Cupspiel angenommen' : 'den Termin eures Cupspiels ' ~ (changed ? 'geändert' : 'eingetragen') }}:
 
 {{ title }}
 {{ match.competition.name }}{% if match.category %}, {{ match.category.name }}{% endif %}
