@@ -126,6 +126,39 @@ final class MatchRescheduleTest extends WebTestCase
     }
 
     #[Test]
+    public function theContactDataOfBothCaptainsIsOnThePageForTheDates(): void
+    {
+        $this->homeCaptain->person->changeContact('captain@example.com', '079 123 45 67');
+        save($this->homeCaptain->person);
+        $this->client->loginUser($this->awayCaptain);
+        $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists('.match-contacts');
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', $this->url('/dates'));
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorCount(2, '.match-contacts article', 'the captains, not the players');
+        self::assertSelectorTextContains('.match-contacts', $this->homeCaptain->person->fullName);
+        self::assertSelectorTextContains('.match-contacts', 'Captain Heim 1');
+        self::assertSelectorExists('.match-contacts a[href="mailto:captain@example.com"]');
+        self::assertSelectorExists('.match-contacts a[href="tel:0791234567"]');
+        self::assertSelectorTextContains('.match-contacts', $this->awayCaptain->person->fullName);
+
+        // Without a captain the players' data stays hidden.
+        foreach ([$this->fixture->match->homeTeam, $this->fixture->match->awayTeam] as $team) {
+            self::assertNotNull($team);
+            $current = refresh($team);
+            $current->changeContact(null, $current->venue);
+            save($current);
+        }
+
+        $this->client->loginUser(AppUserFactory::createOne(['person' => $this->fixture->home[0]->person]));
+        $this->client->request('GET', $this->url('/dates'));
+        self::assertSelectorExists('form[name="match_date_proposal"]');
+        self::assertSelectorNotExists('.match-contacts');
+    }
+
+    #[Test]
     public function aDeclinedOrWithdrawnRequestKeepsTheDate(): void
     {
         AppUserFactory::new()->tk()->create();

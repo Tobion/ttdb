@@ -58,7 +58,7 @@ Vereine: Öffne das Spiel im Tableau des Cups, melde dich an und wähle **«Term
 3. **Vereinbart**: Die Spieler beider Mannschaften erhalten eine E-Mail. Der Termin erscheint im Tableau und im Kalender.
 
 Habt ihr euch bereits geeinigt, z. B. am Telefon, trage den Termin unter **«Schon geeinigt? Termin eintragen»** direkt
-ein. E-Mail und Telefon der Spieler stehen beim Spiel unter **«Kontakt»**.
+ein. E-Mail und Telefon der Spieler stehen auf derselben Seite unter **«Kontakt»**.
 
 ## Spiel verschieben (Meisterschaft und Cup)
 
@@ -72,7 +72,8 @@ können die Spieler und Captains beider Mannschaften und die Club-Admins der bei
    und Kalender sind angepasst. **Bis dahin gilt der bisherige Termin**, auch wenn niemand antwortet.
 
 Das gilt auch, wenn ihr euch schon am Telefon geeinigt habt: Eine Mannschaft fragt mit dem vereinbarten Termin an, die
-andere nimmt ihn an. Könnt ihr euch nicht einigen, wende dich an die TK.
+andere nimmt ihn an. E-Mail und Telefon der Captains (im Cup der Spieler) stehen auf der Seite
+**«Verschiebung anfragen»** unter **«Kontakt»**. Könnt ihr euch nicht einigen, wende dich an die TK.
 
 ## Live am Tisch erfassen – auch ohne Internet
 

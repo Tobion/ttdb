@@ -271,11 +271,13 @@ match:
         saved_after_deadline: 'Der Termin wurde gespeichert. Achtung: Die Runde ist bis %date% zu spielen.'
         not_allowed: 'Den Termin eines offenen Spiels können nur die Spieler und Captains der beiden Mannschaften und die Club-Admins vereinbaren.'
         contacts: Kontakt
+        contact_captain: 'Captain %team%'
+        contact_player: '%team%'
         sign_in_to_enter: ', um den Termin zu vereinbaren (Spieler und Captains der beiden Mannschaften, Club-Admins).'
         back: Zurück zum Spiel
     reschedule:
         title: Verschiebung anfragen
-        intro: 'Für dieses Spiel steht bereits ein Termin. Ein neuer gilt erst, wenn die andere Mannschaft ihn annimmt – auch wenn ihr euch schon geeinigt habt.'
+        intro: 'Für dieses Spiel steht bereits ein Termin. Ein neuer gilt erst, wenn die andere Mannschaft ihn annimmt.'
         no_agreement: 'Könnt ihr euch nicht einigen oder antwortet niemand?'
         contact_tk: An die TK wenden
         tk_edit: Als TK den Termin direkt ändern

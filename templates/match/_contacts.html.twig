@@ -1,0 +1,32 @@
+{#
+    On the page for the dates: contact data of both teams to arrange or move the date (SPEC §2.2.5, §2.4): the captains of league teams, the
+    players of cup teams (they have no captain). Logged-in users only, as long as the match is open. "match" is the
+    TeamMatch.
+#}
+{% if is_granted('CONTACT_DATA_VIEW') and is_granted('MATCH_REPORT_OPEN', match) %}
+    {% set cup = match.competition.type.value == 'cup' %}
+    {% set contacts = [] %}
+    {% for team in [match.homeTeam, match.awayTeam] %}
+        {%
+            for person in cup ? team.players()|map(player => player.person) : [team.captain]|filter(captain => captain)
+        %}
+            {% set contacts = contacts|merge([{team: team, person: person}]) %}
+        {% endfor %}
+    {% endfor %}
+    {% if contacts %}
+        <section class="match-contacts">
+            <h2>{{ 'match.date.contacts'|trans }}</h2>
+            <div class="season-cards season-cards--fill">
+                {% for contact in contacts %}
+                    {% set person = contact.person %}
+                    <article class="season-card">
+                        <h3>{{ person.fullName }}</h3>
+                        <p class="hint">{{ (cup ? 'match.date.contact_player' : 'match.date.contact_captain')|trans({'%team%': contact.team.name}) }}</p>
+                        {% if person.email %}<p><a href="mailto:{{ person.email }}">{{ person.email }}</a></p>{% endif %}
+                        {% for phone in [person.phoneMobile, person.phoneBusiness]|filter(phone => phone) %}<p><a href="tel:{{ phone|replace({' ': ''}) }}">{{ phone }}</a></p>{% endfor %}
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+{% endif %}

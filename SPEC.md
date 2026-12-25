@@ -464,6 +464,8 @@ already has a date:
 - **Already agreed outside the app**: one team requests the agreed date and the other accepts it. If nobody of the other
   team can (no account), or if they don't agree, they ask the TK; the page links to the contact page. There is no
   request to the TK inside the app.
+- **Contact data**: as for the cup (§2.4), the page for the dates (not the match page) shows the phone and e-mail of both
+  captains to those who can open it (teams without a captain: nothing).
 - **A wrongly entered date** is corrected the same way, by a request or by the TK.
 - **Who**: registered players and the captain (who need not be a player) of both teams and the club admins of both clubs.
   Substitutes who are not registered in the team have no access. The TK sees requests and changes the date in the
@@ -747,8 +749,8 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     pairing; a corrected result that changes the pairing sends a new one to the new pair (the team that dropped out
     gets none). Also to the person who entered the deciding result: they only learn the opponent here. Not for
     semi-finals, final and match for 3rd place, nor after the season.
-  - **Contact data**: the match page shows logged-in users the phone and e-mail of the players of both cup teams (they
-    have no captain and no team page) until there is a result.
+  - **Contact data**: the page for the dates (not the match page) shows the phone and e-mail of the players of both cup
+    teams (they have no captain and no team page) to those who can open it.
   - **No chat**: the notes and the contact data cover the rest.
   - **Rounds**: possible in every round. Only the e-mail when the pairing is known is limited to the rounds before the
     semi-finals, as the TK organises semi-finals and final (23.1).

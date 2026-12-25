@@ -62,7 +62,6 @@
     %}
         <p class="hint"><a href="{{ path('app_match_dates', {id: match.id}) }}" rel="nofollow">{{ 'match.sign_in_link'|trans }}</a>{{ 'match.date.sign_in_to_enter'|trans }}</p>
     {% endif %}
-    {% include 'match/_cup_contacts.html.twig' %}
 
     {%
         include 'scoresheet/_photos.html.twig' with {

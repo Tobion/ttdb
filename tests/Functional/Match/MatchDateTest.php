@@ -182,7 +182,7 @@ final class MatchDateTest extends WebTestCase
     {
         $this->client->request('GET', $this->url());
         self::assertSelectorExists(sprintf('a[href="%s"]', $this->url('/dates')));
-        self::assertSelectorNotExists('.cup-contacts');
+        self::assertSelectorNotExists('.match-contacts');
 
         $this->client->request('GET', $this->url('/dates'));
         self::assertResponseRedirects('/login');
@@ -271,20 +271,17 @@ final class MatchDateTest extends WebTestCase
     }
 
     #[Test]
-    public function loggedInUsersSeeTheContactDataOfBothTeamsWhileTheMatchIsOpen(): void
+    public function theContactDataOfBothTeamsIsOnThePageForTheDates(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->player());
         $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists('.match-contacts');
+        $this->client->request('GET', $this->url('/dates'));
 
         foreach ([...$this->fixture->home, ...$this->fixture->away] as $player) {
-            self::assertSelectorTextContains('.cup-contacts', $player->person->fullName);
-            self::assertSelectorTextContains('.cup-contacts', (string) $player->person->email);
+            self::assertSelectorTextContains('.match-contacts', $player->person->fullName);
+            self::assertSelectorTextContains('.match-contacts', (string) $player->person->email);
         }
-
-        $this->fixture->match->forfeit(Forfeit::Away);
-        save($this->fixture->match);
-        $this->client->request('GET', $this->url());
-        self::assertSelectorNotExists('.cup-contacts');
     }
 
     #[Test]
