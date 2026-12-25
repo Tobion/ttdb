@@ -162,6 +162,35 @@ final class Team
     }
 
     /**
+     * Whom to write to about the team: its captain, without one (cup teams) all its players.
+     *
+     * @return list<Person>
+     */
+    public function contactPersons(): array
+    {
+        return null !== $this->captain ? [$this->captain] : $this->playerPersons();
+    }
+
+    public function hasPlayer(Person $person): bool
+    {
+        foreach ($this->playerPersons() as $player) {
+            if ($player->id->equals($person->id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<Person>
+     */
+    private function playerPersons(): array
+    {
+        return array_map(static fn(Player $player): Person => $player->person, $this->players());
+    }
+
+    /**
      * Sets the regular players (league: up to 3) or the cup players (up to 2) in the given order.
      *
      * @param list<Player> $players

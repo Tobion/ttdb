@@ -1,0 +1,17 @@
+{# The date of a cup match is entered or changed (SPEC §2.4, MatchDateNotifier); text version: match_date_agreed.txt.twig. #}
+{% extends 'emails/_layout.html.twig' %}
+
+{% block content %}
+    {% set venue = match.venue %}
+    <p style="margin:0 0 16px;">{{ by }} hat den Termin eures Cupspiels {{ changed ? 'geändert' : 'eingetragen' }}:</p>
+    <p style="margin:0 0 24px;padding:12px 16px;background:#f5f6f8;border-radius:6px;">
+        <strong>{{ title }}</strong><br>
+        {{ match.competition.name }}{% if match.category %}, {{ match.category.name }}{% endif %}<br>
+        <strong>{{ match.scheduledAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr</strong>
+        {% if previous %}<br>bisher {{ previous|date('d.m.Y H:i') }} Uhr{% endif %}
+        {% if venue %}<br>{{ venue.name }}{% if venue.address.street %}, {{ venue.address.street }}{% endif %}{% if venue.address.city %}, {{ venue.address.zip }} {{ venue.address.city }}{% endif %}{% endif %}
+    </p>
+{% endblock %}
+
+{% block button %}Zum Spiel{% endblock %}
+{% block note %}Passt der Termin nicht, sprich dich mit der anderen Mannschaft ab. Einen neuen Termin tragt ihr auf der Seite des Spiels ein. Dafür brauchst du ein Konto; du erhältst es von der TK.{% endblock %}

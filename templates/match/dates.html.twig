@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+{% import 'match/_macros.html.twig' as m %}
+
+{% block title %}{{ 'match.date.title'|trans }} – {{ m.team_name(report.match.homeTeam) }} – {{ m.team_name(report.match.awayTeam) }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% set match = report.match %}
+    {% include 'match/_header.html.twig' %}
+
+    <h2>{{ 'match.date.title'|trans }}</h2>
+    <p>{{ 'match.date.intro'|trans }}</p>
+    {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.scheduledAt) }}
+        {{ form_row(form.venue) }}
+        {{ form_rest(form) }}
+        <button type="submit" class="button">{{ 'match.date.save'|trans }}</button>
+    {{ form_end(form) }}
+
+    {% include 'match/_cup_contacts.html.twig' %}
+
+    <p><a href="{{ path('app_match_show', {id: match.id}) }}">{{ 'match.date.back'|trans }}</a></p>
+{% endblock %}

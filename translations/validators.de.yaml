@@ -70,6 +70,9 @@ match:
     game_without_players: 'Auf beiden Seiten ist ein Spieler nicht angetreten: Spiel als «nicht gespielt» erfassen.'
     no_result_to_restore: Es ist kein Spielbericht erfasst.
     played_at_required: Bitte Datum und Zeit des Spiels angeben.
+    date_required: Bitte Datum und Zeit angeben.
+    date_in_past: Der Termin muss in der Zukunft liegen.
+    date_after_season: 'Der Termin muss vor dem Saisonende (%date%) liegen.'
     played_in_future: Das Spiel kann nicht in der Zukunft stattgefunden haben.
 
 tournament:

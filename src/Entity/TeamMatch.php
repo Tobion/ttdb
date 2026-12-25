@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Domain\Audit\Auditable;
+use App\Domain\Competition\CompetitionType;
 use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameDefinition;
 use App\Domain\Match\GameResult;
@@ -73,6 +74,12 @@ final class TeamMatch
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $scheduledAt;
+
+    /**
+     * Cup: the teams agreed on the date themselves (SPEC §2.4) and may change it; a date set by the TK is fixed for them.
+     */
+    #[ORM\Column]
+    public private(set) bool $dateAgreed = false;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
@@ -186,7 +193,8 @@ final class TeamMatch
     }
 
     /**
-     * Cup: the teams of a bracket match (filled as winners advance). Not after a result.
+     * Cup: the teams of a bracket match (filled as winners advance). Not after a result. A date agreed by the
+     * previous teams is dropped, one set by the TK stays.
      */
     public function pairCupTeams(?Team $homeTeam, ?Team $awayTeam): void
     {
@@ -200,6 +208,10 @@ final class TeamMatch
 
         $this->homeTeam = $homeTeam;
         $this->awayTeam = $awayTeam;
+
+        if ($this->dateAgreed) {
+            $this->reschedule(null, null);
+        }
     }
 
     /**
@@ -392,10 +404,40 @@ final class TeamMatch
     {
         if ($this->scheduledAt?->getTimestamp() !== $scheduledAt?->getTimestamp()) {
             $this->reminderSentAt = null;
+            $this->dateAgreed = false;
         }
 
         $this->scheduledAt = $scheduledAt;
         $this->venue = $venue;
+    }
+
+    /**
+     * Cup: whether the TK set the date, so the teams can't arrange another one. The date of a postponed match is no
+     * longer valid.
+     */
+    public function isDateFixed(): bool
+    {
+        return null !== $this->scheduledAt && !$this->dateAgreed && MatchStatus::Postponed !== $this->status;
+    }
+
+    /**
+     * Cup: the date and venue the two teams agreed on (SPEC §2.4); a postponed match is open again.
+     *
+     * @internal use {@see \App\Domain\Match\MatchScheduler::agreeDate()}, which keeps the history
+     */
+    public function agreeDate(\DateTimeImmutable $scheduledAt, ?Venue $venue): void
+    {
+        if (CompetitionType::Cup !== $this->competition->type || null === $this->homeTeam || null === $this->awayTeam) {
+            throw new \LogicException('Only the two teams of a cup match agree on its date.');
+        }
+
+        if ($this->hasResult() || MatchStatus::Cancelled === $this->status || $this->isDateFixed()) {
+            throw new \LogicException('The date of this match cannot be arranged any more.');
+        }
+
+        $this->reschedule($scheduledAt, $venue);
+        $this->dateAgreed = true;
+        $this->status = MatchStatus::Scheduled;
     }
 
     /**

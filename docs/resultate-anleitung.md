@@ -42,6 +42,20 @@ Die Captains beider Mannschaften (im Cup die Spieler) erhalten eine E-Mail mit d
 ausser wer es selbst erfasst hat. Sie dient nur zur Information: Stimmt alles, ist nichts zu tun. Einsprachen sind
 innerhalb von 7 Tagen per E-Mail an die TK zu richten (WR Art. 7.3).
 
+## Cup: Termin vereinbaren
+
+Im Cup vereinbaren die beiden Mannschaften den Termin selbst – meistens schlägt die Heimmannschaft mehrere Termine
+vor. Bis wann eine Runde gespielt sein muss, steht unter «Hinweise» auf der Cup-Seite.
+
+1. Öffne das Spiel im Tableau des Cups und melde dich an. Unter **«Kontakt»** stehen E-Mail und Telefon der Spieler
+   beider Mannschaften.
+2. Habt ihr euch geeinigt, wähle **«Termin eintragen»** und gib Datum, Zeit und Spiellokal ein. Das können die Spieler
+   beider Mannschaften und die Club-Admins der beiden Vereine.
+3. Die Spieler beider Mannschaften erhalten eine E-Mail. Der Termin erscheint im Tableau und im Kalender.
+
+Mit **«Termin ändern»** könnt ihr ihn wieder verschieben. Hat die TK den Termin festgelegt (z. B. für den Finalabend),
+ändert ihn nur die TK.
+
 ## Live am Tisch erfassen – auch ohne Internet
 
 Statt auf Papier kannst du die Resultate direkt während des Spielabends auf dem Handy oder Tablet eintragen.

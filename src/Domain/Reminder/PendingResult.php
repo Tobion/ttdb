@@ -6,7 +6,6 @@ namespace App\Domain\Reminder;
 
 use App\Entity\Person;
 use App\Entity\TeamMatch;
-use App\Entity\TeamPlayer;
 use App\Entity\TournamentGroup;
 
 /**
@@ -34,12 +33,6 @@ final readonly class PendingResult
     public static function ofMatch(TeamMatch $match): self
     {
         $home = $match->homeTeam ?? throw new \LogicException('A match without home team has no result to enter.');
-        $persons = null !== $home->captain
-            ? [$home->captain]
-            : array_map(
-                static fn(TeamPlayer $teamPlayer): Person => $teamPlayer->player->person,
-                $home->teamPlayers->getValues(),
-            );
 
         return new self(
             false,
@@ -50,7 +43,7 @@ final readonly class PendingResult
             'app_match_edit',
             $match->id->toRfc4122(),
             $match->reminderSentAt,
-            self::withEmail($persons),
+            self::withEmail($home->contactPersons()),
         );
     }
 

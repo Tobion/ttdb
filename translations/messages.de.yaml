@@ -257,6 +257,19 @@ match:
     cup_round: '%round%. Runde'
     no_date: Datum noch offen
     postponed_from: 'Verschoben vom %date%'
+    date:
+        title: Termin eintragen
+        intro: 'Im Cup vereinbaren die beiden Mannschaften den Termin selbst. Tragt ihn hier ein, sobald ihr euch geeinigt habt: Er erscheint im Tableau und im Kalender, und die Spieler beider Mannschaften erhalten eine E-Mail.'
+        enter: Termin eintragen
+        change: Termin ändern
+        venue_help: Mit dem üblichen Spielabend des Vereins.
+        other_venues: Weitere Spiellokale
+        save: Termin speichern
+        saved: Der Termin wurde gespeichert.
+        not_allowed: 'Den Termin eines offenen Cupspiels können nur die Spieler der beiden Mannschaften und die Club-Admins eintragen – ausser die TK hat ihn festgelegt.'
+        contacts: Kontakt
+        sign_in_to_enter: ', um den Termin einzutragen (Spieler der beiden Mannschaften und Club-Admins).'
+        back: Zurück zum Spiel
     state:
         scheduled: offen
         played: gespielt

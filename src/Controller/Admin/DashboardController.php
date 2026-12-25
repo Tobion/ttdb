@@ -10,6 +10,7 @@ use App\Entity\Season;
 use App\Query\ScoresheetUsageQuery;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\SeasonRepository;
+use App\Repository\TeamMatchRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
@@ -35,6 +36,7 @@ final class DashboardController extends AbstractDashboardController
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
         private readonly ScoresheetUsageQuery $scoresheetUsage,
         private readonly OverdueResults $overdueResults,
+        private readonly TeamMatchRepository $matches,
         private readonly ClockInterface $clock,
         #[Autowire(env: 'bool:TEST_SITE')]
         private readonly bool $testSite,
@@ -65,6 +67,7 @@ final class DashboardController extends AbstractDashboardController
         return $this->render('admin/dashboard.html.twig', [
             'current_seasons' => $current,
             'overdue_results' => $this->overdueResults->all(),
+            'undated_cup_matches' => $this->matches->findCupMatchesWithoutDate(),
             'scoresheets' => [
                 'recent' => $this->scoresheetUsage->since($this->clock->now()->modify('-30 days')),
                 'total' => $this->scoresheetUsage->since(null),

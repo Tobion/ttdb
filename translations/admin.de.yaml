@@ -51,6 +51,14 @@ dashboard:
         not_reminded: noch nicht erinnert
         no_email: keine E-Mail-Adresse
         enter: Eintragen
+    undated:
+        title: Cupspiele ohne Termin
+        help: Spiele der aktuellen Saisons, deren Mannschaften feststehen, aber noch keinen Termin eingetragen haben.
+        none: Alle Cupspiele mit bekannten Mannschaften haben einen Termin.
+        match: Spiel
+        competition: Wettbewerb
+        round: '%round%. Runde'
+        open: Ansehen
 
 page:
     new: '%entity% erfassen'

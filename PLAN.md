@@ -990,6 +990,30 @@ confirmation or objection in the app; SPEC §2.2.3 "E-mail when a result is ente
   completing again sends none. Both – e-mail content and link, season over, failed mail transport doesn't fail the
   save.
 
+**M27 – Cup: arranging the match date** (planned 2026-12-25, SPEC §2.4 "Arranging the date"), in independently useful
+steps:
+1. **Contacts and agreed date** ✅ (done 2026-12-25): phone and e-mail of both teams' players on the cup match page (`CONTACT_DATA_VIEW`);
+   `/match/{uuid}/dates` with the form for an agreed date and venue; `MatchVoter::ARRANGE_DATE` (published cup match
+   with two teams, any round, no result, no date set by the TK, season not over; registered players,
+   club admins of both clubs, TK); saving through `MatchScheduler::reschedule()`; e-mail to the other team; dashboard
+   list of the cup matches without a date.
+   - `TeamMatch::dateAgreed`: whether the teams agreed the date; the TK changing the date clears it, a changed pairing
+     (`pairCupTeams()`) drops only an agreed date (not in the schedule history: the new pairing wasn't postponed; it is
+     in the audit log).
+   - `Domain/MatchDate` (`MatchDateAgreement`, `MatchDateNotifier`), `MatchDateController`, `MatchDateType` with all active
+     venues in groups (`MatchVenueChoices`); `Domain/Notification/GroupMailer`: sending shared with `ResultNotifier`.
+2. **Proposals**: entities `MatchDateProposal` and `MatchDateOption` (partial unique index: one open per match), logic in
+   `src/Domain/MatchDate` (propose, accept, decline, withdraw; the acting team from the user; accepting
+   locks the proposal, so a replaced or answered one can't be accepted); prefill and warnings from `Venue`,
+   `BlockedDate`, `VenueOccupancy` and the players' league matches; e-mails for proposal, answer and agreement.
+3. **Pairing e-mail**: when the bracket is published and when a winner advances (`CupAdvancement`), once per pairing; only in
+   the rounds before the semi-finals.
+4. **Deadlines** (open, SPEC ❓): optional date per round, warning for later proposals, reminder without a date.
+- Help: `docs/resultate-anleitung.md` (arranging the date), `docs/tk-anleitung.md` (accounts for cup players, dashboard).
+- Tests: who may see, propose and answer (own team's proposal, other cup team, substitute, anonymous, club admin of
+  both teams); replaced and already answered proposal; TK date locks; changed pairing; no pairing e-mail for a semi-final; e-mails; calendar feed
+  and reminder work with an agreed date.
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

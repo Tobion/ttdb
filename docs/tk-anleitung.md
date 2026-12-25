@@ -169,6 +169,10 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
      **«Heim/Gast tauschen»** pro Spiel.
    - **«Veröffentlichen»**: Der Cup wird öffentlich. Setzliste und Tableau sind dann fest; die Sieger
      rücken mit dem Spielbericht automatisch in die nächste Runde vor.
+4. **Termine**: Die Mannschaften vereinbaren sie selbst und tragen sie beim Spiel ein. Dafür braucht mindestens ein
+   Spieler pro Mannschaft (oder der Club-Admin) ein **Konto**. Die Übersicht der Administration zeigt die **«Cupspiele
+   ohne Termin»**. Ein Termin, den du unter **«TK-Verwaltung»** setzt (z. B. Finalabend), ist fest: Die Mannschaften
+   können ihn nicht ändern.
 
 ## 7. Ranglistenturnier (RLT)
 

@@ -49,9 +49,9 @@ final readonly class CupDrawFixture
             $this->entityManager->flush();
         }
 
-        // Second round: dated, not played yet.
+        // Second round, not played yet: dated except the last match, whose teams still have to arrange the date.
         foreach ($this->matches->findBy(['category' => $published, 'cupRound' => 2]) as $index => $match) {
-            if (!(null !== $match->homeTeam && null !== $match->awayTeam)) {
+            if (null === $match->homeTeam || null === $match->awayTeam || 1 === $index) {
                 continue;
             }
 

@@ -1,0 +1,25 @@
+{#
+    Contact data of the players of both cup teams (no captain, no team page) to arrange the date (SPEC §2.4):
+    logged-in users only, as long as the match is open. "match" is the TeamMatch.
+#}
+{%
+    if match.competition.type.value == 'cup' and is_granted('CONTACT_DATA_VIEW')
+        and is_granted('MATCH_REPORT_OPEN', match)
+%}
+    <section class="cup-contacts">
+        <h2>{{ 'match.date.contacts'|trans }}</h2>
+        <div class="season-cards season-cards--fill">
+            {% for team in [match.homeTeam, match.awayTeam] %}
+                {% for player in team.players() %}
+                    {% set person = player.person %}
+                    <article class="season-card">
+                        <h3>{{ person.fullName }}</h3>
+                        <p class="hint">{{ team.name }}</p>
+                        {% if person.email %}<p><a href="mailto:{{ person.email }}">{{ person.email }}</a></p>{% endif %}
+                        {% for phone in [person.phoneMobile, person.phoneBusiness]|filter(phone => phone) %}<p><a href="tel:{{ phone|replace({' ': ''}) }}">{{ phone }}</a></p>{% endfor %}
+                    </article>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}

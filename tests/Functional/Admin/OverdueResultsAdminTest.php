@@ -49,4 +49,27 @@ final class OverdueResultsAdminTest extends WebTestCase
             $fixture->match->id->toRfc4122(),
         ));
     }
+
+    #[Test]
+    public function dashboardListsCupMatchesWithoutADate(): void
+    {
+        $client = self::createClient();
+        self::mockTime('2027-09-01 12:00');
+        $fixture = new MatchFixture(cup: true);
+        $client->loginUser(AppUserFactory::new()->tk()->create());
+        $client->request('GET', '/admin');
+        self::assertSelectorNotExists('.undated-cup-matches');
+
+        $fixture->match->reschedule(null, null);
+        save($fixture->match);
+        $client->enableProfiler();
+        $client->request('GET', '/admin');
+
+        self::assertNoMissingTranslations($client);
+        self::assertSelectorTextContains('.undated-cup-matches', 'CupHeim 1 – CupGast 1');
+        self::assertSelectorExists(sprintf(
+            '.undated-cup-matches a[href="/match/%s"]',
+            $fixture->match->id->toRfc4122(),
+        ));
+    }
 }
