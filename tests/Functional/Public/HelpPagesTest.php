@@ -101,6 +101,7 @@ final class HelpPagesTest extends WebTestCase
 
         $client->request('GET', '/help/results');
         self::assertSelectorExists('.guide img[src^="/assets/guide/match-report-"][alt]');
+        self::assertSelectorExists('.guide img[src^="/assets/guide/match-dates-"][alt]');
     }
 
     /**

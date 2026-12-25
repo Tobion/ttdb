@@ -579,7 +579,7 @@ TK guide: `docs/tk-anleitung.md`, shown in the admin under «Anleitung» (`/admi
 the season form corrected on the way: teams until the Meldeschluss, players until the Nachmeldeschluss).
 Club admin guide: `docs/club-admin-anleitung.md` (login, players, teams, tournaments, venues, club
 details, match reports, calendars), shown as tab «Anleitung» in the club administration; both guides
-read by `GuideReader` from `docs/`. Screenshots (21, one per feature, desktop width, dev data) in `assets/guide/`,
+read by `GuideReader` from `docs/`. Screenshots (22, one per feature, desktop width, dev data) in `assets/guide/`,
 regenerated on demand with `make screenshots` (`tools/screenshots/`, Playwright in Docker).
 **Open – go-live checklist:**
 1. Server and domain: order the VPS Lite, domain/DNS (A/AAAA), mailbox `noreply@` with SPF/DKIM/DMARC,

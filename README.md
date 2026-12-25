@@ -63,6 +63,6 @@ Links are written so they work on GitHub too: screenshots as `../assets/guide/�
 `resultate-anleitung.md`, app pages as `https://matchblatt.online/…` – the app turns them into its asset,
 `/help/…` and own URLs (`GuideReader`).
 
-Screenshots (`assets/guide/`, one per feature) are regenerated with `make screenshots` against the running
+Screenshots (`assets/guide/`, one per feature) are regenerated with `make screenshots` (a single one: `make screenshots only=match-dates`) against the running
 dev stack with the dev fixtures (Playwright in Docker, logs in via the Mailpit login link; on demand only,
 not in CI). After UI changes, rerun it and check the images before committing.

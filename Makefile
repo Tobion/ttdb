@@ -47,10 +47,10 @@ fix: ## Apply safe lint fixes, then auto-format PHP and Twig
 	$(PHP) vendor/bin/mago format
 	$(PHP) vendor/bin/mago twig:fmt templates
 
-screenshots: ## Regenerate the guide screenshots in assets/guide (dev stack with `make fixtures` running)
+screenshots: ## Regenerate the guide screenshots in assets/guide, all or e.g. only=match-dates (dev stack with `make fixtures` running)
 	tools/screenshots/urls.sh > tools/screenshots/urls.json
 	docker run --rm --network host --user $$(id -u):$$(id -g) -e HOME=/tmp -e LANG=de_CH.UTF-8 -e LANGUAGE=de_CH:de -v $(CURDIR):/work -w /work/tools/screenshots \
-		mcr.microsoft.com/playwright:v1.58.0-noble sh -c 'npm install --no-audit --no-fund --silent && node screenshots.mjs'
+		mcr.microsoft.com/playwright:v1.58.0-noble sh -c 'npm install --no-audit --no-fund --silent && node screenshots.mjs $(only)'
 
 legacy-load: ## Load the old apps' SQL exports (reference/previous_data/*.sql) into MariaDB: one database per season (Bern: legacy_be…)
 	$(COMPOSE) --profile legacy up -d --wait legacy-database

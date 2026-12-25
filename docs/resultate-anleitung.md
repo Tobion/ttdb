@@ -71,6 +71,10 @@ können die Spieler und Captains beider Mannschaften und die Club-Admins der bei
 3. Nimmt die andere Mannschaft einen Termin an, gilt er sofort: Beide Mannschaften und die TK erhalten eine E-Mail, Spielplan
    und Kalender sind angepasst. **Bis dahin gilt der bisherige Termin**, auch wenn niemand antwortet.
 
+Die Seite sieht gleich aus wie beim Vereinbaren eines Cuptermins:
+
+![Verschiebung anfragen: neue Termine mit Zeit und Spiellokal vorschlagen](../assets/guide/match-dates.png)
+
 Das gilt auch, wenn ihr euch schon am Telefon geeinigt habt: Eine Mannschaft fragt mit dem vereinbarten Termin an, die
 andere nimmt ihn an. E-Mail und Telefon der Captains (im Cup der Spieler) stehen auf der Seite
 **«Verschiebung anfragen»** unter **«Kontakt»**. Könnt ihr euch nicht einigen, wende dich an die TK.
