@@ -109,7 +109,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 3. **«Gruppen»**: pro Kategorie eine oder mehrere Gruppen (z. B. «Gruppe A1») mit dem **Regelwerk**
    (Firmensport oder STT) für die Tabelle.
 4. **«Mannschaften»**: Die Vereine erfassen ihre Mannschaften mit Stammspielern, Spiellokal und Captain
-   bis zum Meldeschluss. Die TK teilt jede Mannschaft mit **«Bearbeiten»** einer **Kategorie** und **Gruppe**
+   bis zum Meldeschluss. Captain kann dabei nur ein gemeldeter Spieler des Vereins sein; mit **«Bearbeiten»** kannst
+   du auch eine andere Person einsetzen. Die TK teilt jede Mannschaft mit **«Bearbeiten»** einer **Kategorie** und **Gruppe**
    zu (Auf- und Abstieg nach der Schlusstabelle der Vorsaison, die öffentlich bei der Meisterschaft der
    Vorsaison steht). Ab der Zuteilung kann der Verein die Mannschaft nicht mehr ändern. Der Filter
    **«Verein»** hilft beim Kontrollieren (höchstens 2 Mannschaften eines Vereins pro Kategorie ausser in der

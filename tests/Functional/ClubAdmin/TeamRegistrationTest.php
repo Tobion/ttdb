@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
@@ -51,7 +52,6 @@ final class TeamRegistrationTest extends WebTestCase
         $season = SeasonFactory::new()->forYear(2027)->current()->create();
         $this->club = ClubFactory::createOne(['slug' => 'muster', 'shortName' => 'Muster']);
         $this->venue = VenueFactory::createOne(['club' => $this->club]);
-        $this->captain = PersonFactory::createOne();
         $this->league = CompetitionFactory::createOne(['season' => $season]);
         $this->cup = CompetitionFactory::new()->cup()->create(['season' => $season]);
 
@@ -62,6 +62,7 @@ final class TeamRegistrationTest extends WebTestCase
             ])->player;
         }
 
+        $this->captain = $this->players[5]->person;
         $this->client->loginUser(AppUserFactory::new()->adminOf($this->club)->create());
     }
 
@@ -119,6 +120,39 @@ final class TeamRegistrationTest extends WebTestCase
             static fn(Player $player): string => $player->person->fullName,
             [$this->players[3], $this->players[4], $this->players[5]],
         )));
+    }
+
+    #[Test]
+    public function theCaptainIsAPlayerOfTheClub(): void
+    {
+        $other = PlayerRegistrationFactory::createOne(['season' => $this->league->season])->player->person;
+        $crawler = $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
+        $expected = array_map(static fn(Player $player): string => $player->person->id->toRfc4122(), $this->players);
+        self::assertEqualsCanonicalizing(['', ...$expected], self::captainChoices($crawler));
+
+        $form = $crawler->selectButton('Speichern')->form();
+        $form->disableValidation();
+        $form->setValues([...$this->leagueFields(1, [0, 1, 2]), 'team[captain]' => $other->id->toRfc4122()]);
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, TeamFactory::repository()->count());
+    }
+
+    #[Test]
+    public function aCaptainSetByTheTkStaysWhenTheClubEditsTheTeam(): void
+    {
+        $this->client->request('GET', sprintf('/club-admin/muster/teams/new/%s', $this->league->id));
+        $this->client->submitForm('Speichern', $this->leagueFields(1, [0, 1, 2]));
+        $team = $this->team(1);
+        $outsider = PersonFactory::createOne();
+        $team->changeContact($outsider, $team->venue);
+        save($team);
+
+        $crawler = $this->client->request('GET', sprintf('/club-admin/muster/teams/%s/edit', $team->id));
+        self::assertCount(8, self::captainChoices($crawler), 'none, six players and the current captain');
+        $this->client->submitForm('Speichern', ['team[number]' => '2']);
+        self::assertResponseRedirects();
+        self::assertTrue($this->team(2)->captain?->id->equals($outsider->id));
     }
 
     #[Test]
@@ -329,6 +363,18 @@ final class TeamRegistrationTest extends WebTestCase
 
         self::assertResponseRedirects();
         self::assertSame($this->ids([2, 3, 0]), self::playerIds(refresh($team)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function captainChoices(Crawler $crawler): array
+    {
+        return array_values(
+            $crawler
+                ->filter('select[name="team[captain]"] option')
+                ->each(static fn(Crawler $option): string => (string) $option->attr('value')),
+        );
     }
 
     /**

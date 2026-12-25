@@ -78,8 +78,8 @@ manual standings/PDFs.
   - WR 28: returning players are classified by the TK; new players are classified by their club
     (STT classification adopted if available) → **provisional** until confirmed by the TK.
   - WR 30: not eligible if not registered, no licence number, suspended or boycotted.
-- **Team (Mannschaft)** – club + number ("Swiss Life 1"), season, group, captain (any **person**,
-  not necessarily a player),
+- **Team (Mannschaft)** – club + number ("Swiss Life 1"), season, group, captain (chosen by the club among
+  its players of the season; the TK can set any **person**, not necessarily a player),
   registered (gemeldete) players.
 
 ### 2.2 Team championship (Mannschaftsmeisterschaft, MM)
@@ -1047,8 +1047,8 @@ players stay one record across regions and joint tournaments are possible later.
 |---|---|
 | Public (anonymous) | Browse everything except personal contact data |
 | Logged-in user | Enter the match report of a match without a result (league + cup) **of their club** (decided 2026-12-25; before: any match): the players registered for one of the two clubs in the season, the captains, the club admins of both clubs and the TK – more people than agree on the dates (2.2.5), as every registered player can be a substitute. Enter the games of a published tournament group: its players, the admins of their clubs and the TK – also partly, until 24 hours after its date or 30 minutes after the first entry, once complete 30 minutes after completing it (§2.3) – while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Future dates are set by the TK or agreed by the players, captains and club admins of the two teams (2.2.5, §2.4). See contact data. |
-| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights, except that they act for their team when it agrees on match dates (2.2.5) and enter its results, also without being a player. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
-| Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
+| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights, except that they act for their team when it agrees on match dates (2.2.5) and enter its results, also without being a player. The club chooses the captain among **its players registered for the season**, not necessarily a player of the team (decided 2026-12-25; before: any person); only the TK can set **any person**, who then stays selectable for the club; the team references the person directly. The captain **has an account** (TK creates it). |
+| Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (one of the club's players of the season), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
 
 **Authentication: personal accounts** (one login per person, no shared club logins). A person
