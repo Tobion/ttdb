@@ -9,7 +9,6 @@ use App\Domain\Match\Forfeit;
 use App\Domain\Match\MatchScheduler;
 use App\Entity\AppUser;
 use App\Entity\TeamMatch;
-use App\Entity\Venue;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -64,27 +63,5 @@ final readonly class MatchAdminChanges
         return $this->cupAdvancement->afterResultChange($match)
             ? AdminChangeResult::Applied
             : AdminChangeResult::AppliedBracketUnchanged;
-    }
-
-    /**
-     * Venues to choose from: those of both clubs plus the current one.
-     *
-     * @return list<Venue>
-     */
-    public static function venues(TeamMatch $match): array
-    {
-        $venues = [];
-
-        foreach ([$match->homeTeam, $match->awayTeam] as $team) {
-            foreach ($team?->club->venues ?? [] as $venue) {
-                $venues[$venue->id->toRfc4122()] = $venue;
-            }
-        }
-
-        if (null !== $match->venue) {
-            $venues[$match->venue->id->toRfc4122()] = $match->venue;
-        }
-
-        return array_values($venues);
     }
 }

@@ -722,7 +722,7 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     registered in the cup team have no access.
   - **Propose**: one to six dates, each with time and venue, and an optional note. Usually the home team starts, but
     either team can. Venue and start time are prefilled from the home club's venue (its weekday is shown with it); all
-    active venues can be chosen, those of the home club listed first, then the away club's. Blocked dates, a full venue
+    active venues can be chosen, those of the home club listed first, then the away club's (the same choice in the TK section of the match form). Blocked dates, a full venue
     and other matches of the registered players on that day are shown as warnings with the proposed dates, to both
     teams, and never prevent anything. Only future dates within the season. At most **one open proposal per match**: a
     new one replaces it (the own one is prefilled to change it).

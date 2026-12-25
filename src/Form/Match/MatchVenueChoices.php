@@ -11,7 +11,7 @@ use App\Repository\VenueRepository;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The venues to choose from in {@see MatchDateType}: all active ones, in groups – the home club's first, then the away
+ * The venues to choose from for a match, by the teams or the TK ({@see MatchVenueField}): all active ones, in groups – the home club's first, then the away
  * club's, then the others by club. The match's current venue is always included.
  */
 final readonly class MatchVenueChoices

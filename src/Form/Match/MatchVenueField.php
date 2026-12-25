@@ -9,7 +9,7 @@ use App\Entity\Venue;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Options of the venue select (EntityType) when arranging the date of a match: {@see MatchVenueChoices} in groups, with
+ * Options of the venue select (EntityType) when the teams arrange the date of a match or the TK sets it: {@see MatchVenueChoices} in groups, with
  * the evening of the club's home matches, e.g. "Turnhalle (Swiss Life), Montag 19:30".
  */
 final readonly class MatchVenueField

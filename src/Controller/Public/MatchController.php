@@ -96,7 +96,7 @@ final class MatchController extends AbstractController
         $reportForm = $this->reportEntry->form($match, $reportData, $players);
         $adminData = MatchAdminData::fromMatch($match);
         $adminForm = $isTk ? $this->formFactory->createNamed('match_admin', MatchAdminType::class, $adminData, [
-                'venues' => MatchAdminChanges::venues($match),
+                'match' => $match,
             ]) : null;
 
         $reportForm->handleRequest($request);

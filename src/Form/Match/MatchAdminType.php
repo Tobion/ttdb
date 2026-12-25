@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Match;
 
-use App\Entity\Venue;
+use App\Entity\TeamMatch;
 use Override;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -19,22 +19,22 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class MatchAdminType extends AbstractType
 {
+    public function __construct(
+        private readonly MatchVenueField $venueField,
+    ) {}
+
     #[Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var TeamMatch $match */
+        $match = $options['match'];
+
         $builder->add('scheduledAt', DateTimeType::class, [
             'label' => 'match.scheduled_at',
             'widget' => 'single_text',
             'input' => 'datetime_immutable',
             'required' => false,
-        ])->add('venue', EntityType::class, [
-            'label' => 'match.venue',
-            'class' => Venue::class,
-            'choices' => $options['venues'],
-            'choice_label' => static fn(Venue $venue): string => $venue->name . ' (' . $venue->club->shortName . ')',
-            'required' => false,
-            'placeholder' => 'match.no_venue',
-        ])->add('status', ChoiceType::class, [
+        ])->add('venue', EntityType::class, $this->venueField->options($match))->add('status', ChoiceType::class, [
             'label' => 'match.status',
             'help' => 'match.status_help',
             'choices' => [
@@ -57,7 +57,7 @@ final class MatchAdminType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults(['data_class' => MatchAdminData::class]);
-        $resolver->setRequired('venues');
-        $resolver->setAllowedTypes('venues', 'array');
+        $resolver->setRequired('match');
+        $resolver->setAllowedTypes('match', TeamMatch::class);
     }
 }

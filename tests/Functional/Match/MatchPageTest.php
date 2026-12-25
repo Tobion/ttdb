@@ -15,6 +15,7 @@ use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
+use App\Factory\VenueFactory;
 use App\Tests\Support\LeagueTeamTrait;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
@@ -575,6 +576,31 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Verschoben vom 07.09.2027 20:00');
         self::assertSelectorTextContains('body', 'Dienstag, 14.09.2027, 19:30 Uhr');
         self::assertSame(MatchStatus::Postponed, refresh($this->fixture->match)->status);
+    }
+
+    #[Test]
+    public function tkChoosesAmongAllActiveVenuesAndTheCurrentOne(): void
+    {
+        $other = ClubFactory::createOne(['shortName' => 'AAA', 'slug' => 'aaa']);
+        $neutral = VenueFactory::createOne(['club' => $other, 'name' => 'Neutrale Halle']);
+        $closed = VenueFactory::createOne(['club' => $other, 'name' => 'Alte Halle']);
+        $closed->activate(false);
+        save($closed);
+        $current = $this->fixture->match->venue;
+        self::assertNotNull($current);
+        $current->activate(false);
+        save($current);
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $crawler = $this->client->request('GET', $this->url() . '/edit');
+        $select = $crawler->filter('select[name="match_admin[venue]"]');
+        self::assertSame(['Heim', 'Gast', 'Weitere Spiellokale'], $select->filter('optgroup')->extract(['label']));
+        self::assertStringContainsString('Halle Heim', $select->filter('option[selected]')->text(), 'no longer active');
+        self::assertStringNotContainsString('Alte Halle', $select->text());
+
+        $this->client->submitForm('TK-Änderungen speichern', ['match_admin[venue]' => $neutral->id->toRfc4122()]);
+        self::assertResponseRedirects();
+        self::assertSame('Neutrale Halle', refresh($this->fixture->match)->venue?->name);
     }
 
     #[Test]

@@ -140,7 +140,7 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 - **Korrigieren**: Auf der Spielseite **«Bearbeiten»** – den Spielbericht ändern und **«Spielbericht
   speichern»**. Im Bereich **«TK-Verwaltung»** derselben Seite:
   - **Datum und Zeit** bzw. **Spiellokal** ändern – eine Datumsänderung erscheint öffentlich als
-    Verschiebung («Verschoben vom …»).
+    Verschiebung («Verschoben vom …»). Zur Auswahl stehen alle aktiven Spiellokale, jene der beiden Vereine zuerst.
   - **Verschiebungen** vereinbaren die Mannschaften selbst (**«Verschiebung anfragen»** beim Spiel); alle Personen mit
     TK-Berechtigung erhalten danach eine E-Mail mit altem und neuem Termin. Die Frist von 14 Tagen (WR Art. 10) prüft
     die Website nicht. Änderst du den Termin selbst, endet eine offene Anfrage; eine E-Mail an die Mannschaften gibt es nicht.
