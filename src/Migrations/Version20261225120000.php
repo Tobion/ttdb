@@ -11,7 +11,7 @@ final class Version20261225120000 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return 'Cup matches: whether the teams agreed on the date themselves (SPEC §2.4)';
+        return 'Matches: whether the teams agreed on the date themselves (SPEC §2.2.5, §2.4)';
     }
 
     public function up(Schema $schema): void

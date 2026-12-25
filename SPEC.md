@@ -956,7 +956,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at, reminder_sent_at? | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
 | `cup_round` | category_id, number (1 = first round), play_by (last day) | cup (§2.4): only rounds with a deadline; unique per bracket and round |
-| `match_date_proposal` | match_id, team_id (proposing team), proposed_by?, proposed_at, note?, status (`Open`/`Accepted`/`Declined`/`Withdrawn`/`Replaced`/`Ended` – no longer needed), answered_by?, answered_at?, answer_note? | cup (§2.4); at most one open per match |
+| `match_date_proposal` | match_id, team_id (proposing team), proposed_by?, proposed_at, note?, status (`Open`/`Accepted`/`Declined`/`Withdrawn`/`Replaced`/`Ended` – no longer needed), answered_by?, answered_at?, answer_note? | league and cup (§2.2.5, §2.4); at most one open per match |
 | `match_date_option` | proposal_id, starts_at, venue_id?, accepted | the dates of a proposal; at most one accepted |
 | `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at | photo the report was saved with (2.2.4); the TK can delete it |
 | `tournament_group_scoresheet` | tournament_group_id, file (private storage), uploaded_by, uploaded_at | the same for tournament groups (§2.3) |

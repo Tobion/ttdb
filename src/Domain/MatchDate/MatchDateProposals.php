@@ -15,7 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Cup teams propose dates to each other (SPEC §2.4 "Arranging the date"). Who may do what:
+ * The teams of a league or cup match propose dates to each other (SPEC §2.2.5, §2.4). Who may do what:
  * {@see \App\Security\Voter\MatchVoter::PROPOSE_DATE}, {@see \App\Security\Voter\MatchDateProposalVoter}. Every change
  * locks the match, so of two people acting at the same time the second one sees what the first one did.
  */

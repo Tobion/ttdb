@@ -76,7 +76,8 @@ final class TeamMatch
     public private(set) ?\DateTimeImmutable $scheduledAt;
 
     /**
-     * Cup: the teams agreed on the date themselves (SPEC §2.4) and may change it; a date set by the TK is fixed for them.
+     * The teams agreed on the date themselves (SPEC §2.2.5, §2.4), it was not set by the TK or the schedule. In the cup such
+     * a date is dropped when the pairing changes.
      */
     #[ORM\Column]
     public private(set) bool $dateAgreed = false;
@@ -136,7 +137,7 @@ final class TeamMatch
     #[ORM\OrderBy(['number' => SortDirection::Ascending])]
     public private(set) Collection $games;
 
-    /** @var Collection<int, MatchDateProposal> cup: the dates the teams proposed to each other, oldest first */
+    /** @var Collection<int, MatchDateProposal> the dates the teams proposed to each other, oldest first */
     #[ORM\OneToMany(targetEntity: MatchDateProposal::class, mappedBy: 'match', cascade: ['persist'])]
     #[ORM\OrderBy(['proposedAt' => SortDirection::Ascending])]
     public private(set) Collection $dateProposals;
