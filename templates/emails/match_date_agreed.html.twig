@@ -1,9 +1,10 @@
-{# The date of a cup match is entered or changed (SPEC §2.4, MatchDateNotifier); text version: match_date_agreed.txt.twig. #}
+{# The teams agreed on a (new) date of their match (SPEC §2.2.5, §2.4, MatchDateNotifier); text version: match_date_agreed.txt.twig. #}
 {% extends 'emails/_layout.html.twig' %}
 
 {% block content %}
     {% set venue = match.venue %}
-    <p style="margin:0 0 16px;">{{ by }} hat {{ accepted ? 'einen vorgeschlagenen Termin für euer Cupspiel angenommen' : 'den Termin eures Cupspiels ' ~ (changed ? 'geändert' : 'eingetragen') }}:</p>
+    {% set game = match.competition.type.value == 'cup' ? 'Cupspiel' : 'Spiel' %}
+    <p style="margin:0 0 16px;">{{ by }} hat {{ accepted ? 'einen vorgeschlagenen Termin für euer ' ~ game ~ ' angenommen' : 'den ' ~ (changed ? 'neuen ') ~ 'Termin eures ' ~ game ~ 's eingetragen' }}:</p>
     <p style="margin:0 0 24px;padding:12px 16px;background:#f5f6f8;border-radius:6px;">
         <strong>{{ title }}</strong><br>
         {{ match.competition.name }}{% if match.category %}, {{ match.category.name }}{% endif %}<br>
@@ -14,4 +15,4 @@
 {% endblock %}
 
 {% block button %}Zum Spiel{% endblock %}
-{% block note %}Passt der Termin nicht, sprich dich mit der anderen Mannschaft ab. Einen neuen Termin tragt ihr auf der Seite des Spiels ein. Dafür brauchst du ein Konto; du erhältst es von der TK.{% endblock %}
+{% block note %}Passt der Termin nicht, sprich dich mit der anderen Mannschaft ab. Eine Verschiebung könnt ihr auf der Seite des Spiels anfragen. Dafür brauchst du ein Konto; du erhältst es von der TK.{% endblock %}

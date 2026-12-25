@@ -7,6 +7,8 @@ namespace App\Tests\Functional\Match;
 use App\Domain\Match\Forfeit;
 use App\Domain\Match\MatchScheduler;
 use App\Domain\Match\MatchStatus;
+use App\Domain\MatchDate\MatchDateAgreement;
+use App\Domain\MatchDate\ProposalImpossible;
 use App\Entity\AppUser;
 use App\Entity\MatchScheduleChange;
 use App\Factory\AppUserFactory;
@@ -85,36 +87,41 @@ final class MatchDateTest extends WebTestCase
     }
 
     #[Test]
-    public function theOtherTeamMovesAnAgreedDate(): void
+    public function aMatchWithADateIsNotMovedByEnteringAnother(): void
     {
+        $this->client->loginUser($this->player());
+        $crawler = $this->client->request('GET', $this->url('/dates'));
+        $form = $crawler->selectButton('Termin speichern')->form(['match_date[scheduledAt]' => '2027-10-27T19:30']);
+        // Meanwhile somebody else entered another date.
         $this->agree('2027-10-20 19:30');
-        $this->client->loginUser(AppUserFactory::createOne(['person' => $this->fixture->away[0]->person]));
-        $this->client->request('GET', $this->url());
-        $this->client->clickLink('Termin ändern');
-        $this->submit('2027-10-27T20:00');
-
-        self::assertResponseRedirects($this->url());
-        self::assertTrue(refresh($this->fixture->match)->dateAgreed);
-        $email = self::getMailerMessage();
-        self::assertNotNull($email);
-        self::assertEmailSubjectContains($email, 'Termin geändert: CupHeim 1 – CupGast 1');
-        self::assertEmailTextBodyContains($email, 'bisher 20.10.2027 19:30 Uhr');
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('.match-header', 'Verschoben vom 20.10.2027 19:30');
+        $this->client->submit($form);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('form[name="match_date"]');
+        self::assertSelectorTextContains('h2', 'Verschiebung anfragen');
+        self::assertSame('2027-10-20', refresh($this->fixture->match)->scheduledAt?->format('Y-m-d'));
+        self::assertEmailCount(0);
     }
 
     #[Test]
-    public function savingTheSameDateAgainSendsNothing(): void
+    public function twoTeamsEnteringADateAtTheSameTime(): void
     {
         $this->agree('2027-10-20 19:30');
         $changes = $this->scheduleChanges();
-        $this->client->loginUser($this->player());
-        $this->client->request('GET', $this->url('/dates'));
-        $this->client->submitForm('Termin speichern');
-
-        self::assertResponseRedirects($this->url());
+        $agreement = self::getContainer()->get(MatchDateAgreement::class);
+        self::assertInstanceOf(MatchDateAgreement::class, $agreement);
+        $match = $this->fixture->match;
+        $venue = $match->venue;
+        $player = $this->player();
+        $agreement->enter($match, new \DateTimeImmutable('2027-10-20 19:30'), $venue, $player);
         self::assertEmailCount(0);
-        self::assertSame($changes, $this->scheduleChanges());
+        self::assertSame($changes, $this->scheduleChanges(), 'the same date: nothing to do');
+
+        try {
+            $agreement->enter($match, new \DateTimeImmutable('2027-10-27 19:30'), $venue, $player);
+            self::fail('The date is set already.');
+        } catch (ProposalImpossible $exception) {
+            self::assertSame('date_set', $exception->reason);
+        }
     }
 
     #[Test]
@@ -182,17 +189,20 @@ final class MatchDateTest extends WebTestCase
     }
 
     #[Test]
-    public function aDateSetByTheTkIsFixed(): void
+    public function aDateSetByTheTkIsMovedByRequestToo(): void
     {
         $this->fixture->match->reschedule(new \DateTimeImmutable('2027-10-20 19:30'), null);
         save($this->fixture->match);
 
         $this->client->loginUser($this->player());
-        $this->assertNotAllowed();
+        $this->client->request('GET', $this->url('/dates'));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form[name="match_date_proposal"]');
+        self::assertSelectorNotExists('form[name="match_date"]');
     }
 
     #[Test]
-    public function theTkFixesAnAgreedDateOnlyByChangingIt(): void
+    public function aDateIsNoLongerTheTeamsOnlyWhenTheTkChangesIt(): void
     {
         $this->agree('2027-10-20 19:30');
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
@@ -203,7 +213,7 @@ final class MatchDateTest extends WebTestCase
 
         $this->client->request('GET', $this->url('/edit'));
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[scheduledAt]' => '2027-10-21T19:30']);
-        self::assertTrue(refresh($this->fixture->match)->isDateFixed());
+        self::assertFalse(refresh($this->fixture->match)->dateAgreed);
     }
 
     #[Test]
@@ -223,7 +233,7 @@ final class MatchDateTest extends WebTestCase
     }
 
     #[Test]
-    public function noDateForAMatchWithResultALeagueMatchOrAnOverSeason(): void
+    public function noDateForAMatchWithResultOrAnOverSeason(): void
     {
         $this->client->loginUser($this->player());
         self::mockTime('2028-12-01 12:00');
@@ -233,12 +243,6 @@ final class MatchDateTest extends WebTestCase
         $this->fixture->match = refresh($this->fixture->match);
         $this->fixture->match->forfeit(Forfeit::Away);
         save($this->fixture->match);
-        $this->assertNotAllowed();
-
-        $this->fixture = new MatchFixture(season: $this->fixture->match->competition->season);
-        $this->fixture->match->reschedule(null, null);
-        save($this->fixture->match);
-        $this->client->loginUser($this->player());
         $this->assertNotAllowed();
     }
 
@@ -303,7 +307,7 @@ final class MatchDateTest extends WebTestCase
         $this->client->request('GET', $this->url('/dates'));
         self::assertResponseRedirects($this->url());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('body', 'Den Termin eines offenen Cupspiels können nur');
+        self::assertSelectorTextContains('body', 'Den Termin eines offenen Spiels können nur');
     }
 
     private function agree(string $date): void

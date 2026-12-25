@@ -34,8 +34,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use function Symfony\Component\Translation\t;
 
 /**
- * Cup: the teams arrange the date of their match (SPEC §2.4 "Arranging the date"): propose dates to the other team
- * (answers: {@see MatchDateProposalController}) or enter a date they agreed on.
+ * The teams agree on the date of their match (SPEC §2.4 "Arranging the date") or on another one (§2.2.5): propose dates
+ * to the other team (answers: {@see MatchDateProposalController}) or, without a date, enter the one they agreed on.
  */
 final class MatchDateController extends AbstractController
 {
@@ -85,9 +85,12 @@ final class MatchDateController extends AbstractController
         $proposalForm = null === $team ? null : $this->createForm(MatchDateProposalType::class, $proposalData, [
                 'match' => $match,
             ]);
-        $dateForm = $this->createForm(MatchDateType::class, MatchDateData::forMatch($match), ['match' => $match]);
+        // A match with a date is only moved by a request (SPEC §2.2.5).
+        $dateForm = $match->hasValidDate()
+            ? null
+            : $this->createForm(MatchDateType::class, MatchDateData::forMatch($match), ['match' => $match]);
         $proposalForm?->handleRequest($request);
-        $dateForm->handleRequest($request);
+        $dateForm?->handleRequest($request);
         $saved = $this->save($match, $user, $team, $proposalForm, $dateForm);
 
         if (null !== $saved) {
@@ -115,7 +118,7 @@ final class MatchDateController extends AbstractController
         AppUser $user,
         ?Team $team,
         ?FormInterface $proposalForm,
-        FormInterface $dateForm,
+        ?FormInterface $dateForm,
     ): ?RedirectResponse {
         $form = array_find(
             [$proposalForm, $dateForm],

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Domain\Audit\Auditable;
-use App\Domain\Competition\CompetitionType;
 use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameDefinition;
 use App\Domain\Match\GameResult;
@@ -448,31 +447,29 @@ final class TeamMatch
     }
 
     /**
-     * Cup: whether the TK set the date, so the teams can't arrange another one. The date of a postponed match is no
-     * longer valid.
+     * Whether the match has a date to be moved by a reschedule request (SPEC §2.2.5) – else the teams may also enter one
+     * directly. The date of a postponed match is no longer valid.
      */
-    public function isDateFixed(): bool
+    public function hasValidDate(): bool
     {
-        return null !== $this->scheduledAt && !$this->dateAgreed && MatchStatus::Postponed !== $this->status;
+        return null !== $this->scheduledAt && MatchStatus::Postponed !== $this->status;
     }
 
     /**
-     * Cup: whether the two teams can (still) arrange the date themselves (SPEC §2.4).
+     * Whether the two teams can (still) agree on a (new) date (SPEC §2.2.5, §2.4).
      */
     public function isDateArrangeable(): bool
     {
         return (
-            CompetitionType::Cup === $this->competition->type
-            && null !== $this->homeTeam
+            null !== $this->homeTeam
             && null !== $this->awayTeam
             && !$this->hasResult()
             && MatchStatus::Cancelled !== $this->status
-            && !$this->isDateFixed()
         );
     }
 
     /**
-     * Cup: a team proposes dates to the other one. An open proposal has to be replaced first.
+     * A team proposes dates to the other one. An open proposal has to be replaced first.
      *
      * @internal use {@see \App\Domain\MatchDate\MatchDateProposals::propose()}
      *
@@ -507,18 +504,13 @@ final class TeamMatch
         );
     }
 
-    /**
-     * Only for cup matches: saves loading the proposals of league matches, which have none.
-     */
     private function endDateProposal(): void
     {
-        if (CompetitionType::Cup === $this->competition->type) {
-            $this->openDateProposal()?->end();
-        }
+        $this->openDateProposal()?->end();
     }
 
     /**
-     * Cup: the date and venue the two teams agreed on (SPEC §2.4); a postponed match is open again.
+     * The date and venue the two teams agreed on (SPEC §2.2.5, §2.4); a postponed match is open again.
      *
      * @internal use {@see \App\Domain\Match\MatchScheduler::agreeDate()}, which keeps the history
      */

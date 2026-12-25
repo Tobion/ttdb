@@ -27,7 +27,7 @@
                                 </td>
                             </tr>
                         </table>
-                        <p style="margin:0 0 16px;font-size:14px;color:#5b626d;">{% block note %}{% endblock %} Die Kontaktangaben der TK stehen unter <a href="{{ contact_url }}" style="color:{{ red }};">Kontakt</a>. Auf diese E-Mail kannst du nicht antworten.</p>
+                        <p style="margin:0 0 16px;font-size:14px;color:#5b626d;">{% block note %}{% endblock %} {% block contact %}Die Kontaktangaben der TK stehen unter <a href="{{ contact_url }}" style="color:{{ red }};">Kontakt</a>. {% endblock %}Auf diese E-Mail kannst du nicht antworten.</p>
                         <p style="margin:0;font-size:13px;color:#5b626d;word-break:break-all;">Funktioniert die Schaltfläche nicht? Diesen Link im Browser öffnen:<br><a href="{{ url }}" style="color:{{ red }};">{{ url }}</a></p>
                     </td>
                 </tr>

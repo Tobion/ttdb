@@ -1,0 +1,21 @@
+{#
+    To the TK: the teams moved a match that had a date (SPEC §2.2.5, WR 10, MatchDateNotifier); text version:
+    match_moved.txt.twig.
+#}
+{% extends 'emails/_layout.html.twig' %}
+
+{% block content %}
+    <p style="margin:0 0 16px;">Die Mannschaften haben {{ previous ? 'ein Spiel verschoben' : 'das Spiellokal eines Spiels geändert' }}:</p>
+    <p style="margin:0 0 24px;padding:12px 16px;background:#f5f6f8;border-radius:6px;">
+        <strong>{{ title }}</strong><br>
+        {{ match.competition.name }}{% if match.group %}, {{ match.group.name }}{% elseif match.category %}, {{ match.category.name }}{% endif %}<br>
+        <strong>{{ match.scheduledAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr</strong>
+        {% if previous %}<br>bisher {{ previous|date('d.m.Y H:i') }} Uhr{% endif %}
+        {% if match.venue %}<br>{{ match.venue.name }}{% endif %}
+    </p>
+    <p style="margin:0 0 24px;">{{ accepted ? 'Angenommen' : 'Eingetragen' }} von {{ by }}. Der Spielplan ist bereits angepasst.</p>
+{% endblock %}
+
+{% block button %}Zum Spiel{% endblock %}
+{% block note %}Diese E-Mail geht zur Information an alle mit TK-Berechtigung, ihr müsst nichts tun.{% endblock %}
+{% block contact %}{% endblock %}

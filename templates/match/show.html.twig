@@ -29,15 +29,26 @@
     %}
     {% set can_arrange_date = is_granted('MATCH_ARRANGE_DATE', match) %}
     {% set date_proposal = can_arrange_date ? match.openDateProposal() %}
+    {% set rescheduling = match.hasValidDate() %}
+    {# The TK moves a match in the edit form, not by a request. #}
+    {%
+        set show_dates = can_arrange_date
+            and (date_proposal or not rescheduling or is_granted('MATCH_PROPOSE_DATE', match))
+    %}
     {% if date_proposal %}
-        <p class="notes">{{ 'match.proposal.pending'|trans({'%team%': date_proposal.team.name, '%count%': date_proposal.options|length}) }}</p>
+        <p class="notes">{{ (rescheduling ? 'match.reschedule.pending' : 'match.proposal.pending')|trans({'%team%': date_proposal.team.name, '%count%': date_proposal.options|length}) }}</p>
     {% endif %}
-    {% if edit_label or can_arrange_date %}
+    {% if edit_label or show_dates %}
         <div class="actions">
-            {% if can_arrange_date %}
-                <a class="button{{ match.scheduledAt and not date_proposal ? ' button--secondary' }}" href="{{ path('app_match_dates', {id: match.id}) }}">{{ (date_proposal ? 'match.proposal.view' : (match.scheduledAt ? 'match.date.change' : 'match.date.enter'))|trans }}</a>
+            {% if show_dates %}
+                {%
+                    set dates_label = date_proposal
+                        ? (rescheduling ? 'match.reschedule.view' : 'match.proposal.view')
+                        : (rescheduling ? 'match.reschedule.title' : 'match.date.enter')
+                %}
+                <a class="button{{ rescheduling and not date_proposal ? ' button--secondary' }}" href="{{ path('app_match_dates', {id: match.id}) }}">{{ dates_label|trans }}</a>
             {% endif %}
-            {% if edit_label %}<a class="button{{ can_arrange_date and not match.scheduledAt ? ' button--secondary' }}" href="{{ path('app_match_edit', {id: match.id}) }}">{{ edit_label }}</a>{% endif %}
+            {% if edit_label %}<a class="button{{ show_dates and not rescheduling ? ' button--secondary' }}" href="{{ path('app_match_edit', {id: match.id}) }}">{{ edit_label }}</a>{% endif %}
             {% if scoresheet_form %}
                 {% include 'scoresheet/_upload.html.twig' with {form: scoresheet_form, texts: 'scoresheet'} only %}
             {% endif %}
@@ -46,7 +57,7 @@
 
     {% include 'match/_report.html.twig' %}
     {%
-        if not app.user and not match.scheduledAt and match.competition.type.value == 'cup'
+        if not app.user and not rescheduling and match.homeTeam and match.awayTeam
             and is_granted('MATCH_REPORT_OPEN', match)
     %}
         <p class="hint"><a href="{{ path('app_match_dates', {id: match.id}) }}" rel="nofollow">{{ 'match.sign_in_link'|trans }}</a>{{ 'match.date.sign_in_to_enter'|trans }}</p>

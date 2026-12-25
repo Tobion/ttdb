@@ -24,7 +24,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use function Symfony\Component\Translation\t;
 
 /**
- * Cup: answers to a date proposal (SPEC §2.4) – the other team accepts a date or declines, the proposing team withdraws it.
+ * Answers to a date proposal (SPEC §2.2.5, §2.4) – the other team accepts a date or declines, the proposing team withdraws it.
  */
 #[Route(
     '/match/{id}/dates/{proposal}',

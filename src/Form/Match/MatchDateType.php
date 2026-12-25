@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Cup: the date and venue the two teams agreed on (SPEC §2.4).
+ * The date and venue the two teams agreed on, for a match without a date (SPEC §2.4).
  */
 final class MatchDateType extends AbstractType
 {

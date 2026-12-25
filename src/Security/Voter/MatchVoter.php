@@ -20,8 +20,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * season is over (e.g. old seasons imported without all results); then only the TK (EDIT);
  * REPORT_OPEN: whether logged-in users can enter the report, whoever asks (sign-in hint for anonymous visitors);
  * AMEND: the user who entered the report changes it within 30 minutes (SPEC §2.2.3, {@see TeamMatch::amendableUntil()});
- * ARRANGE_DATE: cup – the registered players of both teams, the admins of their clubs and the TK arrange the date as long
- * as there is no result and the TK has not set the date (SPEC §2.4);
+ * ARRANGE_DATE: the players and captains of both teams, the admins of their clubs and the TK see the page on which the
+ * teams agree on a (new) date, as long as there is no result (SPEC §2.2.5, §2.4);
  * PROPOSE_DATE: the same for proposing dates to the other team – without the TK, which sets the date directly;
  * EDIT: the TK corrects results, sets forfeits and changes date/venue at any time.
  *

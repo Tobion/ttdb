@@ -4,7 +4,7 @@
 #}
 {% set can_answer = is_granted('MATCH_DATE_PROPOSAL_ANSWER', proposal) %}
 <section class="notes date-proposal">
-    <h3>{{ 'match.proposal.title'|trans({'%team%': proposal.team.name}) }}</h3>
+    <h3>{{ (match.hasValidDate() ? 'match.reschedule.request_of' : 'match.proposal.title')|trans({'%team%': proposal.team.name}) }}</h3>
     <p class="hint">
         {%- if proposal.proposedBy -%}
             {{
@@ -16,7 +16,7 @@
             {{ proposal.proposedAt|date('d.m.Y H:i') }}
         {%- endif -%}
     </p>
-    {% if match.scheduledAt %}<p>{{ 'match.proposal.current_stands'|trans }}</p>{% endif %}
+    {% if match.hasValidDate() %}<p>{{ 'match.proposal.current_stands'|trans }}</p>{% endif %}
     {% if proposal.note %}<p>«{{ proposal.note|nl2br }}»</p>{% endif %}
     <ul class="date-options">
         {% for option in proposal.options %}

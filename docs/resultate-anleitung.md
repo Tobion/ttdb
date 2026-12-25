@@ -59,8 +59,19 @@ Vereine: Öffne das Spiel im Tableau des Cups, melde dich an und wähle **«Term
 Habt ihr euch bereits geeinigt, z. B. am Telefon, trage den Termin unter **«Schon geeinigt? Termin eintragen»** direkt
 ein. E-Mail und Telefon der Spieler stehen beim Spiel unter **«Kontakt»**.
 
-Mit **«Termin ändern»** könnt ihr einen Termin verschieben; bis zu einer Einigung gilt der bisherige. Hat die TK den
-Termin festgelegt (z. B. für den Finalabend), ändert ihn nur die TK.
+## Spiel verschieben (Meisterschaft und Cup)
+
+Hat ein Spiel schon einen Termin, verschiebt ihr es mit einer Anfrage an die andere Mannschaft. Anfragen und antworten
+können die Spieler und Captains beider Mannschaften und die Club-Admins der beiden Vereine.
+
+1. Öffne das Spiel, melde dich an und wähle **«Verschiebung anfragen»**.
+2. Schlage einen oder mehrere neue Termine vor, auf Wunsch mit einer Bemerkung, und wähle **«Anfrage senden»**. Der
+   Captain der anderen Mannschaft (im Cup ihre Spieler) erhält eine E-Mail.
+3. Nimmt die andere Mannschaft einen Termin an, gilt er sofort: Beide Mannschaften und die TK erhalten eine E-Mail, Spielplan
+   und Kalender sind angepasst. **Bis dahin gilt der bisherige Termin**, auch wenn niemand antwortet.
+
+Das gilt auch, wenn ihr euch schon am Telefon geeinigt habt: Eine Mannschaft fragt mit dem vereinbarten Termin an, die
+andere nimmt ihn an. Könnt ihr euch nicht einigen, wende dich an die TK.
 
 ## Live am Tisch erfassen – auch ohne Internet
 

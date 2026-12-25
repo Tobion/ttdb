@@ -1,18 +1,19 @@
 {#
-    A team proposes dates for a cup match, or the proposal is declined or withdrawn (SPEC §2.4, MatchDateNotifier); text
+    A team proposes dates for a match, or the proposal is declined or withdrawn (SPEC §2.2.5, §2.4, MatchDateNotifier); text
     version: match_date_proposal.txt.twig.
 #}
 {% extends 'emails/_layout.html.twig' %}
 
 {% block content %}
     {% set status = proposal.status.value %}
+    {% set game = match.competition.type.value == 'cup' ? 'Cupspiel' : 'Spiel' %}
     <p style="margin:0 0 16px;">
         {%- if status == 'declined' -%}
-            {{ by }} hat euren Terminvorschlag für das Cupspiel abgelehnt: Keiner der Termine passt.
+            {{ by }} hat {{ match.hasValidDate() ? 'eure Verschiebungsanfrage' : 'euren Terminvorschlag' }} für das {{ game }} abgelehnt: Keiner der Termine passt.
         {%- elseif status == 'withdrawn' -%}
-            {{ by }} hat den Terminvorschlag von {{ proposal.team.name }} für euer Cupspiel zurückgezogen.
+            {{ by }} hat {{ match.hasValidDate() ? 'die Verschiebungsanfrage' : 'den Terminvorschlag' }} von {{ proposal.team.name }} für euer {{ game }} zurückgezogen.
         {%- else -%}
-            {{ by }} schlägt für euer Cupspiel {{ proposal.options|length == 1 ? 'einen Termin' : proposal.options|length ~ ' Termine' }} vor:
+            {{ by }} {{ match.hasValidDate() ? 'möchte euer ' ~ game ~ ' verschieben und schlägt ' : 'schlägt für euer ' ~ game ~ ' ' }}{{ proposal.options|length == 1 ? 'einen Termin' : proposal.options|length ~ ' Termine' }} vor:
         {%- endif -%}
     </p>
     <div style="margin:0 0 24px;padding:12px 16px;background:#f5f6f8;border-radius:6px;">
@@ -28,7 +29,7 @@
     </div>
     {% set note = status == 'open' ? proposal.note : (status == 'declined' ? proposal.answerNote) %}
     {% if note %}<p style="margin:0 0 24px;"><strong>Bemerkung:</strong> {{ note|nl2br }}</p>{% endif %}
-    {% if match.scheduledAt %}<p style="margin:0 0 24px;">Bis ihr euch auf einen neuen Termin einigt, gilt der bisherige: {{ match.scheduledAt|date('d.m.Y H:i') }} Uhr.</p>{% endif %}
+    {% if match.hasValidDate() %}<p style="margin:0 0 24px;">Bis ihr euch auf einen neuen Termin einigt, gilt der bisherige: {{ match.scheduledAt|date('d.m.Y H:i') }} Uhr.</p>{% endif %}
 {% endblock %}
 
 {% block button %}{{ proposal.status.value == 'open' ? 'Vorschlag beantworten' : 'Termine vorschlagen' }}{% endblock %}

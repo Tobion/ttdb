@@ -260,25 +260,36 @@ match:
     postponed_from: 'Verschoben vom %date%'
     date:
         title: Termin vereinbaren
-        intro: 'Im Cup vereinbaren die beiden Mannschaften den Termin selbst. Sobald er feststeht, erscheint er im Tableau und im Kalender.'
+        intro: 'Die beiden Mannschaften vereinbaren den Termin miteinander. Sobald er feststeht, erscheint er im Spielplan und im Kalender.'
         enter: Termin vereinbaren
         direct: Schon geeinigt? Termin eintragen
         direct_help: 'Zum Beispiel nach einem Telefongespräch. Der Termin gilt sofort, die Spieler beider Mannschaften erhalten eine E-Mail.'
-        change: Termin ändern
         venue_help: Mit dem üblichen Spielabend des Vereins.
         other_venues: Weitere Spiellokale
         save: Termin speichern
         saved: Der Termin wurde gespeichert.
         saved_after_deadline: 'Der Termin wurde gespeichert. Achtung: Die Runde ist bis %date% zu spielen.'
-        not_allowed: 'Den Termin eines offenen Cupspiels können nur die Spieler der beiden Mannschaften und die Club-Admins eintragen – ausser die TK hat ihn festgelegt.'
+        not_allowed: 'Den Termin eines offenen Spiels können nur die Spieler und Captains der beiden Mannschaften und die Club-Admins vereinbaren.'
         contacts: Kontakt
-        sign_in_to_enter: ', um den Termin zu vereinbaren (Spieler der beiden Mannschaften und Club-Admins).'
+        sign_in_to_enter: ', um den Termin zu vereinbaren (Spieler und Captains der beiden Mannschaften, Club-Admins).'
         back: Zurück zum Spiel
+    reschedule:
+        title: Verschiebung anfragen
+        intro: 'Für dieses Spiel steht bereits ein Termin. Ein neuer gilt erst, wenn die andere Mannschaft ihn annimmt – auch wenn ihr euch schon geeinigt habt.'
+        no_agreement: 'Könnt ihr euch nicht einigen oder antwortet niemand?'
+        contact_tk: An die TK wenden
+        tk_edit: Als TK den Termin direkt ändern
+        new: Neue Termine vorschlagen
+        note_help: 'Freiwillig, z. B. der Grund der Verschiebung.'
+        send: Anfrage senden
+        request_of: 'Verschiebungsanfrage von %team%'
+        view: Verschiebungsanfrage ansehen
+        pending: '{1} %team% möchte das Spiel verschieben und schlägt einen Termin vor.|]1,Inf[ %team% möchte das Spiel verschieben und schlägt %count% Termine vor.'
     proposal:
         new: Termine vorschlagen
         change: Vorschlag ändern
         counter: Andere Termine vorschlagen
-        intro: 'Schlagt der anderen Mannschaft einen oder mehrere Termine vor. Ihre Spieler erhalten eine E-Mail und können einen davon annehmen. Zeilen ohne Datum werden nicht berücksichtigt.'
+        intro: 'Schlagt der anderen Mannschaft einen oder mehrere Termine vor. Sie erhält eine E-Mail und kann einen davon annehmen. Zeilen ohne Datum werden nicht berücksichtigt.'
         replaces: Der neue Vorschlag ersetzt den bisherigen. Zeilen ohne Datum werden nicht berücksichtigt.
         option: 'Termin %number%'
         more: Weitere Termine
@@ -306,6 +317,7 @@ match:
         impossible:
             closed: Dieser Vorschlag ist nicht mehr offen.
             date_passed: Dieser Termin ist schon vorbei.
+            date_set: 'Für dieses Spiel steht bereits ein Termin. Fragt eine Verschiebung an, um ihn zu ändern.'
             match_closed: Der Termin dieses Spiels kann nicht mehr vereinbart werden.
         warning:
             after_deadline: 'Zu spät: Die Runde ist bis %date% zu spielen.'

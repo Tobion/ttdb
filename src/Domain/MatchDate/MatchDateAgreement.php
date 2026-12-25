@@ -13,7 +13,8 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Cup teams enter a date they agreed on outside the app (SPEC §2.4 "Arranging the date"). Who may do so and when:
+ * The teams enter a date they agreed on outside the app – only as long as the match has none (SPEC §2.2.5, §2.4). Who may
+ * do so:
  * {@see \App\Security\Voter\MatchVoter::ARRANGE_DATE}.
  */
 final readonly class MatchDateAgreement
@@ -50,6 +51,10 @@ final readonly class MatchDateAgreement
 
             if (self::isCurrent($match, $scheduledAt, $venue)) {
                 return false;
+            }
+
+            if ($match->hasValidDate()) {
+                throw ProposalImpossible::dateSet();
             }
 
             $this->scheduler->agreeDate($match, $scheduledAt, $venue, $by);

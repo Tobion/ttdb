@@ -183,11 +183,19 @@ final class Team
     }
 
     /**
-     * Whether the user arranges match dates for the team: its players and the admins of its club.
+     * Its players and its captain, who need not play.
+     */
+    public function hasMember(Person $person): bool
+    {
+        return true === $this->captain?->id->equals($person->id) || $this->hasPlayer($person);
+    }
+
+    /**
+     * Whether the user arranges match dates for the team: its players, its captain and the admins of its club.
      */
     public function isRepresentedBy(AppUser $user): bool
     {
-        return $user->isAdminOf($this->club) || $this->hasPlayer($user->person);
+        return $user->isAdminOf($this->club) || $this->hasMember($user->person);
     }
 
     /**

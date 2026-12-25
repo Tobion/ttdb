@@ -24,7 +24,7 @@ final class MatchDateProposalData
     public ?string $note = null;
 
     /**
-     * Rows with the home club's venue and its usual start time – or the team's own open proposal, to change it.
+     * Rows with the usual venue and its start time – or the team's own open proposal, to change it.
      */
     public static function forMatch(TeamMatch $match, ?MatchDateProposal $own): self
     {
@@ -35,7 +35,7 @@ final class MatchDateProposalData
             $data->dates[] = ProposedDateData::of($option->startsAt, $option->venue);
         }
 
-        $venue = MatchDateData::homeVenue($match);
+        $venue = MatchDateData::usualVenue($match);
 
         while (count($data->dates) < self::ROWS) {
             $data->dates[] = ProposedDateData::empty($venue);

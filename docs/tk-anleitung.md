@@ -139,6 +139,9 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
   speichern»**. Im Bereich **«TK-Verwaltung»** derselben Seite:
   - **Datum und Zeit** bzw. **Spiellokal** ändern – eine Datumsänderung erscheint öffentlich als
     Verschiebung («Verschoben vom …»).
+  - **Verschiebungen** vereinbaren die Mannschaften selbst (**«Verschiebung anfragen»** beim Spiel); alle Personen mit
+    TK-Berechtigung erhalten danach eine E-Mail mit altem und neuem Termin. Die Frist von 14 Tagen (WR Art. 10) prüft
+    die Website nicht. Änderst du den Termin selbst, endet eine offene Anfrage; eine E-Mail an die Mannschaften gibt es nicht.
   - **Status**: offen, verschoben, abgesagt (entfernen ein erfasstes Resultat) oder **Forfait** Heim,
     Gast oder beide (0:10, im Cup 0:5 gegen die fehlbare Mannschaft).
   - **Öffentliche Notiz**: wird beim Spiel angezeigt.
@@ -175,8 +178,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
      die Mannschaften sehen einen Hinweis.
 4. **Termine**: Die Mannschaften vereinbaren sie selbst und tragen sie beim Spiel ein. Dafür braucht mindestens ein
    Spieler pro Mannschaft (oder der Club-Admin) ein **Konto**. Die Übersicht der Administration zeigt die **«Cupspiele
-   ohne Termin»** und welche davon **überfällig** sind. Ein Termin, den du unter **«TK-Verwaltung»** setzt (z. B. Finalabend), ist fest: Die Mannschaften
-   können ihn nicht ändern.
+   ohne Termin»** und welche davon **überfällig** sind. Auch einen Termin, den du unter **«TK-Verwaltung»** setzt (z. B. Finalabend), können die
+   Mannschaften verschieben, wenn beide einverstanden sind.
 
 ## 7. Ranglistenturnier (RLT)
 
