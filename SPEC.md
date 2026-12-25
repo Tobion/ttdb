@@ -462,7 +462,7 @@ already has a date:
   declines, or answers with other dates; the asking team can withdraw. One open request per match. **The current date
   stands until a new one is accepted**, also if the request is declined or never answered; the page says so.
 - **Already agreed outside the app**: one team requests the agreed date and the other accepts it. If nobody of the other
-  team can (no account), or if they don't agree, they ask the TK; the page links to the contact page. There is no
+  team can (no account), or if they don't agree, they ask the TK. There is no
   request to the TK inside the app.
 - **Contact data**: as for the cup (§2.4), the page for the dates (not the match page) shows the phone and e-mail of both
   captains to those who can open it (teams without a captain: nothing).

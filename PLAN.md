@@ -1025,7 +1025,7 @@ steps:
 - `MatchDateAgreement::enter()` and the direct form only without a valid date, checked again under the lock.
 - `ActingTeam` / `Team::isRepresentedBy()`: also the captain.
 - `MatchVoter`: `ARRANGE_DATE`, `PROPOSE_DATE` for league matches of a published schedule.
-- Texts and e-mails by whether there was a date; button on the league match page; link to the contact page.
+- Texts and e-mails by whether there was a date; button on the league match page.
 - `MatchDateNotifier`: e-mail to all accounts with the TK permission when the teams move a match that had a date.
 - No migration: `match_date_proposal` isn't tied to the cup.
 - Help: `docs/resultate-anleitung.md`, `docs/tk-anleitung.md`. The cup rule "Hat die TK den Termin festgelegt, ändert ihn

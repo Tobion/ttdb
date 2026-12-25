@@ -278,8 +278,6 @@ match:
     reschedule:
         title: Verschiebung anfragen
         intro: 'Für dieses Spiel steht bereits ein Termin. Ein neuer gilt erst, wenn die andere Mannschaft ihn annimmt.'
-        no_agreement: 'Könnt ihr euch nicht einigen oder antwortet niemand?'
-        contact_tk: An die TK wenden
         tk_edit: Als TK den Termin direkt ändern
         new: Neue Termine vorschlagen
         note_help: 'Freiwillig, z. B. der Grund der Verschiebung.'

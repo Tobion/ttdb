@@ -13,8 +13,6 @@
     {% if rescheduling %}
         {% if is_granted('MATCH_EDIT', match) %}
             <p><a href="{{ path('app_match_edit', {id: match.id}) }}">{{ 'match.reschedule.tk_edit'|trans }}</a></p>
-        {% else %}
-            <p>{{ 'match.reschedule.no_agreement'|trans }} <a href="{{ path('app_contact') }}">{{ 'match.reschedule.contact_tk'|trans }}</a></p>
         {% endif %}
     {% endif %}
 

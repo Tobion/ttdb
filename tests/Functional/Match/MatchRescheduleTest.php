@@ -62,7 +62,6 @@ final class MatchRescheduleTest extends WebTestCase
         $this->client->clickLink('Verschiebung anfragen');
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorNotExists('form[name="match_date"]', 'no direct entry with a date');
-        self::assertSelectorExists('main a[href="/contact"]');
         $this->client->submitForm('Anfrage senden', [
             'match_date_proposal[dates][0][date]' => '2027-10-20',
             'match_date_proposal[dates][0][time]' => '19:30',
