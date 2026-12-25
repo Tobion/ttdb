@@ -141,10 +141,10 @@ manual standings/PDFs.
   TK can set a forfeit with a public note. Partial forfeits (single games lost, WR 31.1/31.2) are
   done by the TK editing the games (status `Walkover`).
 - **Postponements** (WR 10): bringing forward = both teams agree, TK informed; postponing <14 days =
-  both agree + inform Technischer Leiter; >14 days needs TK approval (agreement/approval are handled
-  outside the app). **No rescheduling ahead by users**: whoever enters the report records the date
-  the match was actually played (2.2.3); only the TK sets future dates – except in the cup, where the teams
-  arrange the date themselves (§2.4 "Arranging the date"). Every change is kept in a
+  both agree + inform Technischer Leiter; >14 days needs TK approval. In the app the two teams agree on a new
+  date by a **reschedule request** (2.2.5, planned M28; the 14-day rule is not checked there); without the other
+  team's consent only the TK changes a date. Whoever enters the report records the date the match was
+  actually played (2.2.3). Every change is kept in a
   **schedule history** (old/new date, who, when) and shown on the match ("verschoben vom …").
 - **Start time**: default per venue (usually 20:00, WR 8.1); 15 min tolerance.
 - **Storage is format-agnostic**: a match has N games (ordered, each `Single` or `Double`, with
@@ -290,8 +290,8 @@ with both columns ("Nur Sätze") when both are, otherwise with the set points.
 - **Match date in the report** (league and cup): the date and time a match is played is often agreed
   by the teams and differs from the schedule. Whoever enters or corrects the report sets the date and
   time it was **actually played** (prefilled with the scheduled date; **not in the future**). A change
-  is recorded in the schedule history and shown as "Verschoben vom …". Only the TK sets future dates
-  (rescheduling ahead, e.g. a final evening); in the cup also the two teams (§2.4 "Arranging the date").
+  is recorded in the schedule history and shown as "Verschoben vom …". Future dates
+  are set by the TK (e.g. a final evening) or agreed by the two teams (2.2.5, §2.4 "Arranging the date").
 - **Local draft and offline entry** (decided 2026-12-18/19): so the app can replace the paper while the match
   is played – usually one device at the table, often with bad reception in the hall – and nothing typed is lost,
   the report form keeps every input in the browser's **local storage** (per match), not on the server, and can
@@ -442,6 +442,47 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
 - Not in scope: recognising cup sheets before the cup report form exists (M10 – the same paper form
   has a cup column, so it can follow), batch import of many sheets, recognition without a matching
   scheduled match.
+
+#### 2.2.5 Rescheduling a match (league and cup)
+
+Specified 2026-12-25, planned as M28. The teams move a match with the same flow as they arrange the date of a cup match
+(§2.4 "Arranging the date"), and the same rules apply to **league and cup**. The only difference is whether the match
+already has a date:
+
+| | No date yet (or status `Postponed`: the old date is no longer valid) | Date set – by the TK, the schedule or the teams |
+|---|---|---|
+| Usual case | Cup | League |
+| Button on the match page | "Termin vereinbaren" | "Verschiebung anfragen" |
+| Form | "Termine vorschlagen" | "Verschiebung anfragen" (same fields) |
+| "Schon geeinigt? Termin eintragen" (direct entry) | yes | **no** |
+| Without the other team | direct entry | only the TK can change the date |
+
+- **Request**: one to six dates with time and venue and an optional note (e.g. the reason). The other team accepts one,
+  declines, or answers with other dates; the asking team can withdraw. One open request per match. **The current date
+  stands until a new one is accepted**, also if the request is declined or never answered; the page says so.
+- **Already agreed outside the app**: one team requests the agreed date and the other accepts it. If nobody of the other
+  team can (no account), or if they don't agree, they ask the TK; the page links to the contact page. There is no
+  request to the TK inside the app.
+- **A wrongly entered date** is corrected the same way, by a request or by the TK.
+- **Who**: registered players and the captain (who need not be a player) of both teams and the club admins of both clubs.
+  Substitutes who are not registered in the team have no access. The TK sees requests and changes the date in the
+  TK section of the match form, as before; this ends an open request.
+- **When**: published matches with two teams and no result, not cancelled, season not over – also after the scheduled
+  time has passed (the match didn't take place). New dates are in the future and within the season; bringing a match
+  forward works the same way.
+- **WR 10**: the 14-day limit and the approval of the TK are **not checked** in the app (decided 2026-12-25).
+- **Warnings** as in the cup: blocked dates, full venue, other matches of the registered players on that day; the round
+  deadline only in the cup. They never prevent anything.
+- **E-mails**: those of the cup, with "Verschiebung" in subject and text if there was a date: request, declined and
+  withdrawn to the other team, the new date to both teams. Recipients as for results: the captain, else the players.
+- **Accepted**: date and venue change at once, "Verschoben vom …" appears, calendars and lists follow, and a new result
+  reminder is due for the new date.
+- **All cup rounds alike**: no exception for semi-finals, final and match for 3rd place (decided 2026-12-25); also a date the TK has
+  set for a final evening can be moved if both teams agree.
+- **E-mail to the TK** (decided 2026-12-25) when the teams move a match that had a date (also a postponed one that gets its new
+  date), as WR 10 asks the teams to report it: match, old and new date, venue, who accepted or entered it, link to the match. To every
+  account with the TK permission except the person who caused it. For information only, nothing to approve. Not for
+  requests, declined or withdrawn ones, the first date of a match, or changes by the TK in the match form.
 
 ### 2.3 Tournaments: ranking tournament (Ranglistenturnier, RLT) – specified 2026-12-07
 
@@ -713,7 +754,8 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     round's. Shown in the bracket, on the open match and in the pairing e-mail. Later dates get a warning and stay
     possible. The dashboard marks matches without a date whose deadline has passed. A rebuilt bracket keeps the
     deadlines of the rounds it still has. No reminder e-mails yet.
-  - Not for league matches: postponing by more than 14 days needs the TK's approval (WR 10).
+  - **Changes with M28**: a match that already has a date is only moved by a reschedule request (2.2.5), also in the cup:
+    the direct entry disappears once there is a date, and a date set by the TK can be moved by request too.
 
 ### 2.5 Player statistics
 
@@ -1001,8 +1043,8 @@ players stay one record across regions and joint tournaments are possible later.
 | Role | Capabilities |
 |---|---|
 | Public (anonymous) | Browse everything except personal contact data |
-| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the games of any published tournament group – also partly, until 24 hours after its date or 30 minutes after the first entry, once complete 30 minutes after completing it (§2.3) – while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Only the TK sets future dates (rescheduling ahead); in the cup also the players and club admins of the two teams (§2.4). See contact data. |
-| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
+| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the games of any published tournament group – also partly, until 24 hours after its date or 30 minutes after the first entry, once complete 30 minutes after completing it (§2.3) – while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Future dates are set by the TK or agreed by the players, captains and club admins of the two teams (2.2.5, §2.4). See contact data. |
+| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights, except that they act for their team when it agrees on match dates (2.2.5, M28). The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
 
@@ -1092,7 +1134,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/cup/{uuid}` | Cup: bracket and seeding list (players, classification sums) per category; **no separate cup team pages** |
 | `/match/{uuid}` | Match report (league or cup): date and venue with its full address (the name links to the venue on the club page; Google Maps link up to the day of the match – the same on the tournament group page); "Resultat erfassen" (logged in, while there is no result) / "Bearbeiten (bis 23:30)" (the user who entered it, 30 minutes) / "Bearbeiten" (TK) |
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
-| `/match/{uuid}/dates` | Cup: arrange the date – propose, answer, enter an agreed date (players and club admins of the two teams, TK; anonymous: login first, then back here) |
+| `/match/{uuid}/dates` | Cup (league too with M28): arrange the date – propose, answer, enter an agreed date (M28: only without a date), ask for a reschedule (players and club admins of the two teams, TK; anonymous: login first, then back here) |
 | `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/clubs` | List of all clubs, grouped by region – not season-scoped |
 | `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{id}` used by match pages – venues have no slug, decided 2026-12-13), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |

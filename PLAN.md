@@ -1019,11 +1019,24 @@ steps:
   both teams); replaced and already answered proposal; TK date locks; changed pairing; no pairing e-mail for a semi-final; e-mails; calendar feed
   and reminder work with an agreed date.
 
+**M28 – Rescheduling league and cup matches** (planned 2026-12-25, SPEC §2.2.5): the M27 proposals for every match.
+- `TeamMatch`: `isDateArrangeable()` without the cup condition and without the TK lock; a new "has a valid date" (date set, not `Postponed`) decides between proposing and rescheduling.
+  `dateAgreed` stays: a changed cup pairing drops only a date the teams agreed.
+- `MatchDateAgreement::enter()` and the direct form only without a valid date, checked again under the lock.
+- `ActingTeam` / `Team::isRepresentedBy()`: also the captain.
+- `MatchVoter`: `ARRANGE_DATE`, `PROPOSE_DATE` for league matches of a published schedule.
+- Texts and e-mails by whether there was a date; button on the league match page; link to the contact page.
+- `MatchDateNotifier`: e-mail to all accounts with the TK permission when the teams move a match that had a date.
+- No new table expected: `match_date_proposal` isn't tied to the cup.
+- Help: `docs/resultate-anleitung.md`, `docs/tk-anleitung.md`. The cup rule "Hat die TK den Termin festgelegt, ändert ihn
+  nur die TK" changes there.
+- Tests: league request, accept, decline, withdraw; captain who isn't a player; no direct entry with a date (form and
+  forged POST), possible again when postponed; TK date moved by request; overdue match; draft schedule; substitute and
+  outsider; schedule history, calendar and reminder; e-mail wording; TK e-mail (moved, not for a first date or
+  a change by the TK, not to the person who caused it); adapt the M27 tests that enter a second date.
+
 ## Later versions (not in v1, design must not block them)
 
-- Date proposals for postponing league matches (idea 2026-12-25; the proposals aren't tied to the cup, the rules differ):
-  the other team has to accept (no direct entry), captains and club admins act, the TK is told by e-mail; 14 days or more
-  after the date the TK scheduled need its approval (WR 10), so that original date must be kept.
 - Legacy data import: planned as M16 (above).
 - Ranking tournament (§2.3), individual championships & other tournaments (§2.6).
 - Non-blocking rule-violation warnings (substitute limits, regular players in lower teams, §2.2).
