@@ -1,0 +1,22 @@
+Hallo zusammen
+
+Die Mannschaften haben {{ previous ? 'ein Spiel verschoben' : 'das Spiellokal eines Spiels geändert' }}:
+
+{{ title }}
+{{ match.competition.name }}{% if match.group %}, {{ match.group.name }}{% elseif match.category %}, {{ match.category.name }}{% endif %}
+
+{{ match.scheduledAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr
+{% if previous %}
+bisher {{ previous|date('d.m.Y H:i') }} Uhr
+{% endif %}
+{% if match.venue %}
+{{ match.venue.name }}
+{% endif %}
+
+{{ accepted ? 'Angenommen' : 'Eingetragen' }} von {{ by }}. Der Spielplan ist bereits angepasst.
+
+Zum Spiel:
+{{ url }}
+
+Diese E-Mail geht zur Information an alle mit TK-Berechtigung, ihr müsst nichts tun.
+Auf diese E-Mail kannst du nicht antworten.

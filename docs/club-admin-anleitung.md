@@ -59,7 +59,8 @@ Unter **«Mannschaften»** meldest du pro Wettbewerb deine Mannschaften an:
 
 - **Meisterschaft**: drei **Stammspieler** (WR Art. 12), die **Nummer** (die stärkste Mannschaft erhält
   die 1, z. B. «Swiss Life 1»), das **Spiellokal** und einen **Captain** als Ansprechperson, z. B. für
-  Spielverschiebungen. Stammspieler sind für tiefer klassierte Mannschaften des Vereins nicht
+  Spielverschiebungen. Zur Auswahl stehen die für die Saison gemeldeten Spieler deines Vereins; soll jemand anderes
+  Captain sein, wende dich an die TK. Stammspieler sind für tiefer klassierte Mannschaften des Vereins nicht
   spielberechtigt. Für eine Meisterschaftsmannschaft braucht dein Verein ein Spiellokal.
 - **Cup**: zwei Spieler (WR Art. 19), ohne Captain. Ein Spieler kann nur in einer Cupmannschaft spielen.
 

@@ -138,6 +138,7 @@ final readonly class CupDraw
             }
         }
 
+        $category->limitRoundDeadlines(BracketBuilder::rounds(count($teams)));
         $this->entityManager->flush();
 
         foreach ($firstRound as $slot => [$upper, $lower]) {

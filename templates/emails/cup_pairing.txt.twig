@@ -1,0 +1,25 @@
+Hallo zusammen
+
+Eure nächste Begegnung im Cup steht fest:
+
+{{ title }}
+{{ match.competition.name }}{% if match.category %}, {{ match.category.name }}{% endif %}, {{ round|trans }}
+{% if fixed %}
+{{ match.scheduledAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr{% if match.venue %}, {{ match.venue.name }}{% endif %}
+
+{% elseif match.playBy() %}
+Zu spielen bis {{ match.playBy()|format_datetime(pattern: 'EEEE, dd.MM.yyyy', locale: 'de_CH') }}
+{% endif %}
+
+{% if fixed %}
+Die TK hat den Termin bereits festgelegt.
+{% else %}
+Den Termin vereinbart ihr selbst: {{ match.homeTeam.name }} spielt zu Hause und schlägt {{ match.awayTeam.name }} möglichst bald mehrere Termine vor.
+{% endif %}
+
+{{ fixed ? 'Zum Spiel' : 'Termin vereinbaren' }}:
+{{ url }}
+
+Auf der Seite des Spiels findet ihr auch die Kontaktdaten der anderen Mannschaft. Dafür brauchst du ein Konto; du erhältst es von der TK.
+Kontaktangaben der TK: {{ contact_url }}
+Auf diese E-Mail kannst du nicht antworten.

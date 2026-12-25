@@ -61,6 +61,44 @@
         </table>
     {% endif %}
 
+    <h2 class="mt-4">{{ 'dashboard.undated.title'|trans({}, 'admin') }}</h2>
+    <p class="text-muted">{{ 'dashboard.undated.help'|trans({}, 'admin') }}</p>
+    {% if undated_cup_matches is empty %}
+        <p>{{ 'dashboard.undated.none'|trans({}, 'admin') }}</p>
+    {% else %}
+        <table class="table datagrid undated-cup-matches">
+            <thead>
+                <tr>
+                    <th>{{ 'dashboard.undated.match'|trans({}, 'admin') }}</th>
+                    <th>{{ 'dashboard.undated.competition'|trans({}, 'admin') }}</th>
+                    <th>{{ 'dashboard.undated.play_by'|trans({}, 'admin') }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for match in undated_cup_matches %}
+                    <tr>
+                        <td>{{ match.homeTeam.name }} – {{ match.awayTeam.name }}</td>
+                        <td>
+                            {{- match.competition.name }}
+                            {%- if match.category %}, {{ match.category.name }}{% endif %}
+                            {%- if match.cupRound %}, {{ 'dashboard.undated.round'|trans({'%round%': match.cupRound}, 'admin') }}{% endif -%}
+                        </td>
+                        <td>
+                            {%- if match.playBy() -%}
+                                {{ match.playBy()|date('d.m.Y') }}
+                                {%- if match.isAfterDeadline(now) %} <span class="badge badge-danger">{{ 'dashboard.undated.late'|trans({}, 'admin') }}</span>{% endif -%}
+                            {%- else -%}
+                                –
+                            {%- endif -%}
+                        </td>
+                        <td><a href="{{ path('app_match_show', {id: match.id}) }}">{{ 'dashboard.undated.open'|trans({}, 'admin') }}</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
     <h2 class="mt-4">{{ 'dashboard.scoresheets.title'|trans({}, 'admin') }}</h2>
     {% if scoresheets.total.photos == 0 %}
         <p>{{ 'dashboard.scoresheets.none'|trans({}, 'admin') }}</p>

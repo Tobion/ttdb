@@ -29,6 +29,7 @@ final readonly class CupBracket
      * @return list<array{
      *     number: int,
      *     name: TranslatableMessage,
+     *     play_by: ?\DateTimeImmutable,
      *     slots: list<array{match: ?TeamMatch, bye: ?Team, from: list<BracketOrigin>}>,
      *     third_place: ?array{match: TeamMatch, from: list<BracketOrigin>},
      * }> empty without a bracket; "from": the earlier matches whose team is not in the match yet (top one first);
@@ -59,6 +60,7 @@ final readonly class CupBracket
             $rounds[] = [
                 'number' => $round,
                 'name' => self::roundName($round, $total),
+                'play_by' => $category->roundDeadline($round),
                 'slots' => $slots,
                 'third_place' => null !== $thirdPlace
                     ? ['match' => $thirdPlace, 'from' => self::losersFrom($thirdPlace, $previous)]

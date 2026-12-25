@@ -579,7 +579,7 @@ TK guide: `docs/tk-anleitung.md`, shown in the admin under «Anleitung» (`/admi
 the season form corrected on the way: teams until the Meldeschluss, players until the Nachmeldeschluss).
 Club admin guide: `docs/club-admin-anleitung.md` (login, players, teams, tournaments, venues, club
 details, match reports, calendars), shown as tab «Anleitung» in the club administration; both guides
-read by `GuideReader` from `docs/`. Screenshots (21, one per feature, desktop width, dev data) in `assets/guide/`,
+read by `GuideReader` from `docs/`. Screenshots (22, one per feature, desktop width, dev data) in `assets/guide/`,
 regenerated on demand with `make screenshots` (`tools/screenshots/`, Playwright in Docker).
 **Open – go-live checklist:**
 1. Server and domain: order the VPS Lite, domain/DNS (A/AAAA), mailbox `noreply@` with SPF/DKIM/DMARC,
@@ -989,6 +989,57 @@ confirmation or objection in the app; SPEC §2.2.3 "E-mail when a result is ente
   save sends nothing; completion by a player, somebody else, the TK, from a photo and by a status change; a change or
   completing again sends none. Both – e-mail content and link, season over, failed mail transport doesn't fail the
   save.
+
+**M27 – Cup: arranging the match date** (planned 2026-12-25, SPEC §2.4 "Arranging the date"), in independently useful
+steps:
+1. **Contacts and agreed date** ✅ (done 2026-12-25): phone and e-mail of both teams' players on the cup match page (`CONTACT_DATA_VIEW`);
+   `/match/{uuid}/dates` with the form for an agreed date and venue; `MatchVoter::ARRANGE_DATE` (published cup match
+   with two teams, any round, no result, no date set by the TK, season not over; registered players,
+   club admins of both clubs, TK); saving through `MatchScheduler::reschedule()`; e-mail to the other team; dashboard
+   list of the cup matches without a date.
+   - `TeamMatch::dateAgreed`: whether the teams agreed the date; the TK changing the date clears it, a changed pairing
+     (`pairCupTeams()`) drops only an agreed date (not in the schedule history: the new pairing wasn't postponed; it is
+     in the audit log).
+   - `Domain/MatchDate` (`MatchDateAgreement`, `MatchDateNotifier`), `MatchDateController`, `MatchDateType` with all active
+     venues in groups (`MatchVenueChoices`); `Domain/Notification/GroupMailer`: sending shared with `ResultNotifier`.
+2. **Proposals** ✅ (done 2026-12-25): entities `MatchDateProposal` and `MatchDateOption` (partial unique indexes: one open
+   per match, one accepted date per proposal), `MatchDateProposals` (propose, accept, decline, withdraw; every change locks
+   and reloads the match, so a replaced or answered proposal can't be accepted), `ActingTeam` (for which team a user
+   proposes), `MatchVoter::PROPOSE_DATE`, `MatchDateProposalVoter` (answer, withdraw), `MatchDateWarnings`; `TeamMatch` ends
+   an open proposal with a new date, a result, a cancellation or a changed pairing. The dates page has the open proposal,
+   the proposal form (six rows, the empty ones ignored) and the form for an agreed date.
+3. **Pairing e-mail** ✅ (done 2026-12-25): `PairingAnnouncement` after the flush of a publication (`CategoryCrudController`)
+   and of every saved result (`MatchReportEntry`, TK changes in `MatchController`); `TeamMatch::pairingAnnouncedAt`, reset
+   by `pairCupTeams()`, makes it once per pairing (the migration marks the pairings of published brackets).
+4. **Deadlines** ✅ (done 2026-12-25): `CupRound` (bracket, number, last day; `Category::changeRoundDeadline()`),
+   `CupRoundDeadlinesType` on the draw page, `TeamMatch::playBy()`, warnings, dashboard. Open: a reminder for matches
+   without a date.
+- Help: `docs/resultate-anleitung.md` (arranging the date), `docs/tk-anleitung.md` (accounts for cup players, dashboard).
+- Tests: who may see, propose and answer (own team's proposal, other cup team, substitute, anonymous, club admin of
+  both teams); replaced and already answered proposal; TK date locks; changed pairing; no pairing e-mail for a semi-final; e-mails; calendar feed
+  and reminder work with an agreed date.
+
+**M28 – Rescheduling league and cup matches** ✅ (done 2026-12-25, SPEC §2.2.5): the M27 proposals for every match.
+- `TeamMatch`: `isDateArrangeable()` without the cup condition and without the TK lock; `hasValidDate()` (date set, not `Postponed`) decides between proposing and rescheduling.
+  `dateAgreed` stays: a changed cup pairing drops only a date the teams agreed.
+- `MatchDateAgreement::enter()` and the direct form only without a valid date, checked again under the lock.
+- `ActingTeam` / `Team::isRepresentedBy()`: also the captain.
+- `MatchVoter`: `ARRANGE_DATE`, `PROPOSE_DATE` for league matches of a published schedule.
+- Texts and e-mails by whether there was a date; button on the league match page.
+- `MatchDateNotifier`: e-mail to all accounts with the TK permission when the teams move a match that had a date.
+- No migration: `match_date_proposal` isn't tied to the cup.
+- Help: `docs/resultate-anleitung.md`, `docs/tk-anleitung.md`. The cup rule "Hat die TK den Termin festgelegt, ändert ihn
+  nur die TK" changes there.
+- Tests: league request, accept, decline, withdraw; captain who isn't a player; no direct entry with a date (form and
+  forged POST), possible again when postponed; TK date moved by request; overdue match; draft schedule; substitute and
+  outsider; schedule history, calendar and reminder; e-mail wording; TK e-mail (moved, not for a first date or
+  a change by the TK, not to the person who caused it); adapt the M27 tests that enter a second date.
+
+**M29 – Results only by the people involved** ✅ (done 2026-12-25, SPEC §3): before, any logged-in user entered any result.
+- Matches (`MatchParticipants`): players registered for one of the two clubs in the season, captains, club admins, TK.
+- Tournament groups (`GroupParticipants`): players of the group, admins of their clubs, TK.
+- Both used by the voters' `REPORT`, so form, photo upload and buttons follow. No explanation for others: no button; the
+  edit page (reached by the sign-in hint) leads back to the match or group. Changes within 30 minutes stay as they were.
 
 ## Later versions (not in v1, design must not block them)
 

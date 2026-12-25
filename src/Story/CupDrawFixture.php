@@ -33,6 +33,8 @@ final readonly class CupDrawFixture
             $this->draw->build($category);
         }
 
+        $published->changeRoundDeadline(1, new \DateTimeImmutable('2027-10-29'));
+        $published->changeRoundDeadline(2, new \DateTimeImmutable('2027-12-17'));
         $this->draw->publish($published);
         $firstRound = $this->matches->findBy(['category' => $published, 'cupRound' => 1], ['bracketSlot' => 'ASC']);
         $date = new \DateTimeImmutable('2027-09-20 19:30');
@@ -49,9 +51,9 @@ final readonly class CupDrawFixture
             $this->entityManager->flush();
         }
 
-        // Second round: dated, not played yet.
+        // Second round, not played yet: dated except the last match, whose teams still have to arrange the date.
         foreach ($this->matches->findBy(['category' => $published, 'cupRound' => 2]) as $index => $match) {
-            if (!(null !== $match->homeTeam && null !== $match->awayTeam)) {
+            if (null === $match->homeTeam || null === $match->awayTeam || 1 === $index) {
                 continue;
             }
 

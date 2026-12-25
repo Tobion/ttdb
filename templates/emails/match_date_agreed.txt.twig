@@ -1,0 +1,24 @@
+{% set venue = match.venue %}
+{% set game = match.competition.type.value == 'cup' ? 'Cupspiel' : 'Spiel' %}
+Hallo zusammen
+
+{{ by }} hat {{ accepted ? 'einen vorgeschlagenen Termin für euer ' ~ game ~ ' angenommen' : 'den ' ~ (changed ? 'neuen ') ~ 'Termin eures ' ~ game ~ 's eingetragen' }}:
+
+{{ title }}
+{{ match.competition.name }}{% if match.category %}, {{ match.category.name }}{% endif %}
+
+{{ match.scheduledAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr
+{% if previous %}
+bisher {{ previous|date('d.m.Y H:i') }} Uhr
+{% endif %}
+{% if venue %}
+{{ venue.name }}{% if venue.address.street %}, {{ venue.address.street }}{% endif %}{% if venue.address.city %}, {{ venue.address.zip }} {{ venue.address.city }}{% endif %}
+
+{% endif %}
+
+Zum Spiel:
+{{ url }}
+
+Passt der Termin nicht, sprich dich mit der anderen Mannschaft ab. Eine Verschiebung könnt ihr auf der Seite des Spiels anfragen. Dafür brauchst du ein Konto; du erhältst es von der TK.
+Kontaktangaben der TK: {{ contact_url }}
+Auf diese E-Mail kannst du nicht antworten.

@@ -28,6 +28,9 @@
         {% else %}
             {{ 'match.no_date'|trans }}
         {% endif %}
+        {% if match.playBy() and is_granted('MATCH_REPORT_OPEN', match) %}
+            · <span>{{ 'match.play_by'|trans({'%date%': match.playBy()|format_datetime(pattern: 'EEE dd.MM.yyyy', locale: 'de_CH')}) }}</span>
+        {% endif %}
         {% if match.venue %}· <span>{{ venue_macros.venue(match.venue, match.scheduledAt) }}</span>{% endif %}
     </p>
     {% for change in report.scheduleChanges %}

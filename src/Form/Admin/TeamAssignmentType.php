@@ -62,7 +62,7 @@ final class TeamAssignmentType extends AbstractType
                 'required' => false,
                 'placeholder' => 'team.not_assigned',
             ]);
-            // Like the club admin's team form, but optional (SPEC §3: any person can be captain).
+            // Like the club admin's team form, but optional and with any person as captain (SPEC §3).
             $builder->add('venue', EntityType::class, [
                 'label' => 'team.venue',
                 'class' => Venue::class,

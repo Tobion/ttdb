@@ -70,6 +70,11 @@ match:
     game_without_players: 'Auf beiden Seiten ist ein Spieler nicht angetreten: Spiel als «nicht gespielt» erfassen.'
     no_result_to_restore: Es ist kein Spielbericht erfasst.
     played_at_required: Bitte Datum und Zeit des Spiels angeben.
+    date_required: Bitte Datum und Zeit angeben.
+    time_required: Bitte die Zeit angeben.
+    proposal_empty: Bitte mindestens ein Datum angeben.
+    date_in_past: Der Termin muss in der Zukunft liegen.
+    date_after_season: 'Der Termin muss vor dem Saisonende (%date%) liegen.'
     played_in_future: Das Spiel kann nicht in der Zukunft stattgefunden haben.
 
 tournament:
@@ -83,3 +88,7 @@ pairing:
 scoresheet:
     photo_required: Bitte ein Foto auswählen.
     photo_type: Das Foto muss ein JPEG-, PNG- oder WebP-Bild sein.
+
+cup:
+    deadline_outside_season: Das Datum muss innerhalb der Saison liegen.
+    deadline_before_previous_round: Das Datum liegt vor dem einer früheren Runde.

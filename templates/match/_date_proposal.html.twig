@@ -1,0 +1,68 @@
+{#
+    The open date proposal ("proposal") with its "warnings" by option id at the time "now": the other team accepts a date or declines, the
+    proposing team can withdraw it.
+#}
+{% set can_answer = is_granted('MATCH_DATE_PROPOSAL_ANSWER', proposal) %}
+<section class="notes date-proposal">
+    <h3>{{ (match.hasValidDate() ? 'match.reschedule.request_of' : 'match.proposal.title')|trans({'%team%': proposal.team.name}) }}</h3>
+    <p class="hint">
+        {%- if proposal.proposedBy -%}
+            {{
+                'match.proposal.by'|trans(
+                    {'%name%': proposal.proposedBy.person.fullName, '%date%': proposal.proposedAt|date('d.m.Y H:i')}
+                )
+            }}
+        {%- else -%}
+            {{ proposal.proposedAt|date('d.m.Y H:i') }}
+        {%- endif -%}
+    </p>
+    {% if match.hasValidDate() %}<p>{{ 'match.proposal.current_stands'|trans }}</p>{% endif %}
+    {% if proposal.note %}<p>«{{ proposal.note|nl2br }}»</p>{% endif %}
+    <ul class="date-options">
+        {% for option in proposal.options %}
+            <li>
+                <div>
+                    <strong>{{ option.startsAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr</strong>
+                    {% if option.venue %}<br>{{ option.venue.name }} ({{ option.venue.club.shortName }}){% endif %}
+                    {% for warning in warnings[option.id.toRfc4122()] ?? [] %}
+                        <br><span class="hint">⚠ {{ warning|trans }}</span>
+                    {% endfor %}
+                </div>
+                {% if can_answer %}
+                    {% if option.startsAt > now %}
+                        <form method="post" action="{{ path('app_match_date_proposal_accept', {id: match.id, proposal: proposal.id, option: option.id}) }}">
+                            {{ _self.token() }}
+                            <button type="submit" class="button">{{ 'match.proposal.accept'|trans }}</button>
+                        </form>
+                    {% else %}
+                        <span class="hint">{{ 'match.proposal.over'|trans }}</span>
+                    {% endif %}
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% if can_answer %}
+        <details>
+            <summary>{{ 'match.proposal.none_suits'|trans }}</summary>
+            <form method="post" class="form" action="{{ path('app_match_date_proposal_decline', {id: match.id, proposal: proposal.id}) }}">
+                {{ _self.token() }}
+                <div>
+                    <label for="decline-note">{{ 'match.proposal.note'|trans }}</label>
+                    <textarea id="decline-note" name="note" rows="3" maxlength="{{ constant('App\\Entity\\MatchDateProposal::MAX_NOTE_LENGTH') }}"></textarea>
+                </div>
+                <p class="hint">{{ 'match.proposal.decline_help'|trans }}</p>
+                <button type="submit" class="button button--secondary">{{ 'match.proposal.decline'|trans }}</button>
+            </form>
+        </details>
+    {% endif %}
+    {% if is_granted('MATCH_DATE_PROPOSAL_WITHDRAW', proposal) %}
+        <form method="post" action="{{ path('app_match_date_proposal_withdraw', {id: match.id, proposal: proposal.id}) }}">
+            {{ _self.token() }}
+            <button type="submit" class="button button--secondary">{{ 'match.proposal.withdraw'|trans }}</button>
+        </form>
+    {% endif %}
+</section>
+
+{% macro token() %}
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+{% endmacro %}

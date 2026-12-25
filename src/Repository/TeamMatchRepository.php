@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Domain\Competition\CompetitionType;
 use App\Domain\Match\MatchStatus;
 use App\Domain\Schedule\VenueOccupancy;
 use App\Entity\Category;
 use App\Entity\MatchGroup;
 use App\Entity\MatchScoresheet;
 use App\Entity\Person;
+use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
+use App\Entity\TeamPlayer;
 use App\Form\Schedule\ScheduleFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -118,6 +121,38 @@ final class TeamMatchRepository extends ServiceEntityRepository
         }
 
         return new VenueOccupancy($counts);
+    }
+
+    /**
+     * Published open matches in [from, to) of the teams the players are registered in, with these teams' players.
+     *
+     * @param list<Player> $players
+     *
+     * @return list<TeamMatch> by date
+     */
+    public function findOfPlayersBetween(array $players, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $query = $this
+            ->betweenTeamsInCurrentSeasons()
+            ->leftJoin('home.teamPlayers', 'htp')
+            ->leftJoin('away.teamPlayers', 'atp')
+            ->addSelect('htp', 'atp')
+            ->andWhere('m.status = :scheduled')
+            ->andWhere('m.scheduledAt >= :from AND m.scheduledAt < :to')
+            ->andWhere(
+                'EXISTS (SELECT 1 FROM '
+                . TeamPlayer::class
+                . ' tp WHERE (tp.team = home OR tp.team = away) AND tp.player IN (:players))',
+            )
+            ->setParameter('scheduled', MatchStatus::Scheduled)
+            ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATETIMETZ_IMMUTABLE)
+            ->setParameter('players', $players)
+            ->orderBy('m.scheduledAt', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
     }
 
     /**
@@ -315,9 +350,44 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * Published open cup matches of the current seasons whose teams are known but have no date yet (admin dashboard).
+     *
+     * @return list<TeamMatch> by competition, category and round
+     */
+    public function findCupMatchesWithoutDate(): array
+    {
+        $query = $this
+            ->betweenTeamsInCurrentSeasons()
+            ->andWhere('c.type = :cup')
+            ->andWhere('m.scheduledAt IS NULL')
+            ->andWhere('m.status IN (:open)')
+            ->setParameter('cup', CompetitionType::Cup)
+            ->setParameter('open', [MatchStatus::Scheduled, MatchStatus::Postponed])
+            ->orderBy('c.name', SortDirection::Ascending)
+            ->addOrderBy('c.id', SortDirection::Ascending)
+            ->addOrderBy('bracket.sort', SortDirection::Ascending)
+            ->addOrderBy('m.cupRound', SortDirection::Ascending)
+            ->addOrderBy('m.bracketSlot', SortDirection::Ascending)
+            ->getQuery();
+
+        return self::resultsOf($query->getResult(), TeamMatch::class);
+    }
+
+    /**
      * Published, still scheduled matches (no result) of the current seasons between two teams, by date.
      */
     private function openInCurrentSeasons(): QueryBuilder
+    {
+        return $this
+            ->betweenTeamsInCurrentSeasons()
+            ->andWhere('m.status = :scheduled')
+            ->andWhere('m.scheduledAt IS NOT NULL')
+            ->setParameter('scheduled', MatchStatus::Scheduled)
+            ->orderBy('m.scheduledAt', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending);
+    }
+
+    private function betweenTeamsInCurrentSeasons(): QueryBuilder
     {
         return $this
             ->createQueryBuilder('m')
@@ -333,12 +403,7 @@ final class TeamMatchRepository extends ServiceEntityRepository
             ->addSelect('c', 's', 'home', 'homeClub', 'away', 'awayClub', 'g', 'cat', 'bracket')
             ->andWhere('s.current = true')
             ->andWhere('m.category IS NULL OR bracket.bracketPublishedAt IS NOT NULL')
-            ->andWhere('m.group IS NULL OR g.schedulePublishedAt IS NOT NULL')
-            ->andWhere('m.status = :scheduled')
-            ->andWhere('m.scheduledAt IS NOT NULL')
-            ->setParameter('scheduled', MatchStatus::Scheduled)
-            ->orderBy('m.scheduledAt', SortDirection::Ascending)
-            ->addOrderBy('m.id', SortDirection::Ascending);
+            ->andWhere('m.group IS NULL OR g.schedulePublishedAt IS NOT NULL');
     }
 
     /**

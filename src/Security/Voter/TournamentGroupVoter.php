@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\Voter;
 
 use App\Domain\Tournament\GroupEntryRules;
+use App\Domain\Tournament\GroupParticipants;
 use App\Entity\AppUser;
 use App\Entity\TournamentGroup;
 use Override;
@@ -14,9 +15,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * VIEW: published groups for everyone, drafts for the TK; REPORT: any logged-in user enters and changes the results
- * of a published group while it is open ({@see GroupEntryRules}), not once its season is over (SPEC §2.3/§3);
- * REPORT_OPEN: whether logged-in users can, whoever asks (sign-in hint for anonymous visitors); EDIT: the TK
+ * VIEW: published groups for everyone, drafts for the TK; REPORT: the players of a published group, their club admins
+ * ({@see GroupParticipants}) and the TK enter and change its results while it is open ({@see GroupEntryRules}), not once
+ * its season is over (SPEC §2.3/§3); REPORT_OPEN: whether these users can, whoever asks (sign-in hint for anonymous visitors); EDIT: the TK
  * corrects games and the players' statuses at any time.
  *
  * @extends Voter<string, TournamentGroup>
@@ -30,6 +31,7 @@ final class TournamentGroupVoter extends Voter
 
     public function __construct(
         private readonly ClockInterface $clock,
+        private readonly GroupParticipants $participants,
     ) {}
 
     #[Override]
@@ -54,7 +56,9 @@ final class TournamentGroupVoter extends Voter
             self::VIEW => $subject->isPublished() || $isTk,
             self::EDIT => $isTk && $subject->isPublished(),
             self::REPORT_OPEN => $this->isReportOpen($subject),
-            default => $user instanceof AppUser && $this->isReportOpen($subject),
+            default => $user instanceof AppUser
+                && $this->isReportOpen($subject)
+                && ($isTk || $this->participants->include($subject, $user)),
         };
     }
 

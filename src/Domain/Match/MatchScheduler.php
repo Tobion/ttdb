@@ -46,12 +46,29 @@ final readonly class MatchScheduler
 
     public function reschedule(TeamMatch $match, ?\DateTimeImmutable $scheduledAt, ?Venue $venue, ?AppUser $by): void
     {
-        if ($match->scheduledAt?->getTimestamp() !== $scheduledAt?->getTimestamp()) {
-            $this->entityManager->persist(
-                new MatchScheduleChange($match, $match->scheduledAt, $scheduledAt, $by, $this->clock->now()),
-            );
+        $previous = $match->scheduledAt;
+        $match->reschedule($scheduledAt, $venue);
+        $this->recordChange($match, $previous, $by);
+    }
+
+    /**
+     * Cup: the date the two teams agreed on (SPEC §2.4).
+     */
+    public function agreeDate(TeamMatch $match, \DateTimeImmutable $scheduledAt, ?Venue $venue, ?AppUser $by): void
+    {
+        $previous = $match->scheduledAt;
+        $match->agreeDate($scheduledAt, $venue);
+        $this->recordChange($match, $previous, $by);
+    }
+
+    private function recordChange(TeamMatch $match, ?\DateTimeImmutable $previous, ?AppUser $by): void
+    {
+        if ($previous?->getTimestamp() === $match->scheduledAt?->getTimestamp()) {
+            return;
         }
 
-        $match->reschedule($scheduledAt, $venue);
+        $this->entityManager->persist(
+            new MatchScheduleChange($match, $previous, $match->scheduledAt, $by, $this->clock->now()),
+        );
     }
 }

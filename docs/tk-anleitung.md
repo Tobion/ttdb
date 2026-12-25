@@ -66,8 +66,9 @@ Spielplangenerator berücksichtigt sie.
   - **TK-Mitglied**: volle Administration.
   - Mit **«Anmeldelink senden»** erhält die Person sofort einen Link (praktisch für neue Club-Admins).
 
-Spielberichte erfassen kann **jede angemeldete Person** – ein Konto für Captains genügt also, eine Rolle
-braucht es dafür nicht.
+Spielberichte erfassen können die für die Saison gemeldeten **Spieler, die Captains und die Club-Admins der beiden
+Vereine** – ein Konto genügt, eine Rolle braucht es dafür nicht. Achte darauf, dass in jedem Verein mindestens eine
+Person ein Konto hat, sonst muss die TK die Resultate erfassen.
 
 ## 3. Spieler, Anmeldungen und Klassierungen
 
@@ -108,7 +109,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 3. **«Gruppen»**: pro Kategorie eine oder mehrere Gruppen (z. B. «Gruppe A1») mit dem **Regelwerk**
    (Firmensport oder STT) für die Tabelle.
 4. **«Mannschaften»**: Die Vereine erfassen ihre Mannschaften mit Stammspielern, Spiellokal und Captain
-   bis zum Meldeschluss. Die TK teilt jede Mannschaft mit **«Bearbeiten»** einer **Kategorie** und **Gruppe**
+   bis zum Meldeschluss. Captain kann dabei nur ein gemeldeter Spieler des Vereins sein; mit **«Bearbeiten»** kannst
+   du auch eine andere Person einsetzen. Die TK teilt jede Mannschaft mit **«Bearbeiten»** einer **Kategorie** und **Gruppe**
    zu (Auf- und Abstieg nach der Schlusstabelle der Vorsaison, die öffentlich bei der Meisterschaft der
    Vorsaison steht). Ab der Zuteilung kann der Verein die Mannschaft nicht mehr ändern. Der Filter
    **«Verein»** hilft beim Kontrollieren (höchstens 2 Mannschaften eines Vereins pro Kategorie ausser in der
@@ -132,13 +134,16 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 
 ## 5. Während der Saison: Resultate und Korrekturen
 
-- **Spielberichte** erfasst eine angemeldete Person der Mannschaften auf der Spielseite
+- **Spielberichte** erfasst ein Spieler, Captain oder Club-Admin der beiden Vereine auf der Spielseite
   (**«Resultat erfassen»**), auf Wunsch mit einem **Foto des Matchblatts**, aus dem die Angaben
   vorgeschlagen werden. Ist ein Resultat erfasst, kann **nur noch die TK** es ändern.
 - **Korrigieren**: Auf der Spielseite **«Bearbeiten»** – den Spielbericht ändern und **«Spielbericht
   speichern»**. Im Bereich **«TK-Verwaltung»** derselben Seite:
   - **Datum und Zeit** bzw. **Spiellokal** ändern – eine Datumsänderung erscheint öffentlich als
     Verschiebung («Verschoben vom …»).
+  - **Verschiebungen** vereinbaren die Mannschaften selbst (**«Verschiebung anfragen»** beim Spiel); alle Personen mit
+    TK-Berechtigung erhalten danach eine E-Mail mit altem und neuem Termin. Die Frist von 14 Tagen (WR Art. 10) prüft
+    die Website nicht. Änderst du den Termin selbst, endet eine offene Anfrage; eine E-Mail an die Mannschaften gibt es nicht.
   - **Status**: offen, verschoben, abgesagt (entfernen ein erfasstes Resultat) oder **Forfait** Heim,
     Gast oder beide (0:10, im Cup 0:5 gegen die fehlbare Mannschaft).
   - **Öffentliche Notiz**: wird beim Spiel angezeigt.
@@ -159,8 +164,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 
 ![Cup-Auslosung mit Setzliste und Tableau](../assets/guide/admin-cup-draw.png)
 
-1. **«Wettbewerbe»**: Art **Cup** für die Saison; unter **Hinweise** z. B. bis wann die Runden gespielt sein
-   müssen (öffentlich auf der Cup-Seite).
+1. **«Wettbewerbe»**: Art **Cup** für die Saison; unter **Hinweise** z. B. das Datum des Finalabends
+   (öffentlich auf der Cup-Seite).
 2. **«Kategorien»**: z. B. Cup A und Cup B. Die Vereine melden ihre Cup-Mannschaften (2 Spieler, ohne
    Captain); die TK teilt sie unter **«Mannschaften»** einer Kategorie zu.
 3. Bei der Kategorie die Aktion **«Auslosung»**:
@@ -168,7 +173,15 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
    - **«Tableau erstellen»**: Der Entwurf ist nur für die TK sichtbar und kann neu erstellt werden;
      **«Heim/Gast tauschen»** pro Spiel.
    - **«Veröffentlichen»**: Der Cup wird öffentlich. Setzliste und Tableau sind dann fest; die Sieger
-     rücken mit dem Spielbericht automatisch in die nächste Runde vor.
+     rücken mit dem Spielbericht automatisch in die nächste Runde vor. Sobald eine Begegnung feststeht, erhalten
+     die Spieler beider Mannschaften eine **E-Mail** (nicht für Halbfinal und Final, die du organisierst).
+   - **«Runden spielen bis»** (freiwillig): ein Datum pro Runde, auch nach dem Veröffentlichen änderbar; am besten
+     vorher setzen, damit es in der E-Mail steht. Es erscheint im Tableau und beim Spiel; spätere Termine sind möglich,
+     die Mannschaften sehen einen Hinweis.
+4. **Termine**: Die Mannschaften vereinbaren sie selbst und tragen sie beim Spiel ein. Dafür braucht mindestens ein
+   Spieler pro Mannschaft (oder der Club-Admin) ein **Konto**. Die Übersicht der Administration zeigt die **«Cupspiele
+   ohne Termin»** und welche davon **überfällig** sind. Auch einen Termin, den du unter **«TK-Verwaltung»** setzt (z. B. Finalabend), können die
+   Mannschaften verschieben, wenn beide einverstanden sind.
 
 ## 7. Ranglistenturnier (RLT)
 
@@ -209,7 +222,7 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
    Solange noch Spiele fehlen, gibt es auf der Gruppenseite das **Matchblatt** als PDF zum Ausdrucken
    (**«Matchblatt drucken (PDF)»**) – mit allen Spielen in der richtigen Reihenfolge und einem QR-Code, der
    die Gruppenseite zum Erfassen der Resultate öffnet.
-6. **Resultate**: Jede angemeldete Person (in der Regel der Gruppenchef) erfasst die Spiele auf der
+6. **Resultate**: Ein Spieler der Gruppe (in der Regel der Gruppenchef) oder ein Club-Admin erfasst die Spiele auf der
    Gruppenseite unter **«Resultate erfassen»** – oder mit **«Matchblatt fotografieren»**: Die Resultate werden
    aus dem Foto erkannt und eingetragen, müssen geprüft und gespeichert werden; das Foto bleibt bei der
    Gruppe (nur für angemeldete Benutzer sichtbar, die TK kann es löschen). Die TK korrigiert erfasste Spiele und setzt den **Status**

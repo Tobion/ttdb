@@ -83,7 +83,7 @@ final class DevFixturesTest extends KernelTestCase
         self::assertInstanceOf(MatchGroup::class, $draft);
         self::assertFalse($draft->isSchedulePublished(), 'D1 has a generated draft schedule');
         self::assertSame(6, $matches->count(['group' => $draft]));
-        self::assertSame(5, repository(MatchScheduleChange::class)->count(), 'Postponed league match, 4 cup dates set');
+        self::assertSame(4, repository(MatchScheduleChange::class)->count(), 'Postponed league match, 3 cup dates set');
 
         $previous = SeasonFactory::repository()->findOneBy(['slug' => 'zh-2026-27']);
         self::assertInstanceOf(Season::class, $previous);

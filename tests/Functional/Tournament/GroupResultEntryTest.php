@@ -36,6 +36,7 @@ final class GroupResultEntryTest extends WebTestCase
     use NoMissingTranslationsTrait;
 
     private KernelBrowser $client;
+    private TournamentFixture $fixture;
     private TournamentGroup $group;
 
     #[\Override]
@@ -43,17 +44,17 @@ final class GroupResultEntryTest extends WebTestCase
     {
         self::mockTime('2027-09-20 20:00');
         $this->client = static::createClient();
-        $fixture = new TournamentFixture(['Alpha' => [9, 8], 'Beta' => [7]]);
-        $group = new TournamentGroup($fixture->rounds[1], $fixture->categories[1], 'Gruppe 1');
+        $this->fixture = new TournamentFixture(['Alpha' => [9, 8, 7], 'Beta' => [7], 'Gamma' => []]);
+        $group = new TournamentGroup($this->fixture->rounds[1], $this->fixture->categories[1], 'Gruppe 1');
 
         foreach (['Alpha 1', 'Beta 1', 'Alpha 2'] as $name) {
             $entry = new TournamentEntry(
-                $fixture->tournament,
-                $fixture->players[$name],
+                $this->fixture->tournament,
+                $this->fixture->players[$name],
                 new \DateTimeImmutable('2027-09-01'),
                 null,
             );
-            $entry->assignCategory($fixture->categories[1], CategoryAssignment::Automatic);
+            $entry->assignCategory($this->fixture->categories[1], CategoryAssignment::Automatic);
             $group->add(save($entry));
         }
 
@@ -63,10 +64,47 @@ final class GroupResultEntryTest extends WebTestCase
     }
 
     #[Test]
+    public function onlyThePlayersTheirClubAdminsAndTheTkEnterResults(): void
+    {
+        $url = '/tournament-group/' . $this->group->id->toRfc4122();
+        $players = $this->fixture->players;
+
+        foreach ([
+            'player' => AppUserFactory::createOne(['person' => $players['Beta 1']->person]),
+            'club admin' => $this->fixture->admins['Beta'],
+            'TK' => AppUserFactory::new()->tk()->create(),
+        ] as $who => $user) {
+            $this->client->loginUser($user);
+            $this->client->request('GET', $url);
+            self::assertSelectorExists('.actions a[href$="/edit"]', $who);
+            $this->client->request('GET', $url . '/edit');
+            self::assertSelectorExists('form[name="group_result"]', $who);
+        }
+
+        foreach ([
+            'no player' => AppUserFactory::createOne(),
+            'player of the club, not of the group' => AppUserFactory::createOne([
+                'person' => $players['Alpha 3']->person,
+            ]),
+            'admin of another club' => $this->fixture->admins['Gamma'],
+        ] as $who => $user) {
+            $this->client->loginUser($user);
+            $this->client->request('GET', $url);
+            self::assertSelectorNotExists('.actions a[href$="/edit"]', $who);
+            $this->client->request('GET', $url . '/edit');
+            self::assertResponseRedirects($url, message: $who);
+            $this->client->request('POST', $url . '/edit');
+            self::assertResponseStatusCodeSame(403, $who);
+            $this->client->request('POST', $url . '/scoresheet');
+            self::assertResponseStatusCodeSame(403, $who);
+        }
+    }
+
+    #[Test]
     public function liveEntryThenCompletionLeaves30Minutes(): void
     {
-        $first = AppUserFactory::createOne();
-        $second = AppUserFactory::createOne();
+        $first = $this->fixture->reporter();
+        $second = $this->fixture->reporter();
 
         // During the evening: one game at a time, by different people, also changing an entered game.
         $this->client->loginUser($first);
@@ -132,7 +170,7 @@ final class GroupResultEntryTest extends WebTestCase
     #[Test]
     public function emptyingAGameReopensTheGroupUntilThe24Hours(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->save([1 => '3:1', 2 => '3:1', 3 => '3:1']);
 
         self::mockTime('2027-09-20 20:20');
@@ -150,7 +188,7 @@ final class GroupResultEntryTest extends WebTestCase
     #[Test]
     public function aChangeByTheTkDoesNotCloseTheGroup(): void
     {
-        $user = AppUserFactory::createOne();
+        $user = $this->fixture->reporter();
         $this->client->loginUser($user);
         $this->save([1 => '3:1', 2 => '3:1', 3 => '3:1']);
 
@@ -168,7 +206,7 @@ final class GroupResultEntryTest extends WebTestCase
     public function aLateFirstEntryOpens30Minutes(): void
     {
         self::mockTime('2027-09-23 10:00');
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url());
         self::assertSelectorTextSame('main .actions a[href$="/edit"]', 'Resultate erfassen');
         $this->client->request('GET', $this->url('/edit'));
@@ -179,7 +217,7 @@ final class GroupResultEntryTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--success', 'Änderungen sind bis 23.09.2027 10:30 Uhr möglich.');
         self::mockTime('2027-09-23 10:20');
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->save([2 => '3:1', 3 => '1:3']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--success', 'Änderungen sind bis 23.09.2027 10:50 Uhr möglich.');
@@ -192,7 +230,7 @@ final class GroupResultEntryTest extends WebTestCase
     #[Test]
     public function anIncompleteGroupAfterItsDeadlineIsCompletedByTheTk(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->save([1 => '3:1']);
 
         // Loaded during the evening, saved after the 24 hours: a message, nothing changed.
@@ -213,7 +251,7 @@ final class GroupResultEntryTest extends WebTestCase
         self::assertResponseRedirects($this->url());
         self::assertSame([[3, 1], [3, 0], [3, 0]], $this->results());
         self::assertNull(refresh($this->group)->completedAt);
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url('/edit'));
         self::assertResponseStatusCodeSame(403);
     }
@@ -221,7 +259,7 @@ final class GroupResultEntryTest extends WebTestCase
     #[Test]
     public function theFormKeepsADraftOnTheDevice(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url('/edit'));
 
         $form = $this->client->getCrawler()->filter('form[name="group_result"]');
@@ -236,8 +274,8 @@ final class GroupResultEntryTest extends WebTestCase
     #[Test]
     public function savesOfSeveralPeopleKeepEachOthersGames(): void
     {
-        $first = AppUserFactory::createOne();
-        $second = AppUserFactory::createOne();
+        $first = $this->fixture->reporter();
+        $second = $this->fixture->reporter();
         $this->client->loginUser($first);
         $this->client->request('GET', $this->url('/edit'));
         $stale = $this->client->getCrawler()->selectButton('Resultate speichern')->form();
@@ -256,12 +294,12 @@ final class GroupResultEntryTest extends WebTestCase
     #[Test]
     public function aGameChangedMeanwhileByOthersIsAConflict(): void
     {
-        $first = AppUserFactory::createOne();
+        $first = $this->fixture->reporter();
         $this->client->loginUser($first);
         $this->client->request('GET', $this->url('/edit'));
         $stale = $this->client->getCrawler()->selectButton('Resultate speichern')->form();
 
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->save([1 => '3:1']);
 
         // Both entered game 1, differently: nothing saved, the current value shown with an error; game 2 kept.
@@ -282,12 +320,12 @@ final class GroupResultEntryTest extends WebTestCase
     #[Test]
     public function theSameResultEnteredTwiceIsNoConflict(): void
     {
-        $first = AppUserFactory::createOne();
+        $first = $this->fixture->reporter();
         $this->client->loginUser($first);
         $this->client->request('GET', $this->url('/edit'));
         $stale = $this->client->getCrawler()->selectButton('Resultate speichern')->form();
 
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->save([1 => '3:1']);
 
         $this->client->loginUser($first);

@@ -15,8 +15,9 @@ oder zu mehreren gleichzeitig. Die Begriffe in «Anführungszeichen» sind die B
 ## Spielbericht der Meisterschaft und des Cups
 
 Das Resultat erfasst der **Platzclub** (die erstgenannte Mannschaft) innerhalb von **48 Stunden** (WR
-Art. 7.3). Technisch kann es jede angemeldete Person erfassen, z. B. auch der Gastclub. Ist zwei Tage nach
-dem Spieltermin noch nichts erfasst, erhält der Captain der Heimmannschaft eine Erinnerung per E-Mail.
+Art. 7.3). Erfassen können es alle für die Saison gemeldeten Spieler, die Captains und die Club-Admins beider Vereine,
+also auch Ersatzspieler und der Gastclub. Ist zwei Tage nach dem Spieltermin noch nichts erfasst, erhält der Captain
+der Heimmannschaft eine Erinnerung per E-Mail.
 
 ![Spielbericht erfassen: Aufstellung und Spiele](../assets/guide/match-report.png)
 
@@ -41,6 +42,42 @@ Saisonende auf.
 Die Captains beider Mannschaften (im Cup die Spieler) erhalten eine E-Mail mit dem eingetragenen Resultat –
 ausser wer es selbst erfasst hat. Sie dient nur zur Information: Stimmt alles, ist nichts zu tun. Einsprachen sind
 innerhalb von 7 Tagen per E-Mail an die TK zu richten (WR Art. 7.3).
+
+## Cup: Termin vereinbaren
+
+Im Cup vereinbaren die beiden Mannschaften den Termin selbst. Sobald euer Gegner feststeht, erhaltet ihr eine
+E-Mail (nicht für Halbfinal und Final, die die TK organisiert). Bis wann eine Runde gespielt sein muss, steht im Tableau,
+falls die TK ein Datum festgelegt hat. Vereinbaren können ihn die Spieler beider Mannschaften und die Club-Admins der beiden
+Vereine: Öffne das Spiel im Tableau des Cups, melde dich an und wähle **«Termin vereinbaren»**.
+
+1. **Termine vorschlagen**: Meistens beginnt die Heimmannschaft. Gib einen oder mehrere Termine mit Zeit und Spiellokal
+   ein und wähle **«Vorschlag senden»**. Die Spieler der anderen Mannschaft erhalten eine E-Mail.
+2. **Antworten**: Die andere Mannschaft wählt bei einem der Termine **«Annehmen»**. Passt keiner, schlägt sie andere
+   Termine vor oder lehnt unter **«Keiner passt»** ab. Hinweise bei den Terminen zeigen z. B. Ferien, ein besetztes
+   Spiellokal oder ein anderes Spiel eines Spielers.
+3. **Vereinbart**: Die Spieler beider Mannschaften erhalten eine E-Mail. Der Termin erscheint im Tableau und im Kalender.
+
+Habt ihr euch bereits geeinigt, z. B. am Telefon, trage den Termin unter **«Schon geeinigt? Termin eintragen»** direkt
+ein. E-Mail und Telefon der Spieler stehen auf derselben Seite unter **«Kontakt»**.
+
+## Spiel verschieben (Meisterschaft und Cup)
+
+Hat ein Spiel schon einen Termin, verschiebt ihr es mit einer Anfrage an die andere Mannschaft. Anfragen und antworten
+können die Spieler und Captains beider Mannschaften und die Club-Admins der beiden Vereine.
+
+1. Öffne das Spiel, melde dich an und wähle **«Verschiebung anfragen»**.
+2. Schlage einen oder mehrere neue Termine vor, auf Wunsch mit einer Bemerkung, und wähle **«Anfrage senden»**. Der
+   Captain der anderen Mannschaft (im Cup ihre Spieler) erhält eine E-Mail.
+3. Nimmt die andere Mannschaft einen Termin an, gilt er sofort: Beide Mannschaften und die TK erhalten eine E-Mail, Spielplan
+   und Kalender sind angepasst. **Bis dahin gilt der bisherige Termin**, auch wenn niemand antwortet.
+
+Die Seite sieht gleich aus wie beim Vereinbaren eines Cuptermins:
+
+![Verschiebung anfragen: neue Termine mit Zeit und Spiellokal vorschlagen](../assets/guide/match-dates.png)
+
+Das gilt auch, wenn ihr euch schon am Telefon geeinigt habt: Eine Mannschaft fragt mit dem vereinbarten Termin an, die
+andere nimmt ihn an. E-Mail und Telefon der Captains (im Cup der Spieler) stehen auf der Seite
+**«Verschiebung anfragen»** unter **«Kontakt»**. Könnt ihr euch nicht einigen, wende dich an die TK.
 
 ## Live am Tisch erfassen – auch ohne Internet
 
@@ -90,8 +127,9 @@ Spieler, den Gruppenchef und die Spiele.
 
 - **Matchblatt drucken**: Auf der Gruppenseite gibt es **«Matchblatt drucken (PDF)»** mit allen Spielen in der
   Spielreihenfolge und einem QR-Code, der direkt zur Gruppenseite führt.
-- **Erfassen**: Auf der Gruppenseite **«Resultate erfassen»** bzw. **«Bearbeiten»** wählen. **Jede angemeldete
-  Person** kann jedes Spiel der Gruppe eintragen und ändern – auch nur einzelne Spiele: Du kannst jedes Spiel
+- **Erfassen**: Auf der Gruppenseite **«Resultate erfassen»** bzw. **«Bearbeiten»** wählen. **Alle Spieler der
+  Gruppe** und die Club-Admins ihrer Vereine können jedes Spiel der Gruppe eintragen und ändern –
+  auch nur einzelne Spiele: Du kannst jedes Spiel
   gleich nach dem Spielen speichern, der Rest bleibt leer.
 - **Zu mehreren gleichzeitig**: Mehrere Spieler können am selben Abend auf ihren eigenen Handys erfassen. Beim
   Speichern werden **nur die Spiele übernommen, die du geändert hast** – was andere inzwischen gespeichert haben,

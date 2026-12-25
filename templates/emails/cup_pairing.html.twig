@@ -1,0 +1,25 @@
+{#
+    The two teams of a cup match are known (SPEC §2.4, PairingAnnouncement); "fixed": the TK has already set the date.
+    Text version: cup_pairing.txt.twig.
+#}
+{% extends 'emails/_layout.html.twig' %}
+
+{% block content %}
+    <p style="margin:0 0 16px;">Eure nächste Begegnung im Cup steht fest:</p>
+    <p style="margin:0 0 24px;padding:12px 16px;background:#f5f6f8;border-radius:6px;">
+        <strong>{{ title }}</strong><br>
+        {{ match.competition.name }}{% if match.category %}, {{ match.category.name }}{% endif %}, {{ round|trans }}
+        {% if fixed %}<br><strong>{{ match.scheduledAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr</strong>{% if match.venue %}, {{ match.venue.name }}{% endif %}
+        {% elseif match.playBy() %}<br>Zu spielen bis {{ match.playBy()|format_datetime(pattern: 'EEEE, dd.MM.yyyy', locale: 'de_CH') }}{% endif %}
+    </p>
+    <p style="margin:0 0 24px;">
+        {%- if fixed -%}
+            Die TK hat den Termin bereits festgelegt.
+        {%- else -%}
+            Den Termin vereinbart ihr selbst: {{ match.homeTeam.name }} spielt zu Hause und schlägt {{ match.awayTeam.name }} möglichst bald mehrere Termine vor.
+        {%- endif -%}
+    </p>
+{% endblock %}
+
+{% block button %}{{ fixed ? 'Zum Spiel' : 'Termin vereinbaren' }}{% endblock %}
+{% block note %}Auf der Seite des Spiels findet ihr auch die Kontaktdaten der anderen Mannschaft. Dafür brauchst du ein Konto; du erhältst es von der TK.{% endblock %}

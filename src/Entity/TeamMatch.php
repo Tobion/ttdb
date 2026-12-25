@@ -10,6 +10,7 @@ use App\Domain\Match\GameDefinition;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchStatus;
 use App\Domain\Match\Side;
+use App\Domain\MatchDate\ProposedDate;
 use App\Repository\TeamMatchRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -31,7 +32,7 @@ use Symfony\Component\Uid\Uuid;
     options: ['where' => '(category_id IS NOT NULL)'],
 )]
 #[ORM\Index(name: 'team_match_scheduled_idx', columns: ['scheduled_at'])]
-#[Auditable(ignoredFields: ['reminderSentAt'])]
+#[Auditable(ignoredFields: ['reminderSentAt', 'pairingAnnouncedAt'])]
 final class TeamMatch
 {
     /** How long the user who entered the report may still change it (SPEC §2.2.3). */
@@ -73,6 +74,13 @@ final class TeamMatch
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $scheduledAt;
+
+    /**
+     * The teams agreed on the date themselves (SPEC §2.2.5, §2.4), it was not set by the TK or the schedule. In the cup such
+     * a date is dropped when the pairing changes.
+     */
+    #[ORM\Column]
+    public private(set) bool $dateAgreed = false;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
@@ -116,6 +124,10 @@ final class TeamMatch
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $reminderSentAt = null;
 
+    /** Cup: when the two teams were told by e-mail that they play each other; null again for another pairing. */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $pairingAnnouncedAt = null;
+
     /** @var Collection<int, MatchLineup> */
     #[ORM\OneToMany(targetEntity: MatchLineup::class, mappedBy: 'match', cascade: ['persist'], orphanRemoval: true)]
     public private(set) Collection $lineup;
@@ -124,6 +136,11 @@ final class TeamMatch
     #[ORM\OneToMany(targetEntity: Game::class, mappedBy: 'match', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['number' => SortDirection::Ascending])]
     public private(set) Collection $games;
+
+    /** @var Collection<int, MatchDateProposal> the dates the teams proposed to each other, oldest first */
+    #[ORM\OneToMany(targetEntity: MatchDateProposal::class, mappedBy: 'match', cascade: ['persist'])]
+    #[ORM\OrderBy(['proposedAt' => SortDirection::Ascending])]
+    public private(set) Collection $dateProposals;
 
     public function __construct(
         Competition $competition,
@@ -144,6 +161,7 @@ final class TeamMatch
         $this->venue = $venue;
         $this->lineup = new ArrayCollection();
         $this->games = new ArrayCollection();
+        $this->dateProposals = new ArrayCollection();
     }
 
     public function placeInGroup(MatchGroup $group): void
@@ -186,7 +204,8 @@ final class TeamMatch
     }
 
     /**
-     * Cup: the teams of a bracket match (filled as winners advance). Not after a result.
+     * Cup: the teams of a bracket match (filled as winners advance). Not after a result. A date agreed by the
+     * previous teams is dropped, one set by the TK stays.
      */
     public function pairCupTeams(?Team $homeTeam, ?Team $awayTeam): void
     {
@@ -200,6 +219,33 @@ final class TeamMatch
 
         $this->homeTeam = $homeTeam;
         $this->awayTeam = $awayTeam;
+        $this->pairingAnnouncedAt = null;
+
+        $this->endDateProposal();
+
+        if ($this->dateAgreed) {
+            $this->reschedule(null, null);
+        }
+    }
+
+    public function markPairingAnnounced(\DateTimeImmutable $at): void
+    {
+        $this->pairingAnnouncedAt = $at;
+    }
+
+    /**
+     * Cup: the last day to play the match's round, null without a deadline (SPEC §2.4).
+     */
+    public function playBy(): ?\DateTimeImmutable
+    {
+        return null === $this->cupRound ? null : $this->category?->roundDeadline($this->cupRound);
+    }
+
+    public function isAfterDeadline(\DateTimeImmutable $date): bool
+    {
+        $playBy = $this->playBy();
+
+        return null !== $playBy && $date->format('Y-m-d') > $playBy->format('Y-m-d');
     }
 
     /**
@@ -322,6 +368,7 @@ final class TeamMatch
         $this->awayGames = $this->games->filter(static fn(Game $game): bool => Side::Away === $game->winner())->count();
         $this->status = MatchStatus::Played;
         $this->forfeit = null;
+        $this->endDateProposal();
     }
 
     /**
@@ -392,10 +439,92 @@ final class TeamMatch
     {
         if ($this->scheduledAt?->getTimestamp() !== $scheduledAt?->getTimestamp()) {
             $this->reminderSentAt = null;
+            $this->dateAgreed = false;
+            $this->endDateProposal();
         }
 
         $this->scheduledAt = $scheduledAt;
         $this->venue = $venue;
+    }
+
+    /**
+     * Whether the match has a date to be moved by a reschedule request (SPEC §2.2.5) – else the teams may also enter one
+     * directly. The date of a postponed match is no longer valid.
+     */
+    public function hasValidDate(): bool
+    {
+        return null !== $this->scheduledAt && MatchStatus::Postponed !== $this->status;
+    }
+
+    /**
+     * Whether the two teams can (still) agree on a (new) date (SPEC §2.2.5, §2.4).
+     */
+    public function isDateArrangeable(): bool
+    {
+        return (
+            null !== $this->homeTeam
+            && null !== $this->awayTeam
+            && !$this->hasResult()
+            && MatchStatus::Cancelled !== $this->status
+        );
+    }
+
+    /**
+     * A team proposes dates to the other one. An open proposal has to be replaced first.
+     *
+     * @internal use {@see \App\Domain\MatchDate\MatchDateProposals::propose()}
+     *
+     * @param list<ProposedDate> $dates
+     */
+    public function proposeDates(
+        Team $team,
+        array $dates,
+        ?string $note,
+        AppUser $by,
+        \DateTimeImmutable $at,
+    ): MatchDateProposal {
+        if (!$this->isDateArrangeable() || null !== $this->openDateProposal()) {
+            throw new \LogicException('No dates can be proposed for this match now.');
+        }
+
+        if (!in_array($team, [$this->homeTeam, $this->awayTeam], strict: true)) {
+            throw new \InvalidArgumentException('Only the two teams of the match propose dates.');
+        }
+
+        $proposal = new MatchDateProposal($this, $team, $dates, $note, $by, $at);
+        $this->dateProposals->add($proposal);
+
+        return $proposal;
+    }
+
+    public function openDateProposal(): ?MatchDateProposal
+    {
+        return array_find(
+            $this->dateProposals->toArray(),
+            static fn(MatchDateProposal $proposal): bool => $proposal->isOpen(),
+        );
+    }
+
+    private function endDateProposal(): void
+    {
+        $this->openDateProposal()?->end();
+    }
+
+    /**
+     * The date and venue the two teams agreed on (SPEC §2.2.5, §2.4); a postponed match is open again.
+     *
+     * @internal use {@see \App\Domain\Match\MatchScheduler::agreeDate()}, which keeps the history
+     */
+    public function agreeDate(\DateTimeImmutable $scheduledAt, ?Venue $venue): void
+    {
+        if (!$this->isDateArrangeable()) {
+            throw new \LogicException('The teams cannot arrange the date of this match (any more).');
+        }
+
+        $this->reschedule($scheduledAt, $venue);
+        $this->endDateProposal();
+        $this->dateAgreed = true;
+        $this->status = MatchStatus::Scheduled;
     }
 
     /**
@@ -411,6 +540,7 @@ final class TeamMatch
         };
         $this->status = MatchStatus::Forfeit;
         $this->forfeit = $forfeit;
+        $this->endDateProposal();
     }
 
     public function postpone(): void
@@ -423,6 +553,7 @@ final class TeamMatch
     {
         $this->removeResult();
         $this->status = MatchStatus::Cancelled;
+        $this->endDateProposal();
     }
 
     /**

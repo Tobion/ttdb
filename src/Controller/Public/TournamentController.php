@@ -261,8 +261,15 @@ final class TournamentController extends AbstractController
      */
     private function denyChange(TournamentGroup $group, Request $request): Response
     {
-        if (!$request->isMethod('POST') || null === $this->user()) {
-            throw $this->createAccessDeniedException('Only the TK can change these results.');
+        $open = $this->isGranted(TournamentGroupVoter::REPORT_OPEN, $group);
+
+        // Signed in from the hint on the group page, but not a player of the group: back to the group
+        if ($open && null !== $this->user() && $request->isMethod('GET')) {
+            return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);
+        }
+
+        if ($open || !$request->isMethod('POST') || null === $this->user()) {
+            throw $this->createAccessDeniedException('The user may not enter or change these results.');
         }
 
         $this->addFlash('error', t('tournament.entry_closed'));

@@ -9,6 +9,7 @@ use App\Entity\Category;
 use App\Entity\Classification;
 use App\Entity\Club;
 use App\Entity\Competition;
+use App\Entity\CupRound;
 use App\Entity\Game;
 use App\Entity\GamePlayer;
 use App\Entity\GameSet;
@@ -118,6 +119,14 @@ final readonly class AuditRecordNames
             Category::class => $this->map(
                 $this->fetch(Category::class, $ids),
                 static fn(Category $category): string => $category->name,
+            ),
+            CupRound::class => $this->map(
+                $this->fetch(CupRound::class, $ids, 'JOIN e.category c', 'e, c'),
+                fn(CupRound $round): string => $this->translator->trans(
+                    'audit.label.cup_round',
+                    ['%category%' => $round->category->name, '%round%' => $round->number],
+                    'admin',
+                ),
             ),
             MatchGroup::class => $this->map(
                 $this->fetch(MatchGroup::class, $ids),

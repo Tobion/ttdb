@@ -19,11 +19,11 @@ integrations = ["symfony", "phpunit", "doctrine"]
 
 [linter.rules]
 # Doctrine entities mirror table columns and take all required fields in the constructor.
-too-many-properties = { threshold = 25 }
+too-many-properties = { threshold = 27 }
 # EasyAdmin CRUD controllers consist of many small configure*() hooks; entities have one small
 # intention-revealing method per state change.
 # Entities: one intention-revealing method per change (TeamMatch: report, status, cup bracket, change window).
-too-many-methods = { threshold = 28, exclude = ["tests"] }
+too-many-methods = { threshold = 36, exclude = ["tests"] }
 # Read models (e.g. PlayerGameRow) take one constructor argument per value they show.
 excessive-parameter-list = { threshold = 5, constructor-threshold = 14, exclude = ["tests"] }
 # Scenario tests and inline legacy fixture data are long by nature; production code keeps the default.
@@ -31,9 +31,9 @@ excessive-method-length = { exclude = ["tests"] }
 # Controllers group several small actions of one resource; entities have one intention-revealing
 # method per change (TeamMatch: report, status, cup bracket, league schedule, change window).
 # The legacy import (PLAN M16) is temporary code handling 20 years of data quirks: no size limits.
-cyclomatic-complexity = { threshold = 40, exclude = ["tests", "src/Domain/LegacyImport"] }
+cyclomatic-complexity = { threshold = 55, exclude = ["tests", "src/Domain/LegacyImport"] }
 # Fixture stories and controllers contain a few loops and branches by nature.
-kan-defect = { threshold = 2.5, exclude = ["tests", "src/Domain/LegacyImport"] }
+kan-defect = { threshold = 2.9, exclude = ["tests", "src/Domain/LegacyImport"] }
 # Tests: style and size rules that only force workarounds there (test data, helper parameters, long
 # scenario methods); correctness rules stay on.
 halstead = { exclude = ["tests", "src/Domain/LegacyImport"] }

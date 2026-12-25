@@ -5,23 +5,15 @@ declare(strict_types=1);
 namespace App\Domain\ResultNotification;
 
 use App\Domain\Match\Forfeit;
+use App\Domain\Notification\GroupMailer;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\AppUser;
-use App\Entity\Person;
 use App\Entity\Season;
-use App\Entity\Team;
 use App\Entity\TeamMatch;
 use App\Entity\TournamentGroup;
 use App\Query\MatchReportQuery;
 use App\Query\TournamentView;
 use Psr\Clock\ClockInterface;
-use Psr\Log\LoggerInterface;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mailer\Envelope;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Address;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -36,12 +28,9 @@ final readonly class ResultNotifier
         private MatchReportQuery $reports,
         private TournamentView $tournaments,
         private TournamentScoring $scoring,
-        private MailerInterface $mailer,
+        private GroupMailer $mailer,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
-        private LoggerInterface $logger,
-        #[Autowire(env: 'MAILER_SENDER')]
-        private string $sender,
     ) {}
 
     /**
@@ -49,7 +38,10 @@ final readonly class ResultNotifier
      */
     public function matchEntered(TeamMatch $match, ?AppUser $by): void
     {
-        $recipients = self::recipients([...self::contacts($match->homeTeam), ...self::contacts($match->awayTeam)], $by);
+        $recipients = GroupMailer::recipients([
+            ...($match->homeTeam?->contactPersons() ?? []),
+            ...($match->awayTeam?->contactPersons() ?? []),
+        ], $by);
 
         if ([] === $recipients || $this->isOver($match->competition->season)) {
             return;
@@ -63,7 +55,7 @@ final readonly class ResultNotifier
             $match->awayGames,
         );
 
-        $this->send($recipients, 'Resultat eingetragen: ' . $title, 'result_entered', [
+        $this->mailer->send($recipients, 'Resultat eingetragen: ' . $title, 'result_entered', [
             'title' => $title,
             'report' => $this->reports->forMatch($match),
             'forfeit' => match ($match->forfeit) {
@@ -89,7 +81,7 @@ final readonly class ResultNotifier
             $players[] = $membership->entry->player->person;
         }
 
-        $recipients = self::recipients($players, $by);
+        $recipients = GroupMailer::recipients($players, $by);
 
         if ([] === $recipients || $this->isOver($group->round->competition->season)) {
             return;
@@ -97,7 +89,7 @@ final readonly class ResultNotifier
 
         $title = sprintf('%s, %s', $group->category->name, $group->name);
 
-        $this->send(
+        $this->mailer->send(
             $recipients,
             sprintf('Resultate vollständig: %s vom %s', $title, $group->scheduledAt?->format('d.m.Y')),
             'group_completed',
@@ -111,80 +103,9 @@ final readonly class ResultNotifier
         );
     }
 
-    /**
-     * The team's captain, without one (cup teams) all its players.
-     *
-     * @return list<Person>
-     */
-    private static function contacts(?Team $team): array
-    {
-        if (null !== $team?->captain) {
-            return [$team->captain];
-        }
-
-        $players = [];
-
-        foreach ($team->teamPlayers ?? [] as $teamPlayer) {
-            $players[] = $teamPlayer->player->person;
-        }
-
-        return $players;
-    }
-
-    /**
-     * Everybody with an e-mail address once, except the person who entered the result.
-     *
-     * @param list<Person> $persons
-     *
-     * @return list<Address>
-     */
-    private static function recipients(array $persons, ?AppUser $by): array
-    {
-        $recipients = [];
-
-        foreach ($persons as $person) {
-            if (null === $person->email || true === $by?->person->id->equals($person->id)) {
-                continue;
-            }
-
-            $recipients[mb_strtolower($person->email)] = new Address($person->email);
-        }
-
-        return array_values($recipients);
-    }
-
     private function isOver(Season $season): bool
     {
         return $season->endsOn < $this->clock->now()->setTime(hour: 0, minute: 0);
-    }
-
-    /**
-     * One e-mail to all: they are only in the envelope (like BCC), so nobody sees the others' addresses; "To" shows
-     * the sender's no-reply address, which gets no copy.
-     *
-     * @param non-empty-list<Address> $recipients
-     * @param array<string, mixed> $context
-     */
-    private function send(array $recipients, string $subject, string $template, array $context): void
-    {
-        $sender = Address::create($this->sender);
-        $email = new TemplatedEmail()
-            ->from($sender)
-            ->to($sender)
-            ->subject($subject)
-            ->htmlTemplate('emails/' . $template . '.html.twig')
-            ->textTemplate('emails/' . $template . '.txt.twig')
-            ->context([...$context, 'contact_url' => $this->url('app_contact')]);
-
-        try {
-            $this->mailer->send($email, new Envelope($sender, $recipients));
-        } catch (TransportExceptionInterface $exception) {
-            $this->logger->error('Sending the result e-mail failed: {message}', [
-                'message' => $exception->getMessage(),
-                'subject' => $subject,
-                'exception' => $exception,
-            ]);
-        }
     }
 
     /**

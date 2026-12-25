@@ -52,11 +52,22 @@ final class Category
     #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     public private(set) Collection $groups;
 
+    /** @var Collection<int, CupRound> cup: rounds with a deadline, by number */
+    #[ORM\OneToMany(
+        targetEntity: CupRound::class,
+        mappedBy: 'category',
+        cascade: ['persist'],
+        orphanRemoval: true,
+        indexBy: 'number',
+    )]
+    public private(set) Collection $cupRounds;
+
     public function __construct(Competition $competition, string $name, int $sort)
     {
         $this->id = Uuid::v7();
         $this->competition = $competition;
         $this->groups = new ArrayCollection();
+        $this->cupRounds = new ArrayCollection();
         $this->change($name, $sort);
     }
 
@@ -68,6 +79,47 @@ final class Category
     public function isBracketPublished(): bool
     {
         return null !== $this->bracketPublishedAt;
+    }
+
+    /**
+     * Cup: the last day to play a round (1 = first round), null without a deadline.
+     */
+    public function roundDeadline(int $round): ?\DateTimeImmutable
+    {
+        return $this->cupRounds->get($round)?->playBy;
+    }
+
+    public function changeRoundDeadline(int $round, ?\DateTimeImmutable $playBy): void
+    {
+        if (null === $playBy) {
+            $this->cupRounds->remove($round);
+
+            return;
+        }
+
+        $existing = $this->cupRounds->get($round);
+
+        if (null === $existing) {
+            $this->cupRounds->set($round, new CupRound($this, $round, $playBy));
+
+            return;
+        }
+
+        $existing->changePlayBy($playBy);
+    }
+
+    /**
+     * Drops the deadlines of rounds a rebuilt bracket no longer has.
+     */
+    public function limitRoundDeadlines(int $rounds): void
+    {
+        foreach ($this->cupRounds->getKeys() as $round) {
+            if ($round <= $rounds) {
+                continue;
+            }
+
+            $this->cupRounds->remove($round);
+        }
     }
 
     /**

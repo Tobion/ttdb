@@ -1,6 +1,7 @@
 // Screenshots for the guides (docs/*.md): one per feature, desktop
 // width, light mode, from the local dev instance with the dev fixtures (fake data). Run via `make
-// screenshots`; logs in with the login link from Mailpit. Output: assets/guide/<name>.png
+// screenshots` (all) or `make screenshots only=match-dates` (some, separated by spaces); logs in with the login link
+// from Mailpit. Output: assets/guide/<name>.png
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 
@@ -18,6 +19,7 @@ const clubAdminShots = [
     ['club-venues', `/club-admin/${ids.club}/venues`],
     ['club-profile', `/club-admin/${ids.club}/profile`],
     ['match-report', `/match/${ids.openMatch}/edit`],
+    ['match-dates', `/match/${ids.openMatch}/dates`],
     ['club-calendar', `/club/${ids.club}`, '.calendar-links', 'center'],
 ];
 const tkShots = [
@@ -74,8 +76,11 @@ async function shoot(page, [name, path, scrollTo, block = 'start']) {
 }
 
 // Swiss German UI and date inputs (dd.mm.yyyy instead of the browser's US default)
+const only = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--lang=de-CH'] });
-for (const [email, shots] of [[ids.clubAdmin, clubAdminShots], [ids.tk, tkShots]]) {
+for (const [email, all] of [[ids.clubAdmin, clubAdminShots], [ids.tk, tkShots]]) {
+    const shots = all.filter(([name]) => 0 === only.length || only.includes(name));
+    if (0 === shots.length) continue;
     const { context, page } = await loggedIn(browser, email);
     for (const shot of shots) await shoot(page, shot);
     await context.close();

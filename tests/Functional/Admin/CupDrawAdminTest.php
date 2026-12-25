@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Admin;
 
+use App\Entity\CupRound;
 use App\Entity\TeamMatch;
 use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
@@ -16,6 +17,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
+use function Zenstruck\Foundry\Persistence\save;
 
 #[ResetDatabase]
 final class CupDrawAdminTest extends WebTestCase
@@ -76,6 +78,70 @@ final class CupDrawAdminTest extends WebTestCase
     }
 
     #[Test]
+    public function tkSetsMovesAndRemovesTheDeadlinesOfTheRounds(): void
+    {
+        $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists('form[name="cup_round_deadlines"]', 'no rounds without a bracket');
+        $this->client->submitForm('Tableau erstellen');
+        $this->client->enableProfiler();
+        $this->client->followRedirect();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('form[name="cup_round_deadlines"]', 'Viertelfinal');
+        $this->saveDeadlines('2027-10-29', '2027-12-17');
+        self::assertResponseRedirects();
+        self::assertSame(['2027-10-29', '2027-12-17', null], $this->deadlines());
+
+        // Public with the bracket; still changed after the publication
+        $this->client->followRedirect();
+        $this->client->submitForm('Veröffentlichen');
+        $this->client->request('GET', '/cup/' . $this->fixture->cup->id->toRfc4122());
+        self::assertSelectorTextSame('.bracket-round:nth-child(1) .bracket-deadline', 'bis Fr. 29.10.2027');
+        self::assertSelectorCount(3, '.bracket-deadline', 'a line in every round keeps the columns aligned');
+        $this->client->request('GET', $this->url());
+        $this->saveDeadlines('2027-11-05', '');
+        self::assertSame(['2027-11-05', null, null], $this->deadlines());
+    }
+
+    #[Test]
+    public function deadlinesFollowTheRoundsAndLieInTheSeason(): void
+    {
+        $this->client->request('GET', $this->url());
+        $this->client->submitForm('Tableau erstellen');
+        $this->client->followRedirect();
+
+        $this->saveDeadlines('2027-12-17', '2027-10-29');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Das Datum liegt vor dem einer früheren Runde.');
+        $this->saveDeadlines('2029-10-29', '');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Das Datum muss innerhalb der Saison liegen.');
+        self::assertSame([null, null, null], $this->deadlines());
+    }
+
+    #[Test]
+    public function aSmallerBracketDropsTheDeadlinesOfRoundsItNoLongerHas(): void
+    {
+        $category = $this->fixture->category;
+        $this->client->request('GET', $this->url());
+        $this->client->submitForm('Tableau erstellen');
+        $category = refresh($category);
+
+        foreach ([1 => '2027-10-29', 2 => '2027-12-17', 3 => '2028-02-25'] as $round => $date) {
+            $category->changeRoundDeadline($round, new \DateTimeImmutable($date));
+        }
+
+        save($category);
+        // 4 teams instead of 5: two rounds instead of three
+        $team = refresh($this->fixture->teams[2]);
+        $team->withdraw(new \DateTimeImmutable('2027-09-01'));
+        save($team);
+        $this->client->request('GET', $this->url());
+        $this->client->submitForm('Tableau erstellen');
+
+        self::assertSame(['2027-10-29', '2027-12-17', null], $this->deadlines());
+    }
+
+    #[Test]
     public function notesAreEditedWithTheCompetition(): void
     {
         $this->client->request('GET', sprintf('/admin/competition/%s/edit', $this->fixture->cup->id->toRfc4122()));
@@ -93,6 +159,28 @@ final class CupDrawAdminTest extends WebTestCase
         $this->client->request('GET', sprintf('/admin/category/%s/cup-draw', $league->id->toRfc4122()));
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    private function saveDeadlines(string $first, string $second): void
+    {
+        $this->client->submitForm('Daten speichern', [
+            'cup_round_deadlines[round_1]' => $first,
+            'cup_round_deadlines[round_2]' => $second,
+        ]);
+    }
+
+    /**
+     * @return list<?string> of rounds 1 to 3
+     */
+    private function deadlines(): array
+    {
+        $dates = [];
+
+        foreach (repository(CupRound::class)->findBy(['category' => $this->fixture->category->id]) as $round) {
+            $dates[$round->number] = refresh($round)->playBy->format('Y-m-d');
+        }
+
+        return [$dates[1] ?? null, $dates[2] ?? null, $dates[3] ?? null];
     }
 
     private function url(): string

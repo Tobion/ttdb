@@ -50,6 +50,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
     ];
 
     private KernelBrowser $client;
+    private TournamentFixture $fixture;
     private TournamentGroup $group;
     private string $storage;
 
@@ -67,17 +68,17 @@ final class TournamentGroupPhotoTest extends WebTestCase
         $this->storage = $storage;
         new Filesystem()->remove($this->storage);
 
-        $fixture = new TournamentFixture(['Alpha' => [9, 8], 'Beta' => [7]]);
-        $group = new TournamentGroup($fixture->rounds[1], $fixture->categories[1], 'Gruppe 1');
+        $this->fixture = new TournamentFixture(['Alpha' => [9, 8], 'Beta' => [7]]);
+        $group = new TournamentGroup($this->fixture->rounds[1], $this->fixture->categories[1], 'Gruppe 1');
 
         foreach (['Alpha 1', 'Beta 1', 'Alpha 2'] as $name) {
             $entry = new TournamentEntry(
-                $fixture->tournament,
-                $fixture->players[$name],
+                $this->fixture->tournament,
+                $this->fixture->players[$name],
                 new \DateTimeImmutable('2027-09-01'),
                 null,
             );
-            $entry->assignCategory($fixture->categories[1], CategoryAssignment::Automatic);
+            $entry->assignCategory($this->fixture->categories[1], CategoryAssignment::Automatic);
             $group->add(save($entry));
         }
 
@@ -106,7 +107,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
             2 => self::played('11:9', '8:11', '11:4', '9:11', '11:6'),
             3 => new GameReading([], '', GameReading::WALKOVER_AWAY, true),
         ]);
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
 
@@ -147,7 +148,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
 
         // After the 30 minutes: nothing to enter or upload any more.
         self::mockTime('2027-09-20 23:30');
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->groupUrl());
         self::assertSelectorNotExists('.scoresheet-upload', 'Everything is entered');
         self::assertSelectorNotExists('main .actions a[href$="/edit"]');
@@ -165,7 +166,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
             winners: [1 => Side::Away],
             sheet: ['category' => '1', 'round' => '1. Runde', 'group' => 'Gruppe 2', 'date' => '21.9.27'],
         );
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
         $crawler = $this->client->followRedirect();
@@ -208,7 +209,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
             // Row 1 fits, nothing is written in row 2, row 3 names somebody else
             winners: [1 => Side::Home, 3 => null],
         );
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
         $crawler = $this->client->followRedirect();
@@ -236,7 +237,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
                 'date' => '21.09.2027',
             ],
         );
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         // Another date on the sheet: not saved right away, the prefilled form.
         $this->upload();
@@ -276,7 +277,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
             2 => self::played('11:9', '11:7', '11:3'),
             3 => self::played('11:9', '11:7', '11:3'),
         ]);
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
 
@@ -294,7 +295,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
             2 => self::played('11:9', '11:7', '11:3'),
             3 => self::played('11:9', '11:7', '11:3'),
         ], totals: [$winner => ['wins' => '0', 'sets' => '']]);
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
         $crawler = $this->client->followRedirect();
@@ -316,7 +317,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
         );
         save($this->group);
         FakeScoresheetReader::$groupReading = self::reading([1 => self::played('11:9', '11:7', '11:3')]);
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
         $crawler = $this->client->followRedirect();
@@ -348,7 +349,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
             2 => self::played('11:9', '11:7', '11:3'),
             3 => self::played('11:9', '11:7', '11:3'),
         ]);
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
 
@@ -373,7 +374,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
         $this->client->request('POST', $this->groupUrl() . '/scoresheet');
         self::assertResponseRedirects('/login');
 
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $url);
         self::assertResponseHeaderSame('Content-Type', 'image/png');
         self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
@@ -393,7 +394,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
     #[Test]
     public function failedRecognitionDiscardsThePhoto(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
 
@@ -408,7 +409,7 @@ final class TournamentGroupPhotoTest extends WebTestCase
     public function notOfferedWithoutApiKeyOrAfterTheSeason(): void
     {
         FakeScoresheetReader::$available = false;
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->groupUrl());
         self::assertSelectorNotExists('.scoresheet-upload');
         $this->client->request('POST', $this->groupUrl() . '/scoresheet');

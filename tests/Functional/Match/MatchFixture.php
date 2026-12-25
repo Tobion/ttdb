@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Match;
 
 use App\Domain\Match\Side;
+use App\Entity\AppUser;
 use App\Entity\Competition;
 use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
+use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
 use App\Factory\ClassificationFactory;
 use App\Factory\ClubFactory;
@@ -22,6 +24,7 @@ use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
 use App\Factory\VenueFactory;
 
+use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\save;
 
 /**
@@ -68,6 +71,21 @@ final class MatchFixture
         }
 
         save($this->match);
+    }
+
+    /**
+     * A new user who may enter the report without being one of the players: an admin of the home club.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    public function reporter(array $attributes = []): AppUser
+    {
+        $team = $this->match->homeTeam;
+        \assert($team instanceof Team, description: 'the fixture has two teams');
+
+        $club = $team->club;
+
+        return AppUserFactory::new()->adminOf(refresh($club))->create($attributes);
     }
 
     /**

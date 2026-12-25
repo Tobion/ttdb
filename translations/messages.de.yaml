@@ -256,7 +256,74 @@ match:
         away: Gast
     cup_round: '%round%. Runde'
     no_date: Datum noch offen
+    play_by: 'zu spielen bis %date%'
     postponed_from: 'Verschoben vom %date%'
+    date:
+        title: Termin vereinbaren
+        intro: 'Die beiden Mannschaften vereinbaren den Termin miteinander. Sobald er feststeht, erscheint er im Spielplan und im Kalender.'
+        enter: Termin vereinbaren
+        direct: Schon geeinigt? Termin eintragen
+        direct_help: 'Zum Beispiel nach einem Telefongespräch. Der Termin gilt sofort, die Spieler beider Mannschaften erhalten eine E-Mail.'
+        venue_help: Mit dem üblichen Spielabend des Vereins.
+        other_venues: Weitere Spiellokale
+        save: Termin speichern
+        saved: Der Termin wurde gespeichert.
+        saved_after_deadline: 'Der Termin wurde gespeichert. Achtung: Die Runde ist bis %date% zu spielen.'
+        not_allowed: 'Den Termin eines offenen Spiels können nur die Spieler und Captains der beiden Mannschaften und die Club-Admins vereinbaren.'
+        contacts: Kontakt
+        contact_captain: 'Captain %team%'
+        contact_player: '%team%'
+        sign_in_to_enter: ', um den Termin zu vereinbaren (Spieler und Captains der beiden Mannschaften, Club-Admins).'
+        back: Zurück zum Spiel
+    reschedule:
+        title: Verschiebung anfragen
+        intro: 'Für dieses Spiel steht bereits ein Termin. Ein neuer gilt erst, wenn die andere Mannschaft ihn annimmt.'
+        tk_edit: Als TK den Termin direkt ändern
+        new: Neue Termine vorschlagen
+        note_help: 'Freiwillig, z. B. der Grund der Verschiebung.'
+        send: Anfrage senden
+        request_of: 'Verschiebungsanfrage von %team%'
+        view: Verschiebungsanfrage ansehen
+        pending: '{1} %team% möchte das Spiel verschieben und schlägt einen Termin vor.|]1,Inf[ %team% möchte das Spiel verschieben und schlägt %count% Termine vor.'
+    proposal:
+        new: Termine vorschlagen
+        change: Vorschlag ändern
+        counter: Andere Termine vorschlagen
+        intro: 'Schlagt der anderen Mannschaft einen oder mehrere Termine vor. Sie erhält eine E-Mail und kann einen davon annehmen. Zeilen ohne Datum werden nicht berücksichtigt.'
+        replaces: Der neue Vorschlag ersetzt den bisherigen. Zeilen ohne Datum werden nicht berücksichtigt.
+        option: 'Termin %number%'
+        more: Weitere Termine
+        date: Datum
+        time: Zeit
+        note: Bemerkung
+        note_help: 'Freiwillig, z. B. «Halle erst ab 19 Uhr offen».'
+        send: Vorschlag senden
+        sent: 'Der Vorschlag wurde gespeichert. Die andere Mannschaft wird per E-Mail benachrichtigt.'
+        title: 'Terminvorschlag von %team%'
+        by: '%name%, %date%'
+        current_stands: Bis zu einer Einigung gilt der bisherige Termin.
+        accept: Annehmen
+        accepted: Der Termin ist vereinbart.
+        over: vorbei
+        none_suits: Keiner passt
+        decline: Vorschlag ablehnen
+        decline_help: 'Oder schlagt gleich unten andere Termine vor – das ersetzt diesen Vorschlag.'
+        declined: Der Vorschlag wurde abgelehnt.
+        was_declined: '%name% hat den Vorschlag von %team% am %date% abgelehnt: Keiner der Termine passt.'
+        withdraw: Vorschlag zurückziehen
+        withdrawn: Der Vorschlag wurde zurückgezogen.
+        view: Terminvorschlag ansehen
+        pending: '{1} %team% schlägt einen Termin vor.|]1,Inf[ %team% schlägt %count% Termine vor.'
+        impossible:
+            closed: Dieser Vorschlag ist nicht mehr offen.
+            date_passed: Dieser Termin ist schon vorbei.
+            date_set: 'Für dieses Spiel steht bereits ein Termin. Fragt eine Verschiebung an, um ihn zu ändern.'
+            match_closed: Der Termin dieses Spiels kann nicht mehr vereinbart werden.
+        warning:
+            after_deadline: 'Zu spät: Die Runde ist bis %date% zu spielen.'
+            blocked: 'Gesperrt: %reason%'
+            venue_full: '%venue% ist an diesem Tag schon besetzt.'
+            other_match: '%players%: an diesem Tag schon ein Spiel (%match%)'
     state:
         scheduled: offen
         played: gespielt
@@ -372,6 +439,7 @@ cup:
     winner_of: 'Sieger %round%'
     loser_of: 'Verlierer %round%'
     no_date: Datum offen
+    play_by: 'bis %date%'
     bye: Freilos
     report: Spielbericht
     walkover: w.o.

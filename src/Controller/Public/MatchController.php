@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Domain\Match\Side;
+use App\Domain\MatchDate\PairingAnnouncement;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Entity\AppUser;
 use App\Entity\MatchScoresheet;
@@ -49,6 +50,7 @@ final class MatchController extends AbstractController
         private readonly ScoresheetUploadForm $scoresheetUploadForm,
         private readonly PendingScoresheets $pendingScoresheets,
         private readonly MatchAdminChanges $adminChanges,
+        private readonly PairingAnnouncement $pairings,
         private readonly TeamMatchRepository $matches,
     ) {}
 
@@ -134,8 +136,13 @@ final class MatchController extends AbstractController
     {
         $user = $this->user();
 
+        // Signed in from the hint on the match page, but not a player of the clubs: back to the match
+        if (null !== $user && $request->isMethod('GET') && $this->isGranted(MatchVoter::REPORT_OPEN, $match)) {
+            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
+        }
+
         if (!$request->isMethod('POST') || null === $user || true !== $match->enteredBy?->id->equals($user->id)) {
-            throw $this->createAccessDeniedException('Only the TK can change an entered result.');
+            throw $this->createAccessDeniedException('The user may not enter or change this result.');
         }
 
         $this->addFlash('error', t('match.amend_expired'));
@@ -192,6 +199,7 @@ final class MatchController extends AbstractController
         }
 
         $this->entityManager->flush();
+        $this->pairings->resultChanged($match);
         $this->addFlash('success', t('match.admin_saved'));
 
         if (AdminChangeResult::AppliedBracketUnchanged === $result) {

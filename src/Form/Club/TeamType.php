@@ -7,8 +7,6 @@ namespace App\Form\Club;
 use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\Venue;
-use Doctrine\ORM\EntityRepository;
-use Doctrine\ORM\QueryBuilder;
 use Override;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -63,13 +61,29 @@ final class TeamType extends AbstractType
             'help' => 'club_admin.team.captain_help',
             'class' => Person::class,
             'choice_label' => static fn(Person $person): string => $person->sortName,
-            'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository
-                ->createQueryBuilder('p')
-                ->orderBy('p.lastName')
-                ->addOrderBy('p.firstName'),
+            'choices' => self::captains($players, $builder->getData()),
             'placeholder' => 'club_admin.team.choose_captain',
             'constraints' => [new NotNull(message: 'team.captain_required')],
         ]);
+    }
+
+    /**
+     * The club's players of the season, and the current captain even if they aren't one of them (set by the TK).
+     *
+     * @param list<Player> $players
+     *
+     * @return list<Person>
+     */
+    private static function captains(array $players, mixed $data): array
+    {
+        $persons = array_map(static fn(Player $player): Person => $player->person, $players);
+        $current = $data instanceof TeamData ? $data->captain : null;
+
+        if (null !== $current && !in_array($current, $persons, strict: true)) {
+            $persons[] = $current;
+        }
+
+        return $persons;
     }
 
     #[Override]

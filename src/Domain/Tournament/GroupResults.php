@@ -10,7 +10,7 @@ use App\Entity\TournamentGroup;
 
 /**
  * Result entry of a tournament group (SPEC §2.3): the games by their number and the players' statuses.
- * The caller checks the permission (any logged-in user, the TK corrects) and flushes.
+ * The caller checks the permission ({@see GroupParticipants}, the TK corrects) and flushes.
  */
 final class GroupResults
 {
