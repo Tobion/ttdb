@@ -88,3 +88,7 @@ pairing:
 scoresheet:
     photo_required: Bitte ein Foto auswählen.
     photo_type: Das Foto muss ein JPEG-, PNG- oder WebP-Bild sein.
+
+cup:
+    deadline_outside_season: Das Datum muss innerhalb der Saison liegen.
+    deadline_before_previous_round: Das Datum liegt vor dem einer früheren Runde.

@@ -256,6 +256,7 @@ match:
         away: Gast
     cup_round: '%round%. Runde'
     no_date: Datum noch offen
+    play_by: 'zu spielen bis %date%'
     postponed_from: 'Verschoben vom %date%'
     date:
         title: Termin vereinbaren
@@ -268,6 +269,7 @@ match:
         other_venues: Weitere Spiellokale
         save: Termin speichern
         saved: Der Termin wurde gespeichert.
+        saved_after_deadline: 'Der Termin wurde gespeichert. Achtung: Die Runde ist bis %date% zu spielen.'
         not_allowed: 'Den Termin eines offenen Cupspiels können nur die Spieler der beiden Mannschaften und die Club-Admins eintragen – ausser die TK hat ihn festgelegt.'
         contacts: Kontakt
         sign_in_to_enter: ', um den Termin zu vereinbaren (Spieler der beiden Mannschaften und Club-Admins).'
@@ -306,6 +308,7 @@ match:
             date_passed: Dieser Termin ist schon vorbei.
             match_closed: Der Termin dieses Spiels kann nicht mehr vereinbart werden.
         warning:
+            after_deadline: 'Zu spät: Die Runde ist bis %date% zu spielen.'
             blocked: 'Gesperrt: %reason%'
             venue_full: '%venue% ist an diesem Tag schon besetzt.'
             other_match: '%players%: an diesem Tag schon ein Spiel (%match%)'
@@ -424,6 +427,7 @@ cup:
     winner_of: 'Sieger %round%'
     loser_of: 'Verlierer %round%'
     no_date: Datum offen
+    play_by: 'bis %date%'
     bye: Freilos
     report: Spielbericht
     walkover: w.o.

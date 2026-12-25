@@ -44,8 +44,9 @@ innerhalb von 7 Tagen per E-Mail an die TK zu richten (WR Art. 7.3).
 
 ## Cup: Termin vereinbaren
 
-Im Cup vereinbaren die beiden Mannschaften den Termin selbst. Bis wann eine Runde gespielt sein muss, steht unter
-«Hinweise» auf der Cup-Seite. Vereinbaren können ihn die Spieler beider Mannschaften und die Club-Admins der beiden
+Im Cup vereinbaren die beiden Mannschaften den Termin selbst. Sobald euer Gegner feststeht, erhaltet ihr eine
+E-Mail (nicht für Halbfinal und Final, die die TK organisiert). Bis wann eine Runde gespielt sein muss, steht im Tableau,
+falls die TK ein Datum festgelegt hat. Vereinbaren können ihn die Spieler beider Mannschaften und die Club-Admins der beiden
 Vereine: Öffne das Spiel im Tableau des Cups, melde dich an und wähle **«Termin vereinbaren»**.
 
 1. **Termine vorschlagen**: Meistens beginnt die Heimmannschaft. Gib einen oder mehrere Termine mit Zeit und Spiellokal

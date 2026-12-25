@@ -662,8 +662,8 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     advance immediately, a forfeit advances the opponent. When the TK **corrects** a result, the new
     winner replaces the old one in the next round **as long as that match has no result**; otherwise
     the TK gets a warning and fixes the bracket by hand.
-  - **No round deadlines in the data**: a free-text **"Hinweise"** field on the cup (e.g. "1. Runde
-    bis 29.01.2027, 2. Runde bis 26.02.2027, Finalabend 23.04.2027") is shown on the cup page. Clubs
+  - A free-text **"Hinweise"** field on the cup (e.g. "Finalabend 23.04.2027") is shown on the cup page; the
+    deadlines of the rounds are data since 2026-12-25 (see "Deadlines" below). Clubs
     agree the dates themselves; whoever enters the report records the date it was played (see 2.2.3),
     the TK can set dates and venues ahead (semi-finals and final evening).
 - **Arranging the date** (decided 2026-12-25, PLAN M27): cup matches are usually not scheduled by the TK; the home
@@ -693,18 +693,26 @@ match/game/set model (see 2.2), with its own fixed entry form format.
   - **Changed pairing** (corrected result, swapped home right): an open proposal and a date agreed by the teams are
     dropped; a date set by the TK stays.
   - **Ends** with a result, a cancellation or the end of the season.
-  - **E-mails**: to the players of both teams when the pairing is known (bracket published or winner advanced; the home
-    team is asked to propose dates; not for semi-finals, final and match for 3rd place), to the other team on a proposal, an answer or a withdrawal, to both teams when a date
-    is agreed. Never to the person who caused it. Recipients and sending as for results (2.2.3: hidden recipients,
-    no address = skipped, a failed sending doesn't affect the save). Players without an account get them too, with
-    the note that the TK creates accounts. The e-mails contain no contact data.
+  - **E-mails**: to the other team on a proposal, an answer or a withdrawal, to both teams when a date is agreed –
+    never to the person who caused it. Recipients and sending as for results (2.2.3: hidden recipients, no address =
+    skipped, a failed sending doesn't affect the save). Players without an account get them too, with the note that
+    the TK creates accounts. The e-mails contain no contact data.
+  - **E-mail when the pairing is known**: to the players of both teams when the bracket is published (first round, and
+    second round where both teams have a bye) or a result moves the second team into a match. It names the round and
+    its deadline and asks the home team to propose dates – or shows the date the TK has already set. Once per
+    pairing; a corrected result that changes the pairing sends a new one to the new pair (the team that dropped out
+    gets none). Also to the person who entered the deciding result: they only learn the opponent here. Not for
+    semi-finals, final and match for 3rd place, nor after the season.
   - **Contact data**: the match page shows logged-in users the phone and e-mail of the players of both cup teams (they
     have no captain and no team page) until there is a result.
   - **No chat**: the notes and the contact data cover the rest.
   - **Rounds**: possible in every round. Only the e-mail when the pairing is known is limited to the rounds before the
     semi-finals, as the TK organises semi-finals and final (23.1).
-  - ❓ **Deadlines**: for now the "Hinweise" text only. An optional date per round would allow a warning for late
-    proposals and reminders for matches without a date.
+  - **Deadlines** (decided 2026-12-25): the TK can set an optional last day per bracket and round on the draw page, as
+    soon as the bracket is built and also after the publication; within the season and not before an earlier
+    round's. Shown in the bracket, on the open match and in the pairing e-mail. Later dates get a warning and stay
+    possible. The dashboard marks matches without a date whose deadline has passed. A rebuilt bracket keeps the
+    deadlines of the rounds it still has. No reminder e-mails yet.
   - Not for league matches: postponing by more than 14 days needs the TK's approval (WR 10).
 
 ### 2.5 Player statistics
@@ -902,6 +910,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `team_player` | team_id, player_id, sort | league: 3 regular players; cup: 2 players; a player belongs to at most one team per competition (WR 12, WR 20.2) |
 | `team_match` (entity `TeamMatch`; `match` is reserved in PHP) | competition_id, group_id?, cup_round?, bracket_slot?, scheduled_at, venue_id?, home_team_id?, away_team_id?, status, home_games, away_games (denormalised), remarks, public_note, entered_by/at, admin_changed_by/at, reminder_sent_at? | `?` team null = bye / not yet determined (cup) |
 | `match_schedule_change` | match_id, old_scheduled_at, new_scheduled_at, changed_by, changed_at | history |
+| `cup_round` | category_id, number (1 = first round), play_by (last day) | cup (§2.4): only rounds with a deadline; unique per bracket and round |
 | `match_date_proposal` | match_id, team_id (proposing team), proposed_by?, proposed_at, note?, status (`Open`/`Accepted`/`Declined`/`Withdrawn`/`Replaced`/`Ended` – no longer needed), answered_by?, answered_at?, answer_note? | cup (§2.4); at most one open per match |
 | `match_date_option` | proposal_id, starts_at, venue_id?, accepted | the dates of a proposal; at most one accepted |
 | `match_scoresheet` | match_id, file (private storage), uploaded_by, uploaded_at | photo the report was saved with (2.2.4); the TK can delete it |

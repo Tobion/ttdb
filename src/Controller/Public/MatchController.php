@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Domain\Match\Side;
+use App\Domain\MatchDate\PairingAnnouncement;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Entity\AppUser;
 use App\Entity\MatchScoresheet;
@@ -49,6 +50,7 @@ final class MatchController extends AbstractController
         private readonly ScoresheetUploadForm $scoresheetUploadForm,
         private readonly PendingScoresheets $pendingScoresheets,
         private readonly MatchAdminChanges $adminChanges,
+        private readonly PairingAnnouncement $pairings,
         private readonly TeamMatchRepository $matches,
     ) {}
 
@@ -192,6 +194,7 @@ final class MatchController extends AbstractController
         }
 
         $this->entityManager->flush();
+        $this->pairings->resultChanged($match);
         $this->addFlash('success', t('match.admin_saved'));
 
         if (AdminChangeResult::AppliedBracketUnchanged === $result) {

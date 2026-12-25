@@ -8,10 +8,25 @@
 #}
 {% set admin = admin|default(false) %}
 {% set third_place = (rounds|last).third_place ?? null %}
+{# A line in every round if any has a deadline: the columns must start at the same height. #}
+{% set has_deadlines = rounds|filter(round => round.play_by)|length > 0 %}
 <div class="bracket" style="--rounds: {{ rounds|length }}"{% if not admin %} data-controller="cup-bracket"{% endif %}>
     {% for round in rounds %}
         <section class="bracket-round" aria-label="{{ round.name|trans }}">
             <h3>{{ round.name|trans }}</h3>
+            {% if has_deadlines %}
+                <p class="hint bracket-deadline">
+                    {%- if round.play_by -%}
+                        {{
+                            'cup.play_by'|trans(
+                                {'%date%': round.play_by|format_datetime(pattern: 'EEE dd.MM.yyyy', locale: 'de_CH')}
+                            )
+                        }}
+                    {%- else -%}
+                        &nbsp;
+                    {%- endif -%}
+                </p>
+            {% endif %}
             <ol class="bracket-slots">
                 {% for slot in round.slots %}
                     <li class="bracket-slot">

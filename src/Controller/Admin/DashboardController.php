@@ -68,6 +68,7 @@ final class DashboardController extends AbstractDashboardController
             'current_seasons' => $current,
             'overdue_results' => $this->overdueResults->all(),
             'undated_cup_matches' => $this->matches->findCupMatchesWithoutDate(),
+            'now' => $this->clock->now(),
             'scoresheets' => [
                 'recent' => $this->scoresheetUsage->since($this->clock->now()->modify('-30 days')),
                 'total' => $this->scoresheetUsage->since(null),

@@ -15,7 +15,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use function Symfony\Component\Translation\t;
 
 /**
- * What speaks against the dates of a proposal (SPEC §2.4): blocked dates, a full venue, other matches of the players on
+ * What speaks against the dates of a proposal (SPEC §2.4): the deadline of the round, blocked dates, a full venue, other matches of the players on
  * the same day. For information only.
  */
 final readonly class MatchDateWarnings
@@ -36,6 +36,7 @@ final readonly class MatchDateWarnings
 
         foreach ($proposal->options as $option) {
             $warnings[$option->id->toRfc4122()] = [
+                ...self::deadline($match, $option),
                 ...self::blockedDates($match, $option),
                 ...self::venue($match, $option, $occupancy),
                 ...$this->otherMatches($match, $option, $players),
@@ -43,6 +44,18 @@ final readonly class MatchDateWarnings
         }
 
         return $warnings;
+    }
+
+    /**
+     * @return list<TranslatableMessage>
+     */
+    private static function deadline(TeamMatch $match, MatchDateOption $option): array
+    {
+        return (
+            $match->isAfterDeadline($option->startsAt)
+                ? [t('match.proposal.warning.after_deadline', ['%date%' => $match->playBy()?->format('d.m.Y')])]
+                : []
+        );
     }
 
     /**

@@ -33,6 +33,8 @@ final readonly class CupDrawFixture
             $this->draw->build($category);
         }
 
+        $published->changeRoundDeadline(1, new \DateTimeImmutable('2027-10-29'));
+        $published->changeRoundDeadline(2, new \DateTimeImmutable('2027-12-17'));
         $this->draw->publish($published);
         $firstRound = $this->matches->findBy(['category' => $published, 'cupRound' => 1], ['bracketSlot' => 'ASC']);
         $date = new \DateTimeImmutable('2027-09-20 19:30');

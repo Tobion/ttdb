@@ -8,12 +8,14 @@ use App\Domain\Competition\CompetitionType;
 use App\Domain\Cup\CupBracket;
 use App\Domain\Cup\CupDraw;
 use App\Domain\Cup\CupDrawImpossible;
+use App\Domain\MatchDate\PairingAnnouncement;
 use App\Entity\Category;
 use App\Entity\TeamMatch;
 use App\Form\Admin\CategoryData;
 use App\Form\Admin\CategoryType;
 use App\Form\Admin\CompetitionChoiceType;
 use App\Form\Admin\CupDrawType;
+use App\Form\Admin\CupRoundDeadlinesType;
 use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -31,6 +33,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\Translation\t;
@@ -45,6 +48,7 @@ final class CategoryCrudController extends DtoCrudController
     public function __construct(
         private readonly CupDraw $draw,
         private readonly CupBracket $bracket,
+        private readonly PairingAnnouncement $pairings,
         private readonly EntityManagerInterface $entityManager,
         private readonly TranslatorInterface $translator,
     ) {}
@@ -107,7 +111,7 @@ final class CategoryCrudController extends DtoCrudController
     }
 
     /**
-     * The cup draw of a category (SPEC §2.4): seeds, draft bracket, publication.
+     * The cup draw of a category (SPEC §2.4): seeds, draft bracket, publication, round deadlines.
      */
     #[AdminRoute('/{id}/cup-draw', name: 'cup_draw', options: ['methods' => ['GET', 'POST']])]
     public function cupDraw(#[MapEntity(id: 'id')] Category $category, Request $request): Response
@@ -149,6 +153,18 @@ final class CategoryCrudController extends DtoCrudController
             }
         }
 
+        $rounds = $this->bracket->rounds($category);
+        $deadlines = [] === $rounds ? null : $this->deadlinesForm($category, $rounds);
+        $deadlines?->handleRequest($request);
+
+        if (true === $deadlines?->isSubmitted() && $deadlines->isValid()) {
+            $this->saveDeadlines($category, $deadlines);
+
+            return $this->redirect($this->drawUrl($category));
+        }
+
+        $rejected = $form->isSubmitted() || true === $deadlines?->isSubmitted();
+
         return $this->render(
             'admin/cup_draw.html.twig',
             [
@@ -156,11 +172,12 @@ final class CategoryCrudController extends DtoCrudController
                 'form' => $form,
                 'teams' => $seeded,
                 'list' => $this->draw->seedingList($category),
-                'rounds' => $this->bracket->rounds($category),
+                'rounds' => $rounds,
+                'deadlines' => $deadlines,
                 'csrf_token_id' => self::CSRF_TOKEN_ID,
                 'back_url' => $this->indexUrl(),
             ],
-            new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
+            new Response(status: $rejected ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
         );
     }
 
@@ -209,7 +226,48 @@ final class CategoryCrudController extends DtoCrudController
             $this->draw->build($category);
         }
 
+        if ('publish' === $step) {
+            $this->pairings->bracketPublished($category);
+        }
+
         $this->addFlash('success', t('cup.step_done_' . $step, domain: 'admin'));
+    }
+
+    /**
+     * Also after the publication: the TK may set or move the deadlines at any time.
+     *
+     * @param list<array{number: int, name: TranslatableMessage, ...}> $rounds
+     */
+    private function deadlinesForm(Category $category, array $rounds): FormInterface
+    {
+        $names = [];
+        $data = [];
+
+        foreach ($rounds as $round) {
+            $names[$round['number']] = $round['name'];
+            $data[CupRoundDeadlinesType::field($round['number'])] = $category->roundDeadline($round['number']);
+        }
+
+        return $this->createForm(CupRoundDeadlinesType::class, $data, [
+            'rounds' => $names,
+            'season' => $category->competition->season,
+            'csrf_token_id' => self::CSRF_TOKEN_ID,
+        ]);
+    }
+
+    private function saveDeadlines(Category $category, FormInterface $form): void
+    {
+        $number = 1;
+
+        while ($form->has(CupRoundDeadlinesType::field($number))) {
+            /** @var ?\DateTimeImmutable $playBy */
+            $playBy = $form->get(CupRoundDeadlinesType::field($number))->getData();
+            $category->changeRoundDeadline($number, $playBy);
+            ++$number;
+        }
+
+        $this->entityManager->flush();
+        $this->addFlash('success', t('cup.deadlines_saved', domain: 'admin'));
     }
 
     /**

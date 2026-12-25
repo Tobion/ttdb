@@ -138,8 +138,14 @@ final class MatchDateController extends AbstractController
             }
 
             if ($data instanceof MatchDateData && null !== $data->scheduledAt) {
+                $late = $match->isAfterDeadline($data->scheduledAt);
                 $this->agreement->enter($match, $data->scheduledAt, $data->venue, $user);
-                $this->addFlash('success', t('match.date.saved'));
+                $this->addFlash(
+                    'success',
+                    $late
+                        ? t('match.date.saved_after_deadline', ['%date%' => $match->playBy()?->format('d.m.Y')])
+                        : t('match.date.saved'),
+                );
 
                 return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
             }

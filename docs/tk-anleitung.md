@@ -159,8 +159,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 
 ![Cup-Auslosung mit Setzliste und Tableau](../assets/guide/admin-cup-draw.png)
 
-1. **«Wettbewerbe»**: Art **Cup** für die Saison; unter **Hinweise** z. B. bis wann die Runden gespielt sein
-   müssen (öffentlich auf der Cup-Seite).
+1. **«Wettbewerbe»**: Art **Cup** für die Saison; unter **Hinweise** z. B. das Datum des Finalabends
+   (öffentlich auf der Cup-Seite).
 2. **«Kategorien»**: z. B. Cup A und Cup B. Die Vereine melden ihre Cup-Mannschaften (2 Spieler, ohne
    Captain); die TK teilt sie unter **«Mannschaften»** einer Kategorie zu.
 3. Bei der Kategorie die Aktion **«Auslosung»**:
@@ -168,10 +168,14 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
    - **«Tableau erstellen»**: Der Entwurf ist nur für die TK sichtbar und kann neu erstellt werden;
      **«Heim/Gast tauschen»** pro Spiel.
    - **«Veröffentlichen»**: Der Cup wird öffentlich. Setzliste und Tableau sind dann fest; die Sieger
-     rücken mit dem Spielbericht automatisch in die nächste Runde vor.
+     rücken mit dem Spielbericht automatisch in die nächste Runde vor. Sobald eine Begegnung feststeht, erhalten
+     die Spieler beider Mannschaften eine **E-Mail** (nicht für Halbfinal und Final, die du organisierst).
+   - **«Runden spielen bis»** (freiwillig): ein Datum pro Runde, auch nach dem Veröffentlichen änderbar; am besten
+     vorher setzen, damit es in der E-Mail steht. Es erscheint im Tableau und beim Spiel; spätere Termine sind möglich,
+     die Mannschaften sehen einen Hinweis.
 4. **Termine**: Die Mannschaften vereinbaren sie selbst und tragen sie beim Spiel ein. Dafür braucht mindestens ein
    Spieler pro Mannschaft (oder der Club-Admin) ein **Konto**. Die Übersicht der Administration zeigt die **«Cupspiele
-   ohne Termin»**. Ein Termin, den du unter **«TK-Verwaltung»** setzt (z. B. Finalabend), ist fest: Die Mannschaften
+   ohne Termin»** und welche davon **überfällig** sind. Ein Termin, den du unter **«TK-Verwaltung»** setzt (z. B. Finalabend), ist fest: Die Mannschaften
    können ihn nicht ändern.
 
 ## 7. Ranglistenturnier (RLT)

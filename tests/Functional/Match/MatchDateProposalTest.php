@@ -389,6 +389,35 @@ final class MatchDateProposalTest extends WebTestCase
         self::assertSelectorCount(2, '.date-options button', 'warnings never prevent anything');
     }
 
+    #[Test]
+    public function datesAfterTheDeadlineOfTheRoundAreMarkedButPossible(): void
+    {
+        $match = $this->fixture->match;
+        $category = $match->homeTeam?->category;
+        self::assertNotNull($category);
+        $match->placeInBracket($category, 1, 0);
+        $category->publishBracket(new \DateTimeImmutable('2027-09-01'));
+        $category->changeRoundDeadline(1, new \DateTimeImmutable('2027-10-29'));
+        save($category);
+        save($match);
+        // On the last day is in time
+        $this->propose($this->home, '2027-10-29 19:30', '2027-10-30 19:30');
+
+        $this->client->loginUser($this->away);
+        $this->client->enableProfiler();
+        $this->client->request('GET', $this->url('/dates'));
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('.match-meta', 'zu spielen bis Fr. 29.10.2027');
+        self::assertSelectorNotExists('.date-options li:first-child .hint');
+        self::assertSelectorTextContains(
+            '.date-options li:nth-child(2) .hint',
+            'Zu spät: Die Runde ist bis 29.10.2027 zu spielen.',
+        );
+        $this->client->submitForm('Termin speichern', ['match_date[scheduledAt]' => '2027-11-02T19:30']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--success', 'Achtung: Die Runde ist bis 29.10.2027 zu spielen.');
+    }
+
     /**
      * @param array<string, string> $fields
      */

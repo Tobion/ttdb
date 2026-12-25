@@ -33,7 +33,7 @@ use Symfony\Component\Uid\Uuid;
     options: ['where' => '(category_id IS NOT NULL)'],
 )]
 #[ORM\Index(name: 'team_match_scheduled_idx', columns: ['scheduled_at'])]
-#[Auditable(ignoredFields: ['reminderSentAt'])]
+#[Auditable(ignoredFields: ['reminderSentAt', 'pairingAnnouncedAt'])]
 final class TeamMatch
 {
     /** How long the user who entered the report may still change it (SPEC §2.2.3). */
@@ -123,6 +123,10 @@ final class TeamMatch
     /** When the result reminder for the scheduled date was sent (SPEC §2.2); null again on a new date. */
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     public private(set) ?\DateTimeImmutable $reminderSentAt = null;
+
+    /** Cup: when the two teams were told by e-mail that they play each other; null again for another pairing. */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $pairingAnnouncedAt = null;
 
     /** @var Collection<int, MatchLineup> */
     #[ORM\OneToMany(targetEntity: MatchLineup::class, mappedBy: 'match', cascade: ['persist'], orphanRemoval: true)]
@@ -215,12 +219,33 @@ final class TeamMatch
 
         $this->homeTeam = $homeTeam;
         $this->awayTeam = $awayTeam;
+        $this->pairingAnnouncedAt = null;
 
         $this->endDateProposal();
 
         if ($this->dateAgreed) {
             $this->reschedule(null, null);
         }
+    }
+
+    public function markPairingAnnounced(\DateTimeImmutable $at): void
+    {
+        $this->pairingAnnouncedAt = $at;
+    }
+
+    /**
+     * Cup: the last day to play the match's round, null without a deadline (SPEC §2.4).
+     */
+    public function playBy(): ?\DateTimeImmutable
+    {
+        return null === $this->cupRound ? null : $this->category?->roundDeadline($this->cupRound);
+    }
+
+    public function isAfterDeadline(\DateTimeImmutable $date): bool
+    {
+        $playBy = $this->playBy();
+
+        return null !== $playBy && $date->format('Y-m-d') > $playBy->format('Y-m-d');
     }
 
     /**

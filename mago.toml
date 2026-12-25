@@ -19,11 +19,11 @@ integrations = ["symfony", "phpunit", "doctrine"]
 
 [linter.rules]
 # Doctrine entities mirror table columns and take all required fields in the constructor.
-too-many-properties = { threshold = 26 }
+too-many-properties = { threshold = 27 }
 # EasyAdmin CRUD controllers consist of many small configure*() hooks; entities have one small
 # intention-revealing method per state change.
 # Entities: one intention-revealing method per change (TeamMatch: report, status, cup bracket, change window).
-too-many-methods = { threshold = 34, exclude = ["tests"] }
+too-many-methods = { threshold = 36, exclude = ["tests"] }
 # Read models (e.g. PlayerGameRow) take one constructor argument per value they show.
 excessive-parameter-list = { threshold = 5, constructor-threshold = 14, exclude = ["tests"] }
 # Scenario tests and inline legacy fixture data are long by nature; production code keeps the default.

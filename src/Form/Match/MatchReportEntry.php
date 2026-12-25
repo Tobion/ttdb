@@ -6,6 +6,7 @@ namespace App\Form\Match;
 
 use App\Domain\Match\MatchReporter;
 use App\Domain\Match\Side;
+use App\Domain\MatchDate\PairingAnnouncement;
 use App\Domain\ResultNotification\ResultNotifier;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Entity\AppUser;
@@ -24,7 +25,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 /**
  * Saves a match report from the report form – or directly from a scoresheet photo whose reading is
  * certain (SPEC §2.2.4) – as the first entry, a change by the user who entered it (within 30 minutes) or
- * a TK correction (SPEC §2.2.3). The first entry is announced to the teams by e-mail.
+ * a TK correction (SPEC §2.2.3). The first entry is announced to the teams by e-mail, a cup pairing it decides too.
  * A photo the report was read from is attached to the match.
  */
 final readonly class MatchReportEntry
@@ -37,6 +38,7 @@ final readonly class MatchReportEntry
         private ValidatorInterface $validator,
         private PendingScoresheets $pendingScoresheets,
         private ResultNotifier $notifier,
+        private PairingAnnouncement $pairings,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private Security $security,
@@ -94,6 +96,8 @@ final readonly class MatchReportEntry
         if ($firstEntry) {
             $this->notifier->matchEntered($match, $user);
         }
+
+        $this->pairings->resultChanged($match);
 
         return $bracketUpdated;
     }

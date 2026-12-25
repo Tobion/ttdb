@@ -11,10 +11,11 @@ use App\Entity\Team;
 use App\Entity\TeamMatch;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * E-mails about arranging the date of a cup match (SPEC §2.4 "Arranging the date"): a date to the players of both teams,
- * proposals and answers to the players of the other team. Never to the person who caused it.
+ * proposals and answers to the players of the other team, never to the person who caused it; the pairing to both teams.
  */
 final readonly class MatchDateNotifier
 {
@@ -22,6 +23,27 @@ final readonly class MatchDateNotifier
         private GroupMailer $mailer,
         private UrlGeneratorInterface $urlGenerator,
     ) {}
+
+    /**
+     * The opponent is known ({@see PairingAnnouncement}). To the players of both teams, also the one whose entered
+     * result decided the pairing: they only see here who plays whom.
+     *
+     * @param TranslatableMessage $round name of the round
+     */
+    public function paired(TeamMatch $match, TranslatableMessage $round): void
+    {
+        $this->send(
+            self::recipients([$match->homeTeam, $match->awayTeam], null),
+            $match,
+            'Nächstes Cupspiel',
+            'cup_pairing',
+            [
+                'round' => $round,
+                'fixed' => $match->isDateFixed(),
+                'url' => $this->url($match->isDateFixed() ? 'app_match_show' : 'app_match_dates', $match),
+            ],
+        );
+    }
 
     /**
      * @param \DateTimeImmutable|null $previous the date before, null if there was none
@@ -80,7 +102,7 @@ final readonly class MatchDateNotifier
      *
      * @return list<Address>
      */
-    private static function recipients(array $teams, AppUser $by): array
+    private static function recipients(array $teams, ?AppUser $by): array
     {
         $persons = [];
 

@@ -1008,9 +1008,12 @@ steps:
    proposes), `MatchVoter::PROPOSE_DATE`, `MatchDateProposalVoter` (answer, withdraw), `MatchDateWarnings`; `TeamMatch` ends
    an open proposal with a new date, a result, a cancellation or a changed pairing. The dates page has the open proposal,
    the proposal form (six rows, the empty ones ignored) and the form for an agreed date.
-3. **Pairing e-mail**: when the bracket is published and when a winner advances (`CupAdvancement`), once per pairing; only in
-   the rounds before the semi-finals.
-4. **Deadlines** (open, SPEC ❓): optional date per round, warning for later proposals, reminder without a date.
+3. **Pairing e-mail** ✅ (done 2026-12-25): `PairingAnnouncement` after the flush of a publication (`CategoryCrudController`)
+   and of every saved result (`MatchReportEntry`, TK changes in `MatchController`); `TeamMatch::pairingAnnouncedAt`, reset
+   by `pairCupTeams()`, makes it once per pairing (the migration marks the pairings of published brackets).
+4. **Deadlines** ✅ (done 2026-12-25): `CupRound` (bracket, number, last day; `Category::changeRoundDeadline()`),
+   `CupRoundDeadlinesType` on the draw page, `TeamMatch::playBy()`, warnings, dashboard. Open: a reminder for matches
+   without a date.
 - Help: `docs/resultate-anleitung.md` (arranging the date), `docs/tk-anleitung.md` (accounts for cup players, dashboard).
 - Tests: who may see, propose and answer (own team's proposal, other cup team, substitute, anonymous, club admin of
   both teams); replaced and already answered proposal; TK date locks; changed pairing; no pairing e-mail for a semi-final; e-mails; calendar feed

@@ -67,9 +67,35 @@ final class OverdueResultsAdminTest extends WebTestCase
 
         self::assertNoMissingTranslations($client);
         self::assertSelectorTextContains('.undated-cup-matches', 'CupHeim 1 – CupGast 1');
+        self::assertSelectorNotExists('.undated-cup-matches .badge');
         self::assertSelectorExists(sprintf(
             '.undated-cup-matches a[href="/match/%s"]',
             $fixture->match->id->toRfc4122(),
         ));
+    }
+
+    #[Test]
+    public function dashboardMarksCupMatchesWithoutADateAfterTheDeadline(): void
+    {
+        $client = self::createClient();
+        $fixture = new MatchFixture(cup: true);
+        $category = $fixture->match->homeTeam?->category;
+        self::assertNotNull($category);
+        $category->publishBracket(new \DateTimeImmutable('2027-09-01'));
+        $category->changeRoundDeadline(1, new \DateTimeImmutable('2027-10-29'));
+        save($category);
+        $fixture->match->placeInBracket($category, 1, 0);
+        $fixture->match->reschedule(null, null);
+        save($fixture->match);
+        $client->loginUser(AppUserFactory::new()->tk()->create());
+
+        self::mockTime('2027-10-29 23:00');
+        $client->request('GET', '/admin');
+        self::assertSelectorTextContains('.undated-cup-matches', '29.10.2027');
+        self::assertSelectorNotExists('.undated-cup-matches .badge');
+
+        self::mockTime('2027-10-30 08:00');
+        $client->request('GET', '/admin');
+        self::assertSelectorTextContains('.undated-cup-matches .badge', 'überfällig');
     }
 }

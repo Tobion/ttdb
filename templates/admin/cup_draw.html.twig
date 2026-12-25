@@ -79,6 +79,18 @@
                 swap_category: category.bracketPublished ? null : category,
                 csrf_token_id: csrf_token_id
             } only %}
+            {% if deadlines %}
+                {% form_theme deadlines '@EasyAdmin/crud/form_theme.html.twig' %}
+                <h2 class="mt-4">{{ 'cup.deadlines'|trans({}, 'admin') }}</h2>
+                <p class="text-muted">{{ 'cup.deadlines_help'|trans({}, 'admin') }}</p>
+                {{ form_start(deadlines, {attr: {novalidate: 'novalidate'}}) }}
+                    {{ form_errors(deadlines) }}
+                    <div class="d-flex gap-3 flex-wrap">
+                        {% for round in rounds %}{{ form_row(deadlines['round_' ~ round.number]) }}{% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-secondary">{{ 'cup.save_deadlines'|trans({}, 'admin') }}</button>
+                {{ form_end(deadlines) }}
+            {% endif %}
             {% if category.bracketPublished %}
                 <p class="mt-2"><a href="{{ path('app_cup_show', {id: category.competition.id}) }}" target="_blank" rel="noopener">{{ 'action.public_page'|trans({}, 'admin') }}</a></p>
             {% endif %}
