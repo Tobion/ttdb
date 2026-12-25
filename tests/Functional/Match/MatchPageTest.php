@@ -10,9 +10,11 @@ use App\Entity\MatchScheduleChange;
 use App\Entity\Player;
 use App\Entity\TeamMatch;
 use App\Factory\AppUserFactory;
+use App\Factory\ClubFactory;
 use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
+use App\Factory\SeasonFactory;
 use App\Tests\Support\LeagueTeamTrait;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
@@ -91,7 +93,7 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorNotExists('a.map-link', 'no way to the venue for a past date');
         self::assertSelectorTextNotContains('main', 'Melde dich an');
 
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->client->request('GET', $this->url());
         self::assertSelectorNotExists('a:contains("Resultat erfassen")');
@@ -104,9 +106,62 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function onlyTheTwoClubsAndTheTkEnterTheReport(): void
+    {
+        $match = $this->fixture->match;
+        $season = $match->competition->season;
+        $homeTeam = $match->homeTeam;
+        $awayTeam = $match->awayTeam;
+        self::assertNotNull($homeTeam);
+        self::assertNotNull($awayTeam);
+        $substitute = PlayerRegistrationFactory::createOne(['club' => $awayTeam->club, 'season' => $season]);
+        $captain = PersonFactory::createOne();
+        $homeTeam->changeContact($captain, $homeTeam->venue);
+        save($homeTeam);
+
+        foreach ([
+            'regular player' => AppUserFactory::createOne(['person' => $this->fixture->away[0]->person]),
+            'substitute' => AppUserFactory::createOne(['person' => $substitute->player->person]),
+            'captain' => AppUserFactory::createOne(['person' => $captain]),
+            'club admin' => AppUserFactory::new()->adminOf($awayTeam->club)->create(),
+            'TK' => AppUserFactory::new()->tk()->create(),
+        ] as $who => $user) {
+            $this->client->loginUser($user);
+            $this->client->request('GET', $this->url());
+            self::assertSelectorExists('a:contains("Resultat erfassen")', $who);
+            $this->client->request('GET', $this->url() . '/edit');
+            self::assertSelectorExists('form[name="match_report"]', $who);
+        }
+
+        $formerPlayer = PlayerRegistrationFactory::createOne([
+            'club' => $homeTeam->club,
+            'season' => SeasonFactory::new()->forYear(2026)->create(),
+        ]);
+
+        foreach ([
+            'no player' => AppUserFactory::createOne(),
+            'other club' => AppUserFactory::createOne([
+                'person' => PlayerRegistrationFactory::createOne(['season' => $season])->player->person,
+            ]),
+            'other season' => AppUserFactory::createOne(['person' => $formerPlayer->player->person]),
+            'admin of another club' => AppUserFactory::new()->adminOf(ClubFactory::createOne())->create(),
+        ] as $who => $user) {
+            $this->client->loginUser($user);
+            $this->client->request('GET', $this->url());
+            self::assertSelectorNotExists('a:contains("Resultat erfassen")', $who);
+            $this->client->request('GET', $this->url() . '/edit');
+            self::assertResponseRedirects($this->url(), message: $who);
+            $this->client->request('POST', $this->url() . '/edit');
+            self::assertResponseStatusCodeSame(403, $who);
+            $this->client->request('POST', $this->url() . '/scoresheet');
+            self::assertResponseStatusCodeSame(403, $who);
+        }
+    }
+
+    #[Test]
     public function loggedInUserEntersReport(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne(['person' => PersonFactory::new([
+        $this->client->loginUser($this->fixture->reporter(['person' => PersonFactory::new([
             'firstName' => 'Erika',
             'lastName' => 'Erfasser',
         ])]));
@@ -162,13 +217,13 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function theUserWhoEnteredTheReportChangesItWithin30Minutes(): void
     {
-        $user = AppUserFactory::createOne();
+        $user = $this->fixture->reporter();
         $this->client->loginUser($user);
         $this->client->request('GET', $this->url('/edit'));
         $this->client->submitForm('Spielbericht speichern', $this->report([]));
 
         // Another user can't change it.
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url());
         self::assertSelectorNotExists('.actions a.button');
         $this->client->request('GET', $this->url('/edit'));
@@ -212,7 +267,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function aTeamThatDidNotTurnUpLosesByForfeit(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $crawler = $this->client->request('GET', $this->url('/edit'));
         self::assertSelectorExists('select[name="match_report[noShow]"] option[value=""]');
         self::assertSelectorNotExists('select[name="match_report[noShow]"] option[selected]', 'Played by default');
@@ -256,7 +311,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function aPlayedMatchStillNeedsTheLineup(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url('/edit'));
         $this->client->submitForm('Spielbericht speichern', ['match_report[noShow]' => '']);
 
@@ -267,7 +322,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function theFormKeepsADraftOnTheDeviceAndWorksOffline(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->enableProfiler();
         $this->client->request('GET', $this->url('/edit'));
         self::assertNoMissingTranslations($this->client);
@@ -307,7 +362,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function aChangeByTheTkEndsTheWindow(): void
     {
-        $user = AppUserFactory::createOne();
+        $user = $this->fixture->reporter();
         $this->client->loginUser($user);
         $this->client->request('GET', $this->url('/edit'));
         $this->client->submitForm('Spielbericht speichern', $this->report([]));
@@ -325,7 +380,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function withSetCountsOnlyTheSetColumnsAreLeftOut(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->enableProfiler();
         $this->client->request('GET', $this->url('/edit'));
         self::assertNoMissingTranslations($this->client);
@@ -359,7 +414,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function aReportWithPointsAndSetResultsShowsBothColumns(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url('/edit'));
         $this->client->submitForm('Spielbericht speichern', $this->report([5 => ['setScore' => '1:3']]));
 
@@ -370,7 +425,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function showsValidationErrorsPerGame(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url('/edit'));
         $this->client->submitForm('Spielbericht speichern', $this->report([
             1 => ['sets' => ['11:10', '5', '5']],
@@ -391,7 +446,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function teamWithTwoPlayersLosesTheMissingPlayersGamesByWalkover(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url('/edit'));
         $walkover = ['outcome' => 'walkover_home'];
 
@@ -554,7 +609,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function reporterSetsTheDateTheMatchWasPlayed(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->client->request('GET', $this->url('/edit'));
         self::assertInputValueSame('match_report[playedAt]', '2027-09-07T20:00');
@@ -572,7 +627,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function datePlayedCannotBeInTheFuture(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->client->request('GET', $this->url('/edit'));
         $this->client->enableProfiler();
@@ -591,7 +646,7 @@ final class MatchPageTest extends WebTestCase
     #[Test]
     public function datePlayedIsRequired(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->client->request('GET', $this->url('/edit'));
         $this->client->enableProfiler();
@@ -632,7 +687,7 @@ final class MatchPageTest extends WebTestCase
         $earlier->lineUp(Side::Home, 'A', $used);
         save($earlier);
 
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $crawler = $this->client->request('GET', $this->url('/edit'));
 
         $select = $crawler->filter('select[name="match_report[lineup][A]"]');
@@ -696,7 +751,7 @@ final class MatchPageTest extends WebTestCase
     public function cupFormHasTwoPlayersPerSideAndFixedDoubles(): void
     {
         $cup = new MatchFixture(cup: true, season: $this->fixture->match->competition->season);
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($cup->reporter());
 
         $crawler = $this->client->request('GET', sprintf('/match/%s/edit', $cup->match->id));
 
@@ -707,7 +762,7 @@ final class MatchPageTest extends WebTestCase
 
     private function enterAsUser(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url('/edit'));
         $this->client->submitForm('Spielbericht speichern', $this->report([]));
         self::assertResponseRedirects();

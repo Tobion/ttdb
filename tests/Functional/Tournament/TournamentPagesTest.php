@@ -229,7 +229,7 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->clickLink('Melde dich an');
         self::assertResponseRedirects('/login');
 
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $url);
         self::assertSelectorTextSame('main .actions a', 'Resultate erfassen');
         self::assertSelectorTextNotContains('main', 'Melde dich an');
@@ -268,7 +268,7 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->request('GET', $url);
         self::assertSelectorTextContains('main', 'Vorläufige Tabelle');
         self::assertSelectorTextContains('main', 'Melde dich an, um Resultate zu erfassen.');
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         // Live entry (before the date): any user changes the entered game too; only the TK sees and sets statuses
         $this->client->request('GET', $url . '/edit');
@@ -382,7 +382,7 @@ final class TournamentPagesTest extends WebTestCase
         $url = '/tournament-group/' . $group->id->toRfc4122();
 
         // Game number 1 is the pairing of positions 1 and 4 (Alpha 1 – Beta 2), wherever it is listed.
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $url . '/edit');
         self::assertSelectorTextSame('table.games tbody .games__pass', '1. Durchgang');
         self::assertSelectorTextContains('table.games tbody tr:nth-child(1) th', 'Alpha', 'same order in the form');
@@ -442,7 +442,7 @@ final class TournamentPagesTest extends WebTestCase
         self::assertStringStartsWith('%PDF-', (string) $this->client->getResponse()->getContent());
 
         // The button stays while games are missing; once all are entered it is gone, the sheet stays available.
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $url . '/edit');
         $this->client->submitForm('Resultate speichern', ['group_result[games][1][setScore]' => '3:1']);
         $this->client->followRedirect();
@@ -518,7 +518,7 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Noch keine Resultate erfasst.');
         self::assertSelectorTextNotContains('main', 'Melde dich an');
 
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $url);
         self::assertSelectorNotExists('main .actions a[href$="/edit"]');
         $this->client->request('GET', $url . '/edit');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Club;
+use App\Entity\Person;
 use App\Entity\Player;
 use App\Entity\PlayerRegistration;
 use App\Entity\Season;
@@ -110,6 +111,26 @@ final class PlayerRegistrationRepository extends ServiceEntityRepository
         }
 
         return $result;
+    }
+
+    /**
+     * @param list<Club> $clubs
+     */
+    public function isRegisteredForOneOf(Person $person, array $clubs, Season $season): bool
+    {
+        return [] !== $this
+            ->createQueryBuilder('r')
+            ->select('r.id')
+            ->join('r.player', 'p')
+            ->andWhere('p.person = :person')
+            ->andWhere('r.club IN (:clubs)')
+            ->andWhere('r.season = :season')
+            ->setParameter('person', $person)
+            ->setParameter('clubs', $clubs)
+            ->setParameter('season', $season)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getArrayResult();
     }
 
     public function findFor(Player $player, Season $season): ?PlayerRegistration

@@ -15,8 +15,9 @@ oder zu mehreren gleichzeitig. Die Begriffe in «Anführungszeichen» sind die B
 ## Spielbericht der Meisterschaft und des Cups
 
 Das Resultat erfasst der **Platzclub** (die erstgenannte Mannschaft) innerhalb von **48 Stunden** (WR
-Art. 7.3). Technisch kann es jede angemeldete Person erfassen, z. B. auch der Gastclub. Ist zwei Tage nach
-dem Spieltermin noch nichts erfasst, erhält der Captain der Heimmannschaft eine Erinnerung per E-Mail.
+Art. 7.3). Erfassen können es alle für die Saison gemeldeten Spieler, die Captains und die Club-Admins beider Vereine,
+also auch Ersatzspieler und der Gastclub. Ist zwei Tage nach dem Spieltermin noch nichts erfasst, erhält der Captain
+der Heimmannschaft eine Erinnerung per E-Mail.
 
 ![Spielbericht erfassen: Aufstellung und Spiele](../assets/guide/match-report.png)
 
@@ -121,8 +122,9 @@ Spieler, den Gruppenchef und die Spiele.
 
 - **Matchblatt drucken**: Auf der Gruppenseite gibt es **«Matchblatt drucken (PDF)»** mit allen Spielen in der
   Spielreihenfolge und einem QR-Code, der direkt zur Gruppenseite führt.
-- **Erfassen**: Auf der Gruppenseite **«Resultate erfassen»** bzw. **«Bearbeiten»** wählen. **Jede angemeldete
-  Person** kann jedes Spiel der Gruppe eintragen und ändern – auch nur einzelne Spiele: Du kannst jedes Spiel
+- **Erfassen**: Auf der Gruppenseite **«Resultate erfassen»** bzw. **«Bearbeiten»** wählen. **Alle Spieler der
+  Gruppe** und die Club-Admins ihrer Vereine können jedes Spiel der Gruppe eintragen und ändern –
+  auch nur einzelne Spiele: Du kannst jedes Spiel
   gleich nach dem Spielen speichern, der Rest bleibt leer.
 - **Zu mehreren gleichzeitig**: Mehrere Spieler können am selben Abend auf ihren eigenen Handys erfassen. Beim
   Speichern werden **nur die Spiele übernommen, die du geändert hast** – was andere inzwischen gespeichert haben,

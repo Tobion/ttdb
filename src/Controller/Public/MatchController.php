@@ -136,8 +136,13 @@ final class MatchController extends AbstractController
     {
         $user = $this->user();
 
+        // Signed in from the hint on the match page, but not a player of the clubs: back to the match
+        if (null !== $user && $request->isMethod('GET') && $this->isGranted(MatchVoter::REPORT_OPEN, $match)) {
+            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
+        }
+
         if (!$request->isMethod('POST') || null === $user || true !== $match->enteredBy?->id->equals($user->id)) {
-            throw $this->createAccessDeniedException('Only the TK can change an entered result.');
+            throw $this->createAccessDeniedException('The user may not enter or change this result.');
         }
 
         $this->addFlash('error', t('match.amend_expired'));

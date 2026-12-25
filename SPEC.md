@@ -271,7 +271,8 @@ with both columns ("Nur Sätze") when both are, otherwise with the set points.
 #### 2.2.3 Report entry rules
 
 - Match report entry (WR 7.3): the **home club (Platzclub, first-named team)** must enter the result
-  **within 48 h** – by rule; technically **any logged-in user** can enter it (see 3). The report is
+  **within 48 h** – by rule; technically **the players, captains and club admins of both clubs** and the TK
+  can enter it (see 3). The report is
   **published immediately**. The user who entered it can **change it for 30 minutes** (typos; decided 2026-12-18):
   counted from the entry – a change doesn't restart it, a save after the deadline is rejected – and ended early
   once the TK has changed the match; afterwards only the TK can change it. Paper match form kept by the club until
@@ -403,7 +404,7 @@ it read by **Claude (Anthropic API)** and **prefills the report form**.
 - **Privacy**: photos contain names and handwriting and are sent to Anthropic for recognition. A short
   note next to the upload button says so ("wird zur Erkennung an Anthropic übermittelt"), and the
   privacy statement has a section on it. No extra consent click.
-- **Who**: the same users as report entry – any logged-in user while the match has no result, the user
+- **Who**: the same users as report entry (see 3) while the match has no result, the user
   who entered it within the 30 minutes (only prefilled then), the TK always (correction).
 - **Robustness and cost**: one Claude request per upload (Claude Sonnet 5.5 at effort medium, structured output against a
   fixed JSON schema, refusal fallback enabled); a few cents per photo. Per-user rate limit; size and
@@ -577,8 +578,10 @@ for **individual tournaments** of players (singles now, doubles possible later);
   group are known). The players' **statuses** (excused, disqualified, forfeited) are set by the TK only.
   **Who enters and changes what** (simplified 2026-12-18; before: phases with a whole-group save and 30
   minutes for the user who completed it; originally any logged-in user added the missing games until the season's
-  end, entered games read-only). **Any logged-in user** enters and **changes any game**, also clears a row, and
-  **saves a partly filled form** – players can record each game right after playing it instead of on paper –
+  end, entered games read-only). **The players of the group** (the group leader is one of
+  them), **the admins of their clubs** and the TK (decided 2026-12-25; before: any logged-in user) enter and **change
+  any game**, also clear a row, and
+  **save a partly filled form** – players can record each game right after playing it instead of on paper –
   while the group is **open**:
   - **nothing entered yet**: open (the first save starts the clock below);
   - **not complete**: open until the **later** of **24 hours after the group's date** (e.g. 19:30 → 19:30 the
@@ -691,7 +694,7 @@ match/game/set model (see 2.2), with its own fixed entry form format.
   a different pairing is representable if ever needed. Report layout analogous to 2.2.1.
   Best of 5 sets. All 5 games are played even if decided (legacy example: 1:4). Winner = more games won
   (no draw possible). ⚠ Legacy report shows the doubles last; new app follows the WR.
-- **Result entry**: like the league – any logged-in user enters the report (rule: home club); only TK can edit afterwards.
+- **Result entry**: like the league (rule: home club; the same users as there, see 3); only TK can edit afterwards.
 - **Bracket view** replaces the Excel HTML: rounds, pairings, results, home right, links to reports.
 - **Decided (2026-12-06):**
   - The seeding sum uses the classifications **in effect when the TK builds the bracket**; later
@@ -1041,8 +1044,8 @@ players stay one record across regions and joint tournaments are possible later.
 | Role | Capabilities |
 |---|---|
 | Public (anonymous) | Browse everything except personal contact data |
-| Logged-in user (any account) | Enter the match report of **any** match without a result (league + cup) and the games of any published tournament group – also partly, until 24 hours after its date or 30 minutes after the first entry, once complete 30 minutes after completing it (§2.3) – while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club or own club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Future dates are set by the TK or agreed by the players, captains and club admins of the two teams (2.2.5, §2.4). See contact data. |
-| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights, except that they act for their team when it agrees on match dates (2.2.5). The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
+| Logged-in user | Enter the match report of a match without a result (league + cup) **of their club** (decided 2026-12-25; before: any match): the players registered for one of the two clubs in the season, the captains, the club admins of both clubs and the TK – more people than agree on the dates (2.2.5), as every registered player can be a substitute. Enter the games of a published tournament group: its players, the admins of their clubs and the TK – also partly, until 24 hours after its date or 30 minutes after the first entry, once complete 30 minutes after completing it (§2.3) – while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Future dates are set by the TK or agreed by the players, captains and club admins of the two teams (2.2.5, §2.4). See contact data. |
+| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights, except that they act for their team when it agrees on match dates (2.2.5) and enter its results, also without being a player. The captain can be **any person** (often a player of the team, but not required); the team references the person directly. The captain **has an account** (TK creates it). |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (select any existing person; creating a new person inline is not needed in v1), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
 

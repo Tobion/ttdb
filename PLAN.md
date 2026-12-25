@@ -1035,6 +1035,12 @@ steps:
   outsider; schedule history, calendar and reminder; e-mail wording; TK e-mail (moved, not for a first date or
   a change by the TK, not to the person who caused it); adapt the M27 tests that enter a second date.
 
+**M29 – Results only by the people involved** ✅ (done 2026-12-25, SPEC §3): before, any logged-in user entered any result.
+- Matches (`MatchParticipants`): players registered for one of the two clubs in the season, captains, club admins, TK.
+- Tournament groups (`GroupParticipants`): players of the group, admins of their clubs, TK.
+- Both used by the voters' `REPORT`, so form, photo upload and buttons follow. No explanation for others: no button; the
+  edit page (reached by the sign-in hint) leads back to the match or group. Changes within 30 minutes stay as they were.
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

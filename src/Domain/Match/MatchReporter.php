@@ -11,7 +11,7 @@ use App\Entity\TeamMatch;
 use Psr\Clock\ClockInterface;
 
 /**
- * Stores match reports (SPEC §2.2.3): the first entry by any logged-in user while the match has no
+ * Stores match reports (SPEC §2.2.3): the first entry by one of the {@see MatchParticipants} while the match has no
  * result, changes by the user who entered it within 30 minutes, corrections by the TK at any time. The
  * caller flushes.
  */

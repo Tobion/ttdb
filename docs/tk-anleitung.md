@@ -66,8 +66,9 @@ Spielplangenerator berücksichtigt sie.
   - **TK-Mitglied**: volle Administration.
   - Mit **«Anmeldelink senden»** erhält die Person sofort einen Link (praktisch für neue Club-Admins).
 
-Spielberichte erfassen kann **jede angemeldete Person** – ein Konto für Captains genügt also, eine Rolle
-braucht es dafür nicht.
+Spielberichte erfassen können die für die Saison gemeldeten **Spieler, die Captains und die Club-Admins der beiden
+Vereine** – ein Konto genügt, eine Rolle braucht es dafür nicht. Achte darauf, dass in jedem Verein mindestens eine
+Person ein Konto hat, sonst muss die TK die Resultate erfassen.
 
 ## 3. Spieler, Anmeldungen und Klassierungen
 
@@ -132,7 +133,7 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 
 ## 5. Während der Saison: Resultate und Korrekturen
 
-- **Spielberichte** erfasst eine angemeldete Person der Mannschaften auf der Spielseite
+- **Spielberichte** erfasst ein Spieler, Captain oder Club-Admin der beiden Vereine auf der Spielseite
   (**«Resultat erfassen»**), auf Wunsch mit einem **Foto des Matchblatts**, aus dem die Angaben
   vorgeschlagen werden. Ist ein Resultat erfasst, kann **nur noch die TK** es ändern.
 - **Korrigieren**: Auf der Spielseite **«Bearbeiten»** – den Spielbericht ändern und **«Spielbericht
@@ -220,7 +221,7 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
    Solange noch Spiele fehlen, gibt es auf der Gruppenseite das **Matchblatt** als PDF zum Ausdrucken
    (**«Matchblatt drucken (PDF)»**) – mit allen Spielen in der richtigen Reihenfolge und einem QR-Code, der
    die Gruppenseite zum Erfassen der Resultate öffnet.
-6. **Resultate**: Jede angemeldete Person (in der Regel der Gruppenchef) erfasst die Spiele auf der
+6. **Resultate**: Ein Spieler der Gruppe (in der Regel der Gruppenchef) oder ein Club-Admin erfasst die Spiele auf der
    Gruppenseite unter **«Resultate erfassen»** – oder mit **«Matchblatt fotografieren»**: Die Resultate werden
    aus dem Foto erkannt und eingetragen, müssen geprüft und gespeichert werden; das Foto bleibt bei der
    Gruppe (nur für angemeldete Benutzer sichtbar, die TK kann es löschen). Die TK korrigiert erfasste Spiele und setzt den **Status**

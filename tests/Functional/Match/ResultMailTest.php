@@ -107,7 +107,7 @@ final class ResultMailTest extends WebTestCase
     #[Test]
     public function changesAndCorrectionsSendNothing(): void
     {
-        $user = AppUserFactory::createOne();
+        $user = $this->fixture->reporter();
         $this->enter($user);
         self::assertEmailCount(1);
 
@@ -142,7 +142,7 @@ final class ResultMailTest extends WebTestCase
         $this->fixture->match->awayTeam?->changeContact($this->homeCaptain, null);
         save($this->fixture->match);
 
-        $this->enter(AppUserFactory::createOne());
+        $this->enter($this->fixture->reporter());
 
         $this->assertMailTo([$this->homeCaptain], 'Resultat eingetragen: Heim 1 – Gast 1 10:0');
     }
@@ -179,7 +179,7 @@ final class ResultMailTest extends WebTestCase
     #[Test]
     public function aFailedSendingDoesNotFailTheSave(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->url('/edit'));
         $this->client->disableReboot();
         $dispatcher = self::getContainer()->get('event_dispatcher');

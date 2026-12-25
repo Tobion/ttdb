@@ -65,7 +65,7 @@ final class MatchScoresheetTest extends WebTestCase
     #[Test]
     public function prefillsTheReportAndKeepsThePhotoOnlyWhenSaved(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
 
@@ -147,7 +147,7 @@ final class MatchScoresheetTest extends WebTestCase
                 'C' => $this->certain(2),
             ],
         );
-        $user = AppUserFactory::createOne();
+        $user = $this->fixture->reporter();
         $this->client->loginUser($user);
 
         $this->upload();
@@ -193,7 +193,7 @@ final class MatchScoresheetTest extends WebTestCase
     #[Test]
     public function aCertainReadingWithAWarningOrAnUnknownPlayerIsNotSaved(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         FakeScoresheetReader::$reading = ScoresheetReadings::example(
             $this->fixture->home,
             $this->fixture->away,
@@ -220,7 +220,7 @@ final class MatchScoresheetTest extends WebTestCase
     #[Test]
     public function anotherPhotoReplacesThePendingOne(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->upload();
         $first = $this->temporaryPhotos();
 
@@ -232,7 +232,7 @@ final class MatchScoresheetTest extends WebTestCase
         self::assertSame(2, repository(ScoresheetRecognition::class)->count(), 'Both recognitions cost money');
 
         // The pending photo is only for the user who uploaded it (also on a shared device: same session).
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->matchUrl() . '/scoresheet/pending');
         self::assertResponseStatusCodeSame(404);
         $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
@@ -242,7 +242,7 @@ final class MatchScoresheetTest extends WebTestCase
     #[Test]
     public function savedPhotosAreForLoggedInUsersAndTheTkCanDeleteThem(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->upload();
         $this->client->request('GET', $this->matchUrl() . '/edit?photo=1');
         $this->client->submitForm('Spielbericht speichern');
@@ -279,7 +279,7 @@ final class MatchScoresheetTest extends WebTestCase
     public function failedRecognitionDiscardsThePhoto(): void
     {
         FakeScoresheetReader::$reading = null;
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         $this->upload();
 
@@ -296,7 +296,7 @@ final class MatchScoresheetTest extends WebTestCase
     #[Test]
     public function rejectsOtherFiles(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $text = sys_get_temp_dir() . '/scoresheet-' . bin2hex(random_bytes(4)) . '.txt';
         file_put_contents($text, data: 'kein Bild');
 
@@ -312,7 +312,7 @@ final class MatchScoresheetTest extends WebTestCase
     #[Test]
     public function limitsUploadsPerUser(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
 
         for ($i = 0; $i < 10; ++$i) {
             $this->upload();
@@ -345,7 +345,7 @@ final class MatchScoresheetTest extends WebTestCase
     #[Test]
     public function notOfferedWithoutApiKeyOrPermission(): void
     {
-        $this->client->loginUser(AppUserFactory::createOne());
+        $this->client->loginUser($this->fixture->reporter());
         $this->client->request('GET', $this->matchUrl());
         self::assertSelectorExists('.actions .scoresheet-upload', 'Next to "Resultat erfassen"');
         self::assertSelectorExists(

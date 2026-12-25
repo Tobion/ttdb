@@ -22,6 +22,7 @@ use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
 use App\Factory\SeasonFactory;
 
+use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\save;
 
 /**
@@ -103,5 +104,19 @@ final class TournamentFixture
                 $this->players[$name] = $player;
             }
         }
+    }
+
+    /**
+     * A new user who may enter the results of every group without playing: an admin of all clubs.
+     */
+    public function reporter(): AppUser
+    {
+        $user = AppUserFactory::createOne();
+
+        foreach ($this->clubs as $club) {
+            $user->makeAdminOf(refresh($club));
+        }
+
+        return save($user);
     }
 }

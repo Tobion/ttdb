@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security\Voter;
 
+use App\Domain\Match\MatchParticipants;
 use App\Domain\Match\MatchStatus;
 use App\Domain\MatchDate\ActingTeam;
 use App\Entity\AppUser;
@@ -16,9 +17,10 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * VIEW: everyone, except cup matches of an unpublished bracket (draft: TK only, SPEC §2.4);
- * REPORT: any logged-in user enters the report of a visible match without result (SPEC §3) – not any more once its
- * season is over (e.g. old seasons imported without all results); then only the TK (EDIT);
- * REPORT_OPEN: whether logged-in users can enter the report, whoever asks (sign-in hint for anonymous visitors);
+ * REPORT: the players of both clubs, the captains, the club admins ({@see MatchParticipants}) and the TK enter the report
+ * of a visible match without result (SPEC §3) – not any more once its season is over (e.g. old seasons imported without
+ * all results); then only the TK (EDIT);
+ * REPORT_OPEN: whether these users can enter the report, whoever asks (sign-in hint for anonymous visitors);
  * AMEND: the user who entered the report changes it within 30 minutes (SPEC §2.2.3, {@see TeamMatch::amendableUntil()});
  * ARRANGE_DATE: the players and captains of both teams, the admins of their clubs and the TK see the page on which the
  * teams agree on a (new) date, as long as there is no result (SPEC §2.2.5, §2.4);
@@ -39,6 +41,7 @@ final class MatchVoter extends Voter
 
     public function __construct(
         private readonly ClockInterface $clock,
+        private readonly MatchParticipants $participants,
     ) {}
 
     #[Override]
@@ -99,7 +102,7 @@ final class MatchVoter extends Voter
             return $this->isDateOpen($subject) && null !== ActingTeam::of($subject, $user);
         }
 
-        return $this->isReportOpen($subject);
+        return $this->isReportOpen($subject) && ($user->tk || $this->participants->include($subject, $user));
     }
 
     private function isDateOpen(TeamMatch $match): bool
