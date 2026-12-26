@@ -10,7 +10,7 @@ use App\Entity\Person;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Creates and updates login accounts (TK only, SPEC §3). The caller flushes.
+ * Creates and updates login accounts for the TK (SPEC §3). The caller flushes.
  */
 final readonly class AccountManager
 {

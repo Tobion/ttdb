@@ -1,5 +1,5 @@
 {#
-    Frame of the result e-mails (ResultNotifier), looks like login_link.html.twig: block "content", then the button
+    Frame of the information e-mails (e.g. ResultNotifier), looks like login_link.html.twig: block "content", then the button
     to "url" with the block "button" as its text and the block "note" below.
 #}
 {% set red = '#b01e0e' %}
@@ -18,7 +18,7 @@
                 </tr>
                 <tr>
                     <td style="padding:24px;">
-                        <p style="margin:0 0 16px;">Hallo zusammen</p>
+                        <p style="margin:0 0 16px;">{% block greeting %}Hallo zusammen{% endblock %}</p>
                         {% block content %}{% endblock %}
                         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
                             <tr>

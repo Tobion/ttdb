@@ -1,0 +1,11 @@
+{# A login link was requested for the contact address of somebody who logs in with another one (LoginLinkSender); text version: other_login.txt.twig. #}
+{% extends 'emails/_layout.html.twig' %}
+
+{% block greeting %}Hallo {{ name }}{% endblock %}
+{% block content %}
+    <p style="margin:0 0 16px;">Du wolltest dich mit dieser E-Mail-Adresse bei «Firmensport Tischtennis» anmelden. Dein Konto verwendet aber eine andere Adresse. Fordere den Anmeldelink bitte mit jener Adresse an.</p>
+    <p style="margin:0 0 24px;">Hast du darauf keinen Zugriff mehr? Dann melde dich bei der TK. Sie kann die Adresse für die Anmeldung ändern.</p>
+{% endblock %}
+{% block button %}Kontakt zur TK{% endblock %}
+{% block note %}Falls du keinen Anmeldelink angefordert hast, kannst du diese E-Mail ignorieren.{% endblock %}
+{% block contact %}{% endblock %}

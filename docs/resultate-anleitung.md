@@ -6,9 +6,10 @@ oder zu mehreren gleichzeitig. Die Begriffe in «Anführungszeichen» sind die B
 
 ## Anmelden
 
-- Zum Anschauen von Resultaten brauchst du kein Konto. Zum Erfassen schon: Dein Konto erstellt die
-  Technische Kommission (TK) – frag sie oder deinen Club-Admin. Ein Passwort gibt es nicht.
-- Klicke oben rechts auf **«Anmelden»** und gib deine E-Mail-Adresse ein. Du erhältst einen Anmeldelink, der
+- Zum Anschauen von Resultaten musst du dich nicht anmelden, zum Erfassen schon. Das können alle Spieler, deren
+  Anmeldung für die Saison die TK bestätigt hat, und die Captains. Ein Passwort gibt es nicht.
+- Klicke oben rechts auf **«Anmelden»** und gib die E-Mail-Adresse ein, die dein Verein für dich erfasst hat. Fehlt sie
+  oder ist sie falsch, kann dein Club-Admin sie eintragen. Du erhältst einen Anmeldelink, der
   **15 Minuten** gültig ist. Danach bleibst du auf diesem Gerät **60 Tage** angemeldet – melde dich also am
   besten vor dem Spielabend auf dem Handy an, mit dem du die Resultate erfasst.
 

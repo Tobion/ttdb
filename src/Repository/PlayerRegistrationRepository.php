@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Domain\Player\RegistrationStatus;
 use App\Entity\Club;
 use App\Entity\Person;
 use App\Entity\Player;
@@ -11,6 +12,7 @@ use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -128,6 +130,27 @@ final class PlayerRegistrationRepository extends ServiceEntityRepository
             ->setParameter('person', $person)
             ->setParameter('clubs', $clubs)
             ->setParameter('season', $season)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    /**
+     * Whether the person is a player with a confirmed registration in a season that ends on the day or later.
+     */
+    public function isConfirmedInSeasonEndingFrom(Person $person, \DateTimeImmutable $day): bool
+    {
+        return [] !== $this
+            ->createQueryBuilder('r')
+            ->select('r.id')
+            ->join('r.player', 'p')
+            ->join('r.season', 's')
+            ->andWhere('p.person = :person')
+            ->andWhere('r.status = :confirmed')
+            ->andWhere('s.endsOn >= :day')
+            ->setParameter('person', $person)
+            ->setParameter('confirmed', RegistrationStatus::Confirmed)
+            ->setParameter('day', $day, Types::DATE_IMMUTABLE)
             ->setMaxResults(1)
             ->getQuery()
             ->getArrayResult();

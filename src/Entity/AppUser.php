@@ -16,7 +16,8 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * A login account of a person. Accounts are created by the TK only; login via magic link.
+ * A login account of a person, created by the TK or, for players and captains, when they first log in
+ * ({@see \App\Domain\Account\PlayerAccountCreator}); login via magic link.
  *
  * Roles: every account has ROLE_USER, TK members ROLE_TK, club admins ROLE_CLUB_ADMIN.
  * Which club a club admin may manage is decided by {@see \App\Security\Voter\ClubVoter}.

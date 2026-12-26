@@ -39,7 +39,8 @@ final class DefaultText
           Captains Spiele verschieben können), Geschlecht und Jahrgang nur für die Vereins- und
           Wettspieladministration.
 
-        **Benutzerkonten** (Club-Admins, Captains, Technische Kommission): E-Mail-Adresse, Name, Rolle und der
+        **Benutzerkonten** (Spieler, Captains, Club-Admins, Technische Kommission; für Spieler und Captains
+        entsteht das Konto bei der ersten Anmeldung): E-Mail-Adresse, Name, Rolle und der
         Zeitpunkt der letzten Anmeldung. Die Anmeldung erfolgt ohne Passwort über einen Link, den wir per
         E-Mail senden.
 

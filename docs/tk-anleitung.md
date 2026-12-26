@@ -59,7 +59,10 @@ Spielplangenerator berücksichtigt sie.
 - **«Spiellokale»** pflegen die Vereine selbst (Adresse, Spieltag, Spielbeginn, Hallenzeiten,
   **Gleichzeitige Spiele**). Die Anzahl gleichzeitiger Spiele pro Abend nutzt der Spielplangenerator, damit
   ein Lokal nicht überbucht wird.
-- **«Konten»** – nur wer ein Konto hat, kann sich anmelden:
+- **«Konten»** – für Spieler und Captains musst du keine erfassen: Ihr Konto entsteht, wenn sie sich das erste Mal mit
+  ihrer Kontakt-E-Mail anmelden. Das können Spieler mit bestätigter Anmeldung und Captains einer Saison, die noch nicht zu
+  Ende ist. Löschst du ein solches Konto, entsteht es bei der nächsten Anmeldung wieder, ohne Rollen. Erfassen musst du
+  Konten für Club-Admins, TK-Mitglieder und andere Personen:
   - Person wählen (z. B. ein Spieler) oder neue Person mit Vor- und Nachname erfassen.
   - **E-Mail (Login)**: An diese Adresse gehen die Anmeldelinks. Jede E-Mail-Adresse kann nur bei einer Person
     erfasst sein; gehört sie schon jemandem, wähle diese Person. Sie ist unabhängig von der Kontakt-E-Mail der Person,
@@ -70,8 +73,8 @@ Spielplangenerator berücksichtigt sie.
   - Mit **«Anmeldelink senden»** erhält die Person sofort einen Link (praktisch für neue Club-Admins).
 
 Spielberichte erfassen können die für die Saison gemeldeten **Spieler, die Captains und die Club-Admins der beiden
-Vereine** – ein Konto genügt, eine Rolle braucht es dafür nicht. Achte darauf, dass in jedem Verein mindestens eine
-Person ein Konto hat, sonst muss die TK die Resultate erfassen.
+Vereine** – eine Rolle braucht es dafür nicht. Wer keine E-Mail-Adresse erfasst hat, kann sich nicht anmelden; die
+Club-Admins können sie bei ihren Spielern eintragen.
 
 ## 3. Spieler, Anmeldungen und Klassierungen
 
@@ -181,8 +184,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
    - **«Runden spielen bis»** (freiwillig): ein Datum pro Runde, auch nach dem Veröffentlichen änderbar; am besten
      vorher setzen, damit es in der E-Mail steht. Es erscheint im Tableau und beim Spiel; spätere Termine sind möglich,
      die Mannschaften sehen einen Hinweis.
-4. **Termine**: Die Mannschaften vereinbaren sie selbst und tragen sie beim Spiel ein. Dafür braucht mindestens ein
-   Spieler pro Mannschaft (oder der Club-Admin) ein **Konto**. Die Übersicht der Administration zeigt die **«Cupspiele
+4. **Termine**: Die Mannschaften vereinbaren sie selbst und tragen sie beim Spiel ein. Dafür muss sich mindestens ein
+   Spieler pro Mannschaft (oder der Club-Admin) anmelden können, also eine **E-Mail-Adresse** erfasst haben. Die Übersicht der Administration zeigt die **«Cupspiele
    ohne Termin»** und welche davon **überfällig** sind. Auch einen Termin, den du unter **«TK-Verwaltung»** setzt (z. B. Finalabend), können die
    Mannschaften verschieben, wenn beide einverstanden sind.
 
@@ -255,7 +258,7 @@ mit `[Text](https://…)`):
 ## Häufige Fragen
 
 - **Der Anmeldelink kommt nicht an.** Spam-Ordner prüfen; die Adresse muss genau der Adresse des Kontos
-  entsprechen. In **«Konten»** lässt sich der Link mit **«Anmeldelink senden»** erneut verschicken.
+  entsprechen, ohne Konto der Kontakt-E-Mail der Person. Ohne Konto muss zudem die Anmeldung als Spieler bestätigt sein. In **«Konten»** lässt sich der Link mit **«Anmeldelink senden»** erneut verschicken.
 - **Ein Verein kann keine Mannschaft mehr ändern.** Nach dem Meldeschluss oder sobald die TK sie einer
   Kategorie oder Gruppe zugeteilt hat, ändert nur noch die TK (Vereinsverwaltung des Vereins).
 - **Ein Spieler fehlt in der Auswahl des Spielberichts.** Er ist für diese Saison nicht beim Verein

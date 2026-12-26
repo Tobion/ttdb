@@ -1041,6 +1041,11 @@ steps:
 - Both used by the voters' `REPORT`, so form, photo upload and buttons follow. No explanation for others: no button; the
   edit page (reached by the sign-in hint) leads back to the match or group. Changes within 30 minutes stay as they were.
 
+**M30 – Accounts of players without the TK** ✅ (done 2026-12-26, SPEC §3)
+- A person's e-mail is unique; club admins maintain e-mail and mobile number of their players (`PlayerRegistrationVoter`).
+- `PlayerAccountCreator`, used by `LoginLinkSender`: account at the first login of a registered player or captain;
+  e-mail without a link for a contact address whose account has another login.
+
 ## Later versions (not in v1, design must not block them)
 
 - Legacy data import: planned as M16 (above).

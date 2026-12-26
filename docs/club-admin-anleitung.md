@@ -9,7 +9,7 @@ Spiele in den eigenen Kalender übernimmt, [Kalender abonnieren](kalender.md).
 
 ## Anmelden
 
-- Dein Konto erstellt die Technische Kommission (TK). Ein Passwort gibt es nicht.
+- Die Rechte als Club-Admin gibt dir die Technische Kommission (TK). Ein Passwort gibt es nicht.
 - Klicke oben rechts auf **«Anmelden»** und gib deine E-Mail-Adresse ein. Du erhältst eine E-Mail mit
   einem Anmeldelink. Er ist **15 Minuten** gültig und kann einmal verwendet werden. Danach bleibst du auf
   diesem Gerät **60 Tage** angemeldet.
@@ -55,7 +55,8 @@ einen Verein spielen.
 Mit **«Bearbeiten»** änderst du **E-Mail** und **Mobile** eines Spielers, auch nach dem Meldeschluss. Bei Spielern, die
 schon eine Lizenznummer haben, geht das, sobald die TK die Anmeldung bestätigt hat. An die E-Mail-Adresse gehen
 Benachrichtigungen, z. B. zu Terminen und Resultaten; normalerweise meldet sich der Spieler auch mit ihr an, um Resultate zu
-erfassen. Hat er bereits ein Konto, gilt eine neue Adresse nur für die Benachrichtigungen; die Adresse für die Anmeldung
+erfassen. Das geht ohne Zutun der TK, sobald sie die Anmeldung des Spielers bestätigt hat: Das Konto entsteht bei der ersten
+Anmeldung. Hat er bereits ein Konto, gilt eine neue Adresse nur für die Benachrichtigungen; die Adresse für die Anmeldung
 ändert die TK.
 
 ## Mannschaften

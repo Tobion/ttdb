@@ -733,7 +733,7 @@ match/game/set model (see 2.2), with its own fixed entry form format.
     counter-proposal. Nobody accepts the proposal of their **own team**; the proposing team can withdraw it. A person
     belonging to both sides (club admin when both teams are from the same club) can do both.
   - **Agreed outside the app** (phone, WhatsApp): either team enters the agreed date directly, without an answer
-    from the other one. This is also the way when nobody of the other team has an account.
+    from the other one. This is also the way when nobody of the other team can log in.
   - **Agreed**: the match gets date and venue, recorded in the schedule history. From then on it is only moved by a
     reschedule request (2.2.5) or by the TK.
   - **TK**: sets a date directly in the match form as before; an open proposal ends. The teams can move such a date by
@@ -744,8 +744,8 @@ match/game/set model (see 2.2), with its own fixed entry form format.
   - **Ends** with a result, a cancellation or the end of the season.
   - **E-mails**: to the other team on a proposal, an answer or a withdrawal, to both teams when a date is agreed –
     never to the person who caused it. Recipients and sending as for results (2.2.3: hidden recipients, no address =
-    skipped, a failed sending doesn't affect the save). Players without an account get them too, with the note that
-    the TK creates accounts. The e-mails contain no contact data.
+    skipped, a failed sending doesn't affect the save). They say to log in with the address the
+    e-mail was sent to. The e-mails contain no contact data.
   - **E-mail when the pairing is known**: to the players of both teams when the bracket is published (first round, and
     second round where both teams have a bye) or a result moves the second team into a match. It names the round and
     its deadline and asks the home team to propose dates – or shows the date the TK has already set. Once per
@@ -1050,7 +1050,7 @@ players stay one record across regions and joint tournaments are possible later.
 |---|---|
 | Public (anonymous) | Browse everything except personal contact data |
 | Logged-in user | Enter the match report of a match without a result (league + cup) **of their club** (decided 2026-12-25; before: any match): the players registered for one of the two clubs in the season, the captains, the club admins of both clubs and the TK – more people than agree on the dates (2.2.5), as every registered player can be a substitute. Enter the games of a published tournament group: its players, the admins of their clubs and the TK – also partly, until 24 hours after its date or 30 minutes after the first entry, once complete 30 minutes after completing it (§2.3) – while the season is not over (afterwards only the TK, e.g. old seasons imported without all results) – not restricted to the home club (WR 7.3 duty stays with the home club, but the app doesn't enforce it). **Changes for 30 minutes after saving** by the user who entered it (2.2.3), afterwards corrections via TK. **Set the date and time the match was actually played** in the report (not in the future; a change is recorded in the schedule history: who, when). Future dates are set by the TK or agreed by the players, captains and club admins of the two teams (2.2.5, §2.4). See contact data. |
-| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights, except that they act for their team when it agrees on match dates (2.2.5) and enter its results, also without being a player. The club chooses the captain among **its players registered for the season**, not necessarily a player of the team (decided 2026-12-25; before: any person); only the TK can set **any person**, who then stays selectable for the club; the team references the person directly. The captain **has an account** (TK creates it). |
+| Captain | A **label** on a team (contact person, e.g. for rescheduling); no extra rights, except that they act for their team when it agrees on match dates (2.2.5) and enter its results, also without being a player. The club chooses the captain among **its players registered for the season**, not necessarily a player of the team (decided 2026-12-25; before: any person); only the TK can set **any person**, who then stays selectable for the club; the team references the person directly. The captain can log in with their contact email like a player. |
 | Club admin (any number per club) | For their own club only: register players for the season (Meldeliste, incl. late registrations until 31 Jan, provisional classification for new players, WR 28.2); register league teams + 3 regular players + captain (one of the club's players of the season), and cup teams (2 players, no captain); register players for tournaments (RLT) until the deadline; maintain venues, weekdays, start times; maintain the **contact email and mobile number of their registered players** (decided 2026-12-26) until the season is over, also after the deadlines – a player who already has a licence only once the TK has confirmed the registration, as clubs can register any existing player; an address that is another person's contact or login email is rejected |
 | TK admin (Firmensport TK) | Everything: accounts & roles, seasons, categories/groups, schedule, classifications (confirm/override), cup categories & draw, tournaments (rounds, categories of entries, group draw, statuses), start page text, report corrections, forfeits |
 
@@ -1061,8 +1061,12 @@ Security login link authenticator; valid 15 minutes, single use; "remember me" s
 requests rate-limited; the form never reveals whether an address has an account; a link that is expired or
 already used leads to the form with a message saying so).
 The first TK account after deployment is created with `bin/console app:user:create <email> <first> <last> --tk`.
-**Accounts are created only by the TK** (name, email, club, role); the person then logs in via magic
-link. No self-signup, no invitations by clubs. Roles: `ROLE_USER` (every account), `ROLE_CLUB_ADMIN`
+**Accounts of players and captains are created automatically** (decided 2026-12-26; before: only by the TK) when they first
+request a login link with their **contact email**: players with a confirmed registration and captains of a team (not
+withdrawn) in a season that is not over. Such an account has no role and stays after the season; what it may do depends on
+the match or group. **All other accounts and all roles** are given by the TK (name, email, club, role). No self-signup of
+unknown persons, no invitations by clubs. A contact email never opens an existing account with another login email, as
+clubs can change it: that address gets an email saying so, without a link. Roles: `ROLE_USER` (every account), `ROLE_CLUB_ADMIN`
 scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
 
 The **login email** of the account and the **contact email** of the person are independent (decided 2026-12-26): usually

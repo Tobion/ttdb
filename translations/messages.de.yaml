@@ -48,14 +48,14 @@ login:
     intro: Gib deine E-Mail-Adresse ein. Wir senden dir einen Link, mit dem du dich ohne Passwort anmelden kannst.
     email: E-Mail-Adresse
     submit: Anmeldelink senden
-    no_account: Ein Konto erhältst du von der Technischen Kommission (TK). Für das Anschauen von Resultaten brauchst du kein Konto.
+    no_account: Spieler und Captains melden sich mit der E-Mail-Adresse an, die ihr Verein erfasst hat. Für das Anschauen von Resultaten musst du dich nicht anmelden.
     rate_limited: Zu viele Anfragen. Bitte versuche es in einigen Minuten noch einmal.
     link_failed: 'Dieser Anmeldelink ist abgelaufen oder wurde bereits verwendet. Fordere hier einen neuen Link an.'
     privacy: Wie wir deine Daten bearbeiten (Datenschutz)
     sent:
         title: Schau in dein Postfach
-        text: Falls zu dieser Adresse ein Konto existiert, haben wir dir einen Anmeldelink geschickt. Er ist 15 Minuten gültig und kann einmal verwendet werden.
-        hint: Keine E-Mail erhalten? Prüfe den Spam-Ordner oder fordere einen neuen Link an.
+        text: Falls du dich mit dieser Adresse anmelden kannst, haben wir dir einen Anmeldelink geschickt. Er ist 15 Minuten gültig und kann einmal verwendet werden.
+        hint: Keine E-Mail erhalten? Prüfe den Spam-Ordner. Sonst frag deinen Verein, ob er diese Adresse bei dir erfasst hat und ob du für die Saison gemeldet bist.
 
 home:
     announcements: Mitteilungen
@@ -171,7 +171,7 @@ club_admin:
         email: E-Mail
         phone_mobile: Mobile
         missing: fehlt
-        without_email: '{1} 1 Spieler ohne E-Mail-Adresse erhält keine Benachrichtigungen.|]1,Inf[ %count% Spieler ohne E-Mail-Adresse erhalten keine Benachrichtigungen.'
+        without_email: '{1} 1 Spieler ohne E-Mail-Adresse erhält keine Benachrichtigungen und kann sich ohne Konto nicht anmelden.|]1,Inf[ %count% Spieler ohne E-Mail-Adresse erhalten keine Benachrichtigungen und können sich ohne Konto nicht anmelden.'
         edit_title: '%player% bearbeiten'
         edit_intro: An die E-Mail-Adresse gehen Benachrichtigungen, z. B. zu Terminen und Resultaten. Normalerweise meldet sich der Spieler auch mit ihr an, um Resultate zu erfassen. Andere Angaben wie den Namen ändert die TK.
         edit_login: 'Der Spieler hat bereits ein Konto: Eine neue E-Mail-Adresse gilt nur für die Benachrichtigungen. Die Adresse für die Anmeldung ändert die TK.'

@@ -14,6 +14,7 @@ use App\Entity\Player;
 use App\Entity\Season;
 use App\Entity\Team;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
 use Symfony\Component\Uid\Uuid;
@@ -206,6 +207,26 @@ final class TeamRepository extends ServiceEntityRepository
             ->getQuery();
 
         return self::resultsOf($query->getResult(), Team::class);
+    }
+
+    /**
+     * Whether the person is captain of a team, not withdrawn, in a season that ends on the day or later.
+     */
+    public function isCaptainInSeasonEndingFrom(Person $person, \DateTimeImmutable $day): bool
+    {
+        return [] !== $this
+            ->createQueryBuilder('t')
+            ->select('t.id')
+            ->join('t.competition', 'c')
+            ->join('c.season', 's')
+            ->andWhere('t.captain = :person')
+            ->andWhere('t.withdrawnAt IS NULL')
+            ->andWhere('s.endsOn >= :day')
+            ->setParameter('person', $person)
+            ->setParameter('day', $day, Types::DATE_IMMUTABLE)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getArrayResult();
     }
 
     /**
