@@ -19,6 +19,7 @@ use Symfony\Component\Uid\Uuid;
  */
 #[ORM\Entity(repositoryClass: PersonRepository::class)]
 #[ORM\Index(name: 'person_name_idx', columns: ['last_name', 'first_name'])]
+#[ORM\UniqueConstraint(name: 'person_email', columns: ['email'])]
 #[Auditable]
 final class Person
 {
@@ -32,6 +33,7 @@ final class Person
     #[ORM\Column(length: 100)]
     public private(set) string $lastName;
 
+    /** Stored lowercase; belongs to one person only, so it identifies the person (SPEC §2.1, §3). */
     #[ORM\Column(length: 180, nullable: true)]
     public private(set) ?string $email = null;
 

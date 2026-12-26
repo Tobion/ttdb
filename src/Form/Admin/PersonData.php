@@ -6,10 +6,21 @@ namespace App\Form\Admin;
 
 use App\Entity\Person;
 use App\Form\AddressData;
+use App\Validator\UniqueField;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
+#[UniqueField(
+    entityClass: Person::class,
+    entityField: 'email',
+    property: 'email',
+    message: 'person.email_unique',
+    lowercase: true,
+)]
 final class PersonData
 {
+    public ?Uuid $id = null;
+
     #[Assert\NotBlank]
     #[Assert\Length(max: 100)]
     public ?string $firstName = null;
@@ -48,6 +59,7 @@ final class PersonData
     public static function fromEntity(Person $person): self
     {
         $data = new self();
+        $data->id = $person->id;
         $data->firstName = $person->firstName;
         $data->lastName = $person->lastName;
         $data->email = $person->email;

@@ -48,6 +48,26 @@ final class PersonAndBlockedDateAdminTest extends WebTestCase
     }
 
     #[Test]
+    public function anEmailBelongsToOnePerson(): void
+    {
+        PersonFactory::new()->withEmail('anna@example.com')->create();
+        $other = PersonFactory::new()->withEmail('berta@example.com')->create();
+        $url = sprintf('/admin/person/%s/edit', $other->id);
+
+        $this->client->request('GET', $url);
+        $this->client->submitForm('Speichern', ['person[email]' => 'Anna@Example.com']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'bereits bei einer anderen Person erfasst');
+
+        // Its own address is no conflict.
+        $this->client->request('GET', $url);
+        $this->client->submitForm('Speichern', ['person[phoneMobile]' => '079 000 00 00']);
+
+        self::assertResponseRedirects();
+    }
+
+    #[Test]
     public function createsBlockedDateForCurrentSeason(): void
     {
         $season = SeasonFactory::new()->forYear(2027)->current()->create();

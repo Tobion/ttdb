@@ -12,7 +12,21 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
-#[UniqueField(entityClass: AppUser::class, entityField: 'email', property: 'email', message: 'account.email_unique')]
+#[UniqueField(
+    entityClass: AppUser::class,
+    entityField: 'email',
+    property: 'email',
+    message: 'account.email_unique',
+    lowercase: true,
+)]
+#[UniqueField(
+    entityClass: Person::class,
+    entityField: 'email',
+    property: 'email',
+    idProperty: 'person.id',
+    message: 'account.email_of_other_person',
+    lowercase: true,
+)]
 #[UniqueField(entityClass: AppUser::class, entityField: 'person', property: 'person', message: 'account.person_unique')]
 final class AccountData
 {

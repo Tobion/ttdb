@@ -40,6 +40,10 @@ final class UniqueFieldValidator extends ConstraintValidator
             return;
         }
 
+        if ($constraint->lowercase && is_string($fieldValue)) {
+            $fieldValue = mb_strtolower(trim($fieldValue));
+        }
+
         $existing = $this->registry
             ->getRepository($constraint->entityClass)
             ->findOneBy([$constraint->entityField => $fieldValue]);

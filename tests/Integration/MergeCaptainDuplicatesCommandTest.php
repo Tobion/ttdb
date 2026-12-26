@@ -25,7 +25,7 @@ use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * app:person:merge-captain-duplicates – a person entered twice (same name and e-mail), once for the player and
+ * app:person:merge-captain-duplicates – a person entered twice (same name, no e-mail), once for the player and
  * once only as captain (with the contact data): the player moves to the captain's record, the player's record is
  * deleted.
  */
@@ -41,14 +41,12 @@ final class MergeCaptainDuplicatesCommandTest extends KernelTestCase
     protected function setUp(): void
     {
         $this->player = PlayerFactory::new()->withLicenceNumber(4711)->create([
-            'person' => PersonFactory::new(['firstName' => 'Anna', 'lastName' => 'Muster'])->withEmail(
-                'anna@example.com',
-            ),
+            'person' => PersonFactory::new(['firstName' => 'Anna', 'lastName' => 'Muster'])->withEmail(null),
         ]);
         $this->playerRecord = $this->player->person;
         // Case and surrounding spaces don't matter.
         $this->captainRecord = PersonFactory::new(['firstName' => 'anna ', 'lastName' => 'MUSTER'])->withEmail(
-            'anna@example.com',
+            null,
         )->create();
         $this->team = $this->captainedBy($this->captainRecord);
     }
@@ -121,7 +119,7 @@ final class MergeCaptainDuplicatesCommandTest extends KernelTestCase
     public function severalCaptainRecordsAreMergedIntoTheOneWithALoginAccount(): void
     {
         $firstCaptainRecord = $this->captainRecord;
-        $secondCaptainRecord = $this->person('Anna', 'Muster', 'anna@example.com');
+        $secondCaptainRecord = $this->person('Anna', 'Muster', null);
         $secondTeam = $this->captainedBy($secondCaptainRecord);
         $account = AppUserFactory::createOne(['person' => $secondCaptainRecord, 'email' => 'anna@example.com']);
         $firstCaptainRecordId = $firstCaptainRecord->id;
@@ -146,9 +144,9 @@ final class MergeCaptainDuplicatesCommandTest extends KernelTestCase
     public function casesNeedingADecisionAreLeftAlone(): void
     {
         // Both records have a login account.
-        $carla = $this->playerOf('Carla', 'Konto', 'carla@example.com');
+        $carla = $this->playerOf('Carla', 'Konto', null);
         AppUserFactory::createOne(['person' => $carla->person, 'email' => 'carla@example.com']);
-        $carlaCaptain = $this->person('Carla', 'Konto', 'carla@example.com');
+        $carlaCaptain = $this->person('Carla', 'Konto', null);
         AppUserFactory::createOne(['person' => $carlaCaptain, 'email' => 'carla@firma.ch']);
         $this->captainedBy($carlaCaptain);
         // Not the same person: another e-mail; and two players of that name are not handled at all.

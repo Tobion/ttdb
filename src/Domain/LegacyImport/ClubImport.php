@@ -45,6 +45,7 @@ final readonly class ClubImport
         private EntityManagerInterface $entityManager,
         private ClubSlugUpdate $slugs,
         private SeasonRepository $seasons,
+        private LegacyEmails $emails,
     ) {}
 
     public function import(SeasonImport $import): void
@@ -258,9 +259,10 @@ final readonly class ClubImport
                 $this->keys->remember($key, $person->id);
             }
 
+            $email = $row->nullableString('EMail1');
             $person->rename($row->string('Vorname'), $row->string('Name'));
             $person->changeContact(
-                $row->nullableString('EMail1'),
+                $this->emails->claim($import, $person, $email),
                 $row->nullableString('MTel'),
                 $row->nullableString('GTel'),
                 $row->nullableString('PTel'),
@@ -274,6 +276,11 @@ final readonly class ClubImport
                 ),
             );
             $import->officials[$row->int('Nummer')] = $person;
+
+            if (null !== $email) {
+                $import->officialEmailHolders[$row->int('Nummer')] = $import->emailHolders[mb_strtolower(trim($email))];
+            }
+
             $import->report->count('officials');
         }
     }

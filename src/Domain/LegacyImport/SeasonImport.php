@@ -25,6 +25,12 @@ final class SeasonImport
     /** @var array<int, Person> by legacy official number (Offizielle.Nummer) */
     public array $officials = [];
 
+    /** @var array<string, Person> who has an e-mail address (lowercase), see {@see LegacyEmails} */
+    public array $emailHolders = [];
+
+    /** @var array<int, Person> by legacy official number: the person with the official's e-mail address, if it has one */
+    public array $officialEmailHolders = [];
+
     /** @var array<int, Player> by licence number */
     public array $players = [];
 

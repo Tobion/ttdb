@@ -6,8 +6,16 @@ namespace App\Form\Club;
 
 use App\Entity\Classification;
 use App\Entity\Person;
+use App\Validator\UniqueField;
 use Symfony\Component\Validator\Constraints as Assert;
 
+#[UniqueField(
+    entityClass: Person::class,
+    entityField: 'email',
+    property: 'email',
+    message: 'club_admin.player_email_unique',
+    lowercase: true,
+)]
 final class NewPlayerData
 {
     #[Assert\NotBlank]

@@ -58,6 +58,9 @@ manual standings/PDFs.
 - **Venue (Spiellokal)** – name, address (street, ZIP, city), phone, weekday, hall opening/closing
   time, default match start time; belongs to a club (not season-scoped; an `active` flag hides venues no longer in use); teams assigned to it.
 - **Person** – name, contact data (company, department, address, phones, emails) – private.
+  An **e-mail address belongs to one person only** (decided 2026-12-26; optional, stored lowercase): it identifies the
+  person, e.g. a "new" player who is already recorded. Persons sharing a mailbox: only one of them can have it. The
+  legacy import leaves the address with the first person and notes the others in its report.
   Roles: player, captain, club admin, TK member/admin. **Club admin** is a permission in the app:
   a club can have several. It is independent of a person's role in the club – the club's TK-Chef
   (club contact in the league) is often one of its club admins, but not necessarily the only one.
@@ -937,7 +940,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `region` | name, short_name, slug (`zh`) | §2.9 |
 | `season` | region_id, name (`2027/28`, unique per region), slug (`zh-2027-28`), starts_on, ends_on, registration_deadline, late_registration_deadline (31.1.), substitute_limit, is_current, ratings_closed_at | |
 | `club` | region_id, name, short_name, slug, homepage?, logo?, legacy_id? (legacy club number `ClNr`, unique, editable in the admin) | identified by the slug; no own club number |
-| `person` | last_name, first_name, email, phone_mobile, phone_business, phone_private, company, department, address_street/zip/city (embedded `Address`), gender?, birth_year? | contact data private; the TK may delete a person nothing refers to (no account, captain of no team, no player who took part in games, line-ups, teams or tournaments – e.g. a duplicate from the legacy import or a wrong registration); a player with only registrations is deleted along with its registrations and classifications; the legacy import keys go with them, the audit log keeps the data |
+| `person` | last_name, first_name, email (unique if set), phone_mobile, phone_business, phone_private, company, department, address_street/zip/city (embedded `Address`), gender?, birth_year? | contact data private; the TK may delete a person nothing refers to (no account, captain of no team, no player who took part in games, line-ups, teams or tournaments – e.g. a duplicate from the legacy import or a wrong registration); a player with only registrations is deleted along with its registrations and classifications; the legacy import keys go with them, the audit log keeps the data |
 | `app_user` | person_id (unique), email (unique, login), is_tk, last_login_at | account; magic-link login |
 | `club_admin` | user_id, club_id | club admin rights (`ROLE_CLUB_ADMIN` voter); several per club |
 | `player` | person_id (unique), licence_number (unique, nullable until confirmed) | licence number sequence starts at 5000 |

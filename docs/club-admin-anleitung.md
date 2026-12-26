@@ -45,7 +45,8 @@ Unter **«Spieler»** wählst du die Saison und meldest die Spieler deines Verei
   bei einem anderen Verein.
 - **«Neuen Spieler erfassen»**: für Spieler, die noch nie im Firmensport gespielt haben – mit Name,
   E-Mail, Mobile und einer **provisorischen Klassierung** (1–20). Hat der Spieler eine STT-Klassierung,
-  ist diese zu übernehmen (WR Art. 28).
+  ist diese zu übernehmen (WR Art. 28). Jede E-Mail-Adresse kann nur bei einer Person erfasst sein: Ist sie schon
+  vergeben, ist der Spieler wahrscheinlich bereits erfasst – melde ihn als bestehenden Spieler an.
 
 Jede Anmeldung ist **offen**, bis die TK sie bestätigt; neue Spieler erhalten dabei ihre Lizenznummer.
 Eine noch nicht bestätigte Anmeldung kannst du **«Zurückziehen»**. Ein Spieler kann pro Saison nur für

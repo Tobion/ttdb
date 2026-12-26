@@ -18,6 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * memberships, tournament entries, classifications and legacy import keys move to it (plain SQL, not in the audit
  * log), the other players are deleted and their person records merged ({@see PersonMerger}). Then the ratings are
  * rebuilt from the earliest season ({@see RatingRebuild}), so the kept player's history includes all games.
+ * An e-mail address belongs to one person only (since 2026-12-26), so the remaining cases have none.
  */
 final readonly class PlayerDuplicates
 {

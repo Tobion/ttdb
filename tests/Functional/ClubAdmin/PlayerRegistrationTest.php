@@ -107,6 +107,24 @@ final class PlayerRegistrationTest extends WebTestCase
     }
 
     #[Test]
+    public function aNewPlayerCannotHaveTheEmailOfAnotherPerson(): void
+    {
+        PersonFactory::new()->withEmail('dora@example.com')->create();
+
+        $this->client->request('GET', '/club-admin/muster/players/new');
+        $this->client->submitForm('Anmelden', [
+            'new_player[firstName]' => 'Dora',
+            'new_player[lastName]' => 'Neu',
+            'new_player[email]' => 'Dora@Example.com',
+            'new_player[classification]' => '4',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form.form', 'melde ihn über «Bestehenden Spieler anmelden» an');
+        self::assertNull(PlayerRegistrationFactory::repository()->findOneBy(['club' => $this->club]));
+    }
+
+    #[Test]
     public function registersPlayerFromAnotherClub(): void
     {
         $player = PlayerFactory::new()->withLicenceNumber(4279)->create();

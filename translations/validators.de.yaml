@@ -23,14 +23,19 @@ login:
 
 account:
     email_unique: Für diese E-Mail-Adresse gibt es bereits ein Konto.
+    email_of_other_person: Diese E-Mail-Adresse ist bereits bei einer anderen Person erfasst. Soll sie das Konto erhalten, wähle diese Person.
     person_unique: Diese Person hat bereits ein Konto.
     name_required: Bitte Vor- und Nachname eingeben oder eine bestehende Person wählen.
+
+person:
+    email_unique: Diese E-Mail-Adresse ist bereits bei einer anderen Person erfasst.
 
 venue:
     closes_after_opening: Die Halle muss nach der Öffnung schliessen.
 
 club_admin:
     select_at_least_one: Bitte mindestens einen Spieler auswählen.
+    player_email_unique: Diese E-Mail-Adresse ist bereits bei einer anderen Person erfasst. Hat der Spieler schon einmal im Firmensport gespielt, melde ihn über «Bestehenden Spieler anmelden» an.
 
 category:
     classification_range: Die Klassierung «bis» muss leer sein oder mindestens so gross wie «von».

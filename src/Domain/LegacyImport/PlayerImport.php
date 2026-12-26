@@ -27,6 +27,7 @@ final readonly class PlayerImport
         private PlayerRepository $players,
         private LegacyImportKeyRepository $keys,
         private LicenceNumberAllocator $licenceNumbers,
+        private LegacyEmails $emails,
         private EntityManagerInterface $entityManager,
     ) {}
 
@@ -113,7 +114,7 @@ final readonly class PlayerImport
 
         if (null === $person->email && null !== $row->nullableString('EMail')) {
             $person->changeContact(
-                $row->nullableString('EMail'),
+                $this->emails->claim($import, $person, $row->nullableString('EMail')),
                 $person->phoneMobile,
                 $person->phoneBusiness,
                 $person->phonePrivate,

@@ -799,6 +799,33 @@ final class LegacyImporterTest extends KernelTestCase
         return static fn(array $rows): array => array_values(array_diff_key($rows, array_flip($indexes)));
     }
 
+    #[Test]
+    public function anEmailUsedSeveralTimesStaysWithTheFirstPerson(): void
+    {
+        $report = self::importer()->import(RegionFactory::zurich(), 2024, self::source([
+            // Anna is also the official of the other club, entered once more.
+            'Clubs' => self::changeRows([1 => ['ClTkChef' => 2]]),
+            'Offizielle' => self::addRows([[
+                'Nummer' => 2,
+                'Name' => 'Muster',
+                'Vorname' => 'Anna',
+                'ClubNr' => 2,
+                'EMail1' => 'Anna@Example.com',
+            ]]),
+        ]));
+
+        self::assertContains('E-mail of Anna Muster not imported: it already belongs to Anna Muster.', $report->notes);
+        self::assertCount(1, self::entityManager()
+            ->getRepository(Person::class)
+            ->findBy([
+                'email' => 'anna@example.com',
+            ]));
+        $users = self::entityManager()->getRepository(AppUser::class)->findAll();
+        self::assertCount(1, $users);
+        self::assertSame('anna@example.com', $users[0]->person->email);
+        self::assertCount(2, $users[0]->administeredClubs(), 'one account for both clubs');
+    }
+
     /**
      * A change of the fake source: these rows added.
      *

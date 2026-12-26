@@ -51,9 +51,21 @@ final readonly class CreateUserCommand
 
         // An existing person with this email (e.g. an imported player) gets the account, so it is linked to
         // their player profile; otherwise a new person is created.
-        $person = $this->persons->findOneForAccount($input->email);
+        $person = $this->persons->findOneByEmail($input->email);
 
         if (null !== $person) {
+            $account = $this->users->findOneBy(['person' => $person]);
+
+            if (null !== $account) {
+                $io->error(sprintf(
+                    'The email address belongs to %s, who already has the account %s.',
+                    $person->fullName,
+                    $account->email,
+                ));
+
+                return Command::FAILURE;
+            }
+
             $io->note(sprintf('The account belongs to the existing person %s.', $person->fullName));
         }
 

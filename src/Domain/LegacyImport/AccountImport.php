@@ -36,7 +36,8 @@ final readonly class AccountImport
 
         foreach ($import->source->rows(LegacyTable::Clubs) as $row) {
             $club = $import->clubs[$row->int('ClNr')] ?? null;
-            $person = $import->officials[$row->int('ClTkChef')] ?? null;
+            // Of an official entered several times, the record with the e-mail address gets the account.
+            $person = $import->officialEmailHolders[$row->int('ClTkChef')] ?? null;
             $email = $person?->email;
 
             if (null === $club || null === $person || null === $email) {
@@ -48,6 +49,8 @@ final readonly class AccountImport
             if (null === $user) {
                 $user = new AppUser($person, $email);
                 $this->entityManager->persist($user);
+                // Found again if the person is responsible for another club too.
+                $this->entityManager->flush();
                 $import->report->count('accounts');
             }
 

@@ -42,10 +42,14 @@ final readonly class PersonMerger
                 $team->changeContact($kept, $team->venue);
             }
 
-            $kept->completeFrom($removed);
             self::moveLegacyKeys($this->entityManager, $removed->id, $kept->id);
             $this->entityManager->flush();
+            // Deleted before its data is taken over: an e-mail address can't be stored with two persons. So load it now,
+            // it may be a lazy object.
+            $this->entityManager->initializeObject($removed);
             $this->deletion->delete($removed);
+            $kept->completeFrom($removed);
+            $this->entityManager->flush();
         });
     }
 

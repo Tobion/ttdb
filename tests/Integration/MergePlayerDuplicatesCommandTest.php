@@ -33,7 +33,7 @@ use function Zenstruck\Foundry\Persistence\persist;
 use function Zenstruck\Foundry\Persistence\repository;
 
 /**
- * `app:player:merge-duplicates`: a person registered as several players (same name and e-mail) is merged into the
+ * `app:player:merge-duplicates`: a person registered as several players (same name, no e-mail) is merged into the
  * player with the highest licence number, and the ratings are rebuilt from the earliest season.
  */
 #[ResetDatabase]
@@ -50,8 +50,8 @@ final class MergePlayerDuplicatesCommandTest extends KernelTestCase
         $this->old = SeasonFactory::new()->forYear(2031)->create();
         $this->current = SeasonFactory::new()->forYear(2032)->current()->create();
         // The same person, registered again in a later season with a new licence number.
-        $this->oldPlayer = $this->player('Anna', 'Muster', 'anna@example.com', 100);
-        $this->newPlayer = $this->player('anna ', 'MUSTER', 'anna@example.com', 200);
+        $this->oldPlayer = $this->player('Anna', 'Muster', null, 100);
+        $this->newPlayer = $this->player('anna ', 'MUSTER', null, 200);
         PlayerRegistrationFactory::createOne(['player' => $this->oldPlayer, 'season' => $this->old]);
         PlayerRegistrationFactory::createOne(['player' => $this->newPlayer, 'season' => $this->current]);
     }
@@ -131,8 +131,8 @@ final class MergePlayerDuplicatesCommandTest extends KernelTestCase
     public function casesNeedingADecisionAreLeftAlone(): void
     {
         // Both registered in the same season.
-        $ben = $this->player('Ben', 'Doppel', 'ben@example.com', 300);
-        $benToo = $this->player('Ben', 'Doppel', 'ben@example.com', 301);
+        $ben = $this->player('Ben', 'Doppel', null, 300);
+        $benToo = $this->player('Ben', 'Doppel', null, 301);
         PlayerRegistrationFactory::createOne(['player' => $ben, 'season' => $this->current]);
         PlayerRegistrationFactory::createOne(['player' => $benToo, 'season' => $this->current]);
         // No licence number at all.

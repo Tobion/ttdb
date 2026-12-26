@@ -81,6 +81,33 @@ final class AccountAdminTest extends WebTestCase
     }
 
     #[Test]
+    public function theEmailOfAnotherPersonIsRejected(): void
+    {
+        $person = PersonFactory::new()->withEmail('anna@example.com')->create();
+
+        $this->client->request('GET', '/admin/app-user/new');
+        $this->client->submitForm('Speichern', [
+            'account[firstName]' => 'Anna',
+            'account[lastName]' => 'Muster',
+            'account[email]' => 'Anna@Example.com',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'bereits bei einer anderen Person erfasst');
+
+        // The person itself can get the account.
+        $this->client->submitForm('Speichern', [
+            'account[person]' => $person->id->toRfc4122(),
+            'account[firstName]' => '',
+            'account[lastName]' => '',
+            'account[email]' => 'Anna@Example.com',
+        ]);
+
+        self::assertResponseRedirects();
+        self::assertTrue($this->user('anna@example.com')->person->id->equals($person->id));
+    }
+
+    #[Test]
     public function removesClubAdminRights(): void
     {
         $club = ClubFactory::createOne();

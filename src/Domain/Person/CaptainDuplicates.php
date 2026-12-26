@@ -16,6 +16,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * otherwise the first): the player, login accounts and captaincies of the other records move to it, its empty
  * fields are filled from them, the legacy import keys are pointed to it, and the other records are deleted. The player keeps its id, so games,
  * registrations and ratings are untouched.
+ * An e-mail address belongs to one person only (since 2026-12-26), so the remaining cases have none.
  */
 final readonly class CaptainDuplicates
 {
