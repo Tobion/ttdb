@@ -573,7 +573,7 @@ player:
     elo_summary: 'Elo aktuell %current%, Höchstwert %highest%, Tiefstwert %lowest%.'
     elo_help: 'Elo-Wert wie bei Swiss Table Tennis: Nach jedem Spieltag ändert er sich mit den gewonnenen und verlorenen Einzeln aller Wettbewerbe (Doppel, w.o. und annullierte Spiele zählen nicht). Nach der Saison bestimmt er die Klassierung.'
     elo_reset: 'Elo-Wert zurückgesetzt auf %rating% (Klassierung geändert)'
-    elo_point: 'Elo %rating% (entspricht Klassierung %classification%), Einzel %wins%:%losses%'
+    elo_point: 'Elo %rating% (≙ Klassierung %classification%), Einzel %wins%:%losses%'
     elo_help_bands: 'Die Bänder zeigen, welcher Klassierung ein Elo-Wert entspricht (Zahl rechts).'
     career: Karriere
     career_seasons: Saisons
