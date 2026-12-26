@@ -10,7 +10,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Options of the venue select (EntityType) when the teams arrange the date of a match or the TK sets it: {@see MatchVenueChoices} in groups, with
- * the evening of the club's home matches, e.g. "Turnhalle (Swiss Life), Montag 19:30".
+ * the evening of the club's home matches, e.g. "Turnhalle (Swiss Life), Mo 19:30".
  */
 final readonly class MatchVenueField
 {
@@ -44,7 +44,7 @@ final readonly class MatchVenueField
             '%s (%s), %s %s',
             $venue->name,
             $venue->club->shortName,
-            $this->translator->trans('weekday.' . $venue->weekday->value),
+            $this->translator->trans('weekday_short.' . $venue->weekday->value),
             $venue->defaultStartTime->format('H:i'),
         );
     }

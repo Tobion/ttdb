@@ -98,6 +98,15 @@ weekday:
     saturday: Samstag
     sunday: Sonntag
 
+weekday_short:
+    monday: Mo
+    tuesday: Di
+    wednesday: Mi
+    thursday: Do
+    friday: Fr
+    saturday: Sa
+    sunday: So
+
 club_admin:
     title: Vereinsverwaltung
     navigation: Vereinsverwaltung

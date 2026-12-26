@@ -597,6 +597,10 @@ final class MatchPageTest extends WebTestCase
         self::assertSame(['Heim', 'Gast', 'Weitere Spiellokale'], $select->filter('optgroup')->extract(['label']));
         self::assertStringContainsString('Halle Heim', $select->filter('option[selected]')->text(), 'no longer active');
         self::assertStringNotContainsString('Alte Halle', $select->text());
+        self::assertMatchesRegularExpression(
+            '/^Neutrale Halle \(AAA\), (Mo|Di|Mi|Do|Fr|Sa|So) \d\d:\d\d$/',
+            $select->filter(sprintf('option[value="%s"]', $neutral->id->toRfc4122()))->text(),
+        );
 
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[venue]' => $neutral->id->toRfc4122()]);
         self::assertResponseRedirects();

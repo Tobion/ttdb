@@ -546,6 +546,8 @@
 
     .form {
         display: grid;
+        /* Not wider than the page, whatever is in it: wide tables scroll, long selected texts are cut off. */
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-4);
         margin-block: var(--space-6);
 
@@ -1050,6 +1052,7 @@
     }
 
     .date-option {
+        min-inline-size: 0;
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
         gap: var(--space-2) var(--space-4);
@@ -2665,9 +2668,38 @@
     line-height: 1.4;
 }
 
+/* No highlight along the inner edge (a white line in dark mode): flat like the other selects. */
+.ts-wrapper.ts-wrapper .ts-control.ts-control {
+    box-shadow: none;
+}
+
+.ts-dropdown.ts-dropdown.single,
+.ts-dropdown.ts-dropdown .optgroup {
+    border-color: var(--color-border);
+}
+
 .ts-wrapper.ts-wrapper .ts-control.ts-control input {
     color: var(--color-text);
     font-size: inherit;
+}
+
+/* A long selected text (venues) is cut off instead of pushing the search field onto a second line when opened. */
+.ts-wrapper.ts-wrapper.single .ts-control.ts-control {
+    flex-wrap: nowrap;
+}
+
+.ts-wrapper.ts-wrapper.single .ts-control.ts-control > .item {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Little room for typing, so that most of the selected text stays readable. */
+.ts-wrapper.ts-wrapper.single .ts-control.ts-control > input {
+    flex: 1 1 4rem;
+    min-inline-size: 4rem;
 }
 
 .ts-dropdown.ts-dropdown .option,
@@ -2675,10 +2707,14 @@
     color: var(--color-text);
 }
 
-.ts-dropdown.ts-dropdown .active,
-.ts-dropdown.ts-dropdown .option:hover {
-    background: var(--color-surface);
-    color: var(--color-text);
+/*
+ * The option chosen with the arrow keys or the mouse (Tom Select moves "active" along with both). No :hover style: a
+ * resting mouse pointer would mark a second option.
+ */
+.ts-dropdown.ts-dropdown .option.active,
+.ts-dropdown.ts-dropdown .option.active .player-option__licence {
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
 }
 
 /* Show more of the list on larger screens (Tom Select limits it to 200px). */
