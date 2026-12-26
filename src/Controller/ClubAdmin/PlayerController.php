@@ -14,10 +14,14 @@ use App\Entity\Season;
 use App\Form\Club\NewPlayerData;
 use App\Form\Club\NewPlayerType;
 use App\Form\Club\PlayerChoiceType;
+use App\Form\Club\PlayerPersonData;
+use App\Form\Club\PlayerPersonType;
+use App\Repository\AppUserRepository;
 use App\Repository\PlayerRegistrationRepository;
 use App\Repository\PlayerRepository;
 use App\Repository\SeasonRepository;
 use App\Security\Voter\ClubVoter;
+use App\Security\Voter\PlayerRegistrationVoter;
 use App\Security\Voter\SeasonVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -27,6 +31,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 
 use function Symfony\Component\Translation\t;
 
@@ -41,6 +46,7 @@ final class PlayerController extends AbstractController
         private readonly PlayerRegistrationRepository $registrations,
         private readonly PlayerRepository $players,
         private readonly SeasonRepository $seasons,
+        private readonly AppUserRepository $users,
         private readonly CurrentClassification $currentClassification,
         private readonly EntityManagerInterface $entityManager,
         private readonly ClockInterface $clock,
@@ -52,6 +58,10 @@ final class PlayerController extends AbstractController
         $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
         $season = $this->season($club, $request);
         $registrations = $this->registrations->findByClubAndSeason($club, $season);
+        $editable = array_filter($registrations, fn(PlayerRegistration $registration): bool => $this->isGranted(
+            PlayerRegistrationVoter::EDIT_PERSON,
+            $registration,
+        ));
 
         return $this->render('club_admin/players.html.twig', [
             'club' => $club,
@@ -65,6 +75,12 @@ final class PlayerController extends AbstractController
                 ),
                 $registrations,
             ),
+            // Contact data only where the user may see and change it; none in a season that is over.
+            'shows_contact' => [] !== $editable,
+            'without_email' => count(array_filter(
+                $editable,
+                static fn(PlayerRegistration $registration): bool => null === $registration->player->person->email,
+            )),
             'can_register' => $this->isGranted(SeasonVoter::REGISTER_PLAYERS, $season),
             // Past the regular deadline (Meldeschluss): only late registrations (Nachmeldungen).
             'late_period' => !$season->isTeamRegistrationOpen($this->clock->now()),
@@ -168,6 +184,55 @@ final class PlayerController extends AbstractController
             [
                 'club' => $club,
                 'season' => $season,
+                'form' => $form,
+            ],
+            self::formResponse($form),
+        );
+    }
+
+    /**
+     * Changes the person's data maintained by the club; the login e-mail of an account stays the same (SPEC §3).
+     */
+    #[Route(
+        '/{id}/edit',
+        name: 'club_admin_players_edit',
+        requirements: ['id' => Requirement::UUID],
+        methods: ['GET', 'POST'],
+    )]
+    public function edit(
+        #[MapEntity(mapping: ['clubSlug' => 'slug'])]
+        Club $club,
+        #[MapEntity(id: 'id')]
+        PlayerRegistration $registration,
+        Request $request,
+    ): Response {
+        $this->denyAccessUnlessGranted(ClubVoter::MANAGE, $club);
+
+        if (!$registration->club->id->equals($club->id)) {
+            throw $this->createNotFoundException('No such registration of the club.');
+        }
+
+        $this->denyAccessUnlessGranted(PlayerRegistrationVoter::EDIT_PERSON, $registration);
+        $person = $registration->player->person;
+        $data = PlayerPersonData::fromEntity($person);
+        $form = $this->createForm(PlayerPersonType::class, $data);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $data->applyTo($person);
+            $this->entityManager->flush();
+            $this->addFlash('success', t('club_admin.player.saved', ['%player%' => $person->fullName]));
+
+            return $this->redirectToList($club, $registration->season);
+        }
+
+        return $this->render(
+            'club_admin/player_edit.html.twig',
+            [
+                'club' => $club,
+                'season' => $registration->season,
+                'person' => $person,
+                'has_account' => null !== $this->users->findOneBy(['person' => $person]),
                 'form' => $form,
             ],
             self::formResponse($form),

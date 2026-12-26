@@ -1,0 +1,12 @@
+{% extends 'club_admin/layout.html.twig' %}
+
+{% block content %}
+    <h1>{{ 'club_admin.player.edit_title'|trans({'%player%': person.fullName}) }}</h1>
+    <p class="lead">{{ 'club_admin.player.edit_intro'|trans }}</p>
+    {% if has_account %}<p class="hint">{{ 'club_admin.player.edit_login'|trans }}</p>{% endif %}
+    {{ form_start(form, {attr: {class: 'form narrow', novalidate: 'novalidate'}}) }}
+        {{ form_widget(form) }}
+        <button type="submit" class="button">{{ 'club_admin.save'|trans }}</button>
+    {{ form_end(form) }}
+    <p><a href="{{ path('club_admin_players', {clubSlug: club.slug, season: season.slug}) }}">{{ 'club_admin.back'|trans }}</a></p>
+{% endblock %}

@@ -52,6 +52,12 @@ Jede Anmeldung ist **offen**, bis die TK sie bestätigt; neue Spieler erhalten d
 Eine noch nicht bestätigte Anmeldung kannst du **«Zurückziehen»**. Ein Spieler kann pro Saison nur für
 einen Verein spielen.
 
+Mit **«Bearbeiten»** änderst du **E-Mail** und **Mobile** eines Spielers, auch nach dem Meldeschluss. Bei Spielern, die
+schon eine Lizenznummer haben, geht das, sobald die TK die Anmeldung bestätigt hat. An die E-Mail-Adresse gehen
+Benachrichtigungen, z. B. zu Terminen und Resultaten; normalerweise meldet sich der Spieler auch mit ihr an, um Resultate zu
+erfassen. Hat er bereits ein Konto, gilt eine neue Adresse nur für die Benachrichtigungen; die Adresse für die Anmeldung
+ändert die TK.
+
 ## Mannschaften
 
 ![Mannschaften pro Wettbewerb mit Kategorie, Spielern und Captain](../assets/guide/club-teams.png)

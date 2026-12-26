@@ -6,17 +6,11 @@ namespace App\Form\Admin;
 
 use App\Entity\Person;
 use App\Form\AddressData;
-use App\Validator\UniqueField;
+use App\Validator\UniquePersonEmail;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[UniqueField(
-    entityClass: Person::class,
-    entityField: 'email',
-    property: 'email',
-    message: 'person.email_unique',
-    lowercase: true,
-)]
+#[UniquePersonEmail]
 final class PersonData
 {
     public ?Uuid $id = null;

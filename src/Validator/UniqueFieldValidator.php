@@ -48,21 +48,21 @@ final class UniqueFieldValidator extends ConstraintValidator
             ->getRepository($constraint->entityClass)
             ->findOneBy([$constraint->entityField => $fieldValue]);
 
-        if (null === $existing || $this->isSameEntity($value, $existing, $constraint->idProperty)) {
+        if (null === $existing || $this->isSameEntity($value, $existing, $constraint)) {
             return;
         }
 
         $this->context->buildViolation($constraint->message)->atPath($constraint->property)->addViolation();
     }
 
-    private function isSameEntity(object $data, object $existing, string $idProperty): bool
+    private function isSameEntity(object $data, object $existing, UniqueField $constraint): bool
     {
-        if (!$this->accessor->isReadable($data, $idProperty)) {
+        if (!$this->accessor->isReadable($data, $constraint->idProperty)) {
             return false;
         }
 
-        $ownId = self::comparable($this->accessor->getValue($data, $idProperty));
-        $existingId = self::comparable($this->accessor->getValue($existing, 'id'));
+        $ownId = self::comparable($this->accessor->getValue($data, $constraint->idProperty));
+        $existingId = self::comparable($this->accessor->getValue($existing, $constraint->entityIdProperty));
 
         return $ownId instanceof Uuid && $existingId instanceof Uuid && $ownId->equals($existingId);
     }

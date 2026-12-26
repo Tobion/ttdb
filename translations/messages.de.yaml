@@ -170,6 +170,12 @@ club_admin:
         last_name: Nachname
         email: E-Mail
         phone_mobile: Mobile
+        missing: fehlt
+        without_email: '{1} 1 Spieler ohne E-Mail-Adresse erhält keine Benachrichtigungen.|]1,Inf[ %count% Spieler ohne E-Mail-Adresse erhalten keine Benachrichtigungen.'
+        edit_title: '%player% bearbeiten'
+        edit_intro: An die E-Mail-Adresse gehen Benachrichtigungen, z. B. zu Terminen und Resultaten. Normalerweise meldet sich der Spieler auch mit ihr an, um Resultate zu erfassen. Andere Angaben wie den Namen ändert die TK.
+        edit_login: 'Der Spieler hat bereits ein Konto: Eine neue E-Mail-Adresse gilt nur für die Benachrichtigungen. Die Adresse für die Anmeldung ändert die TK.'
+        saved: 'Die Angaben von %player% wurden gespeichert.'
         classification_help: Provisorische Klassierung (1–20). Hat der Spieler eine STT-Klassierung, ist diese zu übernehmen (WR Art. 28).
     tournament:
         title: 'Turniere Saison %season%'
