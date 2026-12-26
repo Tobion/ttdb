@@ -32,6 +32,7 @@ Without `make`, use the commands from the `Makefile`, e.g.
 
 ```sh
 make test      # PHPUnit (unit, integration, functional) against PostgreSQL
+make test-parallel  # the same tests in parallel parts, faster
 make qa        # Mago format/lint/analyze (PHP + Twig), Symfony linters, Doctrine mapping
 make fix       # auto-format and apply safe lint fixes
 ```

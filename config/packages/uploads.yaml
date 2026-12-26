@@ -7,5 +7,5 @@ parameters:
 
 when@test:
     parameters:
-        app.club_logo_dir: '%kernel.project_dir%/var/test/club-logos'
-        app.scoresheet_dir: '%kernel.project_dir%/var/test/scoresheets'
+        app.club_logo_dir: '%kernel.project_dir%/var/test%env(default::TEST_TOKEN)%/club-logos'
+        app.scoresheet_dir: '%kernel.project_dir%/var/test%env(default::TEST_TOKEN)%/scoresheets'

@@ -116,7 +116,8 @@ Three specifics worth spelling out, because they are easy to get wrong:
 Functional/HTTP tests extend `WebTestCase` (`tests/Functional`); service-level tests extend
 `KernelTestCase` (`tests/Integration`); framework-free domain logic gets plain unit tests
 (`tests/Unit`). Tests run against a real PostgreSQL test database (`app_test`). Run
-`docker compose exec php vendor/bin/phpunit` (or `make test`). A feature isn't done
+`docker compose exec php vendor/bin/phpunit` (or `make test`); for the whole suite prefer `make test-parallel`
+(same tests, faster; each part has its own database, cache and upload folder). A feature isn't done
 until it has a test that exercises it the way a caller would, an HTTP request for
 a controller or a service call for a service, not just "it didn't throw."
 

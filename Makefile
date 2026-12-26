@@ -4,7 +4,7 @@ COMPOSE := docker compose
 PHP     := $(COMPOSE) exec php
 CONSOLE := $(PHP) bin/console
 
-.PHONY: help up down sh install db fixtures test qa fix screenshots legacy-load
+.PHONY: help up down sh install db fixtures test qa fix screenshots legacy-load test-parallel
 
 help: ## Show available targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -30,6 +30,9 @@ fixtures: ## Reset the dev database and load fake development data
 
 test: ## Run PHPUnit (Foundry resets the test database via migrations)
 	$(PHP) vendor/bin/phpunit
+
+test-parallel: ## Run PHPUnit in parallel parts, faster than `test`, e.g. parts=8 (default 6)
+	tools/test-parallel.sh $(parts)
 
 qa: ## Run all static checks (same as CI)
 	$(PHP) vendor/bin/mago format --check
