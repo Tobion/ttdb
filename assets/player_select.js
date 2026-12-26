@@ -1,5 +1,5 @@
 /*
- * Player selects of the match report (Symfony UX Autocomplete / Tom Select): shows the licence number on
+ * Player selects, e.g. of the match report (Symfony UX Autocomplete / Tom Select): shows the licence number on
  * the right of each player; searching by it works through the "searchField" option set in PHP. The licence
  * comes from the option's data-licence attribute (Tom Select copies data-* attributes into the option data).
  * The option text ends with the licence in brackets for browsers without JavaScript; it is stripped here.
@@ -11,7 +11,7 @@ const nameOf = (data) => (data.licence ? data.text.replace(` (${data.licence})`,
 
 export function registerPlayerSelect() {
     document.addEventListener('autocomplete:pre-connect', (event) => {
-        if (!event.target.closest('.match-form')) {
+        if (!event.target.querySelector('option[data-licence]')) {
             return;
         }
 

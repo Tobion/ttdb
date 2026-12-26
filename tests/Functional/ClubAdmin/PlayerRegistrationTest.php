@@ -135,6 +135,17 @@ final class PlayerRegistrationTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/club-admin/muster/players/register');
         self::assertStringNotContainsString($taken->person->sortName, $crawler->filter('select')->text());
+        // Autocomplete, also by licence number.
+        $select = $crawler->filter('select[name="player_choice[players]"]');
+        self::assertStringContainsString(
+            'symfony--ux-autocomplete--autocomplete',
+            (string) $select->attr('data-controller'),
+        );
+        self::assertStringContainsString(
+            '"searchField":["text","licence"]',
+            (string) $select->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value'),
+        );
+        self::assertSame('4279', $select->filter('option[data-licence]')->attr('data-licence'));
         $this->client->submitForm('Anmelden', ['player_choice[players]' => $player->id->toRfc4122()]);
 
         self::assertResponseRedirects();
