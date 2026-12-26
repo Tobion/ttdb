@@ -1,0 +1,11 @@
+{#
+    Compact notice of a page of another than the current season ("season"), on the line of the breadcrumb or title
+    (.page-bar): its state and a link to the region's current season. Renders nothing for the current season.
+#}
+{% set current = season.current ? null : current_season(season.region) %}
+{% if current %}
+    <p class="season-notice" role="note">
+        <span class="season-notice__state">{{ (season.startsOn < current.startsOn ? 'season.notice_past' : 'season.notice_upcoming')|trans }}</span>
+        <a href="{{ path('app_season_show', {season: current.slug}) }}">{{ 'season.to_current'|trans({'%season%': current|season_name}) }}</a>
+    </p>
+{% endif %}

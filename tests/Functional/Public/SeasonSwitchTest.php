@@ -68,7 +68,7 @@ final class SeasonSwitchTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('.season-notice', 'Saison 2025/26 (abgeschlossen).');
+        self::assertSelectorTextContains('.page-bar .season-notice', 'Abgeschlossen');
         self::assertSelectorExists('.season-notice a[href="/season/zh-2026-27"]');
         self::assertSelectorTextContains('.season-notice a', 'Zur aktuellen Saison 2026/27');
         // Newest first; each leads to the league of that season.

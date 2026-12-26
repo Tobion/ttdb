@@ -7,7 +7,10 @@
 {% block title %}{{ 'season.title'|trans({'%season%': season|season_name}) }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'season.title'|trans({'%season%': season|season_name}) }}{% if season.current %} <span class="badge">{{ 'season.current'|trans }}</span>{% endif %}</h1>
+    <div class="page-bar page-bar--title">
+        <h1>{{ 'season.title'|trans({'%season%': season|season_name}) }}</h1>
+        {{ include('season/_notice.html.twig', {season: season}, with_context: false) }}
+    </div>
     <p class="hint">{{ season.startsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }} – {{ season.endsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}</p>
 
     <dl class="stat-cards">

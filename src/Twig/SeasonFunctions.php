@@ -61,8 +61,7 @@ final class SeasonFunctions implements ResetInterface
     /**
      * The season of the page (a competition, group, team, match, … of it), null on pages without a season.
      */
-    #[AsTwigFunction('viewed_season')]
-    public function viewedSeason(): ?Season
+    private function viewedSeason(): ?Season
     {
         // The list (needed by the navigation anyway) loads the page's season too: no query for it alone.
         $this->seasons->findAllNewestFirst();

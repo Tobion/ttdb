@@ -267,7 +267,7 @@ final class CompetitionPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Saison 2026/27');
-        self::assertSelectorTextContains('.season-notice', 'Saison 2026/27 (abgeschlossen).');
+        self::assertSelectorTextContains('.page-bar .season-notice', 'Abgeschlossen');
     }
 
     #[Test]
