@@ -125,6 +125,27 @@ final class AccountAdminTest extends WebTestCase
     }
 
     #[Test]
+    public function theListShowsContactEmailsThatDifferFromTheLogin(): void
+    {
+        $account = static fn(string $login, ?string $contact): AppUser => AppUserFactory::createOne([
+            'email' => $login,
+            'person' => PersonFactory::new()->withEmail($contact),
+        ]);
+        $same = $account('same@example.com', 'same@example.com');
+        $other = $account('login@example.com', 'contact@example.com');
+        $none = $account('only-login@example.com', null);
+
+        $crawler = $this->client->request('GET', '/admin/app-user');
+
+        self::assertResponseIsSuccessful();
+        $row = static fn(AppUser $user): string => $crawler->filter(sprintf('tr[data-id="%s"]', $user->id))->text();
+        self::assertStringContainsString('same@example.com', $row($same));
+        self::assertStringNotContainsString('Kontakt', $row($same));
+        self::assertStringContainsString('Kontakt: contact@example.com', $row($other));
+        self::assertStringContainsString('Keine Kontakt-E-Mail', $row($none));
+    }
+
+    #[Test]
     public function sendsLoginLink(): void
     {
         $user = AppUserFactory::createOne(['email' => 'chef@example.com']);

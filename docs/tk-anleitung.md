@@ -62,7 +62,9 @@ Spielplangenerator berücksichtigt sie.
 - **«Konten»** – nur wer ein Konto hat, kann sich anmelden:
   - Person wählen (z. B. ein Spieler) oder neue Person mit Vor- und Nachname erfassen.
   - **E-Mail (Login)**: An diese Adresse gehen die Anmeldelinks. Jede E-Mail-Adresse kann nur bei einer Person
-    erfasst sein; gehört sie schon jemandem, wähle diese Person.
+    erfasst sein; gehört sie schon jemandem, wähle diese Person. Sie ist unabhängig von der Kontakt-E-Mail der Person,
+    an die Benachrichtigungen gehen: Änderst du die eine, bleibt die andere gleich. Weichen sie voneinander ab, zeigt
+    die Liste der Konten auch die Kontakt-E-Mail.
   - **Club-Admin von**: Die Person verwaltet Spieler, Mannschaften und Spiellokale dieser Vereine.
   - **TK-Mitglied**: volle Administration.
   - Mit **«Anmeldelink senden»** erhält die Person sofort einen Link (praktisch für neue Club-Admins).

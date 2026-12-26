@@ -1065,6 +1065,10 @@ The first TK account after deployment is created with `bin/console app:user:crea
 link. No self-signup, no invitations by clubs. Roles: `ROLE_USER` (every account), `ROLE_CLUB_ADMIN`
 scoped to a club (club admin, checked via a Symfony security voter), `ROLE_TK`.
 
+The **login email** of the account and the **contact email** of the person are independent (decided 2026-12-26): usually
+the same, but changing one never changes the other. Login links go to the login email only, notifications to the
+contact email. The admin's account list shows the contact email where it differs or is missing.
+
 **Contact data** (phones, emails, addresses of captains, club admins, TK members, players of cup teams): visible to
 **logged-in users only**; the public sees names and roles only.
 

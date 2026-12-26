@@ -21,13 +21,13 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Override;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\Translation\t;
 
@@ -43,6 +43,7 @@ final class AppUserCrudController extends DtoCrudController
         private readonly AccountManager $accountManager,
         private readonly LoginLinkSender $loginLinkSender,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     #[Override]
@@ -81,7 +82,10 @@ final class AppUserCrudController extends DtoCrudController
     #[Override]
     public function configureFields(string $pageName): iterable
     {
-        yield EmailField::new('email', 'account.email');
+        // The login e-mail and, if it differs, the person's (contact) e-mail: they are independent (SPEC §3).
+        yield TextField::new('email', 'account.email')->renderAsHtml()->formatValue(
+            fn(mixed $value, AppUser $user): string => $this->formatEmail($user),
+        );
         // The name links to the person (contact data, player, account) in the admin.
         yield TextField::new('person.sortName', 'account.person')
             ->setSortable(false)
@@ -132,6 +136,23 @@ final class AppUserCrudController extends DtoCrudController
         $this->addFlash('success', t('account.login_link_sent', ['%email%' => $user->email], domain: 'admin'));
 
         return $this->redirect($this->indexUrl());
+    }
+
+    private function formatEmail(AppUser $user): string
+    {
+        $login = htmlspecialchars($user->email);
+        $html = sprintf('<a href="mailto:%s">%s</a>', $login, $login);
+        $contact = $user->person->email;
+
+        if ($contact === $user->email) {
+            return $html;
+        }
+
+        $hint = null === $contact
+            ? $this->translator->trans('account.no_contact_email', [], 'admin')
+            : $this->translator->trans('account.other_contact_email', ['%email%' => $contact], 'admin');
+
+        return sprintf('%s<br><span class="badge badge-warning">%s</span>', $html, htmlspecialchars($hint));
     }
 
     #[Override]

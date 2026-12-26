@@ -180,6 +180,8 @@ account:
     new_person: '– neue Person –'
     email: E-Mail (Login)
     email_help: An diese Adresse werden die Anmeldelinks geschickt.
+    no_contact_email: Keine Kontakt-E-Mail
+    other_contact_email: 'Kontakt: %email%'
     tk: TK-Mitglied (volle Administration)
     clubs: Club-Admin von
     clubs_help: Darf Spieler, Mannschaften und Spiellokale dieser Vereine verwalten.
