@@ -87,17 +87,18 @@ final readonly class MatchPlayerChoices
 
     /**
      * Grouped choices for the select (values: player id, "unknown", "none"), with the labels and the
-     * licence numbers (shown and searchable in the autocomplete) by value.
+     * licence numbers (shown and searchable in the autocomplete) and first names (shown beside the games) by value.
      *
      * @param array<string, array{player: Player, label: string, group: string}> $players
      *
-     * @return array{choices: array<string, array<string, string>>, labels: array<string, string>, licences: array<string, ?int>}
+     * @return array{choices: array<string, array<string, string>>, labels: array<string, string>, licences: array<string, ?int>, firstNames: array<string, string>}
      */
     public function choices(array $players): array
     {
         $choices = [];
         $labels = [];
         $licences = [];
+        $firstNames = [];
 
         foreach ($players as $id => $entry) {
             $choices[$this->translator->trans('match.player_group.' . $entry['group'])][$id] = $id;
@@ -105,6 +106,7 @@ final readonly class MatchPlayerChoices
             // The licence in brackets also shows without JavaScript; the autocomplete shows it on the right.
             $labels[$id] = $entry['label'] . (null === $licence ? '' : sprintf(' (%d)', $licence));
             $licences[$id] = $licence;
+            $firstNames[$id] = $entry['player']->person->firstName;
         }
 
         $other = $this->translator->trans('match.player_group.other');
@@ -114,8 +116,10 @@ final readonly class MatchPlayerChoices
         ];
         $labels[MatchReportData::UNKNOWN_PLAYER] = $this->translator->trans('match.unknown_player');
         $labels[MatchReportData::NO_PLAYER] = $this->translator->trans('match.no_player');
+        $firstNames[MatchReportData::UNKNOWN_PLAYER] = $this->translator->trans('match.unknown_player_short');
+        $firstNames[MatchReportData::NO_PLAYER] = $this->translator->trans('match.no_player_short');
 
-        return ['choices' => $choices, 'labels' => $labels, 'licences' => $licences];
+        return ['choices' => $choices, 'labels' => $labels, 'licences' => $licences, 'firstNames' => $firstNames];
     }
 
     /**

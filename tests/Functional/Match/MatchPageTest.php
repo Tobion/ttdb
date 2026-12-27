@@ -380,6 +380,22 @@ final class MatchPageTest extends WebTestCase
         );
         self::assertSelectorExists('.live-result[hidden] + button[type="submit"]');
         self::assertSelectorTextSame('[data-match-score-target="home"]', 'Heim 1');
+
+        // First names below the games (game_players_controller.js): the fields and the names to read
+        $names = $form->filter('[data-game-players-target="names"]');
+        self::assertSame(['[lineup][A]', '[lineup][X]'], [$names->attr('data-home'), $names->attr('data-away')]);
+        self::assertSame('[doubles][home1] [doubles][home2]', $names->eq(6)->attr('data-home'));
+        $player = $this->fixture->home[0];
+        self::assertSame(
+            $player->person->firstName,
+            $form->filter(sprintf('select[name$="[lineup][A]"] option[value="%s"]', $player->id))->attr(
+                'data-first-name',
+            ),
+        );
+        self::assertSame(
+            'Niemand',
+            $form->filter('select[name$="[lineup][A]"] option[value="none"]')->attr('data-first-name'),
+        );
         self::assertSelectorTextSame('[data-match-score-target="away"]', 'Gast 1');
     }
 

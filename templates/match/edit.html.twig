@@ -40,7 +40,7 @@
                 attr: {
                     class: 'match-form',
                     novalidate: 'novalidate',
-                    'data-controller': 'set-score match-outcome form-draft offline match-score',
+                    'data-controller': 'set-score match-outcome form-draft offline match-score game-players',
                     'data-match-score-sets-to-win-value': constant('App\\Domain\\Match\\MatchFormat::SETS_TO_WIN'),
                     'data-match-score-sets-text-value': 'match.live_result.sets'|trans,
                     'data-match-score-open-text-value': 'match.live_result.open'|trans,
@@ -117,8 +117,21 @@
                 </thead>
                 <tbody>
                     {% for number, game in form.games %}
+                        {# The player fields of both sides, for the first names below the label (game_players_controller.js) #}
+                        {% set definition = match.competition.format.games()[number - 1] %}
+                        {% set free = definition.hasFreePlayerChoice() %}
+                        {%
+                            set home_fields = free
+                                ? ['[doubles][home1]', '[doubles][home2]']
+                                : definition.homePositions|map(p => '[lineup][' ~ p ~ ']')
+                        %}
+                        {%
+                            set away_fields = free
+                                ? ['[doubles][away1]', '[doubles][away2]']
+                                : definition.awayPositions|map(p => '[lineup][' ~ p ~ ']')
+                        %}
                         <tr data-match-score-target="game" data-label="{{ game.vars.label }}"{% if ('games.' ~ number) in uncertain %} class="is-uncertain"{% endif %}>
-                            <th scope="row">{{ game.vars.label }}</th>
+                            <th scope="row">{{ game.vars.label }}<span class="games__players" data-game-players-target="names" data-home="{{ home_fields|join(' ') }}" data-away="{{ away_fields|join(' ') }}"></span></th>
                             {% for set in 1..5 %}<td class="games__set">{{ form_widget(game['set' ~ set], {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
                             <td class="games__score">{{ form_widget(game.setScore, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
                             <td>{{ form_widget(game.outcome, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>

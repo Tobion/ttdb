@@ -1033,6 +1033,31 @@
         }
     }
 
+    /*
+     * First names below the label of a game in the match report form (game_players_controller.js). Both lines are no
+     * higher than the input fields beside them: the rows keep their height when the players are selected.
+     */
+    th[scope='row']:has(> .games__players) {
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .games__players {
+        display: block;
+        color: var(--color-text-muted);
+        font-size: 0.75rem;
+        font-weight: normal;
+
+        /* Phones: on two lines, to leave the room to the set results; the room is kept while they are empty. */
+        @media (width < 40rem) {
+            inline-size: 5.5rem;
+            min-block-size: 2lh;
+            white-space: normal;
+            overflow-wrap: break-word;
+        }
+    }
+
     .games--edit {
         input,
         select {

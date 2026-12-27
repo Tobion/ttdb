@@ -260,6 +260,8 @@ match:
     score_separator: zu
     versus: gegen
     unknown_player: Unbekannter Spieler
+    unknown_player_short: Unbekannt
+    no_player_short: Niemand
     player_group:
         regular: Stammspieler
         used: Eingesetzte Spieler

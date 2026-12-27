@@ -141,14 +141,21 @@ final class MatchReportType extends AbstractType
         /** @var array<string, ?int> $licences */
         $licences = is_array($choices['licences'] ?? null) ? $choices['licences'] : [];
 
+        /** @var array<string, string> $firstNames */
+        $firstNames = is_array($choices['firstNames'] ?? null) ? $choices['firstNames'] : [];
+
         return [
             'label' => $label,
             'translation_domain' => false,
             'choices' => $choices['choices'] ?? [],
             'choice_label' => static fn(string $value): string => $labels[$value] ?? $value,
-            // Tom Select copies an option's data-* attributes into its data ("licence").
-            'choice_attr' => static fn(string $value): array => (
-                null === ($licences[$value] ?? null) ? [] : ['data-licence' => (string) $licences[$value]]
+            // Tom Select copies an option's data-* attributes into its data ("licence"); the first name: game_players_controller.js.
+            'choice_attr' => static fn(string $value): array => array_filter(
+                [
+                    'data-licence' => $licences[$value] ?? null,
+                    'data-first-name' => $firstNames[$value] ?? null,
+                ],
+                static fn(int|string|null $attribute): bool => null !== $attribute,
             ),
             'choice_translation_domain' => false,
             'placeholder' => '–',
