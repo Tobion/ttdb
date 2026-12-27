@@ -372,7 +372,6 @@ match:
     played_at: Datum und Zeit des Spiels
     played_at_help: Falls abweichend vom geplanten Termin. Die Verschiebung wird im Spielplan vermerkt.
     remarks: Bemerkungen
-    remarks_help: Z. B. Verspätungen.
     entered_by: 'Erfasst von %name% am %date%'
     entered: 'Erfasst am %date%'
     changed_by: 'Geändert von %name% (TK) am %date%'
@@ -395,6 +394,12 @@ match:
     outcome_walkover_away: w.o. für Gast
     outcome_not_played: nicht gespielt
     save_report: Spielbericht speichern
+    live_result:
+        title: Resultat
+        sets: 'Sätze %sets%'
+        open: 'Offene Spiele: %count%'
+        check: 'Bitte prüfen: %games%'
+        forfeit: Forfait
     report_saved: Der Spielbericht wurde gespeichert.
     report_saved_amendable: 'Der Spielbericht wurde gespeichert. Du kannst ihn bis %time% Uhr noch ändern.'
     admin_title: TK-Verwaltung

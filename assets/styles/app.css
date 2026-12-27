@@ -1062,6 +1062,51 @@
         }
     }
 
+    /* Date and remarks as wide as the games above. */
+    .match-form .form-columns {
+        max-inline-size: none;
+    }
+
+    /* Last line of the match report, as wide as the games: the live result (match_score_controller.js), save button. */
+    .save-result {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3) var(--space-6);
+        padding: var(--space-3) var(--space-4);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-surface);
+
+        @media (width < 40rem) {
+            & .button {
+                inline-size: 100%;
+            }
+        }
+    }
+
+    .live-result p {
+        margin: 0;
+    }
+
+    .live-result__teams {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-3);
+    }
+
+    .live-result__score {
+        font-size: 1.5rem;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .live-result__winner {
+        font-weight: 700;
+    }
+
     .match-form label {
         display: block;
         font-weight: 600;

@@ -105,7 +105,6 @@ final class MatchReportType extends AbstractType
             'input' => 'datetime_immutable',
         ])->add('remarks', TextareaType::class, [
             'label' => 'match.remarks',
-            'help' => 'match.remarks_help',
             'required' => false,
         ]);
     }

@@ -40,7 +40,12 @@
                 attr: {
                     class: 'match-form',
                     novalidate: 'novalidate',
-                    'data-controller': 'set-score match-outcome form-draft offline',
+                    'data-controller': 'set-score match-outcome form-draft offline match-score',
+                    'data-match-score-sets-to-win-value': constant('App\\Domain\\Match\\MatchFormat::SETS_TO_WIN'),
+                    'data-match-score-sets-text-value': 'match.live_result.sets'|trans,
+                    'data-match-score-open-text-value': 'match.live_result.open'|trans,
+                    'data-match-score-check-text-value': 'match.live_result.check'|trans,
+                    'data-match-score-forfeit-text-value': 'match.live_result.forfeit'|trans,
                     'data-form-draft-key-value': 'match_report:' ~ match.id,
                     'data-form-draft-prefilled-value': prefill ? 'true' : 'false',
                     'data-form-draft-submitted-value': app.request.method == 'POST' ? 'true' : 'false',
@@ -56,7 +61,7 @@
         {# Rarely needed: a team that did not turn up (forfeit) – folded away unless chosen. #}
         <details class="no-show-details"{% if form.noShow.vars.value is not empty %} open{% endif %}>
             <summary>{{ 'match.no_show_summary'|trans }}</summary>
-            <div class="form">{{ form_row(form.noShow) }}</div>
+            <div class="form">{{ form_row(form.noShow, {attr: form.noShow.vars.attr|merge({'data-match-score-target': 'noShow'})}) }}</div>
         </details>
 
         {# Hidden for a no-show (forfeit): no lineup and games; without JavaScript they are ignored on saving. #}
@@ -112,7 +117,7 @@
                 </thead>
                 <tbody>
                     {% for number, game in form.games %}
-                        <tr{% if ('games.' ~ number) in uncertain %} class="is-uncertain"{% endif %}>
+                        <tr data-match-score-target="game" data-label="{{ game.vars.label }}"{% if ('games.' ~ number) in uncertain %} class="is-uncertain"{% endif %}>
                             <th scope="row">{{ game.vars.label }}</th>
                             {% for set in 1..5 %}<td class="games__set">{{ form_widget(game['set' ~ set], {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
                             <td class="games__score">{{ form_widget(game.setScore, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
@@ -134,7 +139,19 @@
                 {{ form_row(form.remarks) }}
             </div>
             {{ form_rest(form) }}
-            <button type="submit" class="button">{{ 'match.save_report'|trans }}</button>
+            <div class="save-result">
+                {# The result of the values entered so far, to confirm it before saving (match_score_controller.js). #}
+                <div class="live-result" role="status" aria-atomic="true" data-match-score-target="result" hidden>
+                    <p class="live-result__teams">
+                        <span class="visually-hidden">{{ 'match.live_result.title'|trans }}:</span>
+                        <span data-match-score-target="home">{{ m.team_name(match.homeTeam) }}</span>
+                        <strong class="live-result__score" data-match-score-target="score"></strong>
+                        <span data-match-score-target="away">{{ m.team_name(match.awayTeam) }}</span>
+                    </p>
+                    <p class="hint" data-match-score-target="details"></p>
+                </div>
+                <button type="submit" class="button">{{ 'match.save_report'|trans }}</button>
+            </div>
         </div>
     {{ form_end(form) }}
 

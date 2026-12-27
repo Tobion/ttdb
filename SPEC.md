@@ -245,7 +245,10 @@ numeric keyboards without ":" work), validated per strict ITTF rules.
 from 10 on deuce applies (`10` → 12:10, `-13` → 13:15); `0`/`-0` → 11:0/0:11. JavaScript expands the
 shorthand when leaving the field (immediate feedback; treat the input as text so `-0` keeps its sign),
 and the backend parser accepts the shorthand as well (works without JavaScript; one tested set of rules); or only the set score per game (e.g. `3:1`)
-when ball points are not known; or "w.o." per game. Live totals; mobile-friendly (often entered right after the match in the hall).
+when ball points are not known; or "w.o." per game. **Live result** beside «Spielbericht speichern» (2026-12-27): games and
+sets won with the values entered so far, as a confirmation before saving; only complete, valid games count, the number of
+open games and the games to check are shown with it (a preview in the browser, the server calculates the stored
+result). Mobile-friendly (often entered right after the match in the hall).
 **Set points or set results** (decided 2026-12-19; result forms of league, cup and tournament groups): the form
 shows either the columns "1.–5. Satz" or the column "Sätze" (set result only), switched on the page by a link in the
 help text ("Satzpunkte nicht bekannt? Satzresultat eintragen" / "Satzpunkte eintragen"); if the columns
