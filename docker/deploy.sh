@@ -21,6 +21,7 @@ else
 
     # Safety net before migrations change the schema (only once the app runs, not on the first deploy).
     if [ -n "$($compose ps --quiet database)" ]; then
+        $compose build backup
         $compose run --rm backup
     fi
 

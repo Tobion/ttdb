@@ -51,6 +51,8 @@ services:
     volumes:
       - uploads:/data/uploads
       - storage:/data/storage
+      # When the last backup and prune ran (backup.sh)
+      - backup_state:/state
     depends_on:
       database:
         condition: service_healthy
@@ -66,5 +68,6 @@ volumes:
   database_data:
   uploads:
   storage:
+  backup_state:
   caddy_data:
   caddy_config:

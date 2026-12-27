@@ -102,8 +102,23 @@ journalctl -u ttdb-backup.service           # output of the runs
 ```
 
 Each run stores the database dump and the uploads (club logos, scoresheet photos) as an encrypted
-restic snapshot and keeps 14 daily, 8 weekly and 24 monthly snapshots; on Sundays a sample of the
-stored data is read back and verified.
+restic snapshot, reads the database dump back and compares it, and checks the repository's structure (on
+Sundays also a sample of all stored data). About once a month the old snapshots are thinned out (14 daily,
+8 weekly and 23 monthly ones stay) – before the backup and only if the last one is at least 12 hours old:
+the storage's file listing can lag behind, and a prune that doesn't see a new snapshot deletes its data.
+**Never run `restic prune` or `forget --prune` by hand shortly after a backup.**
+
+### If the check reports errors
+
+"tree … not found in repository" means that one or more snapshots are damaged; the others can still be
+restored. Don't prune. Find the damaged ones, remove them and make a new backup:
+
+```sh
+R='docker compose -f compose.prod.yaml run --rm backup restic'
+$R cat snapshot <id>      # shows its "tree"; compare it with the one in the error, the newest first
+$R forget <id>            # removes only this snapshot (no --prune)
+docker compose -f compose.prod.yaml run --rm backup   # new backup, read back and checked
+```
 
 ## Importing the old seasons (PLAN M16)
 
