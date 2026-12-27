@@ -37,7 +37,7 @@ final class PrivacyPageTest extends WebTestCase
     public function defaultTextIsShownAndLinkedUntilTheTkWritesTheirOwn(): void
     {
         $this->client->enableProfiler();
-        $crawler = $this->client->request('GET', '/clubs');
+        $crawler = $this->client->request('GET', '/players');
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorExists('.site-footer a[href="/contact"]');
         $this->client->click($crawler->filter('.site-footer')->selectLink('Datenschutz')->link());

@@ -247,7 +247,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         AppUserFactory::new()->adminOf($club)->create(['person' => $chef]);
 
         $this->client->enableProfiler();
-        $crawler = $this->client->request('GET', '/clubs');
+        $crawler = $this->client->request('GET', '/region/zh');
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         $this->client->enableProfiler();

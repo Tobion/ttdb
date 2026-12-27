@@ -6,10 +6,12 @@ namespace App\Tests\Functional\Public;
 
 use App\Factory\AppUserFactory;
 use App\Factory\CategoryFactory;
+use App\Factory\ClubFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\MatchGroupFactory;
 use App\Factory\PersonFactory;
 use App\Factory\PlayerFactory;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -37,6 +39,28 @@ final class NavigationTest extends WebTestCase
         );
         self::assertSelectorNotExists('nav.site-nav a[href$="/schedule"]', 'The schedule is linked from the home page');
         self::assertSelectorTextNotContains('nav.site-nav', 'Cup');
+    }
+
+    #[Test]
+    public function theClubsLeadToTheRegionOfTheOnlyCurrentSeason(): void
+    {
+        $client = static::createClient();
+        SeasonFactory::new()->forYear(2027)->current()->create();
+        $bern = RegionFactory::createOne(['name' => 'Region Bern', 'shortName' => 'Bern', 'slug' => 'be']);
+        SeasonFactory::new(['region' => $bern])->forYear(2026)->create();
+        ClubFactory::createOne(['region' => $bern, 'name' => 'TTC Aare', 'slug' => 'aare']);
+
+        $client->request('GET', '/');
+        $client->clickLink('Vereine');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('nav.site-nav a[href="/region/zh"][aria-current="page"]', 'Vereine');
+
+        // A region without a current season has no active clubs: all are listed, none as inactive.
+        $client->request('GET', '/region/be');
+        self::assertSelectorExists('.club-list a[href="/club/aare"]');
+        self::assertSelectorNotExists('main details');
+        self::assertSelectorNotExists('nav.site-nav [aria-current="page"]');
     }
 
     #[Test]

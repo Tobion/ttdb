@@ -13,6 +13,7 @@ use App\Factory\PlayerFactory;
 use App\Factory\PlayerRegistrationFactory;
 use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
+use App\Factory\TeamFactory;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -74,7 +75,7 @@ final class RegionsTest extends WebTestCase
         self::assertSelectorExists('.season-links a[href="/season/zh-2027-28"]');
         // Several current seasons: a menu per region instead of the competitions of a single season.
         self::assertSame(['Bern', 'Zürich'], $this->texts('.region-menu__toggle'));
-        self::assertSame(['Saison 2027/28'], $this->texts('#region-menu-be a'));
+        self::assertSame(['Saison 2027/28', 'Vereine'], $this->texts('#region-menu-be a'));
         self::assertSelectorExists('#region-menu-be a[href="/season/be-2027-28"]');
         self::assertSelectorExists('#region-menu-zh a[href="/season/zh-2027-28"]');
         self::assertSelectorNotExists('.site-nav [aria-current]');
@@ -93,8 +94,8 @@ final class RegionsTest extends WebTestCase
         $this->client->request('GET', '/league/' . $league->id->toRfc4122());
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Saison 2027/28', 'Meisterschaft', 'Senioren'], $this->texts('#region-menu-be a'));
-        self::assertSame(['Saison 2027/28', 'Mannschaftscup'], $this->texts('#region-menu-zh a'));
+        self::assertSame(['Saison 2027/28', 'Meisterschaft', 'Senioren', 'Vereine'], $this->texts('#region-menu-be a'));
+        self::assertSame(['Saison 2027/28', 'Mannschaftscup', 'Vereine'], $this->texts('#region-menu-zh a'));
         self::assertSame(['Bern'], $this->texts('.region-menu__toggle[aria-current="true"]'));
         self::assertSame(['Meisterschaft'], $this->texts('.region-menu a[aria-current="page"]'));
     }
@@ -108,8 +109,8 @@ final class RegionsTest extends WebTestCase
         foreach (['/season/zh-2026-27', '/league/' . $league->id->toRfc4122()] as $url) {
             $this->client->request('GET', $url);
 
-            self::assertSame(['Saison 2027/28'], $this->texts('#region-menu-be a'), $url);
-            self::assertSame(['Saison 2026/27', 'Meisterschaft'], $this->texts('#region-menu-zh a'), $url);
+            self::assertSame(['Saison 2027/28', 'Vereine'], $this->texts('#region-menu-be a'), $url);
+            self::assertSame(['Saison 2026/27', 'Meisterschaft', 'Vereine'], $this->texts('#region-menu-zh a'), $url);
             self::assertSame(['Zürich'], $this->texts('.region-menu__toggle[aria-current="true"]'), $url);
         }
     }
@@ -134,7 +135,8 @@ final class RegionsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextSame('h1', 'Region Bern');
-        self::assertSelectorExists('a.button[href="/season/be-2027-28"]');
+        self::assertSelectorExists('.page-bar .season-notice a[href="/season/be-2027-28"]');
+        self::assertSame(['Vereine', 'Saisons'], $this->texts('main h2'));
         self::assertSelectorExists('.season-switcher a[href="/season/be-2027-28"]');
         self::assertSelectorExists('.club-list a[href="/club/aare"]');
         self::assertSelectorNotExists('a[href="/club/muster"]');
@@ -145,16 +147,55 @@ final class RegionsTest extends WebTestCase
     }
 
     #[Test]
-    public function theClubsAreGroupedByRegion(): void
+    public function theRegionPageListsTheClubsOfTheCurrentSeasonAndTheOthersCollapsed(): void
     {
-        $this->client->request('GET', '/clubs');
+        $zurich = repository(Season::class)->findOneBy(['slug' => 'zh-2027-28']);
+        // "Muster" was only registered in the previous season.
+        $withPlayer = ClubFactory::createOne(['name' => 'TTC Spieler', 'slug' => 'spieler']);
+        PlayerRegistrationFactory::createOne(['season' => $zurich, 'club' => $withPlayer]);
+        $withTeam = ClubFactory::createOne(['name' => 'TTC Team', 'slug' => 'team']);
+        TeamFactory::createOne([
+            'competition' => CompetitionFactory::createOne(['season' => $zurich]),
+            'club' => $withTeam,
+        ]);
+
+        $this->client->enableProfiler();
+        $this->client->request('GET', '/region/zh');
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSame(['TTC Spieler', 'TTC Team'], $this->texts('main > .club-list a'));
+        self::assertSelectorTextSame('details.inactive-clubs:not([open]) summary', 'Inaktive Vereine (1)');
+        self::assertSame(['TTC Muster'], $this->texts('.inactive-clubs a'));
+
+        // All clubs of Bern are active.
+        $this->client->request('GET', '/region/be');
+        self::assertSelectorNotExists('.inactive-clubs');
+    }
+
+    #[Test]
+    public function aRegionWithoutActiveClubsSaysSo(): void
+    {
+        $this->client->enableProfiler();
+        $this->client->request('GET', '/region/zh');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('main h2:nth-of-type(1)', 'Region Bern');
-        self::assertSelectorExists('main h2 a[href="/region/be"]');
-        self::assertSelectorTextSame('main h2:nth-of-type(2)', 'SFFS Tischtennis Region Zürich');
-        self::assertSelectorExists('.club-list a[href="/club/aare"]');
-        self::assertSelectorExists('.club-list a[href="/club/muster"]');
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorNotExists('main > .club-list');
+        self::assertSelectorTextContains('main', 'noch keine Vereine gemeldet');
+        self::assertSelectorExists('.inactive-clubs a[href="/club/muster"]');
+    }
+
+    #[Test]
+    public function theClubsAreInTheMenuOfTheirRegion(): void
+    {
+        foreach (['/region/be', '/club/aare', '/club/aare/history'] as $url) {
+            $this->client->request('GET', $url);
+
+            self::assertSelectorNotExists('.site-nav > ul > li > a[href^="/region/"]', $url);
+            self::assertSelectorExists('#region-menu-zh a[href="/region/zh"]:not([aria-current])', $url);
+            self::assertSelectorExists('#region-menu-be a[href="/region/be"][aria-current="page"]', $url);
+            self::assertSame(['Bern'], $this->texts('.region-menu__toggle[aria-current="true"]'), $url);
+        }
     }
 
     #[Test]

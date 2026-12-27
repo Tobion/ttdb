@@ -73,6 +73,9 @@ final class PageQueryCountTest extends WebTestCase
         self::assertInstanceOf(Connection::class, $connection);
         $one = static fn(string $sql): string => (string) $connection->fetchOne($sql);
         $season = $one('SELECT slug FROM season WHERE is_current');
+        $region = $one(
+            'SELECT r.slug FROM region r JOIN season s ON s.region_id = r.id WHERE s.is_current ORDER BY r.slug DESC',
+        );
         $competition = static fn(string $type): string => $one(
             "SELECT c.id FROM competition c JOIN season s ON s.id = c.season_id WHERE s.is_current AND c.type = '"
             . $type
@@ -100,7 +103,7 @@ final class PageQueryCountTest extends WebTestCase
         return [
             'public' => [
                 'home' => '/',
-                'clubs' => '/clubs',
+                'region' => '/region/' . $region,
                 'season' => '/season/' . $season,
                 'schedule' => '/season/' . $season . '/schedule',
                 'search' => '/search?q=bank',

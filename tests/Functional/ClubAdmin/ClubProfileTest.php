@@ -81,7 +81,7 @@ final class ClubProfileTest extends WebTestCase
         $this->client->request('GET', '/club/muster');
         self::assertSelectorExists(sprintf('.club-header img[src="/uploads/club-logos/%s"]', $club->logo));
         self::assertSelectorExists('.club-header a[href="https://www.ttc-muster.ch"]');
-        $this->client->request('GET', '/clubs');
+        $this->client->request('GET', '/region/' . $this->club->region->slug);
         self::assertSelectorExists('.club-list img.club-logo');
 
         $this->client->request('GET', '/club-admin/muster/profile');

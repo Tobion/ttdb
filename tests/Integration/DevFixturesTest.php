@@ -19,6 +19,7 @@ use App\Factory\PlayerRegistrationFactory;
 use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use App\Factory\TeamFactory;
+use App\Repository\ClubRepository;
 use App\Repository\PlayerRepository;
 use App\Story\AppStory;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,7 +39,7 @@ final class DevFixturesTest extends KernelTestCase
     {
         AppStory::load();
 
-        self::assertSame(12, ClubFactory::repository()->count(), '10 in Zürich, 2 in the second region');
+        self::assertSame(14, ClubFactory::repository()->count(), '10 active and 2 inactive in Zürich, 2 in Bern');
         $clubs = ClubFactory::repository()->findAll();
         self::assertCount(4, array_filter($clubs, static fn(Club $club): bool => null !== $club->homepage));
         $withLogo = array_filter($clubs, static fn(Club $club): bool => null !== $club->logo);
@@ -49,8 +50,8 @@ final class DevFixturesTest extends KernelTestCase
         foreach ($withLogo as $club) {
             self::assertSame('image/png', getimagesize((string) $logos->path($club))['mime'] ?? null);
         }
-        self::assertSame(164, PlayerFactory::repository()->count());
-        self::assertSame(299, PlayerRegistrationFactory::repository()->count([
+        self::assertSame(168, PlayerFactory::repository()->count());
+        self::assertSame(303, PlayerRegistrationFactory::repository()->count([
             'status' => RegistrationStatus::Confirmed,
         ]));
         self::assertSame(3, PlayerFactory::repository()->count(['licenceNumber' => null]));
@@ -58,12 +59,15 @@ final class DevFixturesTest extends KernelTestCase
         $current = SeasonFactory::repository()->findOneBy(['current' => true, 'region' => RegionFactory::zurich()]);
         self::assertInstanceOf(Season::class, $current);
         self::assertSame('zh-2027-28', $current->slug);
+        $activeClubs = self::getContainer()->get(ClubRepository::class);
+        self::assertInstanceOf(ClubRepository::class, $activeClubs);
+        self::assertCount(10, $activeClubs->findActiveIn($current));
 
         $players = self::getContainer()->get(PlayerRepository::class);
         self::assertInstanceOf(PlayerRepository::class, $players);
         $unregistered = $players->findNotRegisteredIn($current);
-        self::assertCount(24, $unregistered, 'Examples for registering an existing player (12 from the other region).');
-        self::assertCount(21, array_filter(
+        self::assertCount(28, $unregistered, 'Examples for registering an existing player (12 from the other region).');
+        self::assertCount(25, array_filter(
             $unregistered,
             static fn(Player $player): bool => null !== $player->licenceNumber,
         ));
@@ -95,9 +99,9 @@ final class DevFixturesTest extends KernelTestCase
         )), ClubFactory::repository()->findAll());
         sort($candidates);
         self::assertSame(
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 4],
             $candidates,
-            'Three clubs have two carry-over candidates each',
+            'Three clubs have two carry-over candidates each, the club which stopped has all its players',
         );
     }
 }

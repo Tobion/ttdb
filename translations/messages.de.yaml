@@ -762,6 +762,8 @@ region:
     to_current: 'Zur aktuellen Saison %season%'
     seasons: Saisons
     no_seasons: Noch keine Saisons erfasst.
+    inactive_clubs: 'Inaktive Vereine (%count%)'
+    no_active_clubs: Für die aktuelle Saison sind noch keine Vereine gemeldet.
 
 club:
     history: Geschichte

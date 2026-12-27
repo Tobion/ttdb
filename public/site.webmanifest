@@ -32,8 +32,8 @@
         ]
         },
         {
-            "name": "Vereine",
-            "url": "/clubs",
+            "name": "Vereine Zürich",
+            "url": "/region/zh",
             "icons": [
             { "src": "/shortcut-clubs.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
             { "src": "/shortcut-clubs.png", "sizes": "192x192", "type": "image/png" }

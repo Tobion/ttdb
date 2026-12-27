@@ -47,6 +47,7 @@ final class AppStory extends Story
     private const int SECOND_REGION_PLAYERS = 6;
     private const int PLAYERS_PER_CLUB = 14;
     private const int UNREGISTERED_PLAYERS = 3;
+    private const int FORMER_CLUB_PLAYERS = 4;
     /** Clubs 1–3 have this many players from last season who are not registered for the current one. */
     private const int CLUBS_WITH_CARRY_OVER = 3;
     private const int NOT_YET_CARRIED_OVER = 2;
@@ -127,6 +128,20 @@ final class AppStory extends Story
         $this->cupDraw->create(...$cupCategories);
         $this->tournament->create($current, array_values($clubs));
         $this->createSecondRegion($playersByClub[self::CLUBS][0]);
+        $this->createInactiveClubs($previous);
+    }
+
+    /**
+     * Two Zürich clubs which don't take part in the current season (the region page lists them collapsed):
+     * one played last season, the other never registered anybody.
+     */
+    private function createInactiveClubs(Season $previous): void
+    {
+        [$former] = ClubFactory::createMany(2);
+
+        for ($i = 0; $i < self::FORMER_CLUB_PLAYERS; ++$i) {
+            $this->register(PlayerFactory::createOne(), $previous, $former);
+        }
     }
 
     /**

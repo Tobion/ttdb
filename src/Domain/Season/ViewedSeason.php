@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Season;
 
 use App\Entity\Category;
+use App\Entity\Club;
 use App\Entity\Competition;
 use App\Entity\MatchGroup;
+use App\Entity\Region;
 use App\Entity\Season;
 use App\Entity\Team;
 use App\Entity\TeamMatch;
@@ -20,12 +22,15 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * The season the requested page belongs to, taken from the entity the controller shows (season, competition,
  * group, team, match, …): the navigation follows it, and a page of another than the current season says so.
- * Null on pages without a season (home, clubs, search, …).
+ * Null on pages without a season (home, clubs, search, …). Region and club pages have at least a region.
  */
 final class ViewedSeason implements ResetInterface
 {
     /** The controller argument the season is taken from – resolved only when asked (see {@see get()}). */
     private ?object $source = null;
+
+    /** The region or club the controller shows. */
+    private Region|Club|null $regional = null;
 
     #[AsEventListener(KernelEvents::CONTROLLER_ARGUMENTS)]
     public function onControllerArguments(ControllerArgumentsEvent $event): void
@@ -37,6 +42,10 @@ final class ViewedSeason implements ResetInterface
         $arguments = $event->getArguments();
 
         foreach (array_keys($arguments) as $index) {
+            if ($arguments[$index] instanceof Region || $arguments[$index] instanceof Club) {
+                $this->regional ??= $arguments[$index];
+            }
+
             $argument = self::withSeason($arguments[$index]);
 
             if (null !== $argument) {
@@ -79,9 +88,18 @@ final class ViewedSeason implements ResetInterface
         };
     }
 
+    /**
+     * The region of a region or club page (they belong to no season), null on other pages.
+     */
+    public function region(): ?Region
+    {
+        return $this->regional instanceof Club ? $this->regional->region : $this->regional;
+    }
+
     public function reset(): void
     {
         $this->source = null;
+        $this->regional = null;
     }
 
     private static function withSeason(mixed $argument): ?object

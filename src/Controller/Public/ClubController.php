@@ -8,7 +8,6 @@ use App\Entity\Club;
 use App\Query\ClubHistoryQuery;
 use App\Query\ClubSeasonQuery;
 use App\Query\TeamPlacementQuery;
-use App\Repository\ClubRepository;
 use App\Repository\SeasonRepository;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,32 +16,17 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Clubs (not season-scoped): list, and the club page with contacts, venues and – per season
- * (`?season=…`, default current) – teams and players.
+ * Club pages (not season-scoped) with contacts, venues and – per season (`?season=…`, default current) – teams
+ * and players. The clubs are listed on their region's page ({@see RegionController}).
  */
 final class ClubController extends AbstractController
 {
     public function __construct(
-        private readonly ClubRepository $clubs,
         private readonly SeasonRepository $seasons,
         private readonly ClubSeasonQuery $query,
         private readonly TeamPlacementQuery $placements,
         private readonly ClubHistoryQuery $history,
     ) {}
-
-    #[Route('/clubs', name: 'app_club_index', methods: ['GET'])]
-    public function index(): Response
-    {
-        // Grouped by region (SPEC §2.9); with a single region without its heading.
-        $byRegion = [];
-
-        foreach ($this->clubs->findAllWithRegion() as $club) {
-            $byRegion[$club->region->id->toRfc4122()] ??= ['region' => $club->region, 'clubs' => []];
-            $byRegion[$club->region->id->toRfc4122()]['clubs'][] = $club;
-        }
-
-        return $this->render('club/index.html.twig', ['regions' => array_values($byRegion)]);
-    }
 
     #[Route('/club/{slug}', name: 'app_club_show', methods: ['GET'])]
     public function show(

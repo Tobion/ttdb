@@ -123,6 +123,33 @@ final class SeasonFunctions implements ResetInterface
     }
 
     /**
+     * The region whose clubs "Vereine" in the navigation lists: of the only current season; without a current season
+     * the only region. Null with several – then each region's menu has its clubs ({@see navRegions()}).
+     */
+    #[AsTwigFunction('nav_clubs_region')]
+    public function navClubsRegion(): ?Region
+    {
+        $current = $this->seasons->findAllCurrent();
+
+        if ([] !== $current) {
+            return 1 === count($current) ? $current[0]->region : null;
+        }
+
+        $regions = $this->regions->findAllOrdered();
+
+        return 1 === count($regions) ? $regions[0] : null;
+    }
+
+    /**
+     * Whether the page is the region's page or one of its clubs' ("Vereine" in the navigation).
+     */
+    #[AsTwigFunction('views_clubs_of')]
+    public function viewsClubsOf(Region $region): bool
+    {
+        return $this->viewed->region() === $region;
+    }
+
+    /**
      * The competition of the page, null on pages without one.
      */
     #[AsTwigFunction('viewed_competition')]

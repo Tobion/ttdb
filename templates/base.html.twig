@@ -84,7 +84,10 @@
                                     {% endif %}
                                 {% endif %}
                             {% endfor %}
-                            <li><a href="{{ path('app_club_index') }}" {{ app.current_route in ['app_club_index', 'app_club_show'] ? 'aria-current="page"' }}>{{ 'nav.clubs'|trans }}</a></li>
+                            {% set clubs_region = nav_clubs_region() %}
+                            {% if clubs_region %}
+                                <li><a href="{{ path('app_region_show', {slug: clubs_region.slug}) }}" {{ not (app.current_route starts with 'club_admin') and views_clubs_of(clubs_region) ? 'aria-current="page"' }}>{{ 'nav.clubs'|trans }}</a></li>
+                            {% endif %}
                             <li><a href="{{ path('app_player_ranking') }}" {{ app.current_route == 'app_player_ranking' ? 'aria-current="page"' }}>{{ 'nav.ranking'|trans }}</a></li>
                         {% endblock %}
                     </ul>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Public;
 
 use App\Factory\AppUserFactory;
+use App\Factory\RegionFactory;
 use App\Factory\SeasonFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -54,7 +55,9 @@ final class HomeControllerTest extends WebTestCase
         // Each with its own icon (else Android shows an empty one), maskable for the launcher's circle.
         /** @var array{shortcuts: list<array{url: string, icons?: list<array{src: string, purpose?: string}>}>} $data */
         $data = json_decode($manifest, associative: true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame(['/me', '/players', '/clubs'], array_column($data['shortcuts'], 'url'));
+        self::assertSame(['/me', '/players', '/region/zh'], array_column($data['shortcuts'], 'url'));
+
+        RegionFactory::zurich();
 
         foreach ($data['shortcuts'] as $shortcut) {
             $client->request('GET', $shortcut['url']);

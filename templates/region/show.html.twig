@@ -1,13 +1,43 @@
 {% extends 'base.html.twig' %}
 
-{# A region (SPEC §2.9): its current season, all its seasons and its clubs. #}
+{#
+    A region (SPEC §2.9): its clubs (the inactive ones collapsed) – "Vereine" in the navigation leads here – and
+    its seasons, the current one linked beside the title.
+#}
 {% block title %}{{ region.name }} – {{ parent() }}{% endblock %}
 
-{% block body %}
-    <h1>{{ region.name }}</h1>
+{% macro clubs(clubs) %}
+    <ul class="club-list">
+        {% for club in clubs %}
+            <li>
+                <a href="{{ path('app_club_show', {slug: club.slug}) }}">
+                    {%- if club.logo %}<img class="club-logo" src="{{ club_logo_url(club) }}" alt="" loading="lazy">{% else %}<span class="club-logo club-logo--placeholder" data-initial="{{ club.shortName|first }}"></span>{% endif -%}
+                    {{ club.name }}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
 
-    {% if active_season %}
-        <p><a class="button" href="{{ path('app_season_show', {season: active_season.slug}) }}">{{ 'region.to_current'|trans({'%season%': active_season.name}) }}</a></p>
+{% block body %}
+    <div class="page-bar page-bar--title">
+        <h1>{{ region.name }}</h1>
+        {% if active_season %}
+            <p class="season-notice"><a href="{{ path('app_season_show', {season: active_season.slug}) }}">{{ 'region.to_current'|trans({'%season%': active_season.name}) }}</a></p>
+        {% endif %}
+    </div>
+
+    <h2>{{ 'club.title'|trans }}</h2>
+    {% if active_clubs is not empty %}
+        {{ _self.clubs(active_clubs) }}
+    {% else %}
+        <p class="hint">{{ (inactive_clubs is empty ? 'club.none' : 'region.no_active_clubs')|trans }}</p>
+    {% endif %}
+    {% if inactive_clubs is not empty %}
+        <details class="inactive-clubs">
+            <summary>{{ 'region.inactive_clubs'|trans({'%count%': inactive_clubs|length}) }}</summary>
+            {{ _self.clubs(inactive_clubs) }}
+        </details>
     {% endif %}
 
     <h2>{{ 'region.seasons'|trans }}</h2>
@@ -15,21 +45,5 @@
         <p class="hint">{{ 'region.no_seasons'|trans }}</p>
     {% else %}
         {{ include('season/_pills.html.twig', {seasons: seasons, season: null, label: 'region.seasons'|trans}) }}
-    {% endif %}
-
-    <h2>{{ 'club.title'|trans }}</h2>
-    {% if clubs is empty %}
-        <p class="hint">{{ 'club.none'|trans }}</p>
-    {% else %}
-        <ul class="club-list">
-            {% for club in clubs %}
-                <li>
-                    <a href="{{ path('app_club_show', {slug: club.slug}) }}">
-                        {%- if club.logo %}<img class="club-logo" src="{{ club_logo_url(club) }}" alt="" loading="lazy">{% else %}<span class="club-logo club-logo--placeholder" data-initial="{{ club.shortName|first }}"></span>{% endif -%}
-                        {{ club.name }}
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
     {% endif %}
 {% endblock %}

@@ -1010,7 +1010,8 @@ players stay one record across regions and joint tournaments are possible later.
   player page default = region of the latest registration). Pages without a region:
   - `/` lists **all current seasons** (each with its latest results and upcoming matches) – with a
     single region it looks as before.
-  - `/clubs` shows all clubs on one page, grouped by region.
+  - There is no list of all regions' clubs (decided 2026-12-27, before: `/clubs`): each region page lists its
+    clubs. "Vereine" in the navigation leads there – with several current seasons as an item of each region's menu.
   - `/players` (Elo ranking): "active" = played in a season of any region that started in the last two
     years (decided 2026-12-17; normally the current and the previous one – a region without recent seasons
     has no active players); the club column comes from the latest registration (any region).
@@ -1133,15 +1134,15 @@ Slugs are derived from names/years and may therefore look German (e.g. `zueri-no
 **Readable slugs** for seasons and clubs; **UUIDv7** for teams, players, matches and competitions
 (leagues, cups, later tournaments). No season-less redirect URLs (a redirect would only put the
 season-specific URL into bookmarks); the home page, navigation and season selectors lead to the current
-season (with several current seasons the navigation has a menu per region, by short name, with the season overview
-and the season's competitions; the page's region is highlighted and its menu shows the page's season – with a single
-current season the competitions are in the navigation itself), and the club iCal feed always serves it. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
+season (with several current seasons the navigation has a menu per region, by short name, with the season overview,
+the season's competitions and the region's clubs; the page's region is highlighted and its menu shows the page's season – with a single
+current season the competitions and "Vereine" are in the navigation itself), and the club iCal feed always serves it. All season-scoped pages live under the `/season/{season}` prefix – no path starts with a wildcard, so routes stay unambiguous and order-independent.
 Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`, season `zh-2027-28`, club `swiss-life`.
 
 | URL | Page |
 |---|---|
 | `/` | Start page text, links into **all current seasons** (one per region, §2.9), latest results, upcoming matches |
-| `/region/{region-slug}` | Region (§2.9): its current season, past seasons, clubs |
+| `/region/{region-slug}` | Region (§2.9): its clubs – the active ones (registered players or teams in the current season), the inactive ones collapsed below; without a current season all in one list – then its seasons; the current season is linked beside the title |
 | `/season/{season}` | Season overview: key figures (registered players and clubs, «Shootingstar» = largest Elo gain, «Dauerbrenner» = most played games, singles and doubles, singles/doubles played in all competitions; the matches played per competition are on its card), competitions (league, cup, tournament), links to standings, schedule, clubs; once decided the winners – per league group (all matches finished: first of the standings), cup category (final) and tournament category (final complete) |
 | `/league/{uuid}` | League: all group standings |
 | `/group/{uuid}` | Group (e.g. "Gruppe A1"): standings + full schedule/results |
@@ -1150,7 +1151,6 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/match/{uuid}/edit` | Same layout with inputs: report entry (logged in, while there is no result); date and time the match was played (anyone who may report; not in the future); TK: correction, status/forfeit, date/time (also future)/venue, public note |
 | `/match/{uuid}/dates` | Agree on the date of a match (league and cup) – propose, answer, enter an agreed date (only without a date), ask for a reschedule (players, captains and club admins of the two teams, TK; anonymous: login first, then back here) |
 | `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
-| `/clubs` | List of all clubs, grouped by region – not season-scoped |
 | `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{id}` used by match pages – venues have no slug, decided 2026-12-13), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |
 | `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
 | `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
@@ -1167,7 +1167,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/club/{club-slug}/history` | Club history ("Geschichte" tab after the season tabs): **titles** per competition and category and the **number of promotions and relegations** (the ▲/▼ below) (league: group won with all matches finished, category A = Regionalmeister; cup: final won; one line per category with its seasons) and a **league table with one row per season and one column per team number** – category (shaded by level) and final rank, ▲/▼ when the same team number plays a category higher/lower the next season (compared by the category letter – the sort only orders one competition; a season with a second league phase, as 2009/10, shows both: "C 6. → D 8.", the last one is compared), linked to the group table. Cup teams only count as titles (several per season and category, no continuity). |
 | `/calendar/team/{uuid}.ics`, `/calendar/club/{club-slug}.ics` (always the current season, so a subscription keeps working across seasons) | iCal feeds |
 | `/login` | Magic-link request; `/login/check` link target; `/logout` |
-| `/me` | Redirect to the logged-in user's player page (login first if needed; without a player page: start page with a note). Target of the installed app's shortcut "Mein Spielerprofil"; the web manifest also has shortcuts to `/players` and `/clubs` |
+| `/me` | Redirect to the logged-in user's player page (login first if needed; without a player page: start page with a note). Target of the installed app's shortcut "Mein Spielerprofil"; the web manifest also has shortcuts to `/players` and to the clubs (`/region/zh`, fixed: the manifest is static and this region always exists) |
 | `/club-admin/...` (club admins) | Player registrations, teams, cup teams, venues of own club |
 | `/admin/...` (TK) | Seasons (incl. blocked dates), competitions, categories/groups, schedule generation, registrations & classifications, cup bracket, report corrections, unknown players, accounts, start page text |
 

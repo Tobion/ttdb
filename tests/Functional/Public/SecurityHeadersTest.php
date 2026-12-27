@@ -20,7 +20,7 @@ final class SecurityHeadersTest extends WebTestCase
     public function publicPagesSendTheSecurityHeaders(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/clubs');
+        $crawler = $client->request('GET', '/players');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('X-Frame-Options', 'DENY');
@@ -67,7 +67,7 @@ final class SecurityHeadersTest extends WebTestCase
             server: ['CONTENT_TYPE' => 'application/csp-report'],
             content: (string) json_encode([
                 'csp-report' => [
-                    'document-uri' => 'http://localhost/clubs',
+                    'document-uri' => 'http://localhost/players',
                     'violated-directive' => 'script-src',
                     'effective-directive' => 'script-src',
                     'blocked-uri' => 'inline',
