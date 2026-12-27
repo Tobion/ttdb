@@ -1966,6 +1966,16 @@
         }
     }
 
+    .external-link {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+
+        & svg {
+            flex-shrink: 0;
+        }
+    }
+
     /* Club page: club admins, venues and teams as cards (like the tournament categories). */
     .club-columns {
         display: grid;

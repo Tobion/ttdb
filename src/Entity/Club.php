@@ -111,6 +111,22 @@ final class Club
     }
 
     /**
+     * The homepage's domain as link text, without "www." ("example.ch" of "https://www.example.ch/sport/tt").
+     */
+    public function homepageDomain(): ?string
+    {
+        if (null === $this->homepage) {
+            return null;
+        }
+
+        $host = parse_url($this->homepage, \PHP_URL_HOST);
+
+        return is_string($host)
+            ? (string) preg_replace('~^www\.~', replacement: '', subject: strtolower($host))
+            : $this->homepage;
+    }
+
+    /**
      * @internal use {@see \App\Domain\Club\ClubLogoStorage}, which also stores the file
      */
     public function changeLogo(?string $logo): void

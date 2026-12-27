@@ -11,7 +11,9 @@
         {% if club.logo %}<img class="club-logo club-logo--large" src="{{ club_logo_url(club) }}" alt="{{ 'club_profile.logo_alt'|trans({'%club%': club.name}) }}">{% endif %}
         <div>
             <h1>{{ club.name }}</h1>
-            {% if club.homepage %}<p><a href="{{ club.homepage }}" rel="noopener" target="_blank">{{ club.homepage|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a></p>{% endif %}
+            {% if club.homepage %}
+                <p><a class="external-link" href="{{ club.homepage }}" rel="noopener" target="_blank" title="{{ 'club.homepage_title'|trans }}">{{ ui.homepage_icon() }}{{ club.homepageDomain }}<span class="visually-hidden"> ({{ 'club.homepage_title'|trans }})</span></a></p>
+            {% endif %}
             {% include 'calendar/_subscribe.html.twig' with {
                 feed: url('app_calendar_club', {slug: club.slug}),
                 scope: 'calendar.scope_club'|trans

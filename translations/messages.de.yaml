@@ -788,6 +788,7 @@ club:
         cup_in: '%round% erreicht'
         cup_out: '%round% (ausgeschieden)'
     title: Vereine
+    homepage_title: Website des Vereins in neuem Tab öffnen
     none: Noch keine Vereine erfasst.
     contact: Club-Admins
     no_contact: Kein Club-Admin erfasst.
