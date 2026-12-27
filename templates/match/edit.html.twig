@@ -40,7 +40,10 @@
                 attr: {
                     class: 'match-form',
                     novalidate: 'novalidate',
-                    'data-controller': 'set-score match-outcome form-draft offline match-score game-players',
+                    'data-controller': 'set-score match-outcome form-draft offline match-score lineup-cover game-players',
+                    'data-lineup-cover-reveal-text-value': 'match.cover.reveal'|trans,
+                    'data-lineup-cover-reveal-early-text-value': 'match.cover.reveal_early'|trans,
+                    'data-lineup-cover-confirm-text-value': 'match.cover.confirm'|trans,
                     'data-match-score-sets-to-win-value': constant('App\\Domain\\Match\\MatchFormat::SETS_TO_WIN'),
                     'data-match-score-sets-text-value': 'match.live_result.sets'|trans,
                     'data-match-score-open-text-value': 'match.live_result.open'|trans,
@@ -72,30 +75,45 @@
             {% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
                 <fieldset>
                     <legend>{{ m.side_name(match, side) }}</legend>
-                    {% for position in positions[side] %}
-                        {{
-                            form_row(
-                                form.lineup[position],
-                                {row_attr: {class: ('lineup.' ~ position) in uncertain ? 'is-uncertain'}}
-                            )
-                        }}
+                    {% for part in form.doubles is defined ? ['singles', 'doubles'] : ['singles'] %}
+                        <button type="button" class="button button--secondary lineup-cover__button lineup-cover__button--header" data-lineup-cover-target="cover" data-side="{{ side }}" data-part="{{ part }}" data-action="lineup-cover#cover" hidden>{{ ('match.cover.' ~ part)|trans }}</button>
                     {% endfor %}
-                    {% if form.doubles is defined %}
-                        <div class="doubles">
-                            {{
-                                form_row(
-                                    form.doubles[side ~ '1'],
-                                    {row_attr: {class: ('doubles.' ~ side) in uncertain ? 'is-uncertain'}}
-                                )
-                            }}
-                            {{
-                                form_row(
-                                    form.doubles[side ~ '2'],
-                                    {row_attr: {class: ('doubles.' ~ side) in uncertain ? 'is-uncertain'}}
-                                )
-                            }}
+                    {% for part in form.doubles is defined ? ['singles', 'doubles'] : ['singles'] %}
+                        {# Covered on a shared device until the other team has chosen (lineup_cover_controller.js) #}
+                        {% set state = 'covered_' ~ part ~ '_' ~ side %}
+                        <div id="{{ part }}-{{ side }}" class="lineup-part{{ part == 'doubles' ? ' doubles' }}" data-lineup-cover-target="part" data-side="{{ side }}" data-part="{{ part }}" tabindex="-1">
+                            <input type="hidden" name="{{ state }}" value="{{ app.request.request.getString(state) == '1' ? '1' }}" autocomplete="off" data-cover="state">
+                            <div data-cover="fields">
+                                {% if part == 'singles' %}
+                                    {% for position in positions[side] %}
+                                        {{
+                                            form_row(
+                                                form.lineup[position],
+                                                {
+                                                    row_attr: {
+                                                        class: ('lineup.' ~ position) in uncertain ? 'is-uncertain'
+                                                    }
+                                                }
+                                            )
+                                        }}
+                                    {% endfor %}
+                                {% else %}
+                                    {% for slot in 1..2 %}
+                                        {{
+                                            form_row(
+                                                form.doubles[side ~ slot],
+                                                {row_attr: {class: ('doubles.' ~ side) in uncertain ? 'is-uncertain'}}
+                                            )
+                                        }}
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                            <div class="lineup-cover" data-cover="covered" hidden>
+                                <p>{{ ('match.cover.' ~ part ~ '_covered')|trans }}</p>
+                                <button type="button" class="button lineup-cover__button" data-cover="reveal" data-action="lineup-cover#reveal">{{ 'match.cover.reveal'|trans }}</button>
+                            </div>
                         </div>
-                    {% endif %}
+                    {% endfor %}
                 </fieldset>
             {% endfor %}
         </div>
@@ -131,7 +149,7 @@
                                 : definition.awayPositions|map(p => '[lineup][' ~ p ~ ']')
                         %}
                         <tr data-match-score-target="game" data-label="{{ game.vars.label }}"{% if ('games.' ~ number) in uncertain %} class="is-uncertain"{% endif %}>
-                            <th scope="row">{{ game.vars.label }}<span class="games__players" data-game-players-target="names" data-home="{{ home_fields|join(' ') }}" data-away="{{ away_fields|join(' ') }}"></span></th>
+                            <th scope="row">{{ game.vars.label }}<span class="games__players" data-game-players-target="names" data-home="{{ home_fields|join(' ') }}" data-away="{{ away_fields|join(' ') }}"></span>{% if free %}<a class="games__choose" href="#doubles-home" data-lineup-cover-target="choose" data-action="lineup-cover#jump" hidden>{{ 'match.cover.choose_doubles'|trans }}</a>{% endif %}</th>
                             {% for set in 1..5 %}<td class="games__set">{{ form_widget(game['set' ~ set], {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
                             <td class="games__score">{{ form_widget(game.setScore, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
                             <td>{{ form_widget(game.outcome, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>

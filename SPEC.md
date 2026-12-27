@@ -249,7 +249,11 @@ when ball points are not known; or "w.o." per game. **Live result** beside «Spi
 sets won with the values entered so far, as a confirmation before saving; only complete, valid games count, the number of
 open games and the games to check are shown with it (a preview in the browser, the server calculates the stored
 result). **First names** of the selected players below the label of each game («A-X», «Tobias – Karl»; 2026-12-27), so it is
-clear who plays whom. Mobile-friendly (often entered right after the match in the hall).
+clear who plays whom. **Covered lineups** (decided 2026-12-27): with one device for both teams, the team that chooses first
+can cover its players («Aufstellung verdecken») until the other team has chosen too, then «Aufdecken» (a deliberate tap,
+not automatic; earlier only after a confirmation). The doubles are covered on their own («Doppel verdecken»), as they are
+usually chosen after the first six singles; «Doppel wählen» in the doubles row leads up to them. Optional and only in the
+browser (kept in the local draft): against accidental peeking, not against cheating. Mobile-friendly (often entered right after the match in the hall).
 **Set points or set results** (decided 2026-12-19; result forms of league, cup and tournament groups): the form
 shows either the columns "1.–5. Satz" or the column "Sätze" (set result only), switched on the page by a link in the
 help text ("Satzpunkte nicht bekannt? Satzresultat eintragen" / "Satzpunkte eintragen"); if the columns

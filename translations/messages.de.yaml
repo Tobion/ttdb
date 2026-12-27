@@ -396,6 +396,15 @@ match:
     outcome_walkover_away: w.o. für Gast
     outcome_not_played: nicht gespielt
     save_report: Spielbericht speichern
+    cover:
+        singles: Aufstellung verdecken
+        doubles: Doppel verdecken
+        singles_covered: Aufstellung gewählt und verdeckt.
+        doubles_covered: Doppel gewählt und verdeckt.
+        reveal: Aufdecken
+        reveal_early: Trotzdem aufdecken
+        confirm: Die andere Mannschaft hat noch nicht gewählt. Trotzdem aufdecken?
+        choose_doubles: Doppel wählen
     live_result:
         title: Resultat
         sets: 'Sätze %sets%'

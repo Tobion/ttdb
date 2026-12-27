@@ -103,6 +103,17 @@ Gut zu wissen: Der Zwischenspeicher gilt nur für **dieses Gerät und diesen Bro
 in einem privaten Fenster oder nach dem Löschen der Browserdaten ist er nicht vorhanden. Beim Abmelden werden
 die Offline-Kopien der Formulare gelöscht.
 
+### Aufstellung verdeckt wählen
+
+Damit die zweite Mannschaft die Aufstellung der ersten nicht sieht:
+
+1. Die erste Mannschaft wählt ihre Spieler und tippt auf **«Aufstellung verdecken»**.
+2. Die zweite Mannschaft wählt ihre Spieler auf demselben Gerät.
+3. **«Aufdecken»** zeigt beide Aufstellungen.
+
+Beim **Doppel** der Meisterschaft geht es gleich: Es lässt sich nach den ersten sechs Einzeln wählen und separat verdecken.
+**«Doppel wählen»** beim Doppel in der Liste der Spiele führt nach oben zu den Feldern.
+
 ## Aus einem Foto des Matchblatts erfassen
 
 Habt ihr auf Papier gespielt, musst du das Matchblatt nicht abtippen:

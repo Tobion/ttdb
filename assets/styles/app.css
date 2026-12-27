@@ -1043,7 +1043,8 @@
         line-height: 1.2;
     }
 
-    .games__players {
+    .games__players,
+    .games__choose {
         display: block;
         color: var(--color-text-muted);
         font-size: 0.75rem;
@@ -1056,6 +1057,69 @@
             white-space: normal;
             overflow-wrap: break-word;
         }
+    }
+
+    /* The link takes the place of the names, so the row keeps its height. */
+    .games__choose {
+        color: var(--color-accent);
+    }
+
+    th:has(> .games__choose:not([hidden])) .games__players {
+        display: none;
+    }
+
+    /* Lineup covered until the other team has chosen (lineup_cover_controller.js) */
+    .lineup-part {
+        display: grid;
+        scroll-margin-block-start: var(--space-8);
+
+        /* The covered box lies over the fields: the form doesn't jump when covering or revealing. */
+        > * {
+            grid-area: 1 / 1;
+            min-inline-size: 0;
+        }
+
+        &[data-covered] > [data-cover='fields'] {
+            visibility: hidden;
+        }
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    .lineup-cover {
+        margin-block: var(--space-2);
+        padding: var(--space-3) var(--space-4);
+        border: 1px dashed var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-surface);
+
+        p {
+            margin-block: 0 var(--space-2);
+        }
+    }
+
+    .lineup-cover__button {
+        padding: var(--space-1) var(--space-3);
+        font-size: 0.875rem;
+    }
+
+    /* On the upper border of the fieldset like the team's name, so it takes no room when it appears. */
+    fieldset:has(> .lineup-cover__button--header) {
+        position: relative;
+
+        > legend {
+            max-inline-size: calc(100% - 11rem);
+        }
+    }
+
+    .lineup-cover__button--header {
+        position: absolute;
+        /* The border runs through the middle of the name's line, half a line above the box positioned against. */
+        inset-block-start: -0.75rem;
+        inset-inline-end: var(--space-3);
+        translate: 0 -50%;
     }
 
     .games--edit {

@@ -362,6 +362,18 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function aCoveredLineupStaysCoveredAfterARejectedSave(): void
+    {
+        $this->client->loginUser($this->fixture->reporter());
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->submitForm('Spielbericht speichern', ['covered_singles_home' => '1']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertInputValueSame('covered_singles_home', '1');
+        self::assertInputValueSame('covered_singles_away', '');
+    }
+
+    #[Test]
     public function theFormHasTheLiveResultBesideTheSaveButton(): void
     {
         $this->client->loginUser($this->fixture->reporter());
@@ -380,6 +392,17 @@ final class MatchPageTest extends WebTestCase
         );
         self::assertSelectorExists('.live-result[hidden] + button[type="submit"]');
         self::assertSelectorTextSame('[data-match-score-target="home"]', 'Heim 1');
+
+        // Singles and doubles of both sides can be covered (lineup_cover_controller.js); without JavaScript they never are.
+        self::assertSame(
+            ['singles-home', 'doubles-home', 'singles-away', 'doubles-away'],
+            $form->filter('[data-lineup-cover-target="part"]')->extract(['id']),
+        );
+        self::assertCount(3, $form->filter('#singles-home [data-cover="fields"] select'));
+        self::assertCount(2, $form->filter('#doubles-away [data-cover="fields"] select'));
+        self::assertCount(4, $form->filter('fieldset > button[data-lineup-cover-target="cover"][hidden]'));
+        self::assertCount(4, $form->filter('[data-cover="covered"][hidden]'));
+        self::assertCount(1, $form->filter('a[data-lineup-cover-target="choose"][hidden]'));
 
         // First names below the games (game_players_controller.js): the fields and the names to read
         $names = $form->filter('[data-game-players-target="names"]');
