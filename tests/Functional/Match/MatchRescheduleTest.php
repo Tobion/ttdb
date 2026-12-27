@@ -195,7 +195,7 @@ final class MatchRescheduleTest extends WebTestCase
         $this->client->submitForm('Annehmen');
         self::assertEmailCount(2, message: 'request and new date, no other TK member to tell');
 
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->request('GET', $this->url('/manage'));
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[scheduledAt]' => '2027-11-03T19:30']);
         self::assertSame('2027-11-03', refresh($this->fixture->match)->scheduledAt?->format('Y-m-d'));
         self::assertEmailCount(2);

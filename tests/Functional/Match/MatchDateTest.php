@@ -207,11 +207,11 @@ final class MatchDateTest extends WebTestCase
         $this->agree('2027-10-20 19:30');
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
 
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->request('GET', $this->url('/manage'));
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[publicNote]' => 'Hallenschlüssel holen']);
         self::assertTrue(refresh($this->fixture->match)->dateAgreed, 'only the note changed');
 
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->request('GET', $this->url('/manage'));
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[scheduledAt]' => '2027-10-21T19:30']);
         self::assertFalse(refresh($this->fixture->match)->dateAgreed);
     }

@@ -276,13 +276,13 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorNotExists('select[name^="group_result[statuses]"]', 'Statuses only for the TK');
         self::assertSelectorTextNotContains('main', 'Status der Spieler');
 
-        // The TK section on its own: evening, venue, group leader and statuses.
+        // The TK page on its own: evening, venue, group leader and statuses.
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
         $this->client->enableProfiler();
-        $this->client->request('GET', $url . '/edit');
+        $this->client->request('GET', $url . '/manage');
         self::assertNoMissingTranslations($this->client);
         $venue = VenueFactory::createOne(['name' => 'Halle Süd']);
-        $this->client->request('GET', $url . '/edit');
+        $this->client->request('GET', $url . '/manage');
         $this->client->submitForm('TK-Änderungen speichern', [
             'group_admin[scheduledAt]' => '2027-09-28T20:00',
             'group_admin[venue]' => $venue->id->toRfc4122(),
@@ -296,10 +296,10 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorTextContains('.match-venue', 'Halle Süd');
         self::assertSelectorTextContains('main', 'Gruppenchef: ' . $group->atPosition(1)->player->person->fullName);
         self::assertSelectorTextContains('main', 'Geändert von');
-        $this->client->request('GET', $url . '/edit');
+        $this->client->request('GET', $url . '/manage');
         $this->client->submitForm('TK-Änderungen speichern', ['group_admin[scheduledAt]' => '']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.admin-section', 'Eine veröffentlichte Gruppe braucht ein Datum.');
+        self::assertSelectorTextContains('form[name="group_admin"]', 'Eine veröffentlichte Gruppe braucht ein Datum.');
 
         $this->client->request('GET', $url . '/edit');
         $fields = [];

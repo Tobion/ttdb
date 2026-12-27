@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Domain\Competition\CompetitionType;
-use App\Domain\ResultNotification\ResultNotifier;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Domain\Tournament\GroupEntryRules;
 use App\Domain\Tournament\GroupGameOrder;
@@ -16,9 +15,6 @@ use App\Entity\Competition;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupScoresheet;
 use App\Form\Match\ScoresheetUploadForm;
-use App\Form\Tournament\GroupAdminChanges;
-use App\Form\Tournament\GroupAdminData;
-use App\Form\Tournament\GroupAdminType;
 use App\Form\Tournament\GroupResultData;
 use App\Form\Tournament\GroupResultEntry;
 use App\Form\Tournament\GroupScoresheetPrefillResult;
@@ -29,7 +25,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -40,7 +35,7 @@ use function Symfony\Component\Translation\t;
 
 /**
  * Tournament pages (SPEC §2.3): overview, a page per category (groups, ranking, final), group page,
- * result entry.
+ * result entry. Evening, venue, leader and statuses: {@see TournamentGroupManageController}.
  */
 final class TournamentController extends AbstractController
 {
@@ -51,11 +46,9 @@ final class TournamentController extends AbstractController
         private readonly TournamentGroupRepository $groups,
         private readonly GroupGameOrder $gameOrder,
         private readonly ScoresheetUploadForm $uploadForm,
-        private readonly ResultNotifier $notifier,
         private readonly PendingScoresheets $pendingScoresheets,
         private readonly ClockInterface $clock,
         private readonly GroupResultEntry $resultEntry,
-        private readonly GroupAdminChanges $adminChanges,
     ) {}
 
     #[Route(
@@ -153,13 +146,6 @@ final class TournamentController extends AbstractController
         $prefill?->applyTo($data, $kept);
         $form = $this->resultEntry->form($group, $data);
         $form->handleRequest($request);
-        // The TK section (evening, venue, leader, statuses): its own form and button, as for league matches
-        $adminData = GroupAdminData::fromGroup($group);
-        $adminForm = $correct ? $this->adminForm($group, $adminData)->handleRequest($request) : null;
-
-        if (true === $adminForm?->isSubmitted() && $adminForm->isValid()) {
-            return $this->saveAdminChanges($group, $adminData);
-        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $save = $this->resultEntry->save($group, $data, $form, $pending);
@@ -178,10 +164,9 @@ final class TournamentController extends AbstractController
             [
                 'group' => $group,
                 'form' => $form,
-                'admin_form' => $adminForm,
                 'passes' => $this->gameOrder->passes($group),
                 'correct' => $correct,
-                'help' => $this->help($group, $correct),
+                'help' => $correct ? null : $this->help($group),
                 'prefill' => $prefill,
                 'kept' => null === $prefill ? [] : $kept,
             ],
@@ -200,38 +185,15 @@ final class TournamentController extends AbstractController
         return array_values(array_map(static fn($game): int => $game->number, $group->games->toArray()));
     }
 
-    private function adminForm(TournamentGroup $group, GroupAdminData $data): FormInterface
-    {
-        return $this->createForm(GroupAdminType::class, $data, [
-            'group' => $group,
-            'venues' => $this->adminChanges->venues($group),
-        ]);
-    }
-
-    private function saveAdminChanges(TournamentGroup $group, GroupAdminData $data): Response
-    {
-        $completed = $this->adminChanges->apply($group, $data, $this->user());
-        $this->entityManager->flush();
-
-        if ($completed) {
-            $this->notifier->groupCompleted($group, $this->user());
-        }
-
-        $this->addFlash('success', t('tournament.admin_saved'));
-
-        return $this->redirectToRoute('app_tournament_group', ['id' => $group->id]);
-    }
-
     /**
-     * Until when the user may enter and change the results (SPEC §2.3).
+     * Until when the user may enter and change the results (SPEC §2.3); the TK always may.
      */
-    private function help(TournamentGroup $group, bool $correct): TranslatableMessage
+    private function help(TournamentGroup $group): TranslatableMessage
     {
         // Nothing entered yet: until 24 hours after the date at least.
         $until = GroupEntryRules::deadline($group) ?? $group->liveUntil();
 
         return match (true) {
-            $correct => t('tournament.edit_help_tk'),
             TournamentScoring::isComplete($group) => t('tournament.edit_help_complete', [
                 '%until%' => $until?->format('d.m.Y H:i'),
             ]),

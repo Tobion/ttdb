@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\Public;
 
 use App\Domain\Match\Side;
-use App\Domain\MatchDate\PairingAnnouncement;
 use App\Domain\Scoresheet\PendingScoresheets;
 use App\Entity\AppUser;
 use App\Entity\MatchScoresheet;
 use App\Entity\TeamMatch;
-use App\Form\Match\AdminChangeResult;
-use App\Form\Match\MatchAdminChanges;
-use App\Form\Match\MatchAdminData;
-use App\Form\Match\MatchAdminType;
 use App\Form\Match\MatchPlayerChoices;
 use App\Form\Match\MatchReportData;
 use App\Form\Match\MatchReportEntry;
@@ -25,7 +20,6 @@ use App\Security\Voter\MatchVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +30,7 @@ use function Symfony\Component\Translation\t;
 
 /**
  * The match page (SPEC §2.2.1): report for everyone; entering the report (logged-in users, while there
- * is no result) and corrections, status and date/venue (TK) in the same layout.
+ * is no result) and corrections (TK) in the same layout. Date, venue and status: {@see MatchManageController}.
  */
 #[Route('/match/{id}', requirements: ['id' => Requirement::UUID])]
 final class MatchController extends AbstractController
@@ -46,11 +40,8 @@ final class MatchController extends AbstractController
         private readonly MatchReportEntry $reportEntry,
         private readonly MatchPlayerChoices $playerChoices,
         private readonly EntityManagerInterface $entityManager,
-        private readonly FormFactoryInterface $formFactory,
         private readonly ScoresheetUploadForm $scoresheetUploadForm,
         private readonly PendingScoresheets $pendingScoresheets,
-        private readonly MatchAdminChanges $adminChanges,
-        private readonly PairingAnnouncement $pairings,
         private readonly TeamMatchRepository $matches,
     ) {}
 
@@ -83,24 +74,21 @@ final class MatchController extends AbstractController
             $this->user(),
         );
         $prefill = $request->query->has('photo') ? $pending : null;
-        $isTk = $this->isGranted(MatchVoter::EDIT, $match);
         // Games, players and sets in one query (form data, lineups)
         $this->matches->loadDetails($match);
 
-        if (!$isTk && !$this->isGranted(MatchVoter::REPORT, $match) && !$this->isGranted(MatchVoter::AMEND, $match)) {
+        if (
+            !$this->isGranted(MatchVoter::EDIT, $match)
+            && !$this->isGranted(MatchVoter::REPORT, $match)
+            && !$this->isGranted(MatchVoter::AMEND, $match)
+        ) {
             return $this->denyChange($match, $request);
         }
 
         $players = $this->playerChoices->forMatch($match);
         $reportData = $prefill->data ?? MatchReportData::forMatch($match);
         $reportForm = $this->reportEntry->form($match, $reportData, $players);
-        $adminData = MatchAdminData::fromMatch($match);
-        $adminForm = $isTk ? $this->formFactory->createNamed('match_admin', MatchAdminType::class, $adminData, [
-                'match' => $match,
-            ]) : null;
-
         $reportForm->handleRequest($request);
-        $adminForm?->handleRequest($request);
 
         if (
             $reportForm->isSubmitted()
@@ -110,21 +98,10 @@ final class MatchController extends AbstractController
             return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
         }
 
-        if (
-            null !== $adminForm
-            && $adminForm->isSubmitted()
-            && $adminForm->isValid()
-            && $this->saveAdminChanges($match, $adminData, $adminForm)
-        ) {
-            return $this->redirectToRoute('app_match_show', ['id' => $match->id]);
-        }
-
-        $submitted = $reportForm->isSubmitted() || null !== $adminForm && $adminForm->isSubmitted();
-
         return $this->render(
             'match/edit.html.twig',
-            $this->editView($match, $reportForm, $adminForm, $prefill),
-            new Response(status: $submitted ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
+            $this->editView($match, $reportForm, $prefill),
+            new Response(status: $reportForm->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
         );
     }
 
@@ -188,28 +165,6 @@ final class MatchController extends AbstractController
     }
 
     /**
-     * Applies the TK section; false if it has errors (added to the form).
-     */
-    private function saveAdminChanges(TeamMatch $match, MatchAdminData $data, FormInterface $form): bool
-    {
-        $result = $this->adminChanges->apply($match, $data, $form, $this->user());
-
-        if (AdminChangeResult::Rejected === $result) {
-            return false;
-        }
-
-        $this->entityManager->flush();
-        $this->pairings->resultChanged($match);
-        $this->addFlash('success', t('match.admin_saved'));
-
-        if (AdminChangeResult::AppliedBracketUnchanged === $result) {
-            $this->warnBracketUnchanged();
-        }
-
-        return true;
-    }
-
-    /**
      * A corrected cup result whose next match was already played: the TK fixes the bracket by hand.
      */
     private function warnBracketUnchanged(): void
@@ -220,12 +175,8 @@ final class MatchController extends AbstractController
     /**
      * @return array<string, mixed>
      */
-    private function editView(
-        TeamMatch $match,
-        FormInterface $reportForm,
-        ?FormInterface $adminForm,
-        ?ScoresheetPrefillResult $prefill,
-    ): array {
+    private function editView(TeamMatch $match, FormInterface $reportForm, ?ScoresheetPrefillResult $prefill): array
+    {
         // The user who entered the report changes it: until when, next to the photo it was saved with.
         $amending = !$this->isGranted(MatchVoter::EDIT, $match) && $this->isGranted(MatchVoter::AMEND, $match);
 
@@ -236,7 +187,6 @@ final class MatchController extends AbstractController
                 Side::Away->value => $match->competition->format->positions(Side::Away),
             ],
             'form' => $reportForm,
-            'admin_form' => $adminForm,
             'prefill' => $prefill,
             'amendable_until' => $amending ? $match->amendableUntil() : null,
             'saved_scoresheet' => $amending && null === $prefill

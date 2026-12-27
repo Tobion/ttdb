@@ -1267,12 +1267,6 @@
         outline-offset: -2px;
     }
 
-    .admin-section {
-        margin-block-start: var(--space-8);
-        padding-block-start: var(--space-4);
-        border-block-start: 2px solid var(--color-border);
-    }
-
     /*
      * Tables that line up with the ones above and below them (start page, league overview, player games):
      * fixed column widths in percent from a <colgroup>, so they share the columns whatever their content;

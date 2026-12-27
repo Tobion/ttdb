@@ -109,7 +109,7 @@
                                     {% endfor %}
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <a href="{{ path('app_match_edit', {id: match.id}) }}" target="_blank" rel="noopener">{{ 'schedule.edit_match'|trans({}, 'admin') }}</a>
+                                    <a href="{{ path('app_match_manage', {id: match.id}) }}" target="_blank" rel="noopener">{{ 'schedule.edit_match'|trans({}, 'admin') }}</a>
                                     {% if not group.schedulePublished and not match.hasResult() %}
                                         <form method="post" action="{{ path('admin_match_group_schedule_swap', {id: group.id, match: match.id}) }}" class="d-inline">
                                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">

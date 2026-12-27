@@ -161,7 +161,8 @@ final class GroupResultEntryTest extends WebTestCase
         // The TK corrects at any time.
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
         $this->client->request('GET', $this->url('/edit'));
-        self::assertSelectorTextContains('main .hint', 'Als TK');
+        self::assertSelectorExists('form[name="group_result"]');
+        self::assertSelectorTextNotContains('main', 'Korrekturen', 'no deadline for the TK');
         $this->save([3 => '0:3']);
         self::assertResponseRedirects($this->url());
         self::assertNotNull(refresh($this->group)->adminChangedAt);
@@ -391,6 +392,33 @@ final class GroupResultEntryTest extends WebTestCase
     }
 
     #[Test]
+    public function onlyTheTkManagesTheGroupApartFromTheResults(): void
+    {
+        $this->client->request('GET', $this->url('/manage'));
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/login', (string) $this->client->getResponse()->headers->get('Location'));
+
+        $player = AppUserFactory::createOne(['person' => $this->group->atPosition(1)->player->person]);
+        $this->client->loginUser($player);
+        $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists(sprintf('a[href="%s"]', $this->url('/manage')));
+
+        foreach (['GET', 'POST'] as $method) {
+            $this->client->request($method, $this->url('/manage'));
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertSelectorExists('form[name="group_result"]');
+        self::assertSelectorNotExists('form[name="group_admin"]');
+        $this->client->request('GET', $this->url());
+        $this->client->clickLink('Gruppe verwalten');
+        self::assertSelectorTextContains('h1', 'Gruppe verwalten');
+        self::assertSelectorNotExists('form[name="group_result"]');
+    }
+
+    #[Test]
     public function thePlayersAreToldWhenAStatusCompletesTheGroup(): void
     {
         // Only the game between two of the players is entered, the third didn't turn up.
@@ -411,7 +439,7 @@ final class GroupResultEntryTest extends WebTestCase
 
         // Saved again, nothing changes: no other e-mail.
         foreach (['completed', 'saved again'] as $step) {
-            $this->client->request('GET', $this->url('/edit'));
+            $this->client->request('GET', $this->url('/manage'));
             $this->client->submitForm('TK-Änderungen speichern', [$status => EntryStatus::Excused->value]);
             self::assertResponseRedirects($this->url());
             self::assertEmailCount(1, message: $step);

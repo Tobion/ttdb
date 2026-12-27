@@ -198,7 +198,7 @@ final class CupPagesTest extends WebTestCase
         $this->entityManager()->flush();
 
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
-        $this->client->request('GET', '/match/' . $match->id->toRfc4122() . '/edit');
+        $this->client->request('GET', '/match/' . $match->id->toRfc4122() . '/manage');
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[status]' => 'forfeit_away']);
         $this->client->followRedirect();
 

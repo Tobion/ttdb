@@ -8,7 +8,6 @@ use App\Domain\Match\Forfeit;
 use App\Domain\Match\GameResult;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
-use App\Entity\MatchScheduleChange;
 use App\Entity\MatchScoresheet;
 use App\Entity\TeamMatch;
 use App\Factory\AppUserFactory;
@@ -21,7 +20,6 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 use function Zenstruck\Foundry\Persistence\flush_after;
-use function Zenstruck\Foundry\Persistence\refresh;
 use function Zenstruck\Foundry\Persistence\repository;
 use function Zenstruck\Foundry\Persistence\save;
 
@@ -80,16 +78,21 @@ final class PairingAdminTest extends WebTestCase
     }
 
     #[Test]
-    public function rescheduleIsRecorded(): void
+    public function matchesAreManagedOnTheirPageInsteadOfAnAdminForm(): void
     {
-        $this->client->request('GET', sprintf('/admin/team-match/%s/edit', $this->fixture->match->id));
-        $this->client->submitForm('Speichern', ['pairing[scheduledAt]' => '2027-09-21T20:00']);
+        $id = $this->fixture->match->id->toRfc4122();
+        $crawler = $this->client->request('GET', '/admin/team-match');
+        $row = $crawler->filter(sprintf('tr[data-id="%s"]', $id));
 
-        self::assertResponseRedirects();
-        self::assertSame('2027-09-21 20:00', refresh($this->fixture->match)->scheduledAt?->format('Y-m-d H:i'));
-        $change = repository(MatchScheduleChange::class)->findOneBy([]);
-        self::assertInstanceOf(MatchScheduleChange::class, $change);
-        self::assertSame('2027-09-07 20:00', $change->oldScheduledAt?->format('Y-m-d H:i'));
+        self::assertStringEndsWith(
+            sprintf('/match/%s/manage', $id),
+            (string) $row->filter('a.action-manage')->attr('href'),
+        );
+        self::assertCount(0, $row->filter('a.action-edit'));
+        self::assertStringEndsWith('/match/' . $id, (string) $row->attr('data-default-action-url'), 'click on the row');
+
+        $this->client->request('GET', sprintf('/admin/team-match/%s/edit', $id));
+        self::assertResponseRedirects(sprintf('/match/%s/manage', $id));
     }
 
     #[Test]

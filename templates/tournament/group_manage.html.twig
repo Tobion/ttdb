@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% set tournament = group.round.competition %}
+{% block title %}{{ 'tournament.manage_group'|trans }} – {{ group.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {%
+        include 'competition/_breadcrumb.html.twig' with {
+            competition: tournament,
+            switch_query: {category: group.category.name},
+            trail: [
+                {
+                    label: group.category.name,
+                    url: path('app_tournament_category', {id: tournament.id, category: group.category.id})
+                },
+                {label: group.round.name},
+                {label: group.name, url: path('app_tournament_group', {id: group.id})}
+            ]
+        } only
+    %}
+    <h1>{{ 'tournament.manage_group'|trans }}: {{ group.name }}</h1>
+    {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        <div class="form-columns">
+            {{ form_row(form.scheduledAt) }}
+            {{ form_row(form.venue) }}
+            {{ form_row(form.leader) }}
+        </div>
+        <h2>{{ 'tournament.statuses'|trans }}</h2>
+        <p class="hint">{{ 'tournament.statuses_help'|trans }}</p>
+        <div class="form-columns">
+            {% for field in form.statuses %}{{ form_row(field) }}{% endfor %}
+        </div>
+        {{ form_rest(form) }}
+        <button type="submit" class="button">{{ 'match.save_admin'|trans }}</button>
+    {{ form_end(form) }}
+{% endblock %}

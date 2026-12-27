@@ -7,7 +7,6 @@ namespace App\Controller\Admin;
 use App\Domain\Cup\CupMatchNames;
 use App\Domain\Match\MatchScheduler;
 use App\Domain\Match\Side;
-use App\Entity\AppUser;
 use App\Entity\TeamMatch;
 use App\Form\Admin\CompetitionChoiceType;
 use App\Form\Admin\PairingData;
@@ -20,6 +19,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
@@ -29,6 +29,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Override;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -61,6 +62,7 @@ final class TeamMatchCrudController extends DtoCrudController
             ->setEntityLabelInSingular('pairing.singular')
             ->setEntityLabelInPlural('pairing.plural')
             ->setDefaultSort(['scheduledAt' => 'ASC'])
+            ->setDefaultRowAction('report')
             ->setHelp(Crud::PAGE_INDEX, 'pairing.index_help');
     }
 
@@ -158,6 +160,14 @@ final class TeamMatchCrudController extends DtoCrudController
             'id' => $match->id->toRfc4122(),
         ]));
 
+        $manage = Action::new(
+            'manage',
+            'pairing.manage',
+            'fa fa-pen',
+        )->linkToUrl(fn(TeamMatch $match): string => $this->generateUrl('app_match_manage', [
+            'id' => $match->id->toRfc4122(),
+        ]));
+
         $history = Action::new(
             'history',
             'audit.history',
@@ -169,12 +179,28 @@ final class TeamMatchCrudController extends DtoCrudController
 
         return $actions
             ->add(Crud::PAGE_INDEX, $report)
+            ->add(Crud::PAGE_INDEX, $manage)
             ->add(Crud::PAGE_INDEX, $history)
-            ->add(Crud::PAGE_EDIT, $history)
             ->update(Crud::PAGE_INDEX, Action::DELETE, static fn(Action $action): Action => $action->displayIf(
                 static fn(TeamMatch $match): bool => !$match->hasResult(),
             ))
-            ->disable(Action::BATCH_DELETE);
+            // Date, venue and status are changed on the page "Spiel verwalten", the result in the report.
+            ->disable(Action::EDIT, Action::BATCH_DELETE);
+    }
+
+    /**
+     * No form in the admin: old links lead to the page "Spiel verwalten".
+     */
+    #[Override]
+    public function edit(AdminContext $context): Response
+    {
+        $match = $context->getEntity()->getInstance();
+
+        return (
+            $match instanceof TeamMatch
+                ? $this->redirectToRoute('app_match_manage', ['id' => $match->id->toRfc4122()])
+                : throw $this->createNotFoundException()
+        );
     }
 
     #[Override]
@@ -202,7 +228,7 @@ final class TeamMatchCrudController extends DtoCrudController
     #[Override]
     protected function editFormData(object $entity): object
     {
-        return PairingData::fromEntity($entity);
+        throw new \LogicException('Matches are changed on the page "Spiel verwalten".');
     }
 
     #[Override]
@@ -220,13 +246,7 @@ final class TeamMatchCrudController extends DtoCrudController
     #[Override]
     protected function updateFromFormData(object $entity, object $data): void
     {
-        $user = $this->getUser();
-        $this->scheduler->reschedule(
-            $entity,
-            $data->scheduledAt,
-            $data->venue ?? $entity->homeTeam?->venue,
-            $user instanceof AppUser ? $user : null,
-        );
+        throw new \LogicException('Matches are changed on the page "Spiel verwalten".');
     }
 
     /**

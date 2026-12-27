@@ -402,7 +402,7 @@ match:
         forfeit: Forfait
     report_saved: Der Spielbericht wurde gespeichert.
     report_saved_amendable: 'Der Spielbericht wurde gespeichert. Du kannst ihn bis %time% Uhr noch ändern.'
-    admin_title: TK-Verwaltung
+    manage: Spiel verwalten
     admin_saved: Die Änderungen wurden gespeichert.
     save_admin: TK-Änderungen speichern
     scheduled_at: Datum und Zeit
@@ -726,13 +726,13 @@ tournament:
     leader: Gruppenchef
     no_leader: '– kein Gruppenchef –'
     admin_saved: Die Änderungen wurden gespeichert.
+    manage_group: Gruppe verwalten
     enter_results: Resultate erfassen
     edit_results: Bearbeiten
     edit_help_until: 'Bis %until% Uhr können die Resultate eingetragen und geändert werden, auch einzeln während des Spielabends. Sind alle Resultate erfasst, bleiben noch 30 Minuten für Korrekturen.'
     edit_help_late: 'Nach dem ersten gespeicherten Resultat bleiben 30 Minuten, um alle Spiele einzutragen und zu korrigieren; danach nur noch die TK.'
     edit_help_complete: 'Alle Resultate sind erfasst. Korrekturen sind bis %until% Uhr möglich, danach nur noch über die TK.'
     edit_until: 'Bearbeiten (bis %until%)'
-    edit_help_tk: 'Als TK kannst du alle Spiele ändern; Datum, Spiellokal, Gruppenchef und den Status der Spieler unten in der TK-Verwaltung.'
     statuses: Status der Spieler
     statuses_help: 'Entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait: alle Spiele des Spielers in dieser Runde werden annulliert.'
     save_results: Resultate speichern

@@ -181,7 +181,7 @@ final class CupPairingMailTest extends WebTestCase
 
     private function changeStatus(TeamMatch $match, string $status): void
     {
-        $this->client->request('GET', sprintf('/match/%s/edit', $match->id));
+        $this->client->request('GET', sprintf('/match/%s/manage', $match->id));
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[status]' => $status]);
         self::assertResponseRedirects();
     }

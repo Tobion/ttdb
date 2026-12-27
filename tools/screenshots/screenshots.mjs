@@ -30,7 +30,7 @@ const tkShots = [
     ['admin-teams', '/admin/team'],
     ['admin-schedule', `/admin/match-group/${ids.group}/schedule`],
     ['admin-matches', '/admin/team-match'],
-    ['match-tk', `/match/${ids.playedMatch}/edit`, '.admin-section'],
+    ['match-tk', `/match/${ids.playedMatch}/manage`],
     ['admin-cup-draw', `/admin/category/${ids.cupCategory}/cup-draw`],
     ['admin-tournament-entries', `/admin/competition/${ids.tournament}/entries`],
     ['admin-tournament-draw', `/admin/tournament-round/${ids.round}/draw?category=${ids.roundCategory}`],

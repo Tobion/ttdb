@@ -23,7 +23,6 @@ final class PairingType extends AbstractType
     #[Override]
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $edit = true === $options['edit'];
         $builder->add('group', EntityType::class, [
             'label' => 'pairing.group',
             'class' => MatchGroup::class,
@@ -40,10 +39,8 @@ final class PairingType extends AbstractType
                 ->orderBy('s.startsOn', SortDirection::Descending)
                 ->addOrderBy('c.sort')
                 ->addOrderBy('g.name'),
-            'disabled' => $edit,
-        ])->add('homeTeam', EntityType::class, self::teamField('pairing.home_team', $edit))->add('awayTeam', EntityType::class, self::teamField('pairing.away_team', $edit))->add('scheduledAt', DateTimeType::class, [
+        ])->add('homeTeam', EntityType::class, self::teamField('pairing.home_team'))->add('awayTeam', EntityType::class, self::teamField('pairing.away_team'))->add('scheduledAt', DateTimeType::class, [
             'label' => 'pairing.scheduled_at',
-            'help' => $edit ? 'pairing.scheduled_at_help' : null,
             'widget' => 'single_text',
             'input' => 'datetime_immutable',
             'required' => false,
@@ -69,7 +66,7 @@ final class PairingType extends AbstractType
         $resolver->setDefaults([
             'data_class' => PairingData::class,
             'translation_domain' => 'admin',
-            'edit' => false,
+            'edit' => false, // set by DtoCrudController; pairings are only created here
         ]);
         $resolver->setAllowedTypes('edit', 'bool');
     }
@@ -77,7 +74,7 @@ final class PairingType extends AbstractType
     /**
      * @return array<string, mixed>
      */
-    private static function teamField(string $label, bool $disabled): array
+    private static function teamField(string $label): array
     {
         return [
             'label' => $label,
@@ -94,7 +91,6 @@ final class PairingType extends AbstractType
                 ->orderBy('s.startsOn', SortDirection::Descending)
                 ->addOrderBy('club.shortName')
                 ->addOrderBy('t.number'),
-            'disabled' => $disabled,
         ];
     }
 }

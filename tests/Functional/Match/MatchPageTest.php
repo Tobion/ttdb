@@ -393,7 +393,7 @@ final class MatchPageTest extends WebTestCase
 
         self::mockTime('2027-09-07 23:05');
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->request('GET', $this->url('/manage'));
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[publicNote]' => 'Geprüft']);
 
         $this->client->loginUser($user);
@@ -566,7 +566,7 @@ final class MatchPageTest extends WebTestCase
         self::assertSame([9, 1], [$match->homeGames, $match->awayGames]);
         self::assertNotNull($match->adminChangedAt);
 
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->request('GET', $this->url('/manage'));
         $this->client->submitForm('TK-Änderungen speichern', [
             'match_admin[status]' => 'forfeit_away',
             'match_admin[publicNote]' => 'Nicht spielberechtigter Spieler',
@@ -583,12 +583,37 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function onlyTheTkManagesTheMatchApartFromTheReport(): void
+    {
+        $this->client->request('GET', $this->url('/manage'));
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/login', (string) $this->client->getResponse()->headers->get('Location'));
+
+        $this->client->loginUser($this->fixture->reporter());
+        $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists(sprintf('a[href="%s"]', $this->url('/manage')));
+        $this->client->request('GET', $this->url('/manage'));
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', $this->url('/manage'), ['match_admin' => ['status' => 'cancelled']]);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $this->client->request('GET', $this->url('/edit'));
+        self::assertSelectorExists('form[name="match_report"]');
+        self::assertSelectorNotExists('form[name="match_admin"]');
+        $this->client->request('GET', $this->url());
+        $this->client->clickLink('Spiel verwalten');
+        self::assertSelectorTextSame('h2', 'Spiel verwalten');
+        self::assertSelectorNotExists('form[name="match_report"]');
+    }
+
+    #[Test]
     public function tkReschedulesAndKeepsHistory(): void
     {
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
 
         $this->client->enableProfiler();
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->request('GET', $this->url('/manage'));
         self::assertNoMissingTranslations($this->client);
         $this->client->submitForm('TK-Änderungen speichern', [
             'match_admin[scheduledAt]' => '2027-09-14T19:30',
@@ -615,7 +640,7 @@ final class MatchPageTest extends WebTestCase
         save($current);
 
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
-        $crawler = $this->client->request('GET', $this->url() . '/edit');
+        $crawler = $this->client->request('GET', $this->url() . '/manage');
         $select = $crawler->filter('select[name="match_admin[venue]"]');
         self::assertSame(['Heim', 'Gast', 'Weitere Spiellokale'], $select->filter('optgroup')->extract(['label']));
         self::assertStringContainsString('Halle Heim', $select->filter('option[selected]')->text(), 'no longer active');
@@ -635,7 +660,7 @@ final class MatchPageTest extends WebTestCase
     {
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
 
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->request('GET', $this->url('/manage'));
         self::assertInputValueSame('match_admin[scheduledAt]', '2027-09-07T20:00');
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[publicNote]' => 'Halle 2']);
 
@@ -650,7 +675,7 @@ final class MatchPageTest extends WebTestCase
         $this->enterAsUser();
         $this->client->loginUser(AppUserFactory::new()->tk()->create());
 
-        $this->client->request('GET', $this->url('/edit'));
+        $this->client->request('GET', $this->url('/manage'));
         $this->client->submitForm('TK-Änderungen speichern', ['match_admin[status]' => 'scheduled']);
 
         $match = refresh($this->fixture->match);

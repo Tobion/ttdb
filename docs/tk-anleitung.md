@@ -144,7 +144,8 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
   (**«Resultat erfassen»**), auf Wunsch mit einem **Foto des Matchblatts**, aus dem die Angaben
   vorgeschlagen werden. Ist ein Resultat erfasst, kann **nur noch die TK** es ändern.
 - **Korrigieren**: Auf der Spielseite **«Bearbeiten»** – den Spielbericht ändern und **«Spielbericht
-  speichern»**. Im Bereich **«TK-Verwaltung»** derselben Seite:
+  speichern»**.
+- **«Spiel verwalten»** (Spielseite oder Liste **«Spiele»** in der Administration):
   - **Datum und Zeit** bzw. **Spiellokal** ändern – eine Datumsänderung erscheint öffentlich als
     Verschiebung («Verschoben vom …»). Zur Auswahl stehen alle aktiven Spiellokale, jene der beiden Vereine zuerst.
   - **Verschiebungen** vereinbaren die Mannschaften selbst (**«Verschiebung anfragen»** beim Spiel); alle Personen mit
@@ -154,7 +155,7 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
     Gast oder beide (0:10, im Cup 0:5 gegen die fehlbare Mannschaft).
   - **Öffentliche Notiz**: wird beim Spiel angezeigt.
 
-![TK-Verwaltung eines Spiels: Datum, Spiellokal, Status und Notiz](../assets/guide/match-tk.png)
+![Spiel verwalten: Datum, Spiellokal, Status und Notiz](../assets/guide/match-tk.png)
 - **«Spiele»** in der Administration listet alle Begegnungen von Meisterschaft und Cup. Nützliche Filter:
   **«Resultat ausstehend»** (Spiele in der Vergangenheit ohne Resultat), **«Unbekannte Spieler»**
   (im Spielbericht als «Unbekannter Spieler» erfasst – den richtigen Spieler nachtragen),
@@ -186,7 +187,7 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
      die Mannschaften sehen einen Hinweis.
 4. **Termine**: Die Mannschaften vereinbaren sie selbst und tragen sie beim Spiel ein. Dafür muss sich mindestens ein
    Spieler pro Mannschaft (oder der Club-Admin) anmelden können, also eine **E-Mail-Adresse** erfasst haben. Die Übersicht der Administration zeigt die **«Cupspiele
-   ohne Termin»** und welche davon **überfällig** sind. Auch einen Termin, den du unter **«TK-Verwaltung»** setzt (z. B. Finalabend), können die
+   ohne Termin»** und welche davon **überfällig** sind. Auch einen Termin, den du unter **«Spiel verwalten»** setzt (z. B. Finalabend), können die
    Mannschaften verschieben, wenn beide einverstanden sind.
 
 ## 7. Ranglistenturnier (RLT)
@@ -231,10 +232,10 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
 6. **Resultate**: Ein Spieler der Gruppe (in der Regel der Gruppenchef) oder ein Club-Admin erfasst die Spiele auf der
    Gruppenseite unter **«Resultate erfassen»** – oder mit **«Matchblatt fotografieren»**: Die Resultate werden
    aus dem Foto erkannt und eingetragen, müssen geprüft und gespeichert werden; das Foto bleibt bei der
-   Gruppe (nur für angemeldete Benutzer sichtbar, die TK kann es löschen). Die TK korrigiert erfasste Spiele und setzt den **Status**
+   Gruppe (nur für angemeldete Benutzer sichtbar, die TK kann es löschen). Die TK korrigiert erfasste Spiele und setzt unter **«Gruppe verwalten»** den **Status**
    der Spieler: entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait – alle Spiele
    dieses Spielers in der Runde werden dann annulliert. Abmeldungen für einen Turnierabend gehen an die
-   TK und wenn möglich auch an den Gruppenchef; die TK setzt dann «entschuldigt».
+   TK und wenn möglich auch an den Gruppenchef; die TK setzt dann «entschuldigt». Auf derselben Seite ändert sie **Datum und Zeit**, **Spiellokal** und **Gruppenchef**.
 
    ![Resultate einer Turniergruppe erfassen](../assets/guide/tournament-results.png)
 7. **Punkte und Rangliste**: Die Punkte einer Gruppe zählen, sobald alle Spiele erfasst sind. Die

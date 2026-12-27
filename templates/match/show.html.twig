@@ -30,7 +30,7 @@
     {% set can_arrange_date = is_granted('MATCH_ARRANGE_DATE', match) %}
     {% set date_proposal = can_arrange_date ? match.openDateProposal() %}
     {% set rescheduling = match.hasValidDate() %}
-    {# The TK moves a match in the edit form, not by a request. #}
+    {# The TK moves a match under "Spiel verwalten", not by a request. #}
     {%
         set show_dates = can_arrange_date
             and (date_proposal or not rescheduling or is_granted('MATCH_PROPOSE_DATE', match))
@@ -38,7 +38,8 @@
     {% if date_proposal %}
         <p class="notes">{{ (rescheduling ? 'match.reschedule.pending' : 'match.proposal.pending')|trans({'%team%': date_proposal.team.name, '%count%': date_proposal.options|length}) }}</p>
     {% endif %}
-    {% if edit_label or show_dates %}
+    {% set can_manage = is_granted('MATCH_EDIT', match) %}
+    {% if edit_label or show_dates or can_manage %}
         <div class="actions">
             {% if show_dates %}
                 {%
@@ -49,6 +50,7 @@
                 <a class="button{{ rescheduling and not date_proposal ? ' button--secondary' }}" href="{{ path('app_match_dates', {id: match.id}) }}">{{ dates_label|trans }}</a>
             {% endif %}
             {% if edit_label %}<a class="button{{ show_dates and not rescheduling ? ' button--secondary' }}" href="{{ path('app_match_edit', {id: match.id}) }}">{{ edit_label }}</a>{% endif %}
+            {% if can_manage %}<a class="button button--secondary" href="{{ path('app_match_manage', {id: match.id}) }}">{{ 'match.manage'|trans }}</a>{% endif %}
             {% if scoresheet_form %}
                 {% include 'scoresheet/_upload.html.twig' with {form: scoresheet_form, texts: 'scoresheet'} only %}
             {% endif %}

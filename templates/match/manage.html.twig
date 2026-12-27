@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+{% import 'match/_macros.html.twig' as m %}
+
+{% block title %}{{ 'match.manage'|trans }} – {{ m.side_name(report.match, 'home') }} – {{ m.side_name(report.match, 'away') }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% set match = report.match %}
+    {% include 'match/_header.html.twig' %}
+
+    <h2>{{ 'match.manage'|trans }}</h2>
+    {{ form_start(form, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        <div class="form-columns">
+            {{ form_row(form.scheduledAt) }}
+            {{ form_row(form.venue) }}
+            {{ form_row(form.status) }}
+            {{ form_row(form.publicNote) }}
+        </div>
+        {{ form_rest(form) }}
+        <button type="submit" class="button">{{ 'match.save_admin'|trans }}</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_match_show', {id: match.id}) }}">{{ 'match.back'|trans }}</a></p>
+{% endblock %}
