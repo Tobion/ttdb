@@ -749,6 +749,8 @@
         align-items: center;
         gap: var(--space-1) var(--space-4);
         margin-block-end: var(--space-2);
+        /* As high with the notice as without. */
+        min-block-size: 1.5rem;
 
         & > :first-child {
             flex-grow: 1;

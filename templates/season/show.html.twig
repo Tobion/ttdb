@@ -7,10 +7,11 @@
 {% block title %}{{ 'season.title'|trans({'%season%': season|season_name}) }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <div class="page-bar page-bar--title">
-        <h1>{{ 'season.title'|trans({'%season%': season|season_name}) }}</h1>
+    <div class="page-bar">
+        <nav class="breadcrumb" aria-label="{{ 'layout.breadcrumb'|trans }}"><a href="{{ path('app_region_show', {slug: season.region.slug}) }}">{{ season.region.name }}</a></nav>
         {{ include('season/_notice.html.twig', {season: season}, with_context: false) }}
     </div>
+    <h1>{{ 'season.title'|trans({'%season%': season|season_name}) }}</h1>
     <p class="hint">{{ season.startsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }} – {{ season.endsOn|format_date(pattern: 'dd.MM.yyyy', locale: 'de_CH') }}</p>
 
     <dl class="stat-cards">
