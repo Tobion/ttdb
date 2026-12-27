@@ -1118,7 +1118,8 @@
         position: absolute;
         /* The border runs through the middle of the name's line, half a line above the box positioned against. */
         inset-block-start: -0.75rem;
-        inset-inline-end: var(--space-3);
+        /* The fieldset's padding: ends with the fields below */
+        inset-inline-end: var(--space-4);
         translate: 0 -50%;
     }
 
