@@ -55,6 +55,7 @@ final class MatchPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorTextSame('h1', 'Heim 1 –:– gegen Gast 1');
+        self::assertSelectorNotExists('.match-meta .badge', 'an open match has no status');
         self::assertSelectorExists(sprintf('h1 a[href="/team/%s"]', self::leagueTeamId('Heim', 1)));
         self::assertSelectorExists(sprintf('h1 a[href="/team/%s"]', self::leagueTeamId('Gast', 1)));
         self::assertSelectorTextSame(

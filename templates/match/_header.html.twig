@@ -21,7 +21,7 @@
         <span class="scoreboard__team scoreboard__team--away{{ winner == 'away' ? ' scoreboard__team--winner' }}">{{ m.team_link(match.awayTeam) }}{{ m.withdrawn(match.awayTeam) }}</span>
     </h1>
     <p class="match-meta">
-        {% if match.status.value != 'played' %}<span class="badge badge--{{ match.status.value }}">{{ ('match.state.' ~ match.status.value)|trans }}</span>{% endif %}
+        {% if match.status.value not in ['scheduled', 'played'] %}<span class="badge badge--{{ match.status.value }}">{{ ('match.state.' ~ match.status.value)|trans }}</span>{% endif %}
         {% if match.forfeit %}<span>{{ ('match.forfeit.' ~ match.forfeit.value)|trans }}</span>{% endif %}
         {% if match.scheduledAt %}
             <time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEEE, dd.MM.yyyy, HH:mm', locale: 'de_CH') }} Uhr</time>
