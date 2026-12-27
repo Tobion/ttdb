@@ -14,10 +14,12 @@ use Symfony\Component\Translation\TranslatableMessage;
 final readonly class BracketOrigin
 {
     /**
+     * @param int $number position of the earlier match in its round, from the top of the bracket (1 = first)
      * @param list<Team> $teams the earlier match's two teams, empty while one of them is not known yet
      */
     public function __construct(
         public TranslatableMessage $label,
+        public int $number,
         public array $teams,
     ) {}
 }

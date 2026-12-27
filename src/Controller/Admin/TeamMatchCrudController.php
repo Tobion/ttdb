@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Domain\Cup\CupMatchNames;
 use App\Domain\Match\MatchScheduler;
+use App\Domain\Match\Side;
 use App\Entity\AppUser;
 use App\Entity\TeamMatch;
 use App\Form\Admin\CompetitionChoiceType;
@@ -27,6 +29,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Override;
 use Psr\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * League pairings (TK): create matches by hand until the schedule generator exists (M6), change date,
@@ -41,6 +44,8 @@ final class TeamMatchCrudController extends DtoCrudController
         private readonly MatchScheduler $scheduler,
         private readonly ClockInterface $clock,
         private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
+        private readonly CupMatchNames $cupMatchNames,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     #[Override]
@@ -71,24 +76,33 @@ final class TeamMatchCrudController extends DtoCrudController
     ): QueryBuilder {
         return parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters)
             ->leftJoin('entity.group', 'eagerGroup')
+            ->leftJoin('entity.category', 'eagerCategory')
             ->leftJoin('entity.homeTeam', 'eagerHome')
             ->leftJoin('eagerHome.club', 'eagerHomeClub')
             ->leftJoin('entity.awayTeam', 'eagerAway')
             ->leftJoin('eagerAway.club', 'eagerAwayClub')
-            ->addSelect('eagerGroup', 'eagerHome', 'eagerHomeClub', 'eagerAway', 'eagerAwayClub');
+            ->addSelect('eagerGroup', 'eagerCategory', 'eagerHome', 'eagerHomeClub', 'eagerAway', 'eagerAwayClub');
     }
 
     #[Override]
     public function configureFields(string $pageName): iterable
     {
         yield DateTimeField::new('scheduledAt', 'pairing.scheduled_at');
-        yield TextField::new('groupLabel', 'pairing.group')
+        yield TextField::new('groupLabel', 'pairing.group_or_round')
             ->setVirtual(true)
             ->setValue('')
             ->setSortable(false)
-            ->formatValue(static fn(mixed $value, TeamMatch $match): string => $match->group->name ?? '–');
-        yield TextField::new('homeTeam.name', 'pairing.home_team')->setSortable(false);
-        yield TextField::new('awayTeam.name', 'pairing.away_team')->setSortable(false);
+            ->formatValue(fn(mixed $value, TeamMatch $match): string => $this->groupOrRound($match));
+        yield TextField::new('homeTeamLabel', 'pairing.home_team')
+            ->setVirtual(true)
+            ->setValue('')
+            ->setSortable(false)
+            ->formatValue(fn(mixed $value, TeamMatch $match): string => $this->teamLabel($match, Side::Home));
+        yield TextField::new('awayTeamLabel', 'pairing.away_team')
+            ->setVirtual(true)
+            ->setValue('')
+            ->setSortable(false)
+            ->formatValue(fn(mixed $value, TeamMatch $match): string => $this->teamLabel($match, Side::Away));
         yield TextField::new('resultLabel', 'pairing.result')
             ->setVirtual(true)
             ->setValue('')
@@ -213,5 +227,33 @@ final class TeamMatchCrudController extends DtoCrudController
             $data->venue ?? $entity->homeTeam?->venue,
             $user instanceof AppUser ? $user : null,
         );
+    }
+
+    /**
+     * "Gruppe A1", or "Cup Kategorie B – Final".
+     */
+    private function groupOrRound(TeamMatch $match): string
+    {
+        $round = $this->cupMatchNames->round($match);
+
+        if (null === $round) {
+            return $match->group->name ?? '–';
+        }
+
+        return $this->translator->trans(
+            'pairing.cup_round',
+            ['%category%' => $match->category->name ?? '', '%round%' => $round->trans($this->translator)],
+            'admin',
+        );
+    }
+
+    /**
+     * The team, or where it comes from in the cup ("Sieger Halbfinal 1").
+     */
+    private function teamLabel(TeamMatch $match, Side $side): string
+    {
+        $team = Side::Home === $side ? $match->homeTeam : $match->awayTeam;
+
+        return $team->name ?? $this->cupMatchNames->openTeam($match, $side)?->trans($this->translator) ?? '–';
     }
 }

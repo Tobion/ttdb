@@ -144,6 +144,50 @@ final class CupPagesTest extends WebTestCase
     }
 
     #[Test]
+    public function theMatchPageNamesTheCategoryTheRoundAndWhereOpenTeamsComeFrom(): void
+    {
+        self::service(CupDraw::class)->publish($this->fixture->category);
+        $this->entityManager()->flush();
+
+        // Quarter-final 1 is a bye of Team2: only the winner of quarter-final 2 is open in the semi-final.
+        $this->client->enableProfiler();
+        $this->client->request('GET', '/match/' . $this->match(2, 0)->id->toRfc4122());
+        self::assertResponseIsSuccessful();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextSame('nav.breadcrumb', 'Saison 2027/28 › Mannschaftscup › Kategorie A › Halbfinal');
+        self::assertSelectorExists(sprintf(
+            'nav.breadcrumb a[href="%s#%s"]',
+            $this->cupUrl(),
+            $this->fixture->category->id,
+        ));
+        self::assertSelectorTextContains('h1', 'Team2 1');
+        self::assertSelectorTextContains('h1', 'Sieger Viertelfinal 2');
+
+        $this->client->request('GET', '/match/' . $this->match(3, 0)->id->toRfc4122());
+        self::assertSelectorTextContains('nav.breadcrumb', 'Kategorie A › Final');
+        self::assertSelectorTextSame('h1', 'Sieger Halbfinal 1 –:– gegen Sieger Halbfinal 2');
+        self::assertSelectorTextContains('title', 'Sieger Halbfinal 1 – Sieger Halbfinal 2');
+    }
+
+    #[Test]
+    public function theAdminListNamesCupMatches(): void
+    {
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $crawler = $this->client->request('GET', '/admin/team-match');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('thead', 'Gruppe / Runde');
+        $final = $crawler->filter(sprintf('tr[data-id="%s"]', $this->match(3, 0)->id))->text();
+        self::assertStringContainsString('Cup Kategorie A – Final', $final);
+        self::assertStringContainsString('Sieger Halbfinal 1', $final);
+        self::assertStringContainsString('Sieger Halbfinal 2', $final);
+        $first = $this->match(1, 1);
+        $row = $crawler->filter(sprintf('tr[data-id="%s"]', $first->id))->text();
+        self::assertStringContainsString('Cup Kategorie A – Viertelfinal', $row);
+        self::assertStringContainsString((string) $first->homeTeam?->name, $row);
+    }
+
+    #[Test]
     public function tkIsWarnedWhenACorrectionCannotMoveTheWinnerOn(): void
     {
         self::service(CupDraw::class)->publish($this->fixture->category);

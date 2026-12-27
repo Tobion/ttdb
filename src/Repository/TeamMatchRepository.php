@@ -180,6 +180,29 @@ final class TeamMatchRepository extends ServiceEntityRepository
     }
 
     /**
+     * The number of rounds of every cup bracket.
+     *
+     * @return array<string, int> category id => rounds
+     */
+    public function countCupRounds(): array
+    {
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllKeyValue(
+                'SELECT category_id, MAX(cup_round) FROM team_match'
+                . ' WHERE category_id IS NOT NULL AND cup_round IS NOT NULL GROUP BY category_id',
+            );
+        $counts = [];
+
+        foreach (array_keys($rows) as $category) {
+            $counts[(string) $category] = (int) $rows[$category];
+        }
+
+        return $counts;
+    }
+
+    /**
      * Matches with a result scheduled in [from, to) (home page: results of the last days).
      *
      * @param list<Season> $seasons

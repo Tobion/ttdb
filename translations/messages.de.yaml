@@ -458,6 +458,7 @@ cup:
     open: offen
     winner_of: 'Sieger %round%'
     loser_of: 'Verlierer %round%'
+    origin_numbered: '%origin% %number%'
     no_date: Datum offen
     play_by: 'bis %date%'
     bye: Freilos

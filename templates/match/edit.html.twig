@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% import 'match/_macros.html.twig' as m %}
 
-{% block title %}{{ 'match.edit'|trans }} – {{ m.team_name(report.match.homeTeam) }} – {{ m.team_name(report.match.awayTeam) }} – {{ parent() }}{% endblock %}
+{% block title %}{{ 'match.edit'|trans }} – {{ m.side_name(report.match, 'home') }} – {{ m.side_name(report.match, 'away') }} – {{ parent() }}{% endblock %}
 
 {% block body %}
     {% set match = report.match %}
@@ -71,7 +71,7 @@
         <div class="lineups">
             {% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
                 <fieldset>
-                    <legend>{{ m.team_name(team) }}</legend>
+                    <legend>{{ m.side_name(match, side) }}</legend>
                     {% for position in positions[side] %}
                         {{
                             form_row(
@@ -144,9 +144,9 @@
                 <div class="live-result" role="status" aria-atomic="true" data-match-score-target="result" hidden>
                     <p class="live-result__teams">
                         <span class="visually-hidden">{{ 'match.live_result.title'|trans }}:</span>
-                        <span data-match-score-target="home">{{ m.team_name(match.homeTeam) }}</span>
+                        <span data-match-score-target="home">{{ m.side_name(match, 'home') }}</span>
                         <strong class="live-result__score" data-match-score-target="score"></strong>
-                        <span data-match-score-target="away">{{ m.team_name(match.awayTeam) }}</span>
+                        <span data-match-score-target="away">{{ m.side_name(match, 'away') }}</span>
                     </p>
                     <p class="hint" data-match-score-target="details"></p>
                 </div>

@@ -510,6 +510,8 @@ pairing:
     filter_scoresheet: Foto des Spielberichts
     competition: Wettbewerb
     group: Gruppe
+    group_or_round: Gruppe / Runde
+    cup_round: 'Cup %category% – %round%'
     team: Mannschaft (Heim oder Gast)
     home_team: Heim
     away_team: Gast

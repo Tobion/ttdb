@@ -226,6 +226,7 @@ final readonly class CupBracket
             $away = $earlier['match']?->awayTeam;
             $origins[] = new BracketOrigin(
                 t($label, ['%round%' => $previous['name']]),
+                $earlierSlot + 1,
                 null !== $home && null !== $away ? [$home, $away] : [],
             );
         }

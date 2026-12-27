@@ -21,6 +21,13 @@
     {{ team ? team.name : 'match.team_open'|trans }}
 {%- endmacro %}
 
+{# The team of a side ("home" or "away") of a match; not known yet in the cup: "Sieger Halbfinal 1", else "offen". #}
+{% macro side_name(match, side) -%}
+    {%- set team = side == 'home' ? match.homeTeam : match.awayTeam -%}
+    {%- set origin = team ? null : cup_open_team(match, side) -%}
+    {{- origin ? origin|trans : _self.team_name(team) -}}
+{%- endmacro %}
+
 {# "zurückgezogen" behind a withdrawn team: its open matches stay listed and count 0:10 (WR 13.3). #}
 {% macro withdrawn(team) -%}
     {% if team and team.withdrawnAt %} <span class="badge">{{ 'standings.withdrawn'|trans }}</span>{% endif %}

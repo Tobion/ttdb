@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 {% import 'match/_macros.html.twig' as m %}
 
-{% block title %}{{ (report.match.hasValidDate() ? 'match.reschedule.title' : 'match.date.title')|trans }} – {{ m.team_name(report.match.homeTeam) }} – {{ m.team_name(report.match.awayTeam) }} – {{ parent() }}{% endblock %}
+{% block title %}{{ (report.match.hasValidDate() ? 'match.reschedule.title' : 'match.date.title')|trans }} – {{ m.side_name(report.match, 'home') }} – {{ m.side_name(report.match, 'away') }} – {{ parent() }}{% endblock %}
 
 {% block body %}
     {% set match = report.match %}
