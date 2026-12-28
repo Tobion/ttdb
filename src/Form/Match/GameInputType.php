@@ -24,7 +24,7 @@ final class GameInputType extends AbstractType
                 'required' => false,
                 'attr' => [
                     'class' => 'set-input',
-                    // Digits with a point or comma, which set_score_controller.js turns into the colon or minus.
+                    // Digits with a point or comma: set_score_controller.js adds the colon and turns these into colon or minus.
                     'inputmode' => 'decimal',
                     'autocomplete' => 'off',
                     'size' => 5,
@@ -41,7 +41,7 @@ final class GameInputType extends AbstractType
                 'inputmode' => 'decimal',
                 'autocomplete' => 'off',
                 'size' => 4,
-                'data-action' => 'input->set-score#separate',
+                'data-action' => 'input->set-score#separateSets',
             ],
         ])->add('outcome', ChoiceType::class, [
             'label' => 'match.outcome',
