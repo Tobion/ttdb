@@ -392,6 +392,11 @@ final class MatchPageTest extends WebTestCase
             $form->filter('select[name="match_report[noShow]"][data-match-score-target="noShow"][data-action]'),
         );
         self::assertSelectorExists('.live-result[hidden] + button[type="submit"]');
+        // Number keypad on phones; its point or comma becomes the colon (set_score_controller.js).
+        self::assertCount(
+            60,
+            $form->filter('input.set-input[inputmode="decimal"][data-action^="input->set-score#separate"]'),
+        );
         self::assertCount(2, $score->filter('h1 [data-match-score-target="score"] > .scoreboard__number'));
         self::assertSelectorTextSame('[data-match-score-target="home"]', 'Heim 1');
 

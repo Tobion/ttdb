@@ -240,7 +240,8 @@ players) and **Sonstiges** ("Unbekannter Spieler", "Nicht angetreten"); the lice
 the right and can be typed to find a player. If the player who actually played cannot be found, the user selects
 **"Unbekannter Spieler"**; if nobody played at a position, **"Nicht angetreten"** (see 2.2.2). Then 10 rows with 5 set inputs each: **free text per set**
 in the form `11:5` (home:away; tolerant parsing of `11-5`, `11 5`, `11.5`, `11,5` so that mobile
-numeric keyboards without ":" work), validated per strict ITTF rules.
+numeric keyboards without ":" work), validated per strict ITTF rules. Phones show the decimal keypad (2026-12-28; there is
+no keypad with a colon): while typing, a point or comma becomes ":", at the start the "-" of the shorthand.
 **Shorthand**: only the loser's points with a sign – `5` → 11:5 (home won), `-5` → 5:11 (away won);
 from 10 on deuce applies (`10` → 12:10, `-13` → 13:15); `0`/`-0` → 11:0/0:11. JavaScript expands the
 shorthand when leaving the field (immediate feedback; treat the input as text so `-0` keeps its sign),

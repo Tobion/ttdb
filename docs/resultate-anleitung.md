@@ -33,8 +33,10 @@ der Heimmannschaft eine Erinnerung per E-Mail.
 4. **Sätze**: Pro Satz die Punkte, z. B. «11:5» – oder kurz nur die Punkte des Verlierers aus Sicht der
    Heimmannschaft: «5» = 11:5, «-5» = 5:11, «10» = 12:10. Sind die Satzpunkte nicht bekannt, wechsle mit
    **«Satzpunkte nicht bekannt? Satzresultat eintragen»** auf die Eingabe des Satzresultats (z. B. «3:1»).
-5. **«Spielbericht speichern»**: Neben dem Knopf steht laufend das Resultat aus deinen Eingaben (Spiele und Sätze) –
-   vergleiche es vor dem Speichern mit dem Matchblatt. Der Spielbericht ist sofort veröffentlicht; Tabelle, Spielerbilanzen und
+   Auf dem Handy erscheint die Zahlentastatur: Tippe Punkt oder Komma statt des Doppelpunkts («11.5» wird 11:5), am
+   Anfang statt des Minus («.5» wird -5, also 5:11).
+5. **«Spielbericht speichern»**: Oben neben den Mannschaften steht laufend das Resultat aus deinen Eingaben, beim
+   Knopf stehen die Sätze und die offenen Spiele – vergleiche es vor dem Speichern mit dem Matchblatt. Der Spielbericht ist sofort veröffentlicht; Tabelle, Spielerbilanzen und
    Elo werden gleich nachgeführt.
 
 Nach dem Speichern kannst du den Spielbericht **30 Minuten** lang noch ändern (Tippfehler). Danach korrigiert

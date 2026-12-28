@@ -24,10 +24,11 @@ final class GameInputType extends AbstractType
                 'required' => false,
                 'attr' => [
                     'class' => 'set-input',
-                    'inputmode' => 'text',
+                    // Digits with a point or comma, which set_score_controller.js turns into the colon or minus.
+                    'inputmode' => 'decimal',
                     'autocomplete' => 'off',
                     'size' => 5,
-                    'data-action' => 'blur->set-score#expand',
+                    'data-action' => 'input->set-score#separate blur->set-score#expand',
                 ],
             ]);
         }
@@ -35,7 +36,13 @@ final class GameInputType extends AbstractType
         $builder->add('setScore', TextType::class, [
             'label' => 'match.set_score_only',
             'required' => false,
-            'attr' => ['class' => 'set-input', 'autocomplete' => 'off', 'size' => 4],
+            'attr' => [
+                'class' => 'set-input',
+                'inputmode' => 'decimal',
+                'autocomplete' => 'off',
+                'size' => 4,
+                'data-action' => 'input->set-score#separate',
+            ],
         ])->add('outcome', ChoiceType::class, [
             'label' => 'match.outcome',
             'choices' => [
