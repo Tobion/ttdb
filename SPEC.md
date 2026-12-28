@@ -245,10 +245,10 @@ numeric keyboards without ":" work), validated per strict ITTF rules.
 from 10 on deuce applies (`10` → 12:10, `-13` → 13:15); `0`/`-0` → 11:0/0:11. JavaScript expands the
 shorthand when leaving the field (immediate feedback; treat the input as text so `-0` keeps its sign),
 and the backend parser accepts the shorthand as well (works without JavaScript; one tested set of rules); or only the set score per game (e.g. `3:1`)
-when ball points are not known; or "w.o." per game. **Live result** beside «Spielbericht speichern» (2026-12-27): games and
-sets won with the values entered so far, as a confirmation before saving; only complete, valid games count, the number of
-open games and the games to check are shown with it (a preview in the browser, the server calculates the stored
-result). **First names** of the selected players below the label of each game («A-X», «Tobias – Karl»; 2026-12-27), so it is
+when ball points are not known; or "w.o." per game. **Live result** (2026-12-27/28) with the values entered so far, as a
+confirmation before saving: the title with the two teams stays visible while scrolling and shows the games won (a changed
+number rolls like on a scoreboard); beside «Spielbericht speichern» are the sets, the number of open games and the games to
+check. Only complete, valid games count (a preview in the browser, the server calculates the stored result). **First names** of the selected players below the label of each game («A-X», «Tobias – Karl»; 2026-12-27), so it is
 clear who plays whom. **Covered lineups** (decided 2026-12-27): with one device for both teams, the team that chooses first
 can cover its players («Aufstellung verdecken») until the other team has chosen too, then «Aufdecken» (a deliberate tap,
 not automatic; earlier only after a confirmation). The doubles are covered on their own («Doppel verdecken»), as they are

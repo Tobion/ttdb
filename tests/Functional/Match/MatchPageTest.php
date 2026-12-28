@@ -374,16 +374,17 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
-    public function theFormHasTheLiveResultBesideTheSaveButton(): void
+    public function theFormHasTheLiveResultInTheTitleAndBesideTheSaveButton(): void
     {
         $this->client->loginUser($this->fixture->reporter());
         $crawler = $this->client->request('GET', $this->url('/edit'));
 
         // Filled in and shown by match_score_controller.js.
         $form = $crawler->filter('form[name="match_report"]');
-        self::assertStringContainsString('match-score', (string) $form->attr('data-controller'));
-        self::assertSame('3', $form->attr('data-match-score-sets-to-win-value'));
-        self::assertSame('Sätze %sets%', $form->attr('data-match-score-sets-text-value'));
+        $score = $crawler->filter('[data-controller="match-score"]');
+        self::assertSame('3', $score->attr('data-match-score-sets-to-win-value'));
+        self::assertSame('Sätze %sets%', $score->attr('data-match-score-sets-text-value'));
+        self::assertCount(1, $score->filter('form[name="match_report"]'), 'title and form in the same controller');
         self::assertCount(10, $form->filter('tr[data-match-score-target="game"]'));
         self::assertSame('A-X', $form->filter('tr[data-match-score-target="game"]')->attr('data-label'));
         self::assertCount(
@@ -391,6 +392,7 @@ final class MatchPageTest extends WebTestCase
             $form->filter('select[name="match_report[noShow]"][data-match-score-target="noShow"][data-action]'),
         );
         self::assertSelectorExists('.live-result[hidden] + button[type="submit"]');
+        self::assertCount(2, $score->filter('h1 [data-match-score-target="score"] > .scoreboard__number'));
         self::assertSelectorTextSame('[data-match-score-target="home"]', 'Heim 1');
 
         // Singles and doubles of both sides can be covered (lineup_cover_controller.js); without JavaScript they never are.

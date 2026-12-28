@@ -961,6 +961,51 @@
     }
 
     /* "Noch kein Resultat erfasst." is not part of the date and venue above it. */
+    /* The report form: the title stays at the top while scrolling, with the live result (match_score_controller.js). */
+    .match-header:has(> .scoreboard--live) {
+        /* Sticks within the whole form instead of the header only. */
+        display: contents;
+    }
+
+    .scoreboard--live {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 5;
+        margin-block: var(--space-2);
+        padding-block: var(--space-2);
+        background: var(--color-bg);
+
+        &.is-stuck {
+            box-shadow: 0 1px 0 var(--color-border);
+        }
+
+        @media (width < 40rem) {
+            font-size: 1.125rem;
+        }
+    }
+
+    /* Focused fields and jumps end below it. */
+    html:has(.scoreboard--live) {
+        scroll-padding-block-start: 5.5rem;
+    }
+
+    /* Rolls to a new number; the old one lies over it on its way out. */
+    .scoreboard__number {
+        position: relative;
+        display: inline-block;
+        overflow-y: clip;
+
+        > span {
+            display: inline-block;
+        }
+
+        > [aria-hidden] {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-start: 0;
+        }
+    }
+
     .match-header + p {
         margin-block-start: var(--space-4);
     }
@@ -1071,7 +1116,7 @@
     /* Lineup covered until the other team has chosen (lineup_cover_controller.js) */
     .lineup-part {
         display: grid;
-        scroll-margin-block-start: var(--space-8);
+        scroll-margin-block-start: var(--space-2);
 
         /* The covered box lies over the fields: the form doesn't jump when covering or revealing. */
         > * {
@@ -1176,25 +1221,9 @@
         }
     }
 
-    .live-result p {
+    .live-result {
         margin: 0;
-    }
-
-    .live-result__teams {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 0 var(--space-3);
-    }
-
-    .live-result__score {
-        font-size: 1.5rem;
-        line-height: 1.25;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .live-result__winner {
-        font-weight: 700;
+        color: var(--color-text-muted);
     }
 
     .match-form label {

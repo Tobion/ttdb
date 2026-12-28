@@ -5,7 +5,16 @@
 
 {% block body %}
     {% set match = report.match %}
-    {% include 'match/_header.html.twig' %}
+    {# Around the title and the form: the title shows the live result of the form and stays visible until its end. #}
+    <div
+        data-controller="match-score"
+        data-match-score-sets-to-win-value="{{ constant('App\\Domain\\Match\\MatchFormat::SETS_TO_WIN') }}"
+        data-match-score-sets-text-value="{{ 'match.live_result.sets'|trans }}"
+        data-match-score-open-text-value="{{ 'match.live_result.open'|trans }}"
+        data-match-score-check-text-value="{{ 'match.live_result.check'|trans }}"
+        data-match-score-forfeit-text-value="{{ 'match.live_result.forfeit'|trans }}"
+    >
+    {% include 'match/_header.html.twig' with {live: true} %}
 
     {% if prefill %}
         <section class="alert scoresheet-result" role="status">
@@ -40,15 +49,10 @@
                 attr: {
                     class: 'match-form',
                     novalidate: 'novalidate',
-                    'data-controller': 'set-score match-outcome form-draft offline match-score lineup-cover game-players',
+                    'data-controller': 'set-score match-outcome form-draft offline lineup-cover game-players',
                     'data-lineup-cover-reveal-text-value': 'match.cover.reveal'|trans,
                     'data-lineup-cover-reveal-early-text-value': 'match.cover.reveal_early'|trans,
                     'data-lineup-cover-confirm-text-value': 'match.cover.confirm'|trans,
-                    'data-match-score-sets-to-win-value': constant('App\\Domain\\Match\\MatchFormat::SETS_TO_WIN'),
-                    'data-match-score-sets-text-value': 'match.live_result.sets'|trans,
-                    'data-match-score-open-text-value': 'match.live_result.open'|trans,
-                    'data-match-score-check-text-value': 'match.live_result.check'|trans,
-                    'data-match-score-forfeit-text-value': 'match.live_result.forfeit'|trans,
                     'data-form-draft-key-value': 'match_report:' ~ match.id,
                     'data-form-draft-prefilled-value': prefill ? 'true' : 'false',
                     'data-form-draft-submitted-value': app.request.method == 'POST' ? 'true' : 'false',
@@ -171,20 +175,16 @@
             </div>
             {{ form_rest(form) }}
             <div class="save-result">
-                {# The result of the values entered so far, to confirm it before saving (match_score_controller.js). #}
-                <div class="live-result" role="status" aria-atomic="true" data-match-score-target="result" hidden>
-                    <p class="live-result__teams">
-                        <span class="visually-hidden">{{ 'match.live_result.title'|trans }}:</span>
-                        <span data-match-score-target="home">{{ m.side_name(match, 'home') }}</span>
-                        <strong class="live-result__score" data-match-score-target="score"></strong>
-                        <span data-match-score-target="away">{{ m.side_name(match, 'away') }}</span>
-                    </p>
-                    <p class="hint" data-match-score-target="details"></p>
-                </div>
+                {# Sets and open games of the values entered so far; the games are in the title (match_score_controller.js). #}
+                <p class="live-result" role="status" aria-atomic="true" data-match-score-target="result" hidden>
+                    <span class="visually-hidden">{{ 'match.live_result.title'|trans }} <span data-match-score-target="spoken"></span>,</span>
+                    <span data-match-score-target="details"></span>
+                </p>
                 <button type="submit" class="button">{{ 'match.save_report'|trans }}</button>
             </div>
         </div>
     {{ form_end(form) }}
+    </div>
 
     <p><a href="{{ path('app_match_show', {id: match.id}) }}">{{ 'match.back'|trans }}</a></p>
 {% endblock %}

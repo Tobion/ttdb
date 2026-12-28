@@ -21,15 +21,27 @@
         set winner = match.hasResult() and match.homeGames != match.awayGames
             ? (match.homeGames > match.awayGames ? 'home' : 'away')
     %}
-    <h1 class="scoreboard">
-        <span class="scoreboard__team scoreboard__team--home{{ winner == 'home' ? ' scoreboard__team--winner' }}">{{ match.homeTeam ? m.team_link(match.homeTeam) : m.side_name(match, 'home') }}{{ m.withdrawn(match.homeTeam) }}</span>
-        {% if match.hasResult() %}
-            <span class="scoreboard__score">{{ match.homeGames }}<span aria-hidden="true">:</span><span class="visually-hidden"> {{ 'match.score_separator'|trans }} </span>{{ match.awayGames }}</span>
-        {% else %}
-            <span class="scoreboard__score scoreboard__score--open"><span aria-hidden="true">–:–</span><span class="visually-hidden"> {{ 'match.versus'|trans }} </span></span>
-        {% endif %}
-        <span class="scoreboard__team scoreboard__team--away{{ winner == 'away' ? ' scoreboard__team--winner' }}">{{ match.awayTeam ? m.team_link(match.awayTeam) : m.side_name(match, 'away') }}{{ m.withdrawn(match.awayTeam) }}</span>
-    </h1>
+    {% if live|default(false) %}
+        {#
+            The report form: stays visible while scrolling, with the live result (match_score_controller.js). No links
+            on the names: a tap on the bar would leave the form.
+        #}
+        <h1 class="scoreboard scoreboard--live" data-match-score-target="scoreboard">
+            <span class="scoreboard__team scoreboard__team--home{{ winner == 'home' ? ' scoreboard__team--winner' }}" data-match-score-target="home">{{ m.side_name(match, 'home') }}{{ m.withdrawn(match.homeTeam) }}</span>
+            <span class="scoreboard__score{{ match.hasResult() ? '' : ' scoreboard__score--open' }}" data-match-score-target="score"><span class="scoreboard__number"><span>{{ match.hasResult() ? match.homeGames : '–' }}</span></span><span aria-hidden="true">:</span><span class="visually-hidden"> {{ 'match.score_separator'|trans }} </span><span class="scoreboard__number"><span>{{ match.hasResult() ? match.awayGames : '–' }}</span></span></span>
+            <span class="scoreboard__team scoreboard__team--away{{ winner == 'away' ? ' scoreboard__team--winner' }}" data-match-score-target="away">{{ m.side_name(match, 'away') }}{{ m.withdrawn(match.awayTeam) }}</span>
+        </h1>
+    {% else %}
+        <h1 class="scoreboard">
+            <span class="scoreboard__team scoreboard__team--home{{ winner == 'home' ? ' scoreboard__team--winner' }}">{{ match.homeTeam ? m.team_link(match.homeTeam) : m.side_name(match, 'home') }}{{ m.withdrawn(match.homeTeam) }}</span>
+            {% if match.hasResult() %}
+                <span class="scoreboard__score">{{ match.homeGames }}<span aria-hidden="true">:</span><span class="visually-hidden"> {{ 'match.score_separator'|trans }} </span>{{ match.awayGames }}</span>
+            {% else %}
+                <span class="scoreboard__score scoreboard__score--open"><span aria-hidden="true">–:–</span><span class="visually-hidden"> {{ 'match.versus'|trans }} </span></span>
+            {% endif %}
+            <span class="scoreboard__team scoreboard__team--away{{ winner == 'away' ? ' scoreboard__team--winner' }}">{{ match.awayTeam ? m.team_link(match.awayTeam) : m.side_name(match, 'away') }}{{ m.withdrawn(match.awayTeam) }}</span>
+        </h1>
+    {% endif %}
     <p class="match-meta">
         {% if match.status.value not in ['scheduled', 'played'] %}<span class="badge badge--{{ match.status.value }}">{{ ('match.state.' ~ match.status.value)|trans }}</span>{% endif %}
         {% if match.forfeit %}<span>{{ ('match.forfeit.' ~ match.forfeit.value)|trans }}</span>{% endif %}
