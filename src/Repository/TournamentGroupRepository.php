@@ -7,11 +7,13 @@ namespace App\Repository;
 use App\Entity\Category;
 use App\Entity\Competition;
 use App\Entity\Person;
+use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use App\Entity\TournamentEntry;
 use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupEntry;
 use App\Entity\TournamentRound;
+use App\Form\Schedule\ScheduleFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
@@ -109,36 +111,93 @@ final class TournamentGroupRepository extends ServiceEntityRepository
             return [];
         }
 
-        $groups = self::resultsOf(
-            $this
-                ->createQueryBuilder('g')
-                ->join('g.round', 'r')
-                ->join('r.competition', 'c')
-                ->join('c.season', 's')
-                ->join('s.region', 'region')
-                ->join('g.category', 'cat')
-                ->leftJoin('g.entries', 'ge')
-                ->leftJoin('ge.entry', 'e')
-                ->leftJoin('e.player', 'p')
-                ->leftJoin('p.person', 'person')
-                ->addSelect('r', 'c', 's', 'region', 'cat', 'ge', 'e', 'p', 'person')
-                ->andWhere('c.season IN (:seasons)')
-                ->andWhere('g.publishedAt IS NOT NULL')
-                ->andWhere('g.scheduledAt < :to')
-                ->andWhere('g.scheduledAt >= :from OR g.games IS EMPTY')
-                ->setParameter('seasons', $seasons)
-                ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
-                ->setParameter('to', $to, Types::DATETIMETZ_IMMUTABLE)
-                ->orderBy('g.scheduledAt', SortDirection::Ascending)
-                ->addOrderBy('g.name', SortDirection::Ascending)
-                ->getQuery()
-                ->getResult(),
-            TournamentGroup::class,
-        );
-
+        $query = $this
+            ->listQuery()
+            ->andWhere('c.season IN (:seasons)')
+            ->andWhere('g.scheduledAt < :to')
+            ->andWhere('g.scheduledAt >= :from OR g.games IS EMPTY')
+            ->setParameter('seasons', $seasons)
+            ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATETIMETZ_IMMUTABLE)
+            ->getQuery();
+        $groups = self::resultsOf($query->getResult(), TournamentGroup::class);
         $this->loadGames($groups);
 
         return $groups;
+    }
+
+    /**
+     * Published groups for the season schedule, with their players and games. The club filter finds the groups
+     * with a player registered for the club in the season; teams don't play in tournaments.
+     *
+     * @return list<TournamentGroup> by date
+     */
+    public function findForSchedule(Season $season, ScheduleFilter $filter): array
+    {
+        if (null !== $filter->team) {
+            return [];
+        }
+
+        $builder = $this->listQuery()->andWhere('c.season = :season')->setParameter('season', $season);
+
+        if (null !== $filter->club) {
+            // A subquery: the group keeps its other players.
+            $builder->andWhere(
+                'EXISTS (SELECT 1 FROM '
+                . TournamentGroupEntry::class
+                . ' cge JOIN cge.entry ce JOIN '
+                . PlayerRegistration::class
+                . ' reg WITH reg.player = ce.player'
+                . ' WHERE cge.group = g AND reg.season = :season AND reg.club = :club)',
+            )->setParameter('club', $filter->club);
+        }
+
+        if (null !== $filter->category) {
+            $builder->andWhere('g.category = :category')->setParameter('category', $filter->category);
+        }
+
+        if (null !== $filter->from) {
+            $builder->andWhere('g.scheduledAt >= :from')->setParameter(
+                'from',
+                $filter->from->setTime(0, 0),
+                Types::DATETIMETZ_IMMUTABLE,
+            );
+        }
+
+        if (null !== $filter->to) {
+            $builder->andWhere('g.scheduledAt < :to')->setParameter(
+                'to',
+                $filter->to->setTime(0, 0)->modify('+1 day'),
+                Types::DATETIMETZ_IMMUTABLE,
+            );
+        }
+
+        $groups = self::resultsOf($builder->getQuery()->getResult(), TournamentGroup::class);
+        $this->loadGames($groups);
+
+        return $groups;
+    }
+
+    /**
+     * Published groups with everything a match list shows except the games (see loadGames()), by date.
+     */
+    private function listQuery(): QueryBuilder
+    {
+        return $this
+            ->createQueryBuilder('g')
+            ->join('g.round', 'r')
+            ->join('r.competition', 'c')
+            ->join('c.season', 's')
+            ->join('s.region', 'region')
+            ->join('g.category', 'cat')
+            ->leftJoin('g.entries', 'ge')
+            ->leftJoin('ge.entry', 'e')
+            ->leftJoin('e.player', 'p')
+            ->leftJoin('p.person', 'person')
+            ->addSelect('r', 'c', 's', 'region', 'cat', 'ge', 'e', 'p', 'person')
+            ->andWhere('g.publishedAt IS NOT NULL')
+            ->orderBy('g.scheduledAt', SortDirection::Ascending)
+            ->addOrderBy('g.name', SortDirection::Ascending);
     }
 
     private function withoutResultsInCurrentSeasons(): QueryBuilder

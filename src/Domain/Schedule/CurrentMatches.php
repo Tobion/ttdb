@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Schedule;
 
-use App\Domain\Tournament\GroupStanding;
-use App\Domain\Tournament\TournamentScoring;
 use App\Entity\Season;
-use App\Entity\TeamMatch;
-use App\Entity\TournamentGroup;
 use App\Repository\TeamMatchRepository;
 use App\Repository\TournamentGroupRepository;
 use Psr\Clock\ClockInterface;
@@ -24,7 +20,7 @@ final readonly class CurrentMatches
     public function __construct(
         private TeamMatchRepository $matches,
         private TournamentGroupRepository $groups,
-        private TournamentScoring $scoring,
+        private MatchListItems $items,
         private ClockInterface $clock,
     ) {}
 
@@ -39,7 +35,7 @@ final readonly class CurrentMatches
         $groups = ['results' => [], 'awaiting' => [], 'upcoming' => []];
 
         foreach ($this->groups->findForOverview($seasons, $from, $to) as $group) {
-            $item = $this->item($group);
+            $item = $this->items->ofGroup($group);
             $groups[match (true) {
                 $item->scheduledAt >= $now => 'upcoming',
                 $item->hasResult() => 'results',
@@ -48,63 +44,12 @@ final readonly class CurrentMatches
         }
 
         return new CurrentMatchLists(
-            array_reverse(self::byDate([
+            array_reverse(MatchListItems::byDate([
                 ...$this->matches->findResultsBetween($seasons, $from, $now),
                 ...$groups['results'],
             ])),
-            self::byDate([...$this->matches->findAwaitingResult($seasons, $now), ...$groups['awaiting']]),
-            self::byDate([...$this->matches->findOpenBetween($seasons, $now, $to), ...$groups['upcoming']]),
+            MatchListItems::byDate([...$this->matches->findAwaitingResult($seasons, $now), ...$groups['awaiting']]),
+            MatchListItems::byDate([...$this->matches->findOpenBetween($seasons, $now, $to), ...$groups['upcoming']]),
         );
-    }
-
-    private function item(TournamentGroup $group): GroupListItem
-    {
-        $scheduledAt = $group->scheduledAt ?? throw new \LogicException('Only scheduled groups are listed.');
-        $winners = [];
-
-        if (!$group->games->isEmpty()) {
-            $first = array_map(
-                static fn(GroupStanding $standing): string => $standing->entry,
-                array_filter($this->scoring->groupTable($group), static fn(GroupStanding $s): bool => 1 === $s->rank),
-            );
-
-            foreach ($group->byPosition() as $membership) {
-                if (!in_array($membership->entry->id->toRfc4122(), $first, strict: true)) {
-                    continue;
-                }
-
-                $winners[] = $membership->entry;
-            }
-        }
-
-        return new GroupListItem(
-            $group,
-            $scheduledAt,
-            $group->byPosition(),
-            $winners,
-            TournamentScoring::isComplete($group),
-        );
-    }
-
-    /**
-     * @param list<TeamMatch|GroupListItem> $items all scheduled
-     *
-     * @return list<TeamMatch|GroupListItem> oldest first
-     */
-    private static function byDate(array $items): array
-    {
-        usort(
-            $items,
-            static fn(TeamMatch|GroupListItem $a, TeamMatch|GroupListItem $b): int => (
-                self::dateOf($a) <=> self::dateOf($b)
-            ),
-        );
-
-        return $items;
-    }
-
-    private static function dateOf(TeamMatch|GroupListItem $item): \DateTimeImmutable
-    {
-        return $item->scheduledAt ?? throw new \LogicException('The lists only hold scheduled matches.');
     }
 }

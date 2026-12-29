@@ -1,4 +1,4 @@
-{# Match list: "matches" (list of TeamMatch, on the home page also GroupListItem: a tournament group); "empty" (optional): the message without matches; "show_group" adds the category/group column, "show_region" the region's short name in it (matches of several regions); the winner in bold. #}
+{# Match list: "matches" (list of TeamMatch, on the home page and the season schedule also GroupListItem: a tournament group); "empty" (optional): the message without matches; "show_group" adds the category/group column, "show_region" the region's short name in it (matches of several regions); the winner in bold. #}
 {% import 'match/_macros.html.twig' as m %}
 {% if matches is empty %}
     <p class="hint">{{ (empty|default('schedule.no_matches'))|trans }}</p>

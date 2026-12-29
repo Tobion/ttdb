@@ -20,6 +20,7 @@ use App\Factory\ClassificationFactory;
 use App\Factory\VenueFactory;
 use App\Repository\TournamentEntryRepository;
 use App\Repository\TournamentGroupRepository;
+use App\Tests\Functional\Match\MatchFixture;
 use App\Tests\Support\NoMissingTranslationsTrait;
 use App\Tests\Support\TournamentFixture;
 use Doctrine\ORM\EntityManagerInterface;
@@ -670,6 +671,87 @@ final class TournamentPagesTest extends WebTestCase
         self::mockTime('2027-09-11 10:00');
         $this->client->request('GET', '/');
         self::assertSelectorTextNotContains('main', 'Gruppe A');
+    }
+
+    #[Test]
+    public function theSeasonScheduleListsAndFiltersTheGroups(): void
+    {
+        // A cup match on 7 September with teams of other clubs.
+        $match = new MatchFixture(cup: true, season: $this->fixture->season)->match;
+        $this->registerAll();
+        $entityManager = $this->service(EntityManagerInterface::class);
+        $groups = [];
+
+        // Category 1: Alpha 1, Alpha 2, Beta 1 … (from 5); category 2: Beta 3 only (3–4).
+        foreach ([1 => '2027-09-03 19:30', 2 => '2027-09-10 23:30'] as $number => $date) {
+            $category = $this->fixture->categories[$number];
+            $group = new TournamentGroup($this->fixture->rounds[1], $category, 'Gruppe ' . $number);
+
+            foreach ($this->service(TournamentEntryRepository::class)->findWithPlayers(
+                $this->fixture->tournament,
+                $category,
+            ) as $entry) {
+                $group->add($entry);
+            }
+
+            $group->schedule(new \DateTimeImmutable($date), null, null);
+            $group->publish(new \DateTimeImmutable('2027-09-01'));
+            $entityManager->persist($group);
+            $groups[$number] = $group;
+        }
+
+        $draft = new TournamentGroup($this->fixture->rounds[1], $this->fixture->categories[1], 'Entwurf');
+        $draft->schedule(new \DateTimeImmutable('2027-09-04 19:30'), null, null);
+        $entityManager->persist($draft);
+        $groups[1]->recordGame(1, 1, 2, GameResult::fromSetCount(3, 1, 3));
+        $entityManager->flush();
+        $winner = $groups[1]->atPosition(1)->player->person->lastName;
+        $first = 'Ranglistenturnier 1. Runde, Kategorie 1 – Gruppe 1';
+        $second = 'Ranglistenturnier 1. Runde, Kategorie 2 – Gruppe 2';
+
+        // By date among the matches, drafts not.
+        $this->client->enableProfiler();
+        $all = $this->scheduledGroups([]);
+        self::assertNoMissingTranslations($this->client);
+        self::assertCount(3, $all);
+        self::assertSame([$first, $second], [$all[0], $all[2]]);
+        self::assertSelectorTextContains(
+            'table.match-list tbody tr:first-child td:last-child',
+            'Sieger: ' . $winner . ' (vorläufig)',
+        );
+
+        $category = $this->fixture->categories[1]->id->toRfc4122();
+        self::assertSame([$first], $this->scheduledGroups(['category' => $category]));
+        // The end date is included.
+        self::assertSame([$second], $this->scheduledGroups(['from' => '2027-09-10', 'to' => '2027-09-10']));
+        self::assertSame([$first], $this->scheduledGroups(['to' => '2027-09-03']));
+
+        // Clubs without a team can be chosen; the group keeps the other clubs' players.
+        self::assertSame([$first], $this->scheduledGroups(['club' => 'alpha']));
+        self::assertSelectorTextContains('table.match-list tbody', 'Beta');
+        self::assertSame([$first, $second], $this->scheduledGroups(['club' => 'beta']));
+
+        // Teams don't play in tournaments: only the cup match.
+        self::assertSame([$all[1]], $this->scheduledGroups(['team' => $match->homeTeam?->id->toRfc4122()]));
+    }
+
+    /**
+     * @param array<string, ?string> $filter
+     *
+     * @return list<string> the group column of the season schedule
+     */
+    private function scheduledGroups(array $filter): array
+    {
+        $crawler = $this->client->request(
+            'GET',
+            '/season/' . $this->fixture->season->slug . '/schedule',
+            array_filter($filter),
+        );
+        self::assertResponseIsSuccessful();
+
+        return array_values($crawler
+            ->filter('table.match-list tbody tr td:nth-child(2)')
+            ->each(static fn(Crawler $cell): string => $cell->text()));
     }
 
     #[Test]

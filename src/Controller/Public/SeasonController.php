@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Public;
 
+use App\Domain\Schedule\SeasonSchedule;
 use App\Domain\Season\SeasonSwitch;
 use App\Entity\Season;
 use App\Form\Schedule\ScheduleFilter;
@@ -12,7 +13,6 @@ use App\Query\SeasonOverviewQuery;
 use App\Query\SeasonWinners;
 use App\Repository\CompetitionRepository;
 use App\Repository\SeasonRepository;
-use App\Repository\TeamMatchRepository;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -30,7 +30,7 @@ final class SeasonController extends AbstractController
     public function __construct(
         private readonly SeasonRepository $seasons,
         private readonly CompetitionRepository $competitions,
-        private readonly TeamMatchRepository $matches,
+        private readonly SeasonSchedule $schedule,
         private readonly FormFactoryInterface $formFactory,
         private readonly SeasonSwitch $switch,
         private readonly SeasonOverviewQuery $overview,
@@ -88,7 +88,7 @@ final class SeasonController extends AbstractController
             [
                 'season' => $season,
                 'form' => $form,
-                'matches' => $valid ? $this->matches->findForSchedule($season, $filter) : [],
+                'matches' => $valid ? $this->schedule->of($season, $filter) : [],
             ],
             new Response(status: $valid ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY),
         );

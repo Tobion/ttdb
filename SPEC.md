@@ -1124,7 +1124,8 @@ contact email. The admin's account list shows the contact email where it differs
    - **No match numbers**: matches are identified by UUID and listed by date.
    - TK can regenerate before publishing; after publishing changes are edits (with history).
 5. **Schedule page** across all groups and the cup: matches by date, filters by club, team,
-   category, date range ("diese Woche"). **iCal feeds** (`.ics`) per team and per club so players can
+   category, date range ("diese Woche"). Published tournament groups are listed too, as on the home page (the
+   club filter finds the groups with one of the club's registered players). **iCal feeds** (`.ics`) per team and per club so players can
    subscribe in their calendar (updates on rescheduling).
 6. No PDF generation in v1 for league and cup (match sheets, reports); tournament groups have a sheet to print (§2.3).
 7. **Go-live** with season **2027/28**, including the **legacy seasons 2024/25–2026/27** imported from SQL
@@ -1163,7 +1164,7 @@ Slugs: lowercase ASCII, umlauts transliterated (`ü` → `ue`), e.g. region `zh`
 | `/match/{uuid}/dates` | Agree on the date of a match (league and cup) – propose, answer, enter an agreed date (only without a date), ask for a reschedule (players, captains and club admins of the two teams, TK; anonymous: login first, then back here) |
 | `/team/{uuid}` | League team (no slug, decided 2026-12-13 – a season can have several leagues with the same clubs' teams, e.g. Bern's seniors «RUAG Thun S1»): schedule/results, captain, player usage (Stammspieler and Ersatzspieler with matches and singles score, doubles pairs with score), iCal link |
 | `/club/{club-slug}` | Club (not season-scoped): club admins (contacts), **venues inline** (address, weekday, hall times, start time, map link; anchor `#venue-{id}` used by match pages – venues have no slug, decided 2026-12-13), iCal link. Season-dependent data – **teams and players** – defaults to the current season with a **season selector** (`?season=zh-2026-27`; only seasons of the club's region), same as the player page. Contacts if logged in. |
-| `/season/{season}/schedule` | Schedule across all groups/cup with filters (`?club=…&team=…&from=…&to=…`) |
+| `/season/{season}/schedule` | Schedule across all groups, cup and tournament groups with filters (`?club=…&team=…&category=…&from=…&to=…`) |
 | `/season/{season}/players` | Player list (filter by club, search), classification – **later** (not in M9) |
 | `/player/{uuid}` | Player page: teams, games list; defaults to the current season with a season selector (`?season=…`) |
 | `/contact` | Contact page with imprint: the TK's Markdown text "Kontakt & Impressum" (§2.7), linked in the footer |

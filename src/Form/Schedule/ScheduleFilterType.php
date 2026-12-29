@@ -6,8 +6,10 @@ namespace App\Form\Schedule;
 
 use App\Entity\Category;
 use App\Entity\Club;
+use App\Entity\PlayerRegistration;
 use App\Entity\Season;
 use App\Entity\Team;
+use App\Entity\TournamentEntry;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Override;
@@ -37,12 +39,19 @@ final class ScheduleFilterType extends AbstractType
             'choice_value' => 'slug',
             'placeholder' => 'schedule.all',
             'required' => false,
+            // Clubs with a team or a tournament player in the season.
             'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository
                 ->createQueryBuilder('club')
                 ->andWhere(
                     'EXISTS (SELECT 1 FROM '
                     . Team::class
-                    . ' t JOIN t.competition c WHERE t.club = club AND c.season = :season)',
+                    . ' t JOIN t.competition c WHERE t.club = club AND c.season = :season)'
+                    . ' OR EXISTS (SELECT 1 FROM '
+                    . PlayerRegistration::class
+                    . ' reg JOIN '
+                    . TournamentEntry::class
+                    . ' e WITH e.player = reg.player JOIN e.competition ec'
+                    . ' WHERE reg.club = club AND reg.season = :season AND ec.season = :season)',
                 )
                 ->setParameter('season', $season)
                 ->orderBy('club.shortName'),

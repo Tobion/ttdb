@@ -9,8 +9,8 @@ use App\Entity\TournamentGroup;
 use App\Entity\TournamentGroupEntry;
 
 /**
- * A tournament group as a row of a match list (home page): its players and – once games are entered – the
- * first place, provisional until all games are entered.
+ * A tournament group as a row of a match list (home page, season schedule): its players and – once games
+ * are entered – the first place, provisional until all games are entered.
  */
 final readonly class GroupListItem
 {
