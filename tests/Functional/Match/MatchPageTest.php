@@ -399,6 +399,12 @@ final class MatchPageTest extends WebTestCase
         );
         self::assertCount(2, $score->filter('h1 [data-match-score-target="score"] > .scoreboard__number'));
         self::assertSelectorTextSame('[data-match-score-target="home"]', 'Heim 1');
+        self::assertStringStartsWith('Heim 1 – Gast 1 – ', $crawler->filter('head > title')->text());
+        // The keyboard of phones does not push the title out of view.
+        self::assertSame(
+            'width=device-width, initial-scale=1, interactive-widget=resizes-content',
+            $crawler->filter('meta[name="viewport"]')->attr('content'),
+        );
 
         // Singles and doubles of both sides can be covered (lineup_cover_controller.js); without JavaScript they never are.
         self::assertSame(

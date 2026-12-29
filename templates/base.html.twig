@@ -2,7 +2,7 @@
 <html lang="de-CH">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1{% block viewport_options %}{% endblock %}">
         <meta name="color-scheme" content="light dark">
         {# Content Security Policy: Turbo gives the scripts it inserts this nonce. #}
         <meta name="csp-nonce" content="{{ csp_nonce('script') }}">

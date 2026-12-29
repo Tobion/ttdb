@@ -1,7 +1,10 @@
 {% extends 'base.html.twig' %}
 {% import 'match/_macros.html.twig' as m %}
 
-{% block title %}{{ 'match.edit'|trans }} – {{ m.side_name(report.match, 'home') }} – {{ m.side_name(report.match, 'away') }} – {{ parent() }}{% endblock %}
+{# The keyboard of phones makes the page smaller instead of covering it: the title with the live score stays visible. #}
+{% block viewport_options %}, interactive-widget=resizes-content{% endblock %}
+
+{% block title %}{{ m.side_name(report.match, 'home') }} – {{ m.side_name(report.match, 'away') }} – {{ parent() }}{% endblock %}
 
 {% block body %}
     {% set match = report.match %}
