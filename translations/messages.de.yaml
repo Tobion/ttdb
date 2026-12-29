@@ -405,6 +405,18 @@ match:
         reveal_early: Trotzdem aufdecken
         confirm: Die andere Mannschaft hat noch nicht gewählt. Trotzdem aufdecken?
         choose_doubles: Doppel wählen
+    score_pad:
+        help: 'Tippe auf ein Spiel und wähle das Resultat des nächsten Satzes. Zum Korrigieren auf den Satz tippen.'
+        use: Resultate antippen statt mit der Tastatur eingeben
+        title: Resultat des Satzes
+        side: 'Satz für %name%'
+        more: 'ab %score%'
+        less: 'bis %score%'
+        clear: Satz leeren
+        cleared: geleert
+        keyboard: Tastatur
+        close: Schliessen
+        undo: Rückgängig
     live_result:
         title: Resultat
         sets: 'Sätze %sets%'

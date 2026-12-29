@@ -1,10 +1,13 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * First names of the players below the label of every game in the match report form (SPEC §2.2.1): "A-X" with
+ * First names of the players beside the label of every game in the match report form (SPEC §2.2.1): "A-X" with
  * "Tobias – Karl", as soon as one of them is selected in the lineup; "?" for a player not selected yet or covered
  * (lineup_cover_controller.js). The names come
  * from the options' data-first-name. Nothing is shown without JavaScript.
+ *
+ * The names of each side are also kept in data-home-name and data-away-name, empty until all of them are known, for the
+ * score pad (score_pad_controller.js).
  *
  * Target "names": data-home and data-away with the player fields of the side, e.g. "[lineup][A]", separated by spaces.
  */
@@ -30,9 +33,15 @@ export default class extends Controller {
                 fields.split(' ').map((field) => this.firstName(field)),
             );
 
-            // Zero-width space: a long doubles pair may break after the slash.
+            [target.dataset.homeName, target.dataset.awayName] = sides.map((names) =>
+                names.includes(null) ? '' : names.join('/'),
+            );
+
+            // Doubles: a line for each pair
+            const doubles = sides[0].length > 1;
+            target.classList.toggle('games__players--doubles', doubles);
             target.textContent = sides.flat().some((name) => name !== null)
-                ? sides.map((names) => names.map((name) => name ?? '?').join('/\u200b')).join(' – ')
+                ? sides.map((names) => names.map((name) => name ?? '?').join('/')).join(doubles ? ' –\n' : ' – ')
                 : '';
         }
     }

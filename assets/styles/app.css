@@ -1079,38 +1079,96 @@
     }
 
     /*
-     * First names below the label of a game in the match report form (game_players_controller.js). Both lines are no
-     * higher than the input fields beside them: the rows keep their height when the players are selected.
+     * A game in the match report form: label, first names (game_players_controller.js) and sets won so far
+     * (match_score_controller.js) on one line, in columns that are the same for all games. Two lines of names are no higher
+     * than the fields beside them and the widths are fixed: nothing moves when players are selected or sets entered.
      */
-    th[scope='row']:has(> .games__players) {
-        font-size: 0.875rem;
-        font-weight: 600;
+    .games--edit th[scope='row']:has(> .games__game) {
+        inline-size: clamp(11rem, 24vw, 18rem);
+        white-space: normal;
+    }
+
+    /* Tablets: narrower columns for the sets, so the names have room and the outcome is not cut off. */
+    @media (45rem <= width < 64rem) {
+        .games--compact {
+            th,
+            td {
+                padding-inline: var(--space-1);
+            }
+
+            .games__outcome select {
+                min-inline-size: 8.5rem;
+            }
+
+            &.games--edit th[scope='row']:has(> .games__game) {
+                inline-size: 32vw;
+            }
+
+            &.games--edit .set-input {
+                inline-size: 4rem;
+                padding-inline: 0;
+            }
+        }
+    }
+
+    .games__game {
+        display: grid;
+        grid-template-columns: 3.25rem minmax(0, 1fr) 2rem;
+        column-gap: var(--space-2);
+        align-items: baseline;
         line-height: 1.2;
+    }
+
+    .games__label {
+        color: var(--color-text);
+        font-size: 0.875rem;
+        white-space: nowrap;
     }
 
     .games__players,
     .games__choose {
-        display: block;
+        grid-column: 2;
         color: var(--color-text-muted);
-        font-size: 0.75rem;
+        font-size: 0.8125rem;
         font-weight: normal;
-
-        /* Phones: on two lines, to leave the room to the set results; the room is kept while they are empty. */
-        @media (width < 40rem) {
-            inline-size: 5.5rem;
-            min-block-size: 2lh;
-            white-space: normal;
-            overflow-wrap: break-word;
-        }
+        overflow-wrap: break-word;
     }
 
-    /* The link takes the place of the names, so the row keeps its height. */
+    /* Doubles: a line for each pair, never broken within a pair; label and score in the middle beside them. */
+    .games__players--doubles {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: pre;
+    }
+
+    .games__game:has(> .games__players--doubles) {
+        align-items: center;
+    }
+
+    /* The link takes the place of the names. */
     .games__choose {
         color: var(--color-accent);
     }
 
-    th:has(> .games__choose:not([hidden])) .games__players {
+    .games__game:has(> .games__choose:not([hidden])) .games__players {
         display: none;
+    }
+
+    .games__tally {
+        grid-column: 3;
+        color: var(--color-text);
+        font-weight: normal;
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+
+        [data-state='valid'] & {
+            font-weight: 700;
+        }
+
+        /* The field beside it shows the same. */
+        [data-set-columns-mode-value='score'] & {
+            display: none;
+        }
     }
 
     /* Lineup covered until the other team has chosen (lineup_cover_controller.js) */
@@ -1194,6 +1252,302 @@
 
         .row-error ul {
             color: var(--color-error);
+        }
+    }
+
+    /*
+     * Phones: every game on two lines, all five sets side by side without scrolling – the games played at the same time
+     * are visible together. First line: label, players and sets won, outcome; second line: the sets.
+     */
+    @media (width < 45rem) {
+        /* Focused fields at the edge are not cut off; there is nothing to scroll. */
+        .table-scroll:has(> .games--compact) {
+            overflow: visible;
+        }
+
+        .games--compact {
+            &,
+            tbody,
+            .row-error,
+            .row-error td {
+                display: block;
+            }
+
+            /* The headings stay for screen readers, the fields have their own labels. */
+            thead {
+                position: absolute;
+                inline-size: 1px;
+                block-size: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+            }
+
+            tr:not(.row-error) {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: var(--space-1);
+                padding-block: var(--space-2);
+                border-block-end: 1px solid var(--color-border);
+            }
+
+            th,
+            td {
+                padding: 0;
+                border: 0;
+            }
+
+            th[scope='row']:has(> .games__game) {
+                grid-column: span 3;
+                align-self: center;
+                inline-size: auto;
+                padding-inline-end: var(--space-1);
+            }
+
+            .games__outcome {
+                grid-column: span 2;
+                grid-row: 1;
+                grid-column-end: -1;
+            }
+
+            .games__set {
+                grid-row: 2;
+            }
+
+            .set-input {
+                inline-size: 100%;
+                padding-inline: 0;
+            }
+
+            /* The error belongs to the game above it. */
+            tr:has(+ .row-error) {
+                border: 0;
+            }
+
+            .row-error {
+                padding-block-end: var(--space-2);
+                border-block-end: 1px solid var(--color-border);
+
+                td:empty {
+                    display: none;
+                }
+            }
+        }
+
+        /* The set result alone between the players and the outcome; beside set points on a line of its own. */
+        [data-set-columns-mode-value='score'] .games--compact th[scope='row']:has(> .games__game) {
+            grid-column: span 2;
+        }
+
+        [data-set-columns-mode-value='both'] .games--compact .games__score {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: end;
+            gap: var(--space-2);
+            color: var(--color-text-muted);
+            font-size: 0.875rem;
+
+            &::before {
+                content: attr(data-label);
+            }
+
+            .set-input {
+                inline-size: 4rem;
+                font-size: 1rem;
+            }
+        }
+    }
+
+    /* Results of a set to tap instead of typing (score_pad_controller.js) */
+    .set-help__pad,
+    .has-score-pad .set-help__typing {
+        display: none;
+    }
+
+    .has-score-pad .set-help__pad {
+        display: inline;
+    }
+
+    .has-score-pad .games--edit {
+        [data-state='open'],
+        .set-input {
+            cursor: pointer;
+        }
+
+        th[scope='row'] {
+            user-select: none;
+        }
+
+        tr.is-selected {
+            background: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg));
+        }
+
+        .set-input.is-selected {
+            border-color: var(--color-accent);
+            outline: 1px solid var(--color-accent);
+        }
+
+        /* Decided: no more sets */
+        [data-state='valid'] .set-input:placeholder-shown {
+            opacity: 0.35;
+        }
+    }
+
+    .score-pad {
+        inset: auto 0 0;
+        margin: 0 auto;
+        inline-size: min(100%, 34rem);
+        max-block-size: calc(100dvh - var(--space-4));
+        overflow-y: auto;
+        padding: var(--space-3);
+        border: 1px solid var(--color-border);
+        border-block-end: 0;
+        border-radius: calc(2 * var(--radius)) calc(2 * var(--radius)) 0 0;
+        background: var(--color-bg);
+        color: var(--color-text);
+        box-shadow: 0 -4px 16px rgb(0 0 0 / 0.18);
+
+        &:focus {
+            outline: none;
+        }
+
+        p {
+            margin: 0;
+        }
+
+        .button {
+            /* No zoom by tapping twice */
+            touch-action: manipulation;
+        }
+    }
+
+    .score-pad__header,
+    .score-pad__footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4);
+    }
+
+    .score-pad__header {
+        line-height: 1.3;
+    }
+
+    .score-pad__names {
+        color: var(--color-text-muted);
+        font-size: 0.875rem;
+    }
+
+    .score-pad__close {
+        flex: none;
+        display: grid;
+        place-items: center;
+        inline-size: 2.75rem;
+        block-size: 2.75rem;
+        margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-text-muted);
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+
+    .score-pad__sides {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-4);
+        margin-block: var(--space-2);
+    }
+
+    .score-pad__side {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 2;
+        gap: var(--space-1);
+
+        > p {
+            align-self: end;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            line-height: 1.2;
+            text-align: center;
+            text-wrap: balance;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .score-pad__results {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-1);
+
+        .button {
+            inline-size: 100%;
+            min-block-size: 3rem;
+            padding: 0;
+            font-variant-numeric: tabular-nums;
+
+            &[aria-pressed='true'] {
+                border-color: var(--color-accent);
+                background: var(--color-accent);
+                color: var(--color-accent-contrast);
+            }
+        }
+
+        .score-pad__more {
+            grid-column: span 2;
+            background: none;
+            font-weight: normal;
+        }
+
+        /* Phones held sideways: two rows instead of four */
+        @media (height < 30rem) and (width >= 36rem) {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+    }
+
+    @media (height < 30rem) and (width >= 36rem) {
+        .score-pad {
+            inline-size: min(100%, 52rem);
+            padding-block: var(--space-2) 0;
+        }
+
+        .score-pad__sides {
+            margin-block: 0;
+        }
+
+        .score-pad__results .button {
+            min-block-size: 2.5rem;
+        }
+    }
+
+    :is(.score-pad__footer, .score-pad-done) .button {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 2.75rem;
+    }
+
+    /* The last entry with "Rückgängig" at the bottom of the window */
+    .score-pad-done {
+        position: fixed;
+        inset: auto 0 var(--space-3);
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4);
+        inline-size: min(100% - 2 * var(--space-4), 24rem);
+        margin-inline: auto;
+        padding: var(--space-1) var(--space-4);
+        border-radius: var(--radius);
+        background: var(--color-text);
+        color: var(--color-bg);
+        box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+
+        .button {
+            color: inherit;
+            text-decoration: underline;
         }
     }
 

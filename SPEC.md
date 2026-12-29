@@ -247,11 +247,17 @@ no keypad with a colon): while typing, the colon is added by itself from the thi
 from 10 on deuce applies (`10` → 12:10, `-13` → 13:15); `0`/`-0` → 11:0/0:11. JavaScript expands the
 shorthand when leaving the field (immediate feedback; treat the input as text so `-0` keeps its sign),
 and the backend parser accepts the shorthand as well (works without JavaScript; one tested set of rules); or only the set score per game (e.g. `3:1`)
-when ball points are not known; or "w.o." per game. **Live result** (2026-12-27/28) with the values entered so far, as a
+when ball points are not known; or "w.o." per game. **Score pad** (2026-12-29, league and cup): on touch devices the results are tapped
+instead of typed. Several games are usually played at the same time, so every entry is one set of one game: a tap on a game
+opens the pad for its next set, a tap on the result (11:0–11:9 for either side, further ones after «ab 12:10») enters it and
+closes the pad. A tap on an entered set changes or empties it; the last entry can be undone. Used if a finger is the main
+input (`pointer: coarse`), whatever the screen size; «Tastatur» in the pad and a link above the games switch, kept per
+device. The pad fills in the same fields – without JavaScript they are typed. **Compact list** (2026-12-29): on small screens
+each game takes two lines with all five sets side by side. The sets won so far are shown per game. **Live result** (2026-12-27/28) with the values entered so far, as a
 confirmation before saving: the title with the two teams stays visible while scrolling – also above the keyboard of phones, where the browser
 supports `interactive-widget=resizes-content` – and shows the games won (a changed
 number rolls like on a scoreboard); beside «Spielbericht speichern» are the sets, the number of open games and the games to
-check. Only complete, valid games count (a preview in the browser, the server calculates the stored result). **First names** of the selected players below the label of each game («A-X», «Tobias – Karl»; 2026-12-27), so it is
+check. Only complete, valid games count (a preview in the browser, the server calculates the stored result). **First names** of the selected players beside the label of each game («A-X», «Tobias – Karl»; 2026-12-27), so it is
 clear who plays whom. **Covered lineups** (decided 2026-12-27): with one device for both teams, the team that chooses first
 can cover its players («Aufstellung verdecken») until the other team has chosen too, then «Aufdecken» (a deliberate tap,
 not automatic; earlier only after a confirmation). The doubles are covered on their own («Doppel verdecken»), as they are

@@ -436,6 +436,39 @@ final class MatchPageTest extends WebTestCase
     }
 
     #[Test]
+    public function theFormHasAScorePadForTouchDevices(): void
+    {
+        $this->client->loginUser($this->fixture->reporter());
+        $crawler = $this->client->request('GET', $this->url('/edit'));
+
+        // Opened and filled in by score_pad_controller.js; without JavaScript the fields are typed as usual.
+        $pad = $crawler->filter('form[name="match_report"] [data-controller="set-columns score-pad"]');
+        self::assertSame('Heim 1', $pad->attr('data-score-pad-home-name-value'));
+        self::assertSame('Gast 1', $pad->attr('data-score-pad-away-name-value'));
+        self::assertSame('%number%. Satz', $pad->attr('data-score-pad-set-text-value'));
+        self::assertSame('Satz für %name%', $pad->attr('data-score-pad-side-text-value'));
+        self::assertSame('ab %score%', $pad->attr('data-score-pad-more-text-value'));
+        self::assertCount(10, $pad->filter('tr[data-score-pad-target="game"][data-label] .games__tally'));
+        self::assertCount(0, $pad->filter('input[readonly]'));
+
+        // A button for each result of a set: 0 to 9 points of the loser per side, none of them submits the form.
+        $popover = $pad->filter('[popover][data-score-pad-target="pad"]');
+        foreach (['home', 'away'] as $side) {
+            self::assertSame(
+                array_map(strval(...), range(0, 9)),
+                $popover
+                    ->filter(sprintf('[data-score-pad-target="result"][data-side="%s"]', $side))
+                    ->extract([
+                        'data-points',
+                    ]),
+            );
+        }
+        self::assertCount(0, $popover->filter('button:not([type="button"])'));
+        self::assertCount(1, $pad->filter('[data-score-pad-target="switch"][hidden]'));
+        self::assertCount(1, $pad->filter('[data-score-pad-target="done"][hidden]'));
+    }
+
+    #[Test]
     public function aChangeByTheTkEndsTheWindow(): void
     {
         $user = $this->fixture->reporter();
@@ -461,7 +494,7 @@ final class MatchPageTest extends WebTestCase
         $this->client->request('GET', $this->url('/edit'));
         self::assertNoMissingTranslations($this->client);
         // Nothing entered: the points per set, "Nur Sätze" only after switching (set_columns_controller.js).
-        self::assertSelectorExists('[data-controller="set-columns"][data-set-columns-mode-value="points"]');
+        self::assertSelectorExists('[data-controller~="set-columns"][data-set-columns-mode-value="points"]');
         self::assertSelectorTextContains('.set-help--points button', 'Satzpunkte nicht bekannt?');
         self::assertSelectorExists('th.games__score');
         self::assertSelectorExists('td.games__set input[name="match_report[games][1][set1]"]');

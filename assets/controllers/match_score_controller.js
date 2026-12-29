@@ -4,7 +4,7 @@ import { expandSetScore } from './set_score_controller.js';
 /*
  * Live result of the match report form (SPEC §2.2.1): the games won in the title, which stays visible while scrolling,
  * the sets won and the open games beside the save button – with the values entered so far, so the user can compare them with the paper sheet before saving. Only complete, valid games count;
- * the others are listed as open or to be checked. Only a preview: the server calculates the stored result
+ * the others are listed as open or to be checked. Every game shows the sets won so far (.games__tally). Only a preview: the server calculates the stored result
  * (GameInputParser, GameResult – the rules here are the same).
  *
  * Values: setsToWin, texts with %count% / %games% / %sets% placeholders. Hidden without JavaScript.
@@ -82,6 +82,12 @@ export default class extends Controller {
 
         for (const row of this.gameTargets) {
             const game = gameResult(this.input(row), this.setsToWinValue);
+            // For the styles and the score pad (score_pad_controller.js)
+            row.dataset.state = game.state;
+            setText(
+                row.querySelector('.games__tally'),
+                game.home + game.away > 0 ? `${game.home}:${game.away}` : '',
+            );
 
             if (game.state === 'open') {
                 ++open;
@@ -133,8 +139,8 @@ export default class extends Controller {
 }
 
 /**
- * The sets won in a game: { state: 'valid', home, away }, or { state: 'open' } if nothing or not all sets are entered
- * yet, { state: 'invalid' } if the server would reject the input.
+ * The sets won in a game: { state: 'valid', home, away }, or { state: 'open', home, away } if nothing or not all sets
+ * are entered yet, { state: 'invalid' } if the server would reject the input.
  */
 export function gameResult({ sets, setScore, outcome }, setsToWin) {
     const entered = sets.map((set) => set.trim()).filter((set) => set !== '');
@@ -182,7 +188,7 @@ export function gameResult({ sets, setScore, outcome }, setsToWin) {
         away += winner === 'away' ? 1 : 0;
     }
 
-    return Math.max(home, away) === setsToWin ? { state: 'valid', home, away } : { state: 'open' };
+    return Math.max(home, away) === setsToWin ? { state: 'valid', home, away } : { state: 'open', home, away };
 }
 
 /** 11 points with a lead of at least 2, from 10:10 on exactly 2 (like the PHP class SetScore); null: invalid. */
