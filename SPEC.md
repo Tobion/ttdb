@@ -253,7 +253,8 @@ opens the pad for its next set, a tap on the result (11:0–11:9 for either side
 closes the pad. A tap on an entered set changes or empties it; the last entry can be undone. Used if a finger is the main
 input (`pointer: coarse`), whatever the screen size; «Tastatur» in the pad and a link above the games switch, kept per
 device. The pad fills in the same fields – without JavaScript they are typed. **Compact list** (2026-12-29): on small screens
-each game takes two lines with all five sets side by side. The sets won so far are shown per game. **Live result** (2026-12-27/28) with the values entered so far, as a
+each game takes two lines with all five sets side by side. The sets won so far are shown per game. Once a game is
+decided (e.g. 3:0), its empty set fields are faded and the tab key skips them (2026-12-30). **Live result** (2026-12-27/28) with the values entered so far, as a
 confirmation before saving: the title with the two teams stays visible while scrolling – also above the keyboard of phones, where the browser
 supports `interactive-widget=resizes-content` – and shows the games won (a changed
 number rolls like on a scoreboard); beside «Spielbericht speichern» are the sets, the number of open games and the games to

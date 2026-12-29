@@ -67,8 +67,6 @@ export default class extends Controller {
 
         for (const input of this.gameTargets.flatMap(setInputs)) {
             input.readOnly = this.active;
-            // For :placeholder-shown: the empty sets of a decided game (.has-score-pad in app.css)
-            input.placeholder = this.active ? ' ' : '';
 
             if (this.active) {
                 input.setAttribute('aria-haspopup', 'dialog');

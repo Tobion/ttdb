@@ -7,6 +7,8 @@ import { expandSetScore } from './set_score_controller.js';
  * the others are listed as open or to be checked. Every game shows the sets won so far (.games__tally). Only a preview: the server calculates the stored result
  * (GameInputParser, GameResult – the rules here are the same).
  *
+ * The empty set fields of a decided game (3:0, w.o.) are faded and skipped by the tab key; they can still be clicked.
+ *
  * Values: setsToWin, texts with %count% / %games% / %sets% placeholders. Hidden without JavaScript.
  */
 export default class extends Controller {
@@ -33,9 +35,11 @@ export default class extends Controller {
     connect() {
         this.changed = () => this.update();
         this.typed = (event) => this.type(event);
+        this.left = (event) => this.leave(event);
         // Also sent for a restored or discarded draft (form_draft_controller.js).
         this.element.addEventListener('change', this.changed);
         this.element.addEventListener('input', this.typed);
+        this.element.addEventListener('keydown', this.left);
         this.resultTarget.hidden = false;
         // The title sticks to the top once a line 1px above the window's top edge crosses it: a border then.
         this.observer = new IntersectionObserver(
@@ -49,6 +53,7 @@ export default class extends Controller {
     disconnect() {
         this.element.removeEventListener('change', this.changed);
         this.element.removeEventListener('input', this.typed);
+        this.element.removeEventListener('keydown', this.left);
         this.observer.disconnect();
     }
 
@@ -60,6 +65,16 @@ export default class extends Controller {
         const value = event.target.value.trim();
 
         if (value === '' || /^\d{1,2}\s*[:\-., ]\s*\d{1,2}$/.test(value)) {
+            this.update();
+        }
+    }
+
+    /**
+     * The browser chooses the next field before the change event: whether the game is decided must be known by then, also
+     * for the shorthand ("5"), which is not counted while typing.
+     */
+    leave(event) {
+        if (event.key === 'Tab' && event.target.closest('[data-match-score-target="game"]')) {
             this.update();
         }
     }
@@ -84,6 +99,7 @@ export default class extends Controller {
             const game = gameResult(this.input(row), this.setsToWinValue);
             // For the styles and the score pad (score_pad_controller.js)
             row.dataset.state = game.state;
+            skipEmptySets(row, game.state === 'valid');
             setText(
                 row.querySelector('.games__tally'),
                 game.home + game.away > 0 ? `${game.home}:${game.away}` : '',
@@ -263,6 +279,19 @@ function rollTo(element, number) {
         ],
         { duration: 1200, easing: 'ease-in-out' },
     );
+}
+
+function skipEmptySets(row, decided) {
+    for (const input of row.querySelectorAll('.games__set input')) {
+        const skip = decided && input.value.trim() === '';
+        input.classList.toggle('is-skipped', skip);
+
+        if (skip) {
+            input.tabIndex = -1;
+        } else {
+            input.removeAttribute('tabindex');
+        }
+    }
 }
 
 function setText(element, text) {

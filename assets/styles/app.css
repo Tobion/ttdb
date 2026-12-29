@@ -1242,6 +1242,11 @@
             font-variant-numeric: tabular-nums;
         }
 
+        /* The game is decided: no more sets (match_score_controller.js) */
+        .set-input.is-skipped:not(:focus) {
+            opacity: 0.35;
+        }
+
         .row-error ul,
         .row-doubt ul {
             margin: 0;
@@ -1385,11 +1390,6 @@
         .set-input.is-selected {
             border-color: var(--color-accent);
             outline: 1px solid var(--color-accent);
-        }
-
-        /* Decided: no more sets */
-        [data-state='valid'] .set-input:placeholder-shown {
-            opacity: 0.35;
         }
     }
 
