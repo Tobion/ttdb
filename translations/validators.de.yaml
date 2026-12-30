@@ -69,7 +69,7 @@ score:
         unknown_outcome: Unbekannter Ausgang.
 
 match:
-    players_required: Bitte alle Spieler wählen (oder «Unbekannter Spieler»).
+    players_required: Bitte alle Spieler wählen (oder «Nicht angetreten»).
     player_twice: Ein Spieler kann nur einmal aufgestellt werden.
     game_without_player: 'Ein Spieler ist nicht angetreten: Spiel als «w.o. für %side%» oder «nicht gespielt» erfassen.'
     game_without_players: 'Auf beiden Seiten ist ein Spieler nicht angetreten: Spiel als «nicht gespielt» erfassen.'

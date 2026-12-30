@@ -580,7 +580,7 @@ final class MatchPageTest extends WebTestCase
         self::assertSelectorNotExists('.lineups fieldset:first-child .lineup-errors');
         self::assertSelectorTextSame(
             '.lineups fieldset:last-child .lineup-errors',
-            'Bitte alle Spieler wählen (oder «Unbekannter Spieler»).',
+            'Bitte alle Spieler wählen (oder «Nicht angetreten»).',
         );
         self::assertSelectorCount(1, '.lineups ul li');
         self::assertSelectorCount(2, '.is-invalid select[aria-describedby="lineup-errors-away"]');
