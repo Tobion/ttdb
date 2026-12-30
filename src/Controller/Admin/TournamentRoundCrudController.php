@@ -210,6 +210,7 @@ final class TournamentRoundCrudController extends DtoCrudController
         $leaderId = $request->request->getString('leader');
         $venue = '' === $venueId ? null : $this->entityManager->find(Venue::class, $venueId);
         $leader = '' === $leaderId ? null : $this->entityManager->find(TournamentEntry::class, $leaderId);
+        $this->draw->rename($group, $request->request->getString('name'));
         $this->draw->schedule($group, '' === $at ? null : new \DateTimeImmutable($at), $venue, $leader);
     }
 

@@ -32,6 +32,8 @@ final class TournamentGroup
     /** … or this long after the first entry, and once complete only this long after completing (SPEC §2.3). */
     public const string AMEND_PERIOD = '+30 minutes';
 
+    public const int MAX_NAME_LENGTH = 50;
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
     public private(set) Uuid $id;
@@ -44,7 +46,7 @@ final class TournamentGroup
     #[ORM\JoinColumn(nullable: false)]
     public private(set) Category $category;
 
-    #[ORM\Column(length: 50)]
+    #[ORM\Column(length: self::MAX_NAME_LENGTH)]
     public private(set) string $name;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]

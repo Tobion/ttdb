@@ -111,7 +111,8 @@ final readonly class TournamentDraw
 
     /**
      * Deletes a draft group, e.g. when fewer players are available than proposed: its players are in no group
-     * of the round until the TK places them, the remaining groups are named without a gap. The caller flushes.
+     * of the round until the TK places them, the remaining groups are numbered without a gap (names given by the
+     * TK stay). The caller flushes.
      *
      * @throws TournamentImpossible
      */
@@ -125,14 +126,33 @@ final readonly class TournamentDraw
             return;
         }
 
-        $remaining = array_values(array_filter(
+        $numbered = array_values(array_filter(
             $groups,
-            static fn(TournamentGroup $other): bool => !$other->id->equals($group->id),
+            static fn(TournamentGroup $other): bool => (
+                !$other->id->equals($group->id)
+                && 1 === preg_match('/^Gruppe \d+$/', $other->name)
+            ),
         ));
 
-        foreach ($remaining as $index => $other) {
+        foreach ($numbered as $index => $other) {
             $other->rename(self::groupName($index));
         }
+    }
+
+    /**
+     * Also after publishing. The caller flushes.
+     *
+     * @throws TournamentImpossible
+     */
+    public function rename(TournamentGroup $group, string $name): void
+    {
+        $name = trim($name);
+
+        if ('' === $name || mb_strlen($name) > TournamentGroup::MAX_NAME_LENGTH) {
+            throw new TournamentImpossible('invalid_name', 'A group needs a name of at most 50 characters.');
+        }
+
+        $group->rename($name);
     }
 
     public function schedule(
@@ -174,7 +194,7 @@ final readonly class TournamentDraw
 
     private static function groupName(int $index): string
     {
-        return 'Gruppe ' . chr(65 + $index);
+        return 'Gruppe ' . ($index + 1);
     }
 
     /**

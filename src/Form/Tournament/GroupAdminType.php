@@ -14,11 +14,12 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * TK only (SPEC §2.3): evening, venue and group leader of a tournament group, and the players' statuses.
+ * TK only (SPEC §2.3): name, evening, venue and group leader of a tournament group, and the players' statuses.
  */
 final class GroupAdminType extends AbstractType
 {
@@ -33,7 +34,10 @@ final class GroupAdminType extends AbstractType
             $group->entries->toArray(),
         ));
 
-        $builder->add('scheduledAt', DateTimeType::class, [
+        $builder->add('name', TextType::class, [
+            'label' => 'tournament.group_name',
+            'empty_data' => '',
+        ])->add('scheduledAt', DateTimeType::class, [
             'label' => 'match.scheduled_at',
             'widget' => 'single_text',
             'input' => 'datetime_immutable',

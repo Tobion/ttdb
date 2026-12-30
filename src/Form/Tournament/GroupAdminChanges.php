@@ -13,7 +13,7 @@ use App\Repository\VenueRepository;
 use Psr\Clock\ClockInterface;
 
 /**
- * Applies the TK section of a tournament group's edit page (SPEC §2.3): evening, venue, group leader and the
+ * Applies the TK section of a tournament group's edit page (SPEC §2.3): name, evening, venue, group leader and the
  * players' statuses – recorded as a TK change, which also ends a user's 30 minutes. The caller flushes.
  */
 final readonly class GroupAdminChanges
@@ -43,11 +43,12 @@ final readonly class GroupAdminChanges
     /**
      * @return bool the group is complete for the first time (no game missing any more because of a status)
      *
-     * @throws \App\Domain\Tournament\TournamentImpossible without a date
+     * @throws \App\Domain\Tournament\TournamentImpossible without a name or date
      */
     public function apply(TournamentGroup $group, GroupAdminData $data, ?AppUser $by): bool
     {
         $completedBefore = null !== $group->completedAt || TournamentScoring::isComplete($group);
+        $this->draw->rename($group, $data->name);
         $this->draw->schedule($group, $data->scheduledAt, $data->venue, $data->leader);
 
         foreach ($group->entries as $membership) {

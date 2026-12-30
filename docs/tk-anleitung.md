@@ -214,11 +214,11 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
      bzw. Punkten bisher; Spieler desselben Vereins und frühere Gegner werden wenn möglich getrennt.
      Im **Final** sind es die 6 Besten der Rangliste – bei Gleichstand an der Grenze entscheidet das Los
      (die Spieler sind markiert und können der Finalgruppe zugeteilt werden).
-   - Spieler **verschieben** oder **entfernen**, pro Gruppe **Datum und Zeit**, **Spiellokal** und
+   - Spieler **verschieben** oder **entfernen**, pro Gruppe **Name**, **Datum und Zeit**, **Spiellokal** und
      **Gruppenchef** setzen.
    - Sind weniger Spieler verfügbar als vorgeschlagen, eine Gruppe mit **«Gruppe löschen»** entfernen: Ihre
      Spieler stehen danach unter «Ohne Gruppe in dieser Runde» und können den anderen Gruppen zugeteilt werden;
-     die übrigen Gruppen werden lückenlos neu benannt (A, B, …).
+     die übrigen Gruppen werden lückenlos neu nummeriert (1, 2, …), selbst gewählte Namen bleiben.
    - Die **Reihenfolge der Spiele** ergibt sich von selbst, in **Durchgängen**: In jedem Durchgang spielt
      jeder einmal (bei ungerader Zahl setzt einer aus), die Spiele eines Durchgangs können also gleichzeitig
      gespielt werden. Spiele zwischen Spielern desselben Vereins kommen in die ersten Durchgänge (bei drei
@@ -238,7 +238,7 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
    Gruppe (nur für angemeldete Benutzer sichtbar, die TK kann es löschen). Die TK korrigiert erfasste Spiele und setzt unter **«Gruppe verwalten»** den **Status**
    der Spieler: entschuldigt, disqualifiziert (mehr als 15 Minuten zu spät) oder Forfait – alle Spiele
    dieses Spielers in der Runde werden dann annulliert. Abmeldungen für einen Turnierabend gehen an die
-   TK und wenn möglich auch an den Gruppenchef; die TK setzt dann «entschuldigt». Auf derselben Seite ändert sie **Datum und Zeit**, **Spiellokal** und **Gruppenchef**.
+   TK und wenn möglich auch an den Gruppenchef; die TK setzt dann «entschuldigt». Auf derselben Seite ändert sie **Name**, **Datum und Zeit**, **Spiellokal** und **Gruppenchef**.
 
    ![Resultate einer Turniergruppe erfassen](../assets/guide/tournament-results.png)
 7. **Punkte und Rangliste**: Die Punkte einer Gruppe zählen, sobald alle Spiele erfasst sind. Die

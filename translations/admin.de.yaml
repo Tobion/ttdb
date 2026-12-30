@@ -367,6 +367,7 @@ tournament:
         nothing_to_publish: Es gibt noch keine Gruppen.
         undated: Jede Gruppe braucht ein Datum, bevor die Runde veröffentlicht wird.
         date_required: Eine veröffentlichte Gruppe braucht ein Datum.
+        invalid_name: Eine Gruppe braucht einen Namen mit höchstens 50 Zeichen.
 
 tournament_entry:
     title: Anmeldungen
@@ -425,6 +426,7 @@ tournament_round:
     place: Zuteilen
     remove: Entfernen
     delete_group: Gruppe löschen
+    group_name: Name der Gruppe
     scheduled_at: Datum und Zeit
     venue: Spiellokal
     no_groups: Noch keine Gruppen – «Gruppen vorschlagen» erstellt sie.

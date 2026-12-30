@@ -217,7 +217,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
             new \DateTimeImmutable('2026-10-09'),
         );
         save($round);
-        $group = new TournamentGroup($round, CategoryFactory::createOne(['competition' => $tournament]), 'Gruppe A');
+        $group = new TournamentGroup($round, CategoryFactory::createOne(['competition' => $tournament]), 'Gruppe 1');
         $group->markEntered(refresh($account), new \DateTimeImmutable());
         save($group);
         $this->client->request('GET', sprintf('/player/%s/career', $fixture->home[2]->id->toRfc4122()));

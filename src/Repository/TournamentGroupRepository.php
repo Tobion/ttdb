@@ -241,14 +241,15 @@ final class TournamentGroupRepository extends ServiceEntityRepository
                 ->addSelect('r', 'ge', 'e', 'p', 'person', 'leader', 'venue')
                 ->andWhere('g.category = :category')
                 ->setParameter('category', $category)
-                ->orderBy('r.number', SortDirection::Ascending)
-                ->addOrderBy('g.name', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult(),
             TournamentGroup::class,
         );
 
         $this->loadGames($groups);
+        usort($groups, static fn(TournamentGroup $a, TournamentGroup $b): int => $a->round->number === $b->round->number
+            ? strnatcasecmp($a->name, $b->name)
+            : $a->round->number <=> $b->round->number);
 
         return $groups;
     }
@@ -326,13 +327,13 @@ final class TournamentGroupRepository extends ServiceEntityRepository
     }
 
     /**
-     * Groups of a round and category, by name.
+     * Groups of a round and category, by name (Gruppe 2 before Gruppe 10).
      *
      * @return list<TournamentGroup>
      */
     public function findByRoundAndCategory(TournamentRound $round, Category $category): array
     {
-        return self::resultsOf(
+        $groups = self::resultsOf(
             $this
                 ->createQueryBuilder('g')
                 ->leftJoin('g.entries', 'ge')
@@ -344,11 +345,13 @@ final class TournamentGroupRepository extends ServiceEntityRepository
                 ->andWhere('g.category = :category')
                 ->setParameter('round', $round)
                 ->setParameter('category', $category)
-                ->orderBy('g.name', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult(),
             TournamentGroup::class,
         );
+        usort($groups, static fn(TournamentGroup $a, TournamentGroup $b): int => strnatcasecmp($a->name, $b->name));
+
+        return $groups;
     }
 
     /**

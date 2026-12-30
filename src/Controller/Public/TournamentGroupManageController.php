@@ -24,7 +24,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use function Symfony\Component\Translation\t;
 
 /**
- * "Gruppe verwalten" (SPEC §2.3): the TK sets evening, venue, group leader and the players' statuses of a tournament
+ * "Gruppe verwalten" (SPEC §2.3): the TK sets name, evening, venue, group leader and the players' statuses of a tournament
  * group – apart from the results, as for matches ({@see MatchManageController}).
  */
 final class TournamentGroupManageController extends AbstractController

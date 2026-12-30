@@ -163,7 +163,7 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->enableProfiler();
         $this->client->followRedirect();
         self::assertNoMissingTranslations($this->client);
-        self::assertSelectorTextContains('body', 'Gruppe A');
+        self::assertSelectorTextContains('body', 'Gruppe 1');
 
         // Not public yet
         $group = $this->roundGroups()[0];
@@ -182,6 +182,7 @@ final class TournamentPagesTest extends WebTestCase
             $crawler = $this->client->request('GET', $drawUrl);
             $form = $crawler->filter(sprintf('#at-%s', $dated->id->toRfc4122()))->closest('form')?->form();
             \assert(null !== $form, description: 'schedule form');
+            $form['name'] = 'Halle ' . ($index + 1);
             $form['scheduled_at'] = sprintf('2027-09-%02dT19:30', 21 + $index);
             $this->client->submit($form);
         }
@@ -190,6 +191,20 @@ final class TournamentPagesTest extends WebTestCase
         $this->client->submitForm('Veröffentlichen');
         self::assertTrue(refresh($group)->isPublished());
         self::assertSame('2027-09-21', $group->scheduledAt?->format('Y-m-d'));
+        self::assertSame('Halle 1', $group->name);
+
+        // A name is needed
+        $form = $this->client
+            ->request('GET', $drawUrl)
+            ->filter('#name-' . $group->id->toRfc4122())
+            ->closest('form')
+            ?->form();
+        \assert(null !== $form, description: 'schedule form');
+        $form['name'] = ' ';
+        $this->client->submit($form);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'Eine Gruppe braucht einen Namen');
+        self::assertSame('Halle 1', refresh($group)->name);
     }
 
     #[Test]
@@ -317,6 +332,7 @@ final class TournamentPagesTest extends WebTestCase
         $venue = VenueFactory::createOne(['name' => 'Halle Süd']);
         $this->client->request('GET', $url . '/manage');
         $this->client->submitForm('TK-Änderungen speichern', [
+            'group_admin[name]' => 'Gruppe Süd',
             'group_admin[scheduledAt]' => '2027-09-28T20:00',
             'group_admin[venue]' => $venue->id->toRfc4122(),
             'group_admin[leader]' => $group->atPosition(1)->id->toRfc4122(),
@@ -325,13 +341,18 @@ final class TournamentPagesTest extends WebTestCase
         self::assertResponseRedirects($url);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert--success', 'Die Änderungen wurden gespeichert.');
+        self::assertSelectorTextSame('h1', 'Gruppe Süd');
         self::assertSelectorTextContains('main', 'Dienstag, 28.09.2027, 20:00 Uhr');
         self::assertSelectorTextContains('.match-venue', 'Halle Süd');
         self::assertSelectorTextContains('main', 'Gruppenchef: ' . $group->atPosition(1)->player->person->fullName);
         self::assertSelectorTextContains('main', 'Geändert von');
         $this->client->request('GET', $url . '/manage');
-        $this->client->submitForm('TK-Änderungen speichern', ['group_admin[scheduledAt]' => '']);
+        $this->client->submitForm('TK-Änderungen speichern', [
+            'group_admin[name]' => '',
+            'group_admin[scheduledAt]' => '',
+        ]);
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('#group_admin_name[aria-invalid="true"]');
         self::assertSelectorTextContains('form[name="group_admin"]', 'Eine veröffentlichte Gruppe braucht ein Datum.');
 
         $this->client->request('GET', $url . '/edit');
@@ -653,7 +674,7 @@ final class TournamentPagesTest extends WebTestCase
             $this->fixture->tournament,
             $this->fixture->categories[1],
         );
-        $group = new TournamentGroup($this->fixture->rounds[1], $this->fixture->categories[1], 'Gruppe A');
+        $group = new TournamentGroup($this->fixture->rounds[1], $this->fixture->categories[1], 'Gruppe 1');
 
         foreach (array_slice($entries, offset: 0, length: 3) as $entry) {
             $group->add($entry);
@@ -675,7 +696,7 @@ final class TournamentPagesTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         $row = $crawler->filterXPath('//main//h2[.="7-Tage-Vorschau"]/following-sibling::div[1]//tbody/tr');
         self::assertSame(
-            ['Fr. 03.09.2027 19:30', 'Ranglistenturnier 1. Runde, Kategorie 1 – Gruppe A', $players, 'offen'],
+            ['Fr. 03.09.2027 19:30', 'Ranglistenturnier 1. Runde, Kategorie 1 – Gruppe 1', $players, 'offen'],
             $row->filter('td')->each(static fn(Crawler $cell): string => $cell->text()),
         );
         self::assertSame('2', $row->filter('td')->eq(2)->attr('colspan'));
@@ -684,7 +705,7 @@ final class TournamentPagesTest extends WebTestCase
         self::mockTime('2027-09-04 10:00');
         $crawler = $this->client->request('GET', '/');
         $row = $crawler->filterXPath('//main//h2[.="Resultat ausstehend"]/following-sibling::div[1]//tbody/tr');
-        self::assertStringContainsString('Gruppe A', $row->text());
+        self::assertStringContainsString('Gruppe 1', $row->text());
         self::assertStringEndsWith('offen', $row->text());
 
         // One game entered: in the review, first place provisional.
@@ -702,7 +723,7 @@ final class TournamentPagesTest extends WebTestCase
         // A week later: no longer listed.
         self::mockTime('2027-09-11 10:00');
         $this->client->request('GET', '/');
-        self::assertSelectorTextNotContains('main', 'Gruppe A');
+        self::assertSelectorTextNotContains('main', 'Gruppe 1');
     }
 
     #[Test]

@@ -582,8 +582,8 @@ for **individual tournaments** of players (singles now, doubles possible later);
   at most one; as far as the balance allows, **players of the same club and opponents of earlier rounds**
   are not put together. Final round: the 6 qualified per category in one group. The TK moves players,
   deletes a group when fewer players are available than proposed (its players are then without a group until placed
-  in another one; the remaining groups are relabelled without a gap; 2026-12-31),
-  sets evening, venue and group leader, then **publishes** the round (draft hidden like league drafts);
+  in another one; the remaining groups are renumbered without a gap; 2026-12-31),
+  sets name (default "Gruppe 1", "Gruppe 2", …), evening, venue and group leader, then **publishes** the round (draft hidden like league drafts);
   every group needs a **date** to be published and keeps one afterwards (DB check) – its games count on that
   day (standings, later the Elo rating, §2.5).
 - **Order of the games** in a group (decided 2026-12-16, in passes 2026-12-17): everyone against everyone in
@@ -625,7 +625,7 @@ for **individual tournaments** of players (singles now, doubles possible later);
   - **Once the season is over** only the TK (as before; e.g. old seasons imported without all results).
   - **The TK** corrects at any time: games (also clearing them) and statuses. The TK has
     its own page ("Gruppe verwalten", apart from the results as for matches; decided 2026-12-27): evening
-    (required), venue, group leader and the players' statuses – the same as in the admin draw.
+    (required), name, venue, group leader and the players' statuses – name, evening, venue and leader as in the admin draw.
   - **Several people entering at once** (live entry on several phones): the form also sends the values it
     was loaded with, and saving applies **only the rows the user changed**, so one person's save never empties
     a game someone else entered meanwhile. If a row the user changed was also changed by someone else since

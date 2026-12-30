@@ -196,7 +196,7 @@ final class ResultReminderTest extends KernelTestCase
             ['1 Alpha'],
             array_map(static fn(Address $address): string => $address->getName(), $email->getTo()),
         );
-        self::assertEmailHeaderSame($email, 'Subject', 'Resultate fehlen: Kategorie 1, Gruppe A vom 21.09.2027');
+        self::assertEmailHeaderSame($email, 'Subject', 'Resultate fehlen: Kategorie 1, Gruppe 1 vom 21.09.2027');
         self::assertEmailTextBodyContains($email, '/tournament-group/' . $group->id->toRfc4122() . '/edit');
     }
 
@@ -225,7 +225,7 @@ final class ResultReminderTest extends KernelTestCase
         $overdue = $this->service(OverdueResults::class)->all();
 
         self::assertSame(
-            ['Heim 1 – Gast 1', 'Kategorie 1, Gruppe A'],
+            ['Heim 1 – Gast 1', 'Kategorie 1, Gruppe 1'],
             array_map(static fn($result): string => $result->title, $overdue),
         );
         self::assertNull($overdue[0]->remindedAt);
@@ -243,7 +243,7 @@ final class ResultReminderTest extends KernelTestCase
     {
         $fixture = new TournamentFixture(['Alpha' => [9, 8, 7]]);
         $category = $fixture->categories[1];
-        $group = new TournamentGroup($fixture->rounds[1], $category, 'Gruppe A');
+        $group = new TournamentGroup($fixture->rounds[1], $category, 'Gruppe 1');
         $leader = null;
 
         foreach (['Alpha 1', 'Alpha 2', 'Alpha 3'] as $name) {

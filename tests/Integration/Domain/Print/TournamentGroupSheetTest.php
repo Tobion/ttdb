@@ -42,7 +42,7 @@ final class TournamentGroupSheetTest extends KernelTestCase
         $sheet = new Crawler($this->html($group));
 
         self::assertSame('Ranglistenturnier Zürich 2027/28', $sheet->filter('h1')->text());
-        self::assertStringContainsString('Kategorie 1 · 1. Runde · Gruppe A', $sheet->filter('.group')->text());
+        self::assertStringContainsString('Kategorie 1 · 1. Runde · Gruppe 1', $sheet->filter('.group')->text());
         self::assertStringContainsString('Dienstag, 21. September 2027, 19:30 Uhr', $sheet->filter('.facts')->text());
         self::assertStringContainsString('Gruppenchef 2 Alpha', $sheet->filter('.facts')->text());
         self::assertStringStartsWith('data:image/svg+xml;base64,', (string) $sheet->filter('.qr img')->attr('src'));
@@ -113,7 +113,7 @@ final class TournamentGroupSheetTest extends KernelTestCase
     private function group(int $players, bool $longNames = false): TournamentGroup
     {
         $category = $this->fixture->categories[1];
-        $group = new TournamentGroup($this->fixture->rounds[1], $category, 'Gruppe A');
+        $group = new TournamentGroup($this->fixture->rounds[1], $category, 'Gruppe 1');
         $entityManager = $this->service(EntityManagerInterface::class);
 
         foreach (array_slice(array_values($this->fixture->players), 0, $players) as $player) {

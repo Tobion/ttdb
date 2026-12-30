@@ -203,9 +203,9 @@ final class TournamentFlowTest extends KernelTestCase
         $groups = $this->roundGroups(1);
         self::assertSame([$first, $third], $groups);
         self::assertSame(
-            ['Gruppe A', 'Gruppe B'],
+            ['Gruppe 1', 'Gruppe 2'],
             array_map(static fn(TournamentGroup $g): string => $g->name, $groups),
-            'named without a gap',
+            'numbered without a gap',
         );
 
         // Its players are still registered and can be placed in the remaining groups
@@ -217,6 +217,33 @@ final class TournamentFlowTest extends KernelTestCase
 
         $this->expectException(TournamentImpossible::class);
         $draw->deleteGroup($first);
+    }
+
+    #[Test]
+    public function groupsAreRenamedByTheTkAndSortedByNumber(): void
+    {
+        $this->registerAll();
+        $round = $this->fixture->rounds[1];
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($round, $this->fixture->categories[1]);
+        [$first, $second, $third] = $this->roundGroups(1);
+        $draw->rename($second, ' Gruppe Süd ');
+        $draw->deleteGroup($first);
+        $this->flush();
+
+        self::assertSame(
+            ['Gruppe 1', 'Gruppe Süd'],
+            array_map(static fn(TournamentGroup $g): string => $g->name, $this->roundGroups(1)),
+            'only the numbered groups are renumbered',
+        );
+
+        $draw->rename($second, 'Gruppe 10');
+        $draw->rename($third, 'Gruppe 2');
+        $this->flush();
+        self::assertSame([$third, $second], $this->roundGroups(1));
+
+        $this->expectException(TournamentImpossible::class);
+        $draw->rename($third, str_repeat('x', times: 51));
     }
 
     #[Test]
