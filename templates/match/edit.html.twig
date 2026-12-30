@@ -80,8 +80,22 @@
         {{ form_errors(form.lineup) }}
         <div class="lineups">
             {% for side, team in {home: match.homeTeam, away: match.awayTeam} %}
+                {# The errors of all players of the team once, at the top; the fields concerned are only marked. #}
+                {%
+                    set fields = {
+                        singles: positions[side]|map(position => form.lineup[position]),
+                        doubles: form.doubles is defined ? [form.doubles[side ~ '1'], form.doubles[side ~ '2']] : []
+                    }
+                %}
+                {% set errors = [] %}
+                {% for field in fields.singles|merge(fields.doubles) %}
+                    {% for error in field.vars.errors %}
+                        {% if error.message not in errors %}{% set errors = errors|merge([error.message]) %}{% endif %}
+                    {% endfor %}
+                {% endfor %}
                 <fieldset>
                     <legend>{{ m.side_name(match, side) }}</legend>
+                    {% if errors is not empty %}<ul id="lineup-errors-{{ side }}" class="lineup-errors">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                     {% for part in form.doubles is defined ? ['singles', 'doubles'] : ['singles'] %}
                         <button type="button" class="button button--secondary lineup-cover__button lineup-cover__button--header" data-lineup-cover-target="cover" data-side="{{ side }}" data-part="{{ part }}" data-action="lineup-cover#cover" hidden>{{ ('match.cover.' ~ part)|trans }}</button>
                     {% endfor %}
@@ -91,29 +105,30 @@
                         <div id="{{ part }}-{{ side }}" class="lineup-part{{ part == 'doubles' ? ' doubles' }}" data-lineup-cover-target="part" data-side="{{ side }}" data-part="{{ part }}" tabindex="-1">
                             <input type="hidden" name="{{ state }}" value="{{ app.request.request.getString(state) == '1' ? '1' }}" autocomplete="off" data-cover="state">
                             <div data-cover="fields">
-                                {% if part == 'singles' %}
-                                    {% for position in positions[side] %}
+                                {% for field in fields[part] %}
+                                    {%
+                                        set uncertain_key = part == 'singles'
+                                            ? 'lineup.' ~ field.vars.name
+                                            : 'doubles.' ~ side
+                                    %}
+                                    {% set invalid = field.vars.errors|length > 0 %}
+                                    <div class="{{ uncertain_key in uncertain ? 'is-uncertain' }}{{ invalid ? ' is-invalid' }}">
+                                        {{ form_label(field) }}
                                         {{
-                                            form_row(
-                                                form.lineup[position],
+                                            form_widget(
+                                                field,
                                                 {
-                                                    row_attr: {
-                                                        class: ('lineup.' ~ position) in uncertain ? 'is-uncertain'
-                                                    }
+                                                    attr: invalid
+                                                        ? {
+                                                            'aria-invalid': 'true',
+                                                            'aria-describedby': 'lineup-errors-' ~ side
+                                                        }
+                                                        : {}
                                                 }
                                             )
                                         }}
-                                    {% endfor %}
-                                {% else %}
-                                    {% for slot in 1..2 %}
-                                        {{
-                                            form_row(
-                                                form.doubles[side ~ slot],
-                                                {row_attr: {class: ('doubles.' ~ side) in uncertain ? 'is-uncertain'}}
-                                            )
-                                        }}
-                                    {% endfor %}
-                                {% endif %}
+                                    </div>
+                                {% endfor %}
                             </div>
                             <div class="lineup-cover" data-cover="covered" hidden>
                                 <p>{{ ('match.cover.' ~ part ~ '_covered')|trans }}</p>

@@ -1058,6 +1058,15 @@
         }
     }
 
+    /* Match report form: the errors of a team's players once above them, red like those of the games */
+    .lineup-errors {
+        margin: 0 0 var(--space-2);
+        padding: 0;
+        list-style: none;
+        color: var(--color-error);
+        font-size: 0.875rem;
+    }
+
     table.lineup caption {
         text-align: start;
         font-weight: 600;
@@ -3337,6 +3346,11 @@
 /* No highlight along the inner edge (a white line in dark mode): flat like the other selects. */
 .ts-wrapper.ts-wrapper .ts-control.ts-control {
     box-shadow: none;
+}
+
+/* A player to select or selected twice (match/edit.html.twig) */
+.is-invalid .ts-wrapper.ts-wrapper .ts-control.ts-control {
+    border-color: var(--color-error);
 }
 
 .ts-dropdown.ts-dropdown.single,

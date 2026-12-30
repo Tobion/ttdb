@@ -260,7 +260,8 @@ confirmation before saving: the title with the two teams stays visible while scr
 supports `interactive-widget=resizes-content` – and shows the games won (a changed
 number rolls like on a scoreboard); beside «Spielbericht speichern» are the sets, the number of open games and the games to
 check. Only complete, valid games count (a preview in the browser, the server calculates the stored result). **First names** of the selected players beside the label of each game («A-X», «Tobias – Karl»; 2026-12-27), so it is
-clear who plays whom. **Covered lineups** (decided 2026-12-27): with one device for both teams, the team that chooses first
+clear who plays whom. **Lineup errors** (2026-12-30): one message per team
+in its box (players missing, a player selected twice), the fields concerned are outlined in red. **Covered lineups** (decided 2026-12-27): with one device for both teams, the team that chooses first
 can cover its players («Aufstellung verdecken») until the other team has chosen too, then «Aufdecken» (a deliberate tap,
 not automatic; earlier only after a confirmation). The doubles are covered on their own («Doppel verdecken»), as they are
 usually chosen after the first six singles; «Doppel wählen» in the doubles row leads up to them. Optional and only in the

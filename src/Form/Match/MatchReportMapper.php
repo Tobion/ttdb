@@ -80,10 +80,13 @@ final readonly class MatchReportMapper
                 static fn(?string $id): ?Player => $player($side, $id),
                 array_filter($pair, static fn(?string $id): bool => MatchReportData::NO_PLAYER !== $id),
             ));
-            $this->rejectDuplicates($form->get('lineup'), array_values($chosen));
+            $this->rejectDuplicates($form->get('lineup'), $chosen);
 
             if (MatchFormat::League3v3 === $format) {
-                $this->rejectDuplicates($form->get('doubles'), $pair);
+                $this->rejectDuplicates($form->get('doubles'), [
+                    $side->value . '1' => $pair[0],
+                    $side->value . '2' => $pair[1],
+                ]);
             }
         }
 
@@ -203,19 +206,11 @@ final readonly class MatchReportMapper
     }
 
     /**
-     * @param list<string|null> $choices
+     * The error is added to every field with the player; the form shows it once per team.
+     *
+     * @param array<string, string|null> $choices field => player id; "unknown" and "no player" may appear several times
      */
     private function rejectDuplicates(FormInterface $form, array $choices): void
-    {
-        if (self::hasDuplicates($choices)) {
-            $form->addError(new FormError($this->translator->trans('match.player_twice', [], 'validators')));
-        }
-    }
-
-    /**
-     * @param list<string|null> $choices player ids; "unknown" and "no player" may appear several times
-     */
-    private static function hasDuplicates(array $choices): bool
     {
         $known = array_filter(
             $choices,
@@ -226,6 +221,16 @@ final readonly class MatchReportMapper
             ),
         );
 
-        return count($known) !== count(array_unique($known));
+        foreach ($known as $field => $id) {
+            if (count(array_keys($known, $id, strict: true)) <= 1) {
+                continue;
+            }
+
+            $form->get($field)->addError(new FormError($this->translator->trans(
+                'match.player_twice',
+                [],
+                'validators',
+            )));
+        }
     }
 }

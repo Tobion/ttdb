@@ -159,7 +159,8 @@ final class MatchReportType extends AbstractType
             ),
             'choice_translation_domain' => false,
             'placeholder' => '–',
-            'constraints' => [new NotBlank(message: 'match.player_required', groups: [self::PLAYED_GROUP])],
+            // Shown once per team (templates/match/edit.html.twig)
+            'constraints' => [new NotBlank(message: 'match.players_required', groups: [self::PLAYED_GROUP])],
             'property_path' => '[' . $key . ']',
             'autocomplete' => true,
             'tom_select_options' => [

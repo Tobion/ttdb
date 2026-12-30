@@ -554,8 +554,47 @@ final class MatchPageTest extends WebTestCase
         self::assertStringContainsString('Ungültiger Satz 11:10', $page);
         self::assertStringContainsString('Das Spiel ist nicht beendet', $page);
         self::assertStringContainsString('Entweder die Sätze oder nur das Satzresultat eingeben.', $page);
-        self::assertStringContainsString('Ein Spieler kann nur einmal aufgestellt werden.', $page);
+        // The home team has the same player at A and B: once in its fieldset, both fields are marked.
+        self::assertSelectorCount(1, '.lineup-errors li');
+        self::assertSelectorTextSame(
+            '.lineups fieldset:first-child .lineup-errors',
+            'Ein Spieler kann nur einmal aufgestellt werden.',
+        );
+        self::assertSame(
+            ['match_report[lineup][A]', 'match_report[lineup][B]'],
+            $this->client->getCrawler()->filter('.lineups select[aria-invalid="true"]')->extract(['name']),
+        );
         self::assertFalse(refresh($this->fixture->match)->hasResult());
+    }
+
+    #[Test]
+    public function missingPlayersAreOneErrorPerTeam(): void
+    {
+        $this->client->loginUser($this->fixture->reporter());
+        $this->client->request('GET', $this->url('/edit'));
+        $this->client->enableProfiler();
+        $this->client->submitForm('Spielbericht speichern', $this->report([], ['X' => '', 'Z' => '']));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorNotExists('.lineups fieldset:first-child .lineup-errors');
+        self::assertSelectorTextSame(
+            '.lineups fieldset:last-child .lineup-errors',
+            'Bitte alle Spieler wählen (oder «Unbekannter Spieler»).',
+        );
+        self::assertSelectorCount(1, '.lineups ul li');
+        self::assertSelectorCount(2, '.is-invalid select[aria-describedby="lineup-errors-away"]');
+
+        // Nothing selected at all: one error per team, for the doubles too
+        $this->client->submitForm('Spielbericht speichern', [
+            ...$this->report([], array_fill_keys(['A', 'B', 'C', 'X', 'Y', 'Z'], value: '')),
+            'match_report[doubles][home1]' => '',
+            'match_report[doubles][home2]' => '',
+            'match_report[doubles][away1]' => '',
+            'match_report[doubles][away2]' => '',
+        ]);
+        self::assertSelectorCount(2, '.lineup-errors li');
+        self::assertSelectorCount(10, '.is-invalid select[aria-invalid="true"]');
     }
 
     #[Test]
