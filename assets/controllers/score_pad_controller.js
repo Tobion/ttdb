@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { setInputs } from '../game_result.js';
 
 const STORAGE_KEY = 'set-input';
 /** A second tap this soon after the pad opened or closed was meant for what lay there before (double tap). */
@@ -6,26 +7,40 @@ const DOUBLE_TAP = 300;
 const UNDO_TIME = 8000;
 
 /*
- * Score pad of the match report form (SPEC §2.2.1): on touch devices the results of a set are chosen instead of typed.
+ * Score pad of the result forms (match report, tournament group; SPEC §2.2.1): on touch devices the results of a set are
+ * chosen instead of typed.
  * A tap on a game opens the pad for its next set, a tap on a result enters it and closes the pad – always one set only,
  * as several games are played at the same time. A tap on an entered set changes it. The pad fills in the normal set
  * fields, so everything else (live result, draft, saving) works as with typing.
  *
- * Used where a finger is the main input (pointer: coarse), unless the user chose otherwise on this device
- * ("Tastatur" in the pad, "Resultate antippen …" above the games). While it is used, the element has the class
+ * Used by default where a finger is the main input (pointer: coarse); on every device the user can choose otherwise
+ * ("Tastatur" in the pad or the switches under "Alternative Eingaben"). While it is used, the element has the class
  * "has-score-pad" and the set fields are read-only: no phone keyboard opens.
  *
  * Targets:
- * - game: row of a game, with data-label and data-state ("open", "valid", "invalid"; match_score_controller.js); its
- *   element [data-home-name] has the players' first names (game_players_controller.js)
+ * - game: row of a game, with data-state ("open", "valid", "invalid"; game_state_controller.js) and, in a match, the
+ *   data-label "A-X"; its element [data-home-name] has the players' names (in a match: game_players_controller.js)
  * - pad: the popover, with title, names and per side a heading (side) and results (result: data-side, data-points –
  *   the loser's points, 10 more after "ab 12:10", the button more)
  * - clear: empties the set, only for an entered one
  * - done, doneText: the last entry with "Rückgängig"
- * - switch: button above the games to use the pad again
+ * - padSwitch, keyboardSwitch: buttons under "Alternative Eingaben" to use the pad or the keyboard
  */
 export default class extends Controller {
-    static targets = ['game', 'pad', 'title', 'names', 'side', 'result', 'more', 'clear', 'done', 'doneText', 'switch'];
+    static targets = [
+        'game',
+        'pad',
+        'title',
+        'names',
+        'side',
+        'result',
+        'more',
+        'clear',
+        'done',
+        'doneText',
+        'padSwitch',
+        'keyboardSwitch',
+    ];
 
     static values = {
         homeName: String,
@@ -61,9 +76,8 @@ export default class extends Controller {
         const supported = 'popover' in HTMLElement.prototype;
         this.active = pad && supported;
         this.element.classList.toggle('has-score-pad', this.active);
-        // Whoever switched to the keyboard can always go back, also if the device is not recognised as a touch device.
-        this.switchTarget.hidden =
-            this.active || !supported || !(this.touch.matches || this.choice === 'keyboard');
+        this.padSwitchTarget.hidden = this.active || !supported;
+        this.keyboardSwitchTarget.hidden = !this.active;
 
         for (const input of this.gameTargets.flatMap(setInputs)) {
             input.readOnly = this.active;
@@ -80,9 +94,16 @@ export default class extends Controller {
         }
     }
 
-    /** "Resultate antippen statt mit der Tastatur eingeben" */
+    /** "Resultate auswählen statt mit der Tastatur eingeben" */
     usePad() {
         this.choose('pad');
+        this.keyboardSwitchTarget.focus();
+    }
+
+    /** "Resultate mit der Tastatur eingeben statt auswählen": no set is chosen yet, the focus stays on the switches. */
+    leavePad() {
+        this.choose('keyboard');
+        this.padSwitchTarget.focus();
     }
 
     /** "Tastatur": goes on typing in the same set. */
@@ -150,9 +171,8 @@ export default class extends Controller {
         this.input = input;
         this.changedAt = time;
 
-        const { homeName, awayName } = row.querySelector('[data-home-name]')?.dataset ?? {};
-        const names = { home: homeName || this.homeNameValue, away: awayName || this.awayNameValue };
-        this.titleTarget.textContent = this.label(input);
+        const names = this.names(row);
+        this.titleTarget.textContent = this.label(input, row.dataset.label);
         this.namesTarget.textContent = `${names.home} – ${names.away}`;
         this.sideTargets.forEach((side) => {
             side.textContent = this.sideTextValue.replace('%name%', names[side.dataset.side]);
@@ -231,7 +251,10 @@ export default class extends Controller {
         this.changedAt = time;
         fill(input, value);
         this.close();
-        this.doneTextTarget.textContent = `${this.label(input)}: ${value === '' ? this.clearedTextValue : value}`;
+        const row = input.closest('tr');
+        const names = this.names(row);
+        const label = this.label(input, row.dataset.label ?? `${names.home} – ${names.away}`);
+        this.doneTextTarget.textContent = `${label}: ${value === '' ? this.clearedTextValue : value}`;
         this.doneTarget.hidden = false;
         clearTimeout(this.timer);
         this.timer = setTimeout(() => this.hideDone(), UNDO_TIME);
@@ -247,16 +270,19 @@ export default class extends Controller {
         this.doneTarget.hidden = true;
     }
 
-    /** "B-Y, 2. Satz" */
-    label(input) {
-        const row = input.closest('tr');
+    /** The players' names, or the teams' as long as not all players of a side are selected. */
+    names(row) {
+        const { homeName, awayName } = row.querySelector('[data-home-name]')?.dataset ?? {};
 
-        return `${row.dataset.label}, ${this.setTextValue.replace('%number%', setInputs(row).indexOf(input) + 1)}`;
+        return { home: homeName || this.homeNameValue, away: awayName || this.awayNameValue };
     }
-}
 
-function setInputs(row) {
-    return [1, 2, 3, 4, 5].map((set) => row.querySelector(`[name$="[set${set}]"]`));
+    /** "B-Y, 2. Satz", without a game "2. Satz" */
+    label(input, game) {
+        const number = setInputs(input.closest('tr')).indexOf(input) + 1;
+
+        return [game, this.setTextValue.replace('%number%', number)].filter(Boolean).join(', ');
+    }
 }
 
 /** The set won by the side with the loser's points: 11:5 for 5, 12:10 for 10 (like the PHP class SetScore). */

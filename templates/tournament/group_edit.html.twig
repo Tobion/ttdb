@@ -54,10 +54,10 @@
         {% include '_form_draft.html.twig' with {save: 'tournament.save_results'|trans} only %}
         <h2>{{ 'tournament.games'|trans }}</h2>
         {% import '_set_columns.html.twig' as set_columns %}
-        <div data-controller="set-columns" data-set-columns-mode-value="{{ set_columns.mode(form.games) }}">
+        <div {{ set_columns.attributes(form.games) }}>
         {{ set_columns.help() }}
         <div class="table-scroll">
-            <table class="games games--edit">
+            <table class="games games--edit games--compact">
                 <thead>
                     <tr>
                         <th><span class="visually-hidden">{{ 'match.game'|trans }}</span></th>
@@ -71,14 +71,16 @@
                     {% set pass_label = 'tournament.pass'|trans({'%number%': loop.index}) %}
                     {% for item in pass %}
                         {% set game = form.games[item[0]] %}
-                        {% set label = item[1].player.person.sortName ~ ' – ' ~ item[2].player.person.sortName %}
+                        {% set home = item[1].player.person %}
+                        {% set away = item[2].player.person %}
+                        {% set label = home.sortName ~ ' – ' ~ away.sortName %}
                         {# Games kept as entered (not taken from the photo): nothing to check. #}
                         {% set doubts = prefill and item[0] not in kept ? prefill.doubts[item[0]] ?? [] : [] %}
-                        <tr{% if doubts is not empty %} class="is-uncertain"{% endif %}>
-                            <th scope="row">{% if loop.first %}<span class="games__pass">{{ pass_label }}</span>{% endif %}{{ label }}</th>
+                        <tr {{ set_columns.game_attributes() }}{% if doubts is not empty %} class="is-uncertain"{% endif %}>
+                            <th scope="row">{% if loop.first %}<span class="games__pass">{{ pass_label }}</span>{% endif %}<div class="games__game games__game--names"><span class="games__players" data-home-name="{{ home.fullName }}" data-away-name="{{ away.fullName }}"><span>{{ home.sortName }}&nbsp;–</span> <span>{{ away.sortName }}</span></span><span class="games__tally"></span></div></th>
                             {% for set in 1..5 %}<td class="games__set">{{ form_widget(game['set' ~ set], {attr: {'aria-label': label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
-                            <td class="games__score">{{ form_widget(game.setScore, {attr: {'aria-label': label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
-                            <td>{{ form_widget(game.outcome, {attr: {'aria-label': label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>
+                            <td class="games__score" data-label="{{ 'match.set_score_only'|trans }}">{{ form_widget(game.setScore, {attr: {'aria-label': label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
+                            <td class="games__outcome">{{ form_widget(game.outcome, {attr: {'aria-label': label ~ ' ' ~ 'match.outcome'|trans}}) }}</td>
                         </tr>
                         {% if game.vars.errors|length > 0 %}
                             <tr class="row-error"><td></td><td colspan="7">{{ form_errors(game) }}</td></tr>
@@ -90,6 +92,7 @@
                 {% endfor %}
             </table>
         </div>
+        {% include '_score_pad.html.twig' %}
         </div>
 
         <p><button type="submit" class="button">{{ 'tournament.save_results'|trans }}</button></p>

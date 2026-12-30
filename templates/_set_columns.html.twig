@@ -18,16 +18,46 @@
     {{- score and points ? 'both' : (score ? 'score' : 'points') -}}
 {% endmacro %}
 
-{# pad: the page has a score pad (score_pad_controller.js), with its own help while it is used. #}
-{% macro help(pad = false) %}
+{#
+    The attributes of the element around the games of a result form: the set columns, the state of the games
+    (game_state_controller.js) and the score pad (score_pad_controller.js, _score_pad.html.twig).
+#}
+{% macro attributes(games) %}
+    data-controller="set-columns game-state score-pad"
+    data-set-columns-mode-value="{{ _self.mode(games) }}"
+    data-game-state-sets-to-win-value="{{ constant('App\\Domain\\Match\\MatchFormat::SETS_TO_WIN') }}"
+    data-score-pad-set-text-value="{{ 'match.set'|trans }}"
+    data-score-pad-side-text-value="{{ 'match.score_pad.side'|trans }}"
+    data-score-pad-more-text-value="{{ 'match.score_pad.more'|trans }}"
+    data-score-pad-less-text-value="{{ 'match.score_pad.less'|trans }}"
+    data-score-pad-cleared-text-value="{{ 'match.score_pad.cleared'|trans }}"
+{% endmacro %}
+
+{# The attributes of the row of a game #}
+{% macro game_attributes() %}
+    data-game-state-target="game"
+    data-score-pad-target="game"
+    data-action="click->score-pad#tap keydown->score-pad#key"
+{% endmacro %}
+
+{#
+    The help text (the score pad has its own while it is used) and, folded away, the switches to the other ways of
+    entering the results.
+#}
+{% macro help() %}
     <p class="hint set-help set-help--points">
         <span class="set-help__typing">{{ 'match.sets_help_points'|trans }}</span>
-        {% if pad %}<span class="set-help__pad">{{ 'match.score_pad.help'|trans }}</span>{% endif %}
-        <button type="button" class="button button--link" data-action="set-columns#score">{{ 'match.sets_switch_to_score'|trans }}</button>
+        <span class="set-help__pad">{{ 'match.score_pad.help'|trans }}</span>
     </p>
-    <p class="hint set-help set-help--score">
-        {{ 'match.sets_help_score'|trans }}
-        <button type="button" class="button button--link" data-action="set-columns#points">{{ 'match.sets_switch_to_points'|trans }}</button>
-    </p>
+    <p class="hint set-help set-help--score">{{ 'match.sets_help_score'|trans }}</p>
     <p class="hint set-help set-help--both">{{ 'match.sets_help'|trans }}</p>
+    <details class="set-alternatives">
+        <summary>{{ 'match.sets_alternatives'|trans }}</summary>
+        <div class="set-alternatives__switches">
+            <button type="button" class="button button--link set-help--points" data-action="set-columns#score">{{ 'match.sets_switch_to_score'|trans }}</button>
+            <button type="button" class="button button--link set-help--score" data-action="set-columns#points">{{ 'match.sets_switch_to_points'|trans }}</button>
+            <button type="button" class="button button--link set-alternatives__input" data-score-pad-target="padSwitch" data-action="score-pad#usePad" hidden>{{ 'match.score_pad.use'|trans }}</button>
+            <button type="button" class="button button--link set-alternatives__input" data-score-pad-target="keyboardSwitch" data-action="score-pad#leavePad" hidden>{{ 'match.score_pad.leave'|trans }}</button>
+        </div>
+    </details>
 {% endmacro %}

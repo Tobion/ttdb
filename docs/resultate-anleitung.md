@@ -32,13 +32,14 @@ der Heimmannschaft eine Erinnerung per E-Mail.
    Auswahl, ist er für diese Saison nicht gemeldet: Wähle vorläufig **«Unbekannter Spieler»** und melde den
    Umstand dem Club-Admin und der TK.
 4. **Sätze**: Pro Satz die Punkte, z. B. «11:5» – oder kurz nur die Punkte des Verlierers aus Sicht der
-   Heimmannschaft: «5» = 11:5, «-5» = 5:11, «10» = 12:10. Sind die Satzpunkte nicht bekannt, wechsle mit
-   **«Satzpunkte nicht bekannt? Satzresultat eintragen»** auf die Eingabe des Satzresultats (z. B. «3:1»).
+   Heimmannschaft: «5» = 11:5, «-5» = 5:11, «10» = 12:10. Sind die Satzpunkte nicht bekannt, wechsle unter
+   **«Alternative Eingaben»** mit **«Satzpunkte nicht bekannt? Satzresultat eintragen»** auf die Eingabe des Satzresultats (z. B. «3:1»).
    **Auf Handy und Tablet** tippst du stattdessen auf das Spiel und dann auf das Resultat des nächsten Satzes, z. B.
    «11:5» – so erfasst du auch mehrere Spiele, die gleichzeitig laufen. Resultate in der Verlängerung findest du unter
    «ab 12:10». Zum Korrigieren tippst du auf den Satz; die letzte Eingabe nimmst du mit **«Rückgängig»** zurück.
-   Lieber mit der Tastatur? Wähle **«Tastatur»**; zurück geht es über den Spielen mit «Resultate antippen statt mit der
-   Tastatur eingeben». Auf der Zahlentastatur kommt der Doppelpunkt von selbst, tippe einfach «115» für 11:5
+   Lieber mit der Tastatur? Wähle **«Tastatur»** oder unter «Alternative Eingaben» «Resultate mit der Tastatur
+   eingeben statt auswählen». Zurück geht es unter **«Alternative Eingaben»** mit «Resultate auswählen statt mit der
+   Tastatur eingeben» – so kannst du die Resultate auch am Computer auswählen. Auf der Zahlentastatur kommt der Doppelpunkt von selbst, tippe einfach «115» für 11:5
    oder «511» für 5:11 (nur 1:11 braucht einen Punkt: «1.11»). Ein Punkt oder Komma am Anfang ersetzt das Minus («.5»
    wird -5, also 5:11).
 5. **«Spielbericht speichern»**: Oben neben den Mannschaften steht laufend das Resultat aus deinen Eingaben, beim
@@ -151,7 +152,8 @@ Spieler, den Gruppenchef und die Spiele.
 - **Erfassen**: Auf der Gruppenseite **«Resultate erfassen»** bzw. **«Bearbeiten»** wählen. **Alle Spieler der
   Gruppe** und die Club-Admins ihrer Vereine können jedes Spiel der Gruppe eintragen und ändern –
   auch nur einzelne Spiele: Du kannst jedes Spiel
-  gleich nach dem Spielen speichern, der Rest bleibt leer.
+  gleich nach dem Spielen speichern, der Rest bleibt leer. Die Sätze gibst du wie beim Spielbericht ein: Auf Handy
+  und Tablet tippst du auf das Spiel und dann auf das Resultat des nächsten Satzes (siehe oben).
 - **Zu mehreren gleichzeitig**: Mehrere Spieler können am selben Abend auf ihren eigenen Handys erfassen. Beim
   Speichern werden **nur die Spiele übernommen, die du geändert hast** – was andere inzwischen gespeichert haben,
   wird nicht überschrieben. Hat jemand anderes dasselbe Spiel inzwischen geändert, wird nichts gespeichert: Das

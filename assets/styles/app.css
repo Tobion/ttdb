@@ -731,6 +731,35 @@
         display: none;
     }
 
+    /* The switches to the other ways of entering the results: one small line until opened. */
+    .set-alternatives {
+        margin-block: var(--space-2) var(--space-3);
+        font-size: 0.875rem;
+
+        & > summary {
+            color: var(--color-text-muted);
+            cursor: pointer;
+        }
+
+        /* Points and set results are both shown and there is no score pad: nothing to switch. */
+        [data-set-columns-mode-value='both'] &:not(:has(.set-alternatives__input:not([hidden]))) {
+            display: none;
+        }
+    }
+
+    /* Score pad or keyboard: only for the points per set. */
+    [data-set-columns-mode-value='score'] .set-alternatives__input {
+        display: none;
+    }
+
+    .set-alternatives__switches {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        gap: var(--space-2);
+        margin-block-start: var(--space-2);
+    }
+
     /* Local draft of a result form (form_draft_controller.js): notice, restore/discard, offline messages. */
     .draft-notice > * {
         margin-block: var(--space-2);
@@ -1079,16 +1108,33 @@
     }
 
     /*
-     * A game in the match report form: label, first names (game_players_controller.js) and sets won so far
-     * (match_score_controller.js) on one line, in columns that are the same for all games. Two lines of names are no higher
+     * A game in a result form: label, first names (game_players_controller.js) and sets won so far
+     * (game_state_controller.js) on one line, in columns that are the same for all games. Two lines of names are no higher
      * than the fields beside them and the widths are fixed: nothing moves when players are selected or sets entered.
      */
     .games--edit th[scope='row']:has(> .games__game) {
-        inline-size: clamp(11rem, 24vw, 18rem);
+        /* As much as there is beside the other columns, at most this */
+        inline-size: 26rem;
         white-space: normal;
     }
 
-    /* Tablets: narrower columns for the sets, so the names have room and the outcome is not cut off. */
+    /* The outcome is only as wide as its longest text. */
+    @media (width >= 45rem) {
+        .games--edit .games__outcome {
+            inline-size: 1px;
+
+            select {
+                inline-size: 8.75rem;
+            }
+        }
+
+        /* Only one narrow field per game: the columns stay together instead of filling the width. */
+        [data-set-columns-mode-value='score'] .games--edit {
+            inline-size: auto;
+        }
+    }
+
+    /* Tablets: narrower columns for the sets, so the names have room. */
     @media (45rem <= width < 64rem) {
         .games--compact {
             th,
@@ -1096,16 +1142,8 @@
                 padding-inline: var(--space-1);
             }
 
-            .games__outcome select {
-                min-inline-size: 8.5rem;
-            }
-
-            &.games--edit th[scope='row']:has(> .games__game) {
-                inline-size: 32vw;
-            }
-
             &.games--edit .set-input {
-                inline-size: 4rem;
+                inline-size: 3.5rem;
                 padding-inline: 0;
             }
         }
@@ -1117,6 +1155,36 @@
         column-gap: var(--space-2);
         align-items: baseline;
         line-height: 1.2;
+    }
+
+    /* Room for the label of the pass above the names */
+    .games--edit tbody:has(.games__pass) tr:first-child > * {
+        padding-block-start: var(--space-3);
+    }
+
+    /* A game of a tournament group has no label, only the names of the players: on one line, or broken after the dash. */
+    .games__game--names {
+        grid-template-columns: minmax(0, 1fr) 2rem;
+        align-items: center;
+
+        .games__players {
+            grid-column: 1;
+            color: var(--color-text);
+            font-size: 0.875rem;
+
+            > span {
+                display: inline-block;
+            }
+        }
+
+        .games__tally {
+            grid-column: 2;
+        }
+
+        /* No sets won beside them (.games__tally) */
+        [data-set-columns-mode-value='score'] & .games__players {
+            grid-column: 1 / -1;
+        }
     }
 
     .games__label {
@@ -1242,7 +1310,7 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* The game is decided: no more sets (match_score_controller.js) */
+        /* The game is decided: no more sets (game_state_controller.js) */
         .set-input.is-skipped:not(:focus) {
             opacity: 0.35;
         }
@@ -1273,8 +1341,8 @@
         .games--compact {
             &,
             tbody,
-            .row-error,
-            .row-error td {
+            :is(.row-error, .row-doubt),
+            :is(.row-error, .row-doubt) td {
                 display: block;
             }
 
@@ -1287,7 +1355,7 @@
                 clip-path: inset(50%);
             }
 
-            tr:not(.row-error) {
+            tr:not(.row-error, .row-doubt) {
                 display: grid;
                 grid-template-columns: repeat(5, minmax(0, 1fr));
                 gap: var(--space-1);
@@ -1323,18 +1391,41 @@
                 padding-inline: 0;
             }
 
-            /* The error belongs to the game above it. */
-            tr:has(+ .row-error) {
+            /* The error or doubt belongs to the game above it. */
+            tr:has(+ :is(.row-error, .row-doubt)) {
                 border: 0;
             }
 
-            .row-error {
+            :is(.row-error, .row-doubt) {
                 padding-block-end: var(--space-2);
                 border-block-end: 1px solid var(--color-border);
 
                 td:empty {
                     display: none;
                 }
+            }
+        }
+
+        /* The passes of a tournament group: the line over the whole width, with the label on it */
+        table.games.games--compact tbody:has(.games__pass) {
+            border-block-start: 2px solid var(--color-text-muted);
+
+            tr:first-child {
+                position: relative;
+                padding-block-start: var(--space-3);
+            }
+
+            tr:first-child > :first-child {
+                position: static;
+            }
+
+            tr:first-child > * {
+                padding-block: 0;
+                border: 0;
+            }
+
+            tr:last-child {
+                border-block-end: 0;
             }
         }
 

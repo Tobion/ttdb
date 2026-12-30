@@ -204,6 +204,29 @@ final class GroupResultEntryTest extends WebTestCase
     }
 
     #[Test]
+    public function theFormHasAScorePadForTouchDevices(): void
+    {
+        $this->client->loginUser($this->fixture->reporter());
+        $this->client->enableProfiler();
+        $crawler = $this->client->request('GET', $this->url('/edit'));
+        self::assertNoMissingTranslations($this->client);
+
+        // As in the match report form (MatchPageTest), with the players' names instead of a label.
+        $pad = $crawler->filter('form[name="group_result"] [data-controller="set-columns game-state score-pad"]');
+        self::assertSame('3', $pad->attr('data-game-state-sets-to-win-value'));
+        self::assertSame('Satz für %name%', $pad->attr('data-score-pad-side-text-value'));
+        self::assertCount(3, $pad->filter('tr[data-game-state-target="game"][data-score-pad-target="game"]'));
+        self::assertCount(3, $pad->filter('table.games--compact tr[data-action] .games__tally'));
+        self::assertCount(20, $pad->filter('[popover] [data-score-pad-target="result"]'));
+        self::assertCount(2, $pad->filter('details.set-alternatives [data-action^="score-pad#"][hidden]'));
+
+        $player = $this->group->atPosition(1)->player->person;
+        $names = $pad->filter(sprintf('[data-home-name="%s"]', $player->fullName));
+        self::assertGreaterThan(0, $names->count());
+        self::assertStringContainsString($player->sortName, $names->text());
+    }
+
+    #[Test]
     public function aLateFirstEntryOpens30Minutes(): void
     {
         self::mockTime('2027-09-23 10:00');

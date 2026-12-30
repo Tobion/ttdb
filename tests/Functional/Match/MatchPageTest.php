@@ -444,13 +444,15 @@ final class MatchPageTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url('/edit'));
 
         // Opened and filled in by score_pad_controller.js; without JavaScript the fields are typed as usual.
-        $pad = $crawler->filter('form[name="match_report"] [data-controller="set-columns score-pad"]');
+        $pad = $crawler->filter('form[name="match_report"] [data-controller~="score-pad"]');
         self::assertSame('Heim 1', $pad->attr('data-score-pad-home-name-value'));
         self::assertSame('Gast 1', $pad->attr('data-score-pad-away-name-value'));
         self::assertSame('%number%. Satz', $pad->attr('data-score-pad-set-text-value'));
         self::assertSame('Satz für %name%', $pad->attr('data-score-pad-side-text-value'));
         self::assertSame('ab %score%', $pad->attr('data-score-pad-more-text-value'));
         self::assertCount(10, $pad->filter('tr[data-score-pad-target="game"][data-label] .games__tally'));
+        self::assertSame('3', $pad->attr('data-game-state-sets-to-win-value'));
+        self::assertCount(10, $pad->filter('tr[data-game-state-target="game"]'));
         self::assertCount(0, $pad->filter('input[readonly]'));
 
         // A button for each result of a set: 0 to 9 points of the loser per side, none of them submits the form.
@@ -466,7 +468,8 @@ final class MatchPageTest extends WebTestCase
             );
         }
         self::assertCount(0, $popover->filter('button:not([type="button"])'));
-        self::assertCount(1, $pad->filter('[data-score-pad-target="switch"][hidden]'));
+        self::assertCount(1, $pad->filter('.set-alternatives [data-score-pad-target="padSwitch"][hidden]'));
+        self::assertCount(1, $pad->filter('.set-alternatives [data-score-pad-target="keyboardSwitch"][hidden]'));
         self::assertCount(1, $pad->filter('[data-score-pad-target="done"][hidden]'));
     }
 
@@ -497,7 +500,8 @@ final class MatchPageTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         // Nothing entered: the points per set, "Nur Sätze" only after switching (set_columns_controller.js).
         self::assertSelectorExists('[data-controller~="set-columns"][data-set-columns-mode-value="points"]');
-        self::assertSelectorTextContains('.set-help--points button', 'Satzpunkte nicht bekannt?');
+        self::assertSelectorTextSame('details.set-alternatives:not([open]) > summary', 'Alternative Eingaben');
+        self::assertSelectorTextContains('.set-alternatives button.set-help--points', 'Satzpunkte nicht bekannt?');
         self::assertSelectorExists('th.games__score');
         self::assertSelectorExists('td.games__set input[name="match_report[games][1][set1]"]');
         $this->client->submitForm(
@@ -519,7 +523,7 @@ final class MatchPageTest extends WebTestCase
         // Changing it: only the set results are entered, so the form starts with "Nur Sätze".
         $this->client->request('GET', $this->url('/edit'));
         self::assertSelectorExists('[data-set-columns-mode-value="score"]');
-        self::assertSelectorTextContains('.set-help--score button', 'Satzpunkte eintragen');
+        self::assertSelectorTextContains('.set-alternatives button.set-help--score', 'Satzpunkte eintragen');
     }
 
     #[Test]

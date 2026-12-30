@@ -129,18 +129,11 @@
         <h2>{{ 'match.games'|trans }}</h2>
         {% import '_set_columns.html.twig' as set_columns %}
         <div
-            data-controller="set-columns score-pad"
-            data-set-columns-mode-value="{{ set_columns.mode(form.games) }}"
+            {{ set_columns.attributes(form.games) }}
             data-score-pad-home-name-value="{{ m.side_name(match, 'home') }}"
             data-score-pad-away-name-value="{{ m.side_name(match, 'away') }}"
-            data-score-pad-set-text-value="{{ 'match.set'|trans }}"
-            data-score-pad-side-text-value="{{ 'match.score_pad.side'|trans }}"
-            data-score-pad-more-text-value="{{ 'match.score_pad.more'|trans }}"
-            data-score-pad-less-text-value="{{ 'match.score_pad.less'|trans }}"
-            data-score-pad-cleared-text-value="{{ 'match.score_pad.cleared'|trans }}"
         >
-        {{ set_columns.help(true) }}
-        <p class="hint score-pad-switch" data-score-pad-target="switch" hidden><button type="button" class="button button--link" data-action="score-pad#usePad">{{ 'match.score_pad.use'|trans }}</button></p>
+        {{ set_columns.help() }}
         <div class="table-scroll">
             <table class="games games--edit games--compact">
                 <thead>
@@ -166,7 +159,7 @@
                                 ? ['[doubles][away1]', '[doubles][away2]']
                                 : definition.awayPositions|map(p => '[lineup][' ~ p ~ ']')
                         %}
-                        <tr data-match-score-target="game" data-score-pad-target="game" data-action="click->score-pad#tap keydown->score-pad#key" data-label="{{ game.vars.label }}"{% if ('games.' ~ number) in uncertain %} class="is-uncertain"{% endif %}>
+                        <tr data-match-score-target="game" {{ set_columns.game_attributes() }} data-label="{{ game.vars.label }}"{% if ('games.' ~ number) in uncertain %} class="is-uncertain"{% endif %}>
                             <th scope="row"><div class="games__game"><span class="games__label">{{ game.vars.label }}</span><span class="games__players" data-game-players-target="names" data-home="{{ home_fields|join(' ') }}" data-away="{{ away_fields|join(' ') }}"></span>{% if free %}<a class="games__choose" href="#doubles-home" data-lineup-cover-target="choose" data-action="lineup-cover#jump" hidden>{{ 'match.cover.choose_doubles'|trans }}</a>{% endif %}<span class="games__tally"></span></div></th>
                             {% for set in 1..5 %}<td class="games__set">{{ form_widget(game['set' ~ set], {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set'|trans({'%number%': set})}}) }}</td>{% endfor %}
                             <td class="games__score" data-label="{{ 'match.set_score_only'|trans }}">{{ form_widget(game.setScore, {attr: {'aria-label': game.vars.label ~ ' ' ~ 'match.set_score_only'|trans}}) }}</td>
@@ -179,7 +172,7 @@
                 </tbody>
             </table>
         </div>
-        {% include 'match/_score_pad.html.twig' %}
+        {% include '_score_pad.html.twig' %}
         </div>
         </div>
 

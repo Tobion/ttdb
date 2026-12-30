@@ -248,12 +248,12 @@ no keypad with a colon): while typing, the colon is added by itself from the thi
 from 10 on deuce applies (`10` → 12:10, `-13` → 13:15); `0`/`-0` → 11:0/0:11. JavaScript expands the
 shorthand when leaving the field (immediate feedback; treat the input as text so `-0` keeps its sign),
 and the backend parser accepts the shorthand as well (works without JavaScript; one tested set of rules); or only the set score per game (e.g. `3:1`)
-when ball points are not known; or "w.o." per game. **Score pad** (2026-12-29, league and cup): on touch devices the results are tapped
+when ball points are not known; or "w.o." per game. **Score pad** (2026-12-29, league and cup; tournament groups 2026-12-30): on touch devices the results are tapped
 instead of typed. Several games are usually played at the same time, so every entry is one set of one game: a tap on a game
 opens the pad for its next set, a tap on the result (11:0–11:9 for either side, further ones after «ab 12:10») enters it and
-closes the pad. A tap on an entered set changes or empties it; the last entry can be undone. Used if a finger is the main
-input (`pointer: coarse`), whatever the screen size; «Tastatur» in the pad and a link above the games switch, kept per
-device. The pad fills in the same fields – without JavaScript they are typed. **Compact list** (2026-12-29): on small screens
+closes the pad. A tap on an entered set changes or empties it; the last entry can be undone. Used by default if a finger is the main
+input (`pointer: coarse`), whatever the screen size, and on request on every other device (2026-12-30); «Tastatur» in the pad and links under «Alternative Eingaben» switch, kept per
+device. The pad fills in the same fields – without JavaScript they are typed. **Compact list** (2026-12-29, tournament groups 2026-12-30): on small screens
 each game takes two lines with all five sets side by side. The sets won so far are shown per game. Once a game is
 decided (e.g. 3:0), its empty set fields are faded and the tab key skips them (2026-12-30). **Live result** (2026-12-27/28) with the values entered so far, as a
 confirmation before saving: the title with the two teams stays visible while scrolling – also above the keyboard of phones, where the browser
@@ -267,7 +267,7 @@ usually chosen after the first six singles; «Doppel wählen» in the doubles ro
 browser (kept in the local draft): against accidental peeking, not against cheating. Mobile-friendly (often entered right after the match in the hall).
 **Set points or set results** (decided 2026-12-19; result forms of league, cup and tournament groups): the form
 shows either the columns "1.–5. Satz" or the column "Sätze" (set result only), switched on the page by a link in the
-help text ("Satzpunkte nicht bekannt? Satzresultat eintragen" / "Satzpunkte eintragen"); if the columns
+folded «Alternative Eingaben» above the games ("Satzpunkte nicht bekannt? Satzresultat eintragen" / "Satzpunkte eintragen"); if the columns
 to be hidden have values, both are shown instead (a game can't be saved with both, the user must see what to
 clear). It starts with the set results when only those are entered (e.g. imported results),
 with both columns ("Nur Sätze") when both are, otherwise with the set points.
