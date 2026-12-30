@@ -18,9 +18,11 @@
     {{- score and points ? 'both' : (score ? 'score' : 'points') -}}
 {% endmacro %}
 
-{% macro help() %}
+{# pad: the page has a score pad (score_pad_controller.js), with its own help while it is used. #}
+{% macro help(pad = false) %}
     <p class="hint set-help set-help--points">
-        {{ 'match.sets_help_points'|trans }}
+        <span class="set-help__typing">{{ 'match.sets_help_points'|trans }}</span>
+        {% if pad %}<span class="set-help__pad">{{ 'match.score_pad.help'|trans }}</span>{% endif %}
         <button type="button" class="button button--link" data-action="set-columns#score">{{ 'match.sets_switch_to_score'|trans }}</button>
     </p>
     <p class="hint set-help set-help--score">

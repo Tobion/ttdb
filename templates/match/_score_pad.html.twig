@@ -1,0 +1,30 @@
+{#
+    Score pad of the match report form (score_pad_controller.js): all results of a set, won by the home team on the left,
+    by the away team on the right. The texts depend on the game and are set by the script when it opens. Below it the
+    last entry, which can be undone.
+#}
+<div class="score-pad" popover data-score-pad-target="pad" data-action="toggle->score-pad#toggled" role="dialog" aria-label="{{ 'match.score_pad.title'|trans }}" tabindex="-1" autofocus>
+    <div class="score-pad__header">
+        <p><strong data-score-pad-target="title"></strong> <span class="score-pad__names" data-score-pad-target="names"></span></p>
+        <button type="button" class="score-pad__close" data-action="score-pad#close" aria-label="{{ 'match.score_pad.close'|trans }}"><span aria-hidden="true">×</span></button>
+    </div>
+    <div class="score-pad__sides">
+        {% for side in ['home', 'away'] %}
+            <div class="score-pad__side" role="group" aria-labelledby="score-pad-{{ side }}">
+                <p id="score-pad-{{ side }}" data-score-pad-target="side" data-side="{{ side }}"></p>
+                <div class="score-pad__results">
+                    {% for points in 0..9 %}<button type="button" class="button button--secondary" data-score-pad-target="result" data-side="{{ side }}" data-points="{{ points }}" data-action="score-pad#enter"></button>{% endfor %}
+                    <button type="button" class="button button--secondary score-pad__more" data-score-pad-target="more" data-side="{{ side }}" data-action="score-pad#toggleDeuce"></button>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="score-pad__footer">
+        <button type="button" class="button button--link" data-action="score-pad#useKeyboard">{{ 'match.score_pad.keyboard'|trans }}</button>
+        <button type="button" class="button button--link" data-score-pad-target="clear" data-action="score-pad#clear" hidden>{{ 'match.score_pad.clear'|trans }}</button>
+    </div>
+</div>
+<div class="score-pad-done" data-score-pad-target="done" hidden>
+    <span role="status" data-score-pad-target="doneText"></span>
+    <button type="button" class="button button--link" data-action="score-pad#undo">{{ 'match.score_pad.undo'|trans }}</button>
+</div>
