@@ -62,6 +62,7 @@ final readonly class ScoresheetEvaluation
 
         $match = $data['match'];
         $names = [];
+        /** @return list<RosterPlayer> */
         $roster = static function (mixed $list, string $prefix) use (&$names): array {
             $players = [];
 

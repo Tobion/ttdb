@@ -83,8 +83,8 @@ final class MatchDateController extends AbstractController
             null !== $open && true === $team?->id->equals($open->team->id) ? $open : null,
         );
         $proposalForm = null === $team ? null : $this->createForm(MatchDateProposalType::class, $proposalData, [
-                'match' => $match,
-            ]);
+            'match' => $match,
+        ]);
         // A match with a date is only moved by a request (SPEC §2.2.5).
         $dateForm = $match->hasValidDate()
             ? null
