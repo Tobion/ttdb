@@ -67,7 +67,7 @@ final readonly class TournamentDraw
             $group = new TournamentGroup(
                 $round,
                 $category,
-                $this->scoring->isFinal($round) ? 'Final' : 'Gruppe ' . chr(65 + $index),
+                $this->scoring->isFinal($round) ? 'Final' : self::groupName($index),
             );
 
             foreach ($ids as $id) {
@@ -109,6 +109,32 @@ final readonly class TournamentDraw
         $group->remove($entry);
     }
 
+    /**
+     * Deletes a draft group, e.g. when fewer players are available than proposed: its players are in no group
+     * of the round until the TK places them, the remaining groups are named without a gap. The caller flushes.
+     *
+     * @throws TournamentImpossible
+     */
+    public function deleteGroup(TournamentGroup $group): void
+    {
+        $groups = $this->groups->findByRoundAndCategory($group->round, $group->category);
+        $this->assertDraft($groups);
+        $this->entityManager->remove($group);
+
+        if ($this->scoring->isFinal($group->round)) {
+            return;
+        }
+
+        $remaining = array_values(array_filter(
+            $groups,
+            static fn(TournamentGroup $other): bool => !$other->id->equals($group->id),
+        ));
+
+        foreach ($remaining as $index => $other) {
+            $other->rename(self::groupName($index));
+        }
+    }
+
     public function schedule(
         TournamentGroup $group,
         ?\DateTimeImmutable $at,
@@ -144,6 +170,11 @@ final readonly class TournamentDraw
         foreach ($groups as $group) {
             $group->publish($this->clock->now());
         }
+    }
+
+    private static function groupName(int $index): string
+    {
+        return 'Gruppe ' . chr(65 + $index);
     }
 
     /**

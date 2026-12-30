@@ -424,6 +424,7 @@ tournament_round:
     move_to: In Gruppe verschieben
     place: Zuteilen
     remove: Entfernen
+    delete_group: Gruppe löschen
     scheduled_at: Datum und Zeit
     venue: Spiellokal
     no_groups: Noch keine Gruppen – «Gruppen vorschlagen» erstellt sie.
@@ -432,6 +433,7 @@ tournament_round:
     step_done_propose: Gruppen vorgeschlagen.
     step_done_move: Spieler verschoben.
     step_done_remove: Spieler aus der Gruppe entfernt.
+    step_done_delete: 'Gruppe gelöscht – ihre Spieler sind jetzt ohne Gruppe.'
     step_done_schedule: Gruppe gespeichert.
     step_done_publish: Gruppen veröffentlicht.
 

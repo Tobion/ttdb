@@ -185,6 +185,41 @@ final class TournamentFlowTest extends KernelTestCase
     }
 
     #[Test]
+    public function aDraftGroupCanBeDeletedWhenFewerPlayersAreAvailable(): void
+    {
+        $this->registerAll();
+        $round = $this->fixture->rounds[1];
+        $category = $this->fixture->categories[1];
+        $draw = $this->service(TournamentDraw::class);
+        $draw->propose($round, $category);
+        [$first, $second, $third] = $this->roundGroups(1);
+        $players = array_map(static fn($m): TournamentEntry => $m->entry, $second->byPosition());
+        $draw->schedule($second, $round->weekFrom->setTime(19, 30), null, $players[0]);
+        $this->flush();
+
+        $draw->deleteGroup($second);
+        $this->flush();
+
+        $groups = $this->roundGroups(1);
+        self::assertSame([$first, $third], $groups);
+        self::assertSame(
+            ['Gruppe A', 'Gruppe B'],
+            array_map(static fn(TournamentGroup $g): string => $g->name, $groups),
+            'named without a gap',
+        );
+
+        // Its players are still registered and can be placed in the remaining groups
+        $size = $first->entries->count();
+        $draw->move($players[0], $first);
+        $this->publish($round, $category);
+        $this->flush();
+        self::assertSame($size + 1, $first->entries->count());
+
+        $this->expectException(TournamentImpossible::class);
+        $draw->deleteGroup($first);
+    }
+
+    #[Test]
     public function theGamesOfAGroupStartWithTheSameClubInPassesEveryonePlaysIn(): void
     {
         $this->registerAll();

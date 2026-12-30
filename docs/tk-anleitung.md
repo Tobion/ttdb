@@ -216,6 +216,9 @@ gespeicherten Resultat automatisch nachgerechnet. Öffentlich ist er auf der Spi
      (die Spieler sind markiert und können der Finalgruppe zugeteilt werden).
    - Spieler **verschieben** oder **entfernen**, pro Gruppe **Datum und Zeit**, **Spiellokal** und
      **Gruppenchef** setzen.
+   - Sind weniger Spieler verfügbar als vorgeschlagen, eine Gruppe mit **«Gruppe löschen»** entfernen: Ihre
+     Spieler stehen danach unter «Ohne Gruppe in dieser Runde» und können den anderen Gruppen zugeteilt werden;
+     die übrigen Gruppen werden lückenlos neu benannt (A, B, …).
    - Die **Reihenfolge der Spiele** ergibt sich von selbst, in **Durchgängen**: In jedem Durchgang spielt
      jeder einmal (bei ungerader Zahl setzt einer aus), die Spiele eines Durchgangs können also gleichzeitig
      gespielt werden. Spiele zwischen Spielern desselben Vereins kommen in die ersten Durchgänge (bei drei

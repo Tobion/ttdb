@@ -128,11 +128,11 @@ final class TournamentRoundCrudController extends DtoCrudController
     }
 
     /**
-     * Draw steps of a category: propose, move, place, remove, schedule, publish.
+     * Draw steps of a category: propose, move, place, remove, delete a group, schedule, publish.
      */
     #[AdminRoute('/{id}/draw/{step}', name: 'draw_step', options: [
         'methods' => ['POST'],
-        'requirements' => ['step' => 'propose|move|remove|schedule|publish'],
+        'requirements' => ['step' => 'propose|move|remove|delete|schedule|publish'],
     ])]
     public function drawStep(#[MapEntity(id: 'id')] TournamentRound $round, string $step, Request $request): Response
     {
@@ -147,6 +147,7 @@ final class TournamentRoundCrudController extends DtoCrudController
                 'propose' => $this->draw->propose($round, $category),
                 'move' => $this->draw->move($this->entry($request), $this->group($round, $request)),
                 'remove' => $this->draw->removeFromRound($this->entry($request), $this->group($round, $request)),
+                'delete' => $this->draw->deleteGroup($this->group($round, $request)),
                 'schedule' => $this->schedule($round, $request),
                 default => $this->draw->publish($round, $category),
             };

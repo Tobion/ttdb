@@ -193,6 +193,38 @@ final class TournamentPagesTest extends WebTestCase
     }
 
     #[Test]
+    public function tkDeletesADraftGroup(): void
+    {
+        $this->registerAll();
+        $round = $this->fixture->rounds[1];
+        $category = $this->fixture->categories[1];
+        $this->service(TournamentDraw::class)->propose($round, $category);
+        self::assertCount(1, $this->roundGroups());
+
+        $this->client->loginUser(AppUserFactory::new()->tk()->create());
+        $drawUrl = sprintf(
+            '/admin/tournament-round/%s/draw?category=%s',
+            $round->id->toRfc4122(),
+            $category->id->toRfc4122(),
+        );
+        $this->client->request('GET', $drawUrl);
+        $this->client->submitForm('Gruppe löschen');
+        $this->client->enableProfiler();
+        $this->client->followRedirect();
+        self::assertNoMissingTranslations($this->client);
+        self::assertSelectorTextContains('.alert-success', 'Gruppe gelöscht');
+        self::assertSelectorTextContains('body', 'Ohne Gruppe in dieser Runde');
+        self::assertCount(0, $this->roundGroups());
+
+        // Published groups stay
+        $this->client->submitForm('Gruppen vorschlagen');
+        $this->publish($round, $category);
+        $this->service(EntityManagerInterface::class)->flush();
+        $this->client->request('GET', $drawUrl);
+        self::assertSelectorTextNotContains('body', 'Gruppe löschen');
+    }
+
+    #[Test]
     public function draftGroupsAreHiddenAndResultsAreEnteredLikeInTheLeague(): void
     {
         $this->registerAll();

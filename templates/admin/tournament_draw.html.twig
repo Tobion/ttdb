@@ -39,7 +39,22 @@
         {% for group in groups %}
             <div class="card mb-3">
                 <div class="card-body">
-                    <h3 class="h5">{{ group.name }} <span class="text-muted fw-normal">({{ group.entries|length }})</span></h3>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h3 class="h5">{{ group.name }} <span class="text-muted fw-normal">({{ group.entries|length }})</span></h3>
+                        {% if not published %}
+                            {{
+                                d.post(
+                                    'delete',
+                                    round,
+                                    category,
+                                    csrf_token_id,
+                                    'tournament_round.delete_group',
+                                    {group: group.id},
+                                    'btn btn-link btn-sm text-danger'
+                                )
+                            }}
+                        {% endif %}
+                    </div>
                     <table class="table datagrid">
                         <thead>
                             <tr>

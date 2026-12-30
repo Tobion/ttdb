@@ -581,6 +581,8 @@ for **individual tournaments** of players (singles now, doubles possible later);
   distributed in a zig-zag over as few groups as possible with at most 6 players and sizes differing by
   at most one; as far as the balance allows, **players of the same club and opponents of earlier rounds**
   are not put together. Final round: the 6 qualified per category in one group. The TK moves players,
+  deletes a group when fewer players are available than proposed (its players are then without a group until placed
+  in another one; the remaining groups are relabelled without a gap; 2026-12-31),
   sets evening, venue and group leader, then **publishes** the round (draft hidden like league drafts);
   every group needs a **date** to be published and keeps one afterwards (DB check) – its games count on that
   day (standings, later the Elo rating, §2.5).
