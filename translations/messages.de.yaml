@@ -691,6 +691,7 @@ search:
     label: Vereine und Spieler suchen
     placeholder: Verein oder Spieler suchen
     placeholder_short: Verein / Spieler suchen
+    in_list: In der Liste suchen
     submit: Suchen
     refine: Suche verfeinern
     clubs: Vereine

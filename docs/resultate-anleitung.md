@@ -26,7 +26,8 @@ der Heimmannschaft eine Erinnerung per E-Mail.
    **«Resultat erfassen»**.
 2. **Datum und Zeit**: Vorausgefüllt ist der geplante Termin. Wurde an einem anderen Tag gespielt, trage den
    tatsächlichen Termin ein; die Verschiebung erscheint dann im Spielplan.
-3. **Aufstellung**: Pro Mannschaft die drei Spieler und die Doppelpaarung. Fehlte ein Spieler, wähle **«Nicht
+3. **Aufstellung**: Pro Mannschaft die drei Spieler und die Doppelpaarung. Auf dem Handy öffnet **«In der Liste suchen»** die
+   Tastatur, um nach Name oder Lizenznummer zu suchen. Fehlte ein Spieler, wähle **«Nicht
    angetreten»** und trage seine Spiele als **w.o.** für den Gegner ein. Steht ein Spieler nicht in der
    Auswahl, ist er für diese Saison nicht gemeldet: Wähle vorläufig **«Unbekannter Spieler»** und melde den
    Umstand dem Club-Admin und der TK.

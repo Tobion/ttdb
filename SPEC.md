@@ -237,7 +237,8 @@ field is an **autocomplete select** (Symfony UX Autocomplete, all options in the
 a plain select without JavaScript) with the groups **Stammspieler** (the team's regular players),
 **Eingesetzte Spieler** (already played for the team), **Ersatzspieler** (the club's other registered
 players) and **Sonstiges** ("Unbekannter Spieler", "Nicht angetreten"); the licence number is shown on
-the right and can be typed to find a player. If the player who actually played cannot be found, the user selects
+the right and can be typed to find a player. On touch devices the phone's keyboard stays closed; «In der Liste suchen» above
+the options opens it (2026-12-30, all autocomplete selects). If the player who actually played cannot be found, the user selects
 **"Unbekannter Spieler"**; if nobody played at a position, **"Nicht angetreten"** (see 2.2.2). Then 10 rows with 5 set inputs each: **free text per set**
 in the form `11:5` (home:away; tolerant parsing of `11-5`, `11 5`, `11.5`, `11,5` so that mobile
 numeric keyboards without ":" work), validated per strict ITTF rules. Phones show the decimal keypad (2026-12-28; there is

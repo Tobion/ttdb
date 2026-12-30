@@ -1,8 +1,10 @@
 import { startStimulusApp } from '@symfony/stimulus-bundle';
 import { registerPlayerSelect } from './player_select.js';
+import { registerTouchSelect } from './touch_select.js';
 
-// Before the app starts: the autocomplete controllers dispatch their configuration event on connect.
+// Before the app starts: the autocomplete controllers dispatch their events on connect.
 registerPlayerSelect();
+registerTouchSelect();
 
 const app = startStimulusApp();
 // register any custom, 3rd party controllers here

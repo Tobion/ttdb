@@ -399,6 +399,8 @@ final class MatchPageTest extends WebTestCase
         );
         self::assertCount(2, $score->filter('h1 [data-match-score-target="score"] > .scoreboard__number'));
         self::assertSelectorTextSame('[data-match-score-target="home"]', 'Heim 1');
+        // Opens the phone's keyboard in the player lists (touch_select.js)
+        self::assertSelectorExists('body[data-select-search="In der Liste suchen"]');
         self::assertStringStartsWith('Heim 1 – Gast 1 – ', $crawler->filter('head > title')->text());
         // The keyboard of phones does not push the title out of view.
         self::assertSame(
