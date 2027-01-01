@@ -15,8 +15,8 @@
     -%}
     {%- if url %}<a href="{{ url }}">{{ text }}</a>{% else %}{{ text }}{% endif -%}
 {% endmacro %}
-{% macro signed(value) %}{{ value > 0 ? '+' : (value < 0 ? '−' : '±') }}{{ value|abs }}{% endmacro %}
 {% import _self as c %}
+{% import '_ui.html.twig' as ui %}
 
 <section class="career-stats" aria-labelledby="career-stats-title">
     <h2 id="career-stats-title">{{ 'career.title'|trans }}</h2>
@@ -47,7 +47,7 @@
             <article class="record-card">
                 <h3>{{ 'career.best_win'|trans }}</h3>
                 <p class="record-card__main">{{ c.person(best.opponent()) }}</p>
-                <p class="hint">{{ 'career.elo_vs'|trans({'%own%': best.ownRating, '%opponent%': best.opponentRating, '%difference%': c.signed(best.opponentRating - best.ownRating)}) }}</p>
+                <p class="hint">{{ 'career.elo_vs'|trans({'%own%': best.ownRating, '%opponent%': best.opponentRating, '%difference%': ui.signed(best.opponentRating - best.ownRating)}) }}</p>
                 <p class="hint">{{ c.played(best) }}</p>
             </article>
         {% endif %}
@@ -57,7 +57,7 @@
             <article class="record-card">
                 <h3>{{ 'career.worst_loss'|trans }}</h3>
                 <p class="record-card__main">{{ c.person(worst.opponent()) }}</p>
-                <p class="hint">{{ 'career.elo_vs'|trans({'%own%': worst.ownRating, '%opponent%': worst.opponentRating, '%difference%': c.signed(worst.opponentRating - worst.ownRating)}) }}</p>
+                <p class="hint">{{ 'career.elo_vs'|trans({'%own%': worst.ownRating, '%opponent%': worst.opponentRating, '%difference%': ui.signed(worst.opponentRating - worst.ownRating)}) }}</p>
                 <p class="hint">{{ c.played(worst) }}</p>
             </article>
         {% endif %}
@@ -103,7 +103,7 @@
                 <h3>{{ 'career.opponents'|trans }}</h3>
                 {% for rival in rivals %}
                     {# Angst- and Lieblingsgegner are chosen by the Elo points lost/won against them. #}
-                    <p class="hint">{{ rival[0]|trans }}: {{ c.person(rival[1].person) }} ({{ rival[1].wins }}:{{ rival[1].losses }}{% if rival[0] != 'career.most_frequent' %}, {{ 'player.elo_change_value'|trans({'%change%': c.signed(rival[1].elo|round)}) }}{% endif %})</p>
+                    <p class="hint">{{ rival[0]|trans }}: {{ c.person(rival[1].person) }} ({{ rival[1].wins }}:{{ rival[1].losses }}{% if rival[0] != 'career.most_frequent' %}, {{ 'player.elo_change_value'|trans({'%change%': ui.signed(rival[1].elo|round)}) }}{% endif %})</p>
                 {% endfor %}
             </article>
         {% endif %}

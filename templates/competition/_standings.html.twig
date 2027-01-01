@@ -11,9 +11,9 @@
                 <col class="standings__col-rank">
                 <col>
                 <col class="standings__col-number">
-                <col class="standings__col-number">
-                <col class="standings__col-number">
-                <col class="standings__col-number">
+                <col class="standings__col-number standings__record">
+                <col class="standings__col-number standings__record">
+                <col class="standings__col-number standings__record">
                 <col class="standings__col-games">
                 <col class="standings__col-points">
             </colgroup>
@@ -22,9 +22,9 @@
                     <th class="numeric">{{ ui.abbr('standings.rank_short'|trans, 'standings.rank'|trans, plain: true) }}</th>
                     <th>{{ 'standings.team'|trans }}</th>
                     <th class="numeric">{{ ui.abbr('standings.played_short'|trans, 'standings.played'|trans, plain: true) }}</th>
-                    <th class="numeric">{{ ui.abbr('standings.won_short'|trans, 'standings.won'|trans, plain: true) }}</th>
-                    <th class="numeric">{{ ui.abbr('standings.drawn_short'|trans, 'standings.drawn'|trans, plain: true) }}</th>
-                    <th class="numeric">{{ ui.abbr('standings.lost_short'|trans, 'standings.lost'|trans, plain: true) }}</th>
+                    <th class="numeric standings__record">{{ ui.abbr('standings.won_short'|trans, 'standings.won'|trans, plain: true) }}</th>
+                    <th class="numeric standings__record">{{ ui.abbr('standings.drawn_short'|trans, 'standings.drawn'|trans, plain: true) }}</th>
+                    <th class="numeric standings__record">{{ ui.abbr('standings.lost_short'|trans, 'standings.lost'|trans, plain: true) }}</th>
                     <th class="numeric">{{ 'standings.games'|trans }}</th>
                     <th class="numeric">
                         <button type="button" class="details-trigger" popovertarget="points-help-{{ group.id }}">{{ 'standings.points'|trans }}</button>
@@ -46,15 +46,15 @@
                             {% if entry.withdrawn %}<span class="badge">{{ 'standings.withdrawn'|trans }}</span>{% endif %}
                         </td>
                         <td class="numeric">{{ totals.played }}</td>
-                        <td class="numeric">{{ totals.won }}</td>
-                        <td class="numeric">{{ totals.drawn }}</td>
-                        <td class="numeric">{{ totals.lost }}</td>
+                        <td class="numeric standings__record">{{ totals.won }}</td>
+                        <td class="numeric standings__record">{{ totals.drawn }}</td>
+                        <td class="numeric standings__record">{{ totals.lost }}</td>
                         <td class="numeric">
                             <button type="button" class="details-trigger" popovertarget="{{ details }}" aria-label="{{ 'standings.details_label'|trans({'%team%': entry.team.name, '%games%': totals.gamesWon ~ ':' ~ totals.gamesLost}) }}">{{ totals.gamesWon }}:{{ totals.gamesLost }}</button>
                             <div id="{{ details }}" popover class="details-popover">
-                                {{ 'standings.sets'|trans }} {{ totals.setsWon }}:{{ totals.setsLost }}
+                                {{ 'standings.sets'|trans }} {{ totals.setsWon }}:{{ totals.setsLost }} ({{ ui.signed(totals.setDifference) }})
                                 {#- Imported results have set counts only: no balls without any. #}
-                                {%- if totals.ballsWon + totals.ballsLost > 0 %} · {{ 'standings.balls'|trans }} {{ totals.ballsWon }}:{{ totals.ballsLost }}{% endif %}
+                                {%- if totals.ballsWon + totals.ballsLost > 0 %} · {{ 'standings.balls'|trans }} {{ totals.ballsWon }}:{{ totals.ballsLost }} ({{ ui.signed(totals.ballDifference) }}){% endif %}
                             </div>
                         </td>
                         <td class="numeric"><strong>{{ totals.points }}</strong></td>

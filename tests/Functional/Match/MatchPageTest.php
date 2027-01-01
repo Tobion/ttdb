@@ -212,7 +212,7 @@ final class MatchPageTest extends WebTestCase
         // The group standings show the balls too (set scores entered).
         self::assertNotNull($match->group);
         $this->client->request('GET', '/group/' . $match->group->id->toRfc4122());
-        self::assertSelectorTextContains('table.standings tbody [popover]', 'Bälle 307:96');
+        self::assertSelectorTextContains('table.standings tbody [popover]', 'Bälle 307:96 (+211)');
         self::assertSelectorNotExists('a[href$="/edit"]', 'A result can only be changed by the TK.');
     }
 

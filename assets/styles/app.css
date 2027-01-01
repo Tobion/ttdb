@@ -1887,6 +1887,17 @@
             inline-size: 11%;
         }
 
+        /* On phones without won/drawn/lost and with narrower gaps: the table fits without scrolling. */
+        @container (inline-size < 36rem) {
+            .standings__record {
+                display: none;
+            }
+
+            :is(th, td) {
+                padding-inline: var(--space-1);
+            }
+        }
+
         tr.withdrawn td {
             color: var(--color-text-muted);
         }

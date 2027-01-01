@@ -507,7 +507,7 @@ standings:
     rank_short: Rg.
     team: Mannschaft
     played: Begegnungen
-    played_short: Sp.
+    played_short: Bg.
     won: Siege
     won_short: S
     drawn: Unentschieden

@@ -12,6 +12,11 @@
     <span class="tip" title="{{ explanation }}">{{ label }}<span class="visually-hidden"> ({{ explanation }})</span></span>
 {%- endmacro %}
 
+{# A difference with its sign: +3, −3, ±0. #}
+{% macro signed(value) -%}
+    {{ value > 0 ? '+' : (value < 0 ? '−' : '±') }}{{ value|abs }}
+{%- endmacro %}
+
 {# Eye icon of the highlight buttons (tournament group, cup bracket). #}
 {% macro eye_icon() -%}
     <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></svg>

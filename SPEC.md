@@ -181,9 +181,11 @@ manual standings/PDFs.
     it share the rank (no further re-comparison of a remaining subgroup – the WR does not prescribe one).
   - Differences, not ratios (the WR says "Verhältnis"; decided to use differences like STT).
   - Implemented as enum methods (points per match result, ranking) so a further rule set can be added.
-- **Standings** columns: rank, team, matches played, won / drawn / lost, games won:lost, points.
-  Sets won:lost and balls won:lost are **not shown as columns**, but appear as a **tooltip on the
-  games cell** (hover on desktop; tap/focus on mobile – must be accessible, not hover-only).
+- **Standings** columns: rank, team, matches played ("Bg."), won / drawn / lost (hidden on small screens,
+  so the table fits without scrolling), games won:lost, points.
+  Sets won:lost and balls won:lost are **not shown as columns**, but appear with their difference
+  ("Sätze 122:3 (+119)") as a **tooltip on the games cell** (hover on desktop; tap/focus on mobile – must be
+  accessible, not hover-only).
 - **Decision matches (Entscheidungsspiele, WR 15)**: **not in v1** (rare; TK communicates the outcome
   via the start page text). Later: extra match type in a group, excluded from regular standings.
 - **Player usage & eligibility** (WR 12): per team the club registers **3 regular players

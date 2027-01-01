@@ -142,7 +142,9 @@ final class CompetitionPagesTest extends WebTestCase
         self::assertSame('team-' . $home->id->toRfc4122(), $rows->eq(0)->attr('id'));
         self::assertSame(['2', 'Gast 1', '1', '0', '0', '1', '3:7', '3'], self::cells($rows->eq(1)));
         // Set counts only (no set scores): no balls.
-        self::assertSelectorTextSame('table.standings tbody [popover]', 'Sätze 21:9');
+        self::assertSelectorTextSame('table.standings tbody [popover]', 'Sätze 21:9 (+12)');
+        self::assertSame('Sätze 9:21 (−12)', $rows->eq(1)->filter('[popover]')->text());
+        self::assertSelectorTextContains('table.standings thead', 'Bg.');
         // No zones set: no markers
         self::assertSelectorNotExists('table.standings tr[class*="standings__row--"]');
 
