@@ -22,12 +22,16 @@ final class CompetitionFactory extends PersistentObjectFactory
 
     public function cup(): self
     {
-        return $this->with(['type' => CompetitionType::Cup, 'name' => 'Mannschaftscup']);
+        return $this->with(['type' => CompetitionType::Cup, 'name' => 'Mannschaftscup', 'shortName' => 'Cup']);
     }
 
     public function tournament(): self
     {
-        return $this->with(['type' => CompetitionType::Tournament, 'name' => 'Ranglistenturnier']);
+        return $this->with([
+            'type' => CompetitionType::Tournament,
+            'name' => 'Ranglistenturnier',
+            'shortName' => 'RLT',
+        ]);
     }
 
     #[Override]
@@ -37,6 +41,7 @@ final class CompetitionFactory extends PersistentObjectFactory
             'season' => SeasonFactory::new(),
             'type' => CompetitionType::League,
             'name' => 'Mannschaftsmeisterschaft',
+            'shortName' => 'Meisterschaft',
         ];
     }
 }

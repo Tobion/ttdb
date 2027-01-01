@@ -266,6 +266,8 @@ competition:
     type_cup: Cup
     type_tournament: Turnier
     name: Name
+    short_name: Kurzname
+    short_name_help: 'Wo wenig Platz ist (Spielpläne, Filter, Menü), z. B. «Meisterschaft», «Cup», «RLT» oder «Senioren».'
     first_half_from: Vorrunde von
     first_half_to: Vorrunde bis
     second_half_from: Rückrunde von

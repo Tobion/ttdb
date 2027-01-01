@@ -42,7 +42,7 @@ final class MatchGroupZonesTest extends TestCase
             new \DateTimeImmutable('2028-05-31'),
         );
 
-        $league = new Competition($season, CompetitionType::League, 'Mannschaftsmeisterschaft');
+        $league = new Competition($season, CompetitionType::League, 'Mannschaftsmeisterschaft', 'Meisterschaft');
 
         return new MatchGroup(new Category($league, 'Kategorie B', 2), 'Gruppe B1');
     }

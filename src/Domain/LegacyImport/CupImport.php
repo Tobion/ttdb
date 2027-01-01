@@ -43,7 +43,7 @@ final readonly class CupImport
             return;
         }
 
-        $competition = new Competition($import->season, CompetitionType::Cup, 'Mannschaftscup');
+        $competition = new Competition($import->season, CompetitionType::Cup, 'Mannschaftscup', 'Cup');
         $this->entityManager->persist($competition);
         $categories = [];
         $teamsByCategory = [];

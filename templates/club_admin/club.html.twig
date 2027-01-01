@@ -28,7 +28,7 @@
             <div>
                 <dt>{{ 'club_admin.teams'|trans }}</dt>
                 {% for competition in competitions %}
-                    <dd>{{ competition.name }}: {{ teams|filter(t => t.competition.id.equals(competition.id))|length }}</dd>
+                    <dd>{{ competition.shortName }}: {{ teams|filter(t => t.competition.id.equals(competition.id))|length }}</dd>
                 {% else %}
                     <dd>{{ 'club_admin.overview_teams'|trans({'%count%': teams|length}) }}</dd>
                 {% endfor %}

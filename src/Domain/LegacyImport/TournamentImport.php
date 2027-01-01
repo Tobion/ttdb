@@ -42,7 +42,7 @@ final readonly class TournamentImport
             return;
         }
 
-        $tournament = new Competition($import->season, CompetitionType::Tournament, 'Ranglistenturnier');
+        $tournament = new Competition($import->season, CompetitionType::Tournament, 'Ranglistenturnier', 'RLT');
         $tournament->changeTournamentSettings(TournamentRule::SffsRanking, null);
         $this->entityManager->persist($tournament);
         $roundOf = $this->roundOfEvenings($import, $evenings);

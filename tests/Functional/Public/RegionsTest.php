@@ -87,15 +87,21 @@ final class RegionsTest extends WebTestCase
     {
         $bern = repository(Season::class)->findOneBy(['slug' => 'be-2027-28']);
         $zurich = repository(Season::class)->findOneBy(['slug' => 'zh-2027-28']);
-        $league = CompetitionFactory::createOne(['season' => $bern, 'name' => 'Meisterschaft']);
-        CompetitionFactory::createOne(['season' => $bern, 'name' => 'Senioren']);
+        $league = CompetitionFactory::createOne(['season' => $bern]);
+        CompetitionFactory::createOne([
+            'season' => $bern,
+            'name' => 'Seniorenmeisterschaft',
+            'shortName' => 'Senioren',
+        ]);
         CompetitionFactory::new()->cup()->create(['season' => $zurich, 'name' => 'Mannschaftscup']);
 
         $this->client->request('GET', '/league/' . $league->id->toRfc4122());
 
         self::assertResponseIsSuccessful();
         self::assertSame(['Saison 2027/28', 'Meisterschaft', 'Senioren', 'Vereine'], $this->texts('#region-menu-be a'));
-        self::assertSame(['Saison 2027/28', 'Mannschaftscup', 'Vereine'], $this->texts('#region-menu-zh a'));
+        // The short names, the full ones as tooltip.
+        self::assertSame(['Saison 2027/28', 'Cup', 'Vereine'], $this->texts('#region-menu-zh a'));
+        self::assertSelectorExists('#region-menu-be a[title="Seniorenmeisterschaft"]');
         self::assertSame(['Bern'], $this->texts('.region-menu__toggle[aria-current="true"]'));
         self::assertSame(['Meisterschaft'], $this->texts('.region-menu a[aria-current="page"]'));
     }

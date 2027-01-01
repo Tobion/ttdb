@@ -58,7 +58,7 @@ final class ScheduleFilterType extends AbstractType
         ])->add('team', EntityType::class, [
             'label' => 'schedule.team',
             'class' => Team::class,
-            'choice_label' => static fn(Team $team): string => $team->name . ' (' . $team->competition->name . ')',
+            'choice_label' => static fn(Team $team): string => $team->name . ' (' . $team->competition->shortName . ')',
             'placeholder' => 'schedule.all',
             'required' => false,
             'query_builder' => static fn(EntityRepository $repository): QueryBuilder => $repository
@@ -75,7 +75,7 @@ final class ScheduleFilterType extends AbstractType
             'label' => 'schedule.category',
             'class' => Category::class,
             'choice_label' => static fn(Category $category): string => (
-                $category->competition->name . ' – ' . $category->name
+                $category->competition->shortName . ' – ' . $category->name
             ),
             'placeholder' => 'schedule.all',
             'required' => false,

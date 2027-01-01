@@ -22,6 +22,10 @@ final class CompetitionData
     #[Assert\Length(max: 100)]
     public ?string $name = null;
 
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 30)]
+    public ?string $shortName = null;
+
     public ?\DateTimeImmutable $firstHalfFrom = null;
 
     #[Assert\GreaterThanOrEqual(propertyPath: 'firstHalfFrom', message: 'competition.period_order')]
@@ -52,15 +56,21 @@ final class CompetitionData
         $data->season = $competition->season;
         $data->type = $competition->type;
         $data->name = $competition->name;
-        $data->firstHalfFrom = $competition->firstHalfFrom;
-        $data->firstHalfTo = $competition->firstHalfTo;
-        $data->secondHalfFrom = $competition->secondHalfFrom;
-        $data->secondHalfTo = $competition->secondHalfTo;
+        $data->shortName = $competition->shortName;
+        $data->halvesFromEntity($competition);
         $data->notes = $competition->notes;
         $data->teamPrefix = $competition->teamPrefix;
         $data->tournamentFromEntity($competition);
 
         return $data;
+    }
+
+    private function halvesFromEntity(Competition $competition): void
+    {
+        $this->firstHalfFrom = $competition->firstHalfFrom;
+        $this->firstHalfTo = $competition->firstHalfTo;
+        $this->secondHalfFrom = $competition->secondHalfFrom;
+        $this->secondHalfTo = $competition->secondHalfTo;
     }
 
     private function tournamentFromEntity(Competition $competition): void
@@ -75,6 +85,7 @@ final class CompetitionData
             $this->season ?? throw new \LogicException('Validated form data is incomplete.'),
             $this->type ?? throw new \LogicException('Validated form data is incomplete.'),
             (string) $this->name,
+            (string) $this->shortName,
         );
         $this->applyTo($competition);
 
@@ -83,7 +94,7 @@ final class CompetitionData
 
     public function applyTo(Competition $competition): void
     {
-        $competition->rename((string) $this->name);
+        $competition->rename((string) $this->name, (string) $this->shortName);
         $competition->changeHalves(
             $this->firstHalfFrom,
             $this->firstHalfTo,

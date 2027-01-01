@@ -250,6 +250,10 @@ final class CompetitionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
         self::assertSelectorCount(2, 'table.match-list tbody tr');
+        // The competitions by their short names: "Heim 1 (Meisterschaft)", "Meisterschaft – Kategorie A".
+        self::assertSelectorTextContains('select[name="team"]', 'Heim 1 (Meisterschaft)');
+        self::assertSelectorTextContains('select[name="category"]', 'Meisterschaft – Kategorie A');
+        self::assertSelectorTextNotContains('select[name="category"]', 'Mannschaftsmeisterschaft');
 
         $this->client->submitForm('Filtern', ['club' => 'cupheim'], 'GET');
         self::assertSelectorCount(1, 'table.match-list tbody tr');

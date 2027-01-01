@@ -696,7 +696,7 @@ final class TournamentPagesTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         $row = $crawler->filterXPath('//main//h2[.="7-Tage-Vorschau"]/following-sibling::div[1]//tbody/tr');
         self::assertSame(
-            ['Fr. 03.09.2027 19:30', 'Ranglistenturnier 1. Runde, Kategorie 1 – Gruppe 1', $players, 'offen'],
+            ['Fr. 03.09.2027 19:30', 'RLT 1. Runde, Kategorie 1 – Gruppe 1', $players, 'offen'],
             $row->filter('td')->each(static fn(Crawler $cell): string => $cell->text()),
         );
         self::assertSame('2', $row->filter('td')->eq(2)->attr('colspan'));
@@ -759,8 +759,8 @@ final class TournamentPagesTest extends WebTestCase
         $groups[1]->recordGame(1, 1, 2, GameResult::fromSetCount(3, 1, 3));
         $entityManager->flush();
         $winner = $groups[1]->atPosition(1)->player->person->lastName;
-        $first = 'Ranglistenturnier 1. Runde, Kategorie 1 – Gruppe 1';
-        $second = 'Ranglistenturnier 1. Runde, Kategorie 2 – Gruppe 2';
+        $first = 'RLT 1. Runde, Kategorie 1 – Gruppe 1';
+        $second = 'RLT 1. Runde, Kategorie 2 – Gruppe 2';
 
         // By date among the matches, drafts not.
         $this->client->enableProfiler();

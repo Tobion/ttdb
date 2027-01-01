@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
-use App\Domain\Competition\CompetitionType;
 use App\Entity\AppUser;
 use App\Entity\Category;
 use App\Entity\Club;
@@ -56,11 +55,7 @@ final class TournamentFixture
     public function __construct(array $clubs)
     {
         $this->season = SeasonFactory::new()->forYear(2027)->current()->create();
-        $this->tournament = CompetitionFactory::createOne([
-            'season' => $this->season,
-            'type' => CompetitionType::Tournament,
-            'name' => 'Ranglistenturnier',
-        ]);
+        $this->tournament = CompetitionFactory::new()->tournament()->create(['season' => $this->season]);
 
         foreach ([1 => [5, null], 2 => [3, 4], 3 => [1, 2]] as $number => [$min, $max]) {
             $category = CategoryFactory::createOne([

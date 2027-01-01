@@ -20,11 +20,7 @@ final class CompetitionRepositoryTest extends KernelTestCase
     public function seasonCompetitionsAreLeagueCupThenTournaments(): void
     {
         $season = SeasonFactory::new()->forYear(2027)->create();
-        CompetitionFactory::createOne([
-            'season' => $season,
-            'type' => CompetitionType::Tournament,
-            'name' => 'Ranglistenturnier',
-        ]);
+        CompetitionFactory::new()->tournament()->create(['season' => $season]);
         CompetitionFactory::new()->cup()->create(['season' => $season]);
         CompetitionFactory::createOne(['season' => $season]);
 

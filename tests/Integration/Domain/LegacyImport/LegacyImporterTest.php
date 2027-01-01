@@ -616,6 +616,7 @@ final class LegacyImporterTest extends KernelTestCase
         $seniors = self::entityManager()->getRepository(Category::class)->findOneBy(['name' => 'Kategorie S']);
         self::assertInstanceOf(Category::class, $seniors);
         self::assertSame('Seniorenmeisterschaft', $seniors->competition->name);
+        self::assertSame('Senioren', $seniors->competition->shortName);
         self::assertSame(2, self::repositoryCount(Team::class, ['competition' => $seniors->competition]));
         // Teams of their own, named as in the old app: "Alpha S1" next to the championship's "Alpha 1".
         $seniorsTeam = self::entityManager()

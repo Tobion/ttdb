@@ -61,7 +61,11 @@ final class MatchAmendWindowTest extends TestCase
             new \DateTimeImmutable('2028-06-30'),
         );
 
-        return new TeamMatch(new Competition($season, CompetitionType::League, 'Meisterschaft'), null, null);
+        return new TeamMatch(
+            new Competition($season, CompetitionType::League, 'Meisterschaft', 'Meisterschaft'),
+            null,
+            null,
+        );
     }
 
     private static function user(): AppUser

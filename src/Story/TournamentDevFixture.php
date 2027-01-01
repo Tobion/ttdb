@@ -38,7 +38,7 @@ final readonly class TournamentDevFixture
      */
     public function create(Season $season, array $clubs): void
     {
-        $tournament = new Competition($season, CompetitionType::Tournament, 'Ranglistenturnier');
+        $tournament = new Competition($season, CompetitionType::Tournament, 'Ranglistenturnier', 'RLT');
         $this->entityManager->persist($tournament);
         $categories = [];
 

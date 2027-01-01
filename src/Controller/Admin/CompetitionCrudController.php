@@ -68,6 +68,7 @@ final class CompetitionCrudController extends DtoCrudController
     {
         yield TextField::new('season.label', 'competition.season')->setSortable(false);
         yield TextField::new('name', 'competition.name');
+        yield TextField::new('shortName', 'competition.short_name');
         yield ChoiceField::new('type', 'competition.type')->setChoices([
             'competition.type_league' => CompetitionType::League,
             'competition.type_cup' => CompetitionType::Cup,
@@ -215,6 +216,7 @@ final class CompetitionCrudController extends DtoCrudController
         $data->season = $this->seasons->findSoleCurrent();
         $data->type = CompetitionType::League;
         $data->name = 'Mannschaftsmeisterschaft';
+        $data->shortName = 'Meisterschaft';
 
         return $data;
     }

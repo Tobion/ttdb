@@ -974,7 +974,7 @@ Enums are PHP backed enums stored as `text` (+ CHECK constraint).
 | `rating_freeze` / `starting_rating` | frozen_on, frozen_at / freeze_id, player_id, rating | ratings frozen up to a day; the replay starts at the latest (§2.9) |
 | `rating_day` | player_id, day (unique together), season_id, games, wins, rating_before, rating, reset | rating history; season_id = the season the player's day belongs to (§2.9) |
 | `venue` | club_id, name, address_street/zip/city (embedded `Address`), phone, weekday, opens_at, closes_at, default_start_time, max_parallel_matches (default 1), active | |
-| `competition` | season_id, type (`League`/`Cup`), name, match_format, first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
+| `competition` | season_id, type (`League`/`Cup`), name, short_name (where space is short – match lists, schedule filter, region menu, player's teams; required, e.g. «Meisterschaft», «Cup», «RLT», «Senioren» for a second league), match_format, first_half_from/to, second_half_from/to (league: Vorrunde/Rückrunde periods for schedule generation) | one league + one cup per season (more possible) |
 | `blocked_date` | season_id, date_from, date_to, reason | holidays, cup final evening etc.; skipped by the schedule generator |
 | `category` | competition_id, name (displayed label, e.g. "Kategorie A"), sort (1 = strongest), classification_min?, classification_max? | names need not be unique; the classification range only for tournaments (§2.3) |
 | `match_group` | category_id, name (displayed label, e.g. "Gruppe A1"), rule_set (`Firmensport`/`Stt`) | league only; identified by UUID in URLs, so names need not be unique |

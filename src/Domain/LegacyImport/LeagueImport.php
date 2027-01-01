@@ -48,11 +48,20 @@ final readonly class LeagueImport
         $competitions = [];
 
         foreach (array_unique([1, ...array_values($phaseOf)]) as $phase) {
-            $competitions[$phase] = new Competition($import->season, CompetitionType::League, match ($phase) {
-                self::SENIORS => 'Seniorenmeisterschaft',
-                1 => 'Mannschaftsmeisterschaft',
-                default => sprintf('Mannschaftsmeisterschaft – %d. Phase', $phase),
-            });
+            $competitions[$phase] = new Competition(
+                $import->season,
+                CompetitionType::League,
+                match ($phase) {
+                    self::SENIORS => 'Seniorenmeisterschaft',
+                    1 => 'Mannschaftsmeisterschaft',
+                    default => sprintf('Mannschaftsmeisterschaft – %d. Phase', $phase),
+                },
+                match ($phase) {
+                    self::SENIORS => 'Senioren',
+                    1 => 'Meisterschaft',
+                    default => sprintf('Meisterschaft %d. Phase', $phase),
+                },
+            );
 
             // The seniors' teams as in the old app ("RUAG Thun S1"): apart from the same clubs' teams in the
             // championship (their own pages and slugs).

@@ -191,6 +191,7 @@ final class PlayerAndClubPagesTest extends WebTestCase
         self::assertSelectorTextContains('.player-meta', 'Klassierung 5');
         self::assertSelectorTextContains('.player-teams', 'Heim 1');
         self::assertSelectorTextContains('.player-teams', 'Stammspieler');
+        self::assertSelectorTextContains('.player-teams', '· Meisterschaft ·');
         self::assertSelectorTextNotContains('.player-meta', 'Elo', 'no rating without games');
 
         $this->client->clickLink('Karriere');

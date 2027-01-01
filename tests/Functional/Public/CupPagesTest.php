@@ -218,7 +218,7 @@ final class CupPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $row = sprintf('table.match-list tr:has(a[href="/match/%s"])', $match->id->toRfc4122());
-        self::assertSelectorTextContains($row, 'Mannschaftscup Kategorie A, 1. Runde');
+        self::assertSelectorTextContains($row, 'Cup Kategorie A, 1. Runde');
         self::assertSelectorExists(sprintf('%s a[href="%s#%s"]', $row, $this->cupUrl(), $this->fixture->category->id));
         self::assertSelectorExists(sprintf('%s a[href="%s#team-%s"]', $row, $this->cupUrl(), $match->homeTeam?->id));
         self::assertSelectorExists(sprintf('%s a[href="%s#team-%s"]', $row, $this->cupUrl(), $match->awayTeam?->id));

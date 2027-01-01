@@ -45,6 +45,11 @@ final class CompetitionType extends AbstractType
                 'disabled' => $options['edit'],
             ])
             ->add('name', TextType::class, ['label' => 'competition.name'])
+            ->add('shortName', TextType::class, [
+                'label' => 'competition.short_name',
+                'help' => 'competition.short_name_help',
+                'attr' => ['maxlength' => 30],
+            ])
             ->add('firstHalfFrom', DateType::class, ['label' => 'competition.first_half_from', ...$date])
             ->add('firstHalfTo', DateType::class, ['label' => 'competition.first_half_to', ...$date])
             ->add('secondHalfFrom', DateType::class, ['label' => 'competition.second_half_from', ...$date])

@@ -140,11 +140,7 @@ final class NavigationTest extends WebTestCase
         $client = static::createClient();
         $season = SeasonFactory::new()->forYear(2027)->current()->create();
         $league = CompetitionFactory::createOne(['season' => $season]);
-        $tournament = CompetitionFactory::createOne([
-            'season' => $season,
-            'type' => \App\Domain\Competition\CompetitionType::Tournament,
-            'name' => 'Ranglistenturnier',
-        ]);
+        $tournament = CompetitionFactory::new()->tournament()->create(['season' => $season]);
 
         $client->request('GET', '/season/zh-2027-28');
         self::assertSelectorNotExists('nav.site-nav [aria-current="page"]');

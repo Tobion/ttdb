@@ -71,7 +71,7 @@
             {% for entry in stats.teams %}
                 <li>
                     {{ m.team_link(entry.team) }}
-                    <span class="hint">· {{ entry.team.competition.name }} · {{ (entry.regular ? 'player.regular' : 'player.substitute')|trans }}{% if entry.matches > 0 %} · {{ 'player.match_count'|trans({'%count%': entry.matches}) }}{% endif %}</span>
+                    <span class="hint">· {{ entry.team.competition.shortName }} · {{ (entry.regular ? 'player.regular' : 'player.substitute')|trans }}{% if entry.matches > 0 %} · {{ 'player.match_count'|trans({'%count%': entry.matches}) }}{% endif %}</span>
                 </li>
             {% endfor %}
         </ul>

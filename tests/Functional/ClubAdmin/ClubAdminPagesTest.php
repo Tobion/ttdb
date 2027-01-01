@@ -115,7 +115,7 @@ final class ClubAdminPagesTest extends WebTestCase
         self::assertSame(
             [
                 'Spieler 1 angemeldet 1 noch nicht von der TK bestätigt',
-                'Mannschaften Mannschaftsmeisterschaft: 1 Mannschaftscup: 1 1 noch keiner Kategorie zugeteilt',
+                'Mannschaften Meisterschaft: 1 Cup: 1 1 noch keiner Kategorie zugeteilt',
                 'Spiellokale 1 aktives',
             ],
             $cards,

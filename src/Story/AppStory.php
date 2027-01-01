@@ -214,7 +214,7 @@ final class AppStory extends Story
      */
     private function createLeagueGroups(Season $season): array
     {
-        $league = new Competition($season, CompetitionType::League, 'Mannschaftsmeisterschaft');
+        $league = new Competition($season, CompetitionType::League, 'Mannschaftsmeisterschaft', 'Meisterschaft');
         $league->changeHalves(
             new \DateTimeImmutable('2027-08-16'),
             new \DateTimeImmutable('2027-12-18'),
@@ -240,7 +240,7 @@ final class AppStory extends Story
      */
     private function createCupCategories(Season $season): array
     {
-        $cup = new Competition($season, CompetitionType::Cup, 'Mannschaftscup');
+        $cup = new Competition($season, CompetitionType::Cup, 'Mannschaftscup', 'Cup');
         $categories = [new Category($cup, 'Kategorie A', 1), new Category($cup, 'Kategorie B', 2)];
         $this->persist($cup, ...$categories);
 

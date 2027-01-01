@@ -38,6 +38,10 @@ final class Competition
     #[ORM\Column(length: 100)]
     public private(set) string $name;
 
+    /** Where space is short (match lists, filters, calendar): "Meisterschaft", "Cup", "RLT", "Senioren". */
+    #[ORM\Column(length: 30)]
+    public private(set) string $shortName;
+
     #[ORM\Column(length: 20, enumType: MatchFormat::class)]
     public private(set) MatchFormat $format;
 
@@ -79,7 +83,7 @@ final class Competition
     #[ORM\OrderBy(['sort' => SortDirection::Ascending, 'name' => SortDirection::Ascending])]
     public private(set) Collection $categories;
 
-    public function __construct(Season $season, CompetitionType $type, string $name)
+    public function __construct(Season $season, CompetitionType $type, string $name, string $shortName)
     {
         $this->id = Uuid::v7();
         $this->season = $season;
@@ -87,7 +91,7 @@ final class Competition
         $this->format = $type->defaultFormat();
         $this->categories = new ArrayCollection();
         $this->tournamentRule = CompetitionType::Tournament === $type ? TournamentRule::SffsRanking : null;
-        $this->rename($name);
+        $this->rename($name, $shortName);
     }
 
     /**
@@ -135,15 +139,21 @@ final class Competition
         $this->teamPrefix = $prefix;
     }
 
-    public function rename(string $name): void
+    public function rename(string $name, string $shortName): void
     {
         $name = trim($name);
+        $shortName = trim($shortName);
 
-        if ('' === $name) {
-            throw new \InvalidArgumentException('A competition needs a name.');
+        if ('' === $name || '' === $shortName) {
+            throw new \InvalidArgumentException('A competition needs a name and a short name.');
+        }
+
+        if (mb_strlen($shortName) > 30) {
+            throw new \InvalidArgumentException('The short name of a competition has at most 30 characters.');
         }
 
         $this->name = $name;
+        $this->shortName = $shortName;
     }
 
     public function changeHalves(

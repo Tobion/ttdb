@@ -55,6 +55,7 @@ final class CompetitionAdminTest extends WebTestCase
         self::assertSame(CompetitionType::League, $competition->type);
         self::assertSame(MatchFormat::League3v3, $competition->format);
         self::assertSame('2028-01-10', $competition->secondHalfFrom?->format('Y-m-d'));
+        self::assertSame('Meisterschaft', $competition->shortName, 'prefilled');
     }
 
     #[Test]
@@ -74,9 +75,16 @@ final class CompetitionAdminTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('body', 'Der Zusatz besteht aus 1–5 Grossbuchstaben');
 
-        $this->client->submitForm('Speichern', ['competition[teamPrefix]' => 'S']);
+        $this->client->submitForm('Speichern', ['competition[teamPrefix]' => 'S', 'competition[shortName]' => ' ']);
+        self::assertResponseStatusCodeSame(422, 'a short name is required');
+
+        $this->client->submitForm('Speichern', [
+            'competition[teamPrefix]' => 'S',
+            'competition[shortName]' => 'Senioren',
+        ]);
         self::assertResponseRedirects();
         self::assertSame('Muster S1', refresh($team)->name, 'the team names follow');
+        self::assertSame('Senioren', refresh($seniors)->shortName);
     }
 
     #[Test]
