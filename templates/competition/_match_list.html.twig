@@ -1,4 +1,5 @@
-{# Match list: "matches" (list of TeamMatch, on the home page and the season schedule also GroupListItem: a tournament group); "empty" (optional): the message without matches; "show_group" adds the category/group column, "show_region" the region's short name in it (matches of several regions); the winner in bold. #}
+{# Match list: "matches" (list of TeamMatch, on the home page and the season schedule also GroupListItem: a tournament group); "empty" (optional): the message without matches; "show_group" adds the category/group column, "show_region" the region's short name in it (matches of several regions); the winner in bold.
+   On phones each match is a block (app.css): date and group above, the teams below each other, the result beside them. #}
 {% import 'match/_macros.html.twig' as m %}
 {% if matches is empty %}
     <p class="hint">{{ (empty|default('schedule.no_matches'))|trans }}</p>
@@ -27,20 +28,20 @@
                     {% if match.tournamentGroup is defined %}
                         {% set group = match.tournamentGroup %}
                         <tr>
-                            <td><time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time></td>
+                            <td class="match-list__date"><time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time></td>
                             {% if show_group|default(false) %}
-                                <td>
+                                <td class="match-list__group">
                                     <a href="{{ path('app_tournament_group', {id: group.id}) }}">{{ group.round.competition.name }} {{ group.round.name }}, {{ group.category.name }} – {{ group.name }}</a>
                                     {%- if show_region|default(false) %} <span class="hint">({{ group.round.competition.season.region.shortName }})</span>{% endif %}
                                 </td>
                             {% endif %}
                             {# A group has no home and away side: its players in one cell. #}
-                            <td colspan="2">
+                            <td class="match-list__players" colspan="2">
                                 {%- for membership in match.players -%}
                                     <span{% if not membership.status.counts() %} class="hint"{% endif %} title="{{ membership.entry.player.person.fullName }}">{{ membership.entry.player.person.lastName }}</span>{% if not loop.last %}, {% endif %}
                                 {%- endfor -%}
                             </td>
-                            <td class="numeric">
+                            <td class="match-list__result numeric">
                                 <a href="{{ path('app_tournament_group', {id: group.id}) }}">
                                     {%- if match.hasResult() -%}
                                         {{
@@ -61,7 +62,7 @@
                         </tr>
                     {% else %}
                     <tr>
-                        <td>
+                        <td class="match-list__date">
                             {% if match.scheduledAt %}
                                 <time datetime="{{ match.scheduledAt|date('c') }}">{{ match.scheduledAt|format_datetime(pattern: 'EEE dd.MM.yyyy HH:mm', locale: 'de_CH') }}</time>
                             {% else %}
@@ -69,7 +70,7 @@
                             {% endif %}
                         </td>
                         {% if show_group|default(false) %}
-                            <td>
+                            <td class="match-list__group">
                                 {% if match.group %}<a href="{{ path('app_group_show', {id: match.group.id}) }}">{{ match.group.name }}</a>{% elseif match.cupRound %}{% if match.category %}<a href="{{ path('app_cup_show', {id: match.competition.id}) }}#{{ match.category.id }}">{{ match.competition.name }} {{ match.category.name }}</a>{% else %}{{ match.competition.name }}{% endif %}, {{ 'match.cup_round'|trans({'%round%': match.cupRound}) }}{% endif %}
                                 {%- if show_region|default(false) %} <span class="hint">({{ match.competition.season.region.shortName }})</span>{% endif %}
                             </td>
@@ -80,9 +81,9 @@
                                 ? (match.homeGames > match.awayGames ? 'home' : 'away')
                                 : null
                         %}
-                        <td{% if winner == 'home' %} class="match-winner"{% endif %}>{{ m.team_link(match.homeTeam) }}{{ m.withdrawn(match.homeTeam) }}</td>
-                        <td{% if winner == 'away' %} class="match-winner"{% endif %}>{{ m.team_link(match.awayTeam) }}{{ m.withdrawn(match.awayTeam) }}</td>
-                        <td class="numeric">
+                        <td class="match-list__home{{ winner == 'home' ? ' match-winner' }}">{{ m.team_link(match.homeTeam) }}{{ m.withdrawn(match.homeTeam) }}</td>
+                        <td class="match-list__away{{ winner == 'away' ? ' match-winner' }}">{{ m.team_link(match.awayTeam) }}{{ m.withdrawn(match.awayTeam) }}</td>
+                        <td class="match-list__result numeric">
                             <a href="{{ path('app_match_show', {id: match.id}) }}">
                                 {%- if match.hasResult() -%}
                                     {{ match.homeGames }}:{{ match.awayGames }}

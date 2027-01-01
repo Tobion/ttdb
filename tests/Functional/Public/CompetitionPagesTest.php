@@ -175,6 +175,11 @@ final class CompetitionPagesTest extends WebTestCase
         // The winner (Heim 1, 7:3) in bold.
         self::assertSelectorTextSame('table.match-list td.match-winner', 'Heim 1');
         self::assertSelectorCount(1, 'table.match-list td.match-winner');
+        // The cells are named for the phone layout (a block per match, app.css).
+        self::assertSelectorTextSame('table.match-list td.match-list__home', 'Heim 1');
+        self::assertSelectorTextSame('table.match-list td.match-list__away', 'Gast 1');
+        self::assertSelectorTextSame('table.match-list td.match-list__result', '7:3');
+        self::assertSelectorExists('table.match-list td.match-list__date time');
 
         $this->client->request('GET', '/league/' . $group->category->competition->id->toRfc4122());
         self::assertResponseIsSuccessful();

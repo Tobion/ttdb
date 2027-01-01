@@ -1971,6 +1971,82 @@
         .match-list__col-result {
             inline-size: 14%;
         }
+
+        /*
+         * On phones (the breakpoint of the standings) each match is a block, so the list fits without scrolling:
+         * date and group small on the first line, the teams below each other, the result beside them.
+         */
+        @container (inline-size < 36rem) {
+            &,
+            tbody {
+                display: block;
+            }
+
+            colgroup {
+                display: none;
+            }
+
+            /* The headings for screen readers only: the layout speaks for itself. */
+            thead {
+                position: absolute;
+                inline-size: 1px;
+                block-size: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+
+            tr {
+                display: grid;
+                /* The result at most half the width: a tournament group's winner wraps. */
+                grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
+                grid-template-areas:
+                    'date group group'
+                    'home home result'
+                    'away away result';
+                column-gap: var(--space-2);
+                padding-block: var(--space-2);
+                border-block-end: 1px solid var(--color-border);
+            }
+
+            td {
+                padding: 0;
+                border: 0;
+            }
+
+            .match-list__date,
+            .match-list__group {
+                color: var(--color-text-muted);
+                font-size: 0.8125rem;
+            }
+
+            .match-list__date {
+                grid-area: date;
+            }
+
+            .match-list__group {
+                grid-area: group;
+            }
+
+            .match-list__home {
+                grid-area: home;
+            }
+
+            .match-list__away {
+                grid-area: away;
+            }
+
+            /* A tournament group: its players over both team lines. */
+            .match-list__players {
+                grid-row: home-start / away-end;
+                grid-column: home;
+            }
+
+            .match-list__result {
+                grid-area: result;
+                align-self: center;
+            }
+        }
     }
 
     .details-trigger {
