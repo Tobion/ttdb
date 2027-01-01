@@ -28,11 +28,13 @@
     <p class="hint">{{ 'ranking.help'|trans }} <a href="{{ path('app_elo_help') }}">{{ 'elo_help.link'|trans }}</a></p>
 
     {{ form_start(form, {attr: {class: 'filter-form'}}) }}
-        {{ form_row(form.name) }}
-        {{ form_row(form.club) }}
-        {# Checkbox and label on one line, at the height of the other fields #}
-        <div class="filter-form__check">
-            <label>{{ form_widget(form.inactive) }} {{ form.inactive.vars.label|trans }}</label>
+        <div class="filter-form__fields">
+            {{ form_row(form.name) }}
+            {{ form_row(form.club) }}
+            {# Checkbox and label on one line, at the height of the other fields #}
+            <div class="filter-form__check">
+                <label>{{ form_widget(form.inactive) }} {{ form.inactive.vars.label|trans }}</label>
+            </div>
         </div>
         {{ form_widget(form.sort) }}
         <div class="filter-form__actions">
