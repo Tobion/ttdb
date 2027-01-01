@@ -27,6 +27,7 @@ final readonly class SeasonOverview
         public ?SeasonStandout $mostActive = null,
         /** played singles and doubles of all competitions */
         public int $games = 0,
+        public ?SeasonBestDoubles $bestDoubles = null,
     ) {}
 
     /**

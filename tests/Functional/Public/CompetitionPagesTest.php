@@ -127,6 +127,11 @@ final class CompetitionPagesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/season/zh-2027-28');
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
+        // Four key figures: the played games are on the players' card
+        self::assertCount(4, $crawler->filter('.stat-cards > div'));
+        self::assertSelectorTextContains('.stat-cards > div:first-child', '10 Einzel/Doppel gespielt');
+        self::assertSelectorTextContains('.stat-cards > div:last-child', 'Traumpaar 1:0 Siege');
+        self::assertCount(2, $crawler->filter('.stat-cards > div:last-child a[href^="/player/"]'));
         $crawler = $this->client->click($crawler->selectLink('Gruppe A1')->link());
 
         self::assertSelectorTextSame('h1', 'Kategorie A – Gruppe A1');

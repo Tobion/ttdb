@@ -19,14 +19,10 @@
             <dt>{{ 'season.figure_players'|trans }}</dt>
             <dd class="stat-value">{{ overview.players }}</dd>
             <dd class="hint">{{ 'season.figure_clubs'|trans({'%count%': overview.clubs}) }}</dd>
+            {% if overview.games > 0 %}
+                <dd class="hint">{{ 'season.figure_games'|trans({'%count%': overview.games|number_format(0, '.', "'")}) }}</dd>
+            {% endif %}
         </div>
-        {% if overview.games > 0 %}
-            <div>
-                <dt>{{ 'season.figure_games'|trans }}</dt>
-                <dd class="stat-value">{{ overview.games|number_format(0, '.', "'") }}</dd>
-                <dd class="hint">{{ 'season.figure_games_hint'|trans }}</dd>
-            </div>
-        {% endif %}
         {% for standout in [
             {key: 'rising_star', player: overview.risingStar},
             {key: 'most_active', player: overview.mostActive},
@@ -38,6 +34,17 @@
                 <dd class="hint"><a href="{{ path('app_player_show', {id: player.player, season: season.slug}) }}">{{ player.name }}</a></dd>
             </div>
         {% endfor %}
+        {% if overview.bestDoubles %}
+            <div>
+                <dt>{{ 'season.figure_best_doubles'|trans }}</dt>
+                <dd class="stat-value">{{ 'season.doubles_score'|trans({'%won%': overview.bestDoubles.won, '%lost%': overview.bestDoubles.lost}) }}</dd>
+                <dd class="hint">
+                    {% for id, name in overview.bestDoubles.players %}
+                        <a href="{{ path('app_player_show', {id: id, season: season.slug}) }}">{{ name }}</a>{{ loop.last ? '' : ' / ' }}
+                    {% endfor %}
+                </dd>
+            </div>
+        {% endif %}
     </dl>
 
     <h2>{{ 'season.competitions'|trans }}</h2>

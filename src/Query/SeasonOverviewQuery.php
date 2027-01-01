@@ -13,7 +13,8 @@ use Doctrine\DBAL\Connection;
 /**
  * The figures of the season overview: registered players and their clubs, per competition its teams or player
  * entries, matches (all and finished) and rounds, teams per league group, teams or players per category, and
- * the cup winners, the rising star and the most active player. A fixed number of queries, whatever the number of competitions, groups and categories.
+ * the cup winners, the rising star, the most active player and the best doubles pair. A fixed number of
+ * queries, whatever the number of competitions, groups and categories.
  */
 final readonly class SeasonOverviewQuery
 {
@@ -123,6 +124,35 @@ final readonly class SeasonOverviewQuery
         LIMIT 1
         SQL;
 
+    /**
+     * The doubles pair with the largest difference of won and lost doubles (only if positive), whatever the
+     * order of the two players; on a tie the one with fewer defeats, then by name. Played doubles of finished
+     * team matches (tournaments have none); pairs with an unknown player are left out.
+     */
+    private const string BEST_DOUBLES = <<<'SQL'
+        WITH pairs AS (
+            SELECT LEAST(a.player_id, b.player_id) AS player1, GREATEST(a.player_id, b.player_id) AS player2,
+                COUNT(*) FILTER (WHERE (a.side = 'home') = (g.home_sets > g.away_sets)) AS won,
+                COUNT(*) FILTER (WHERE (a.side = 'home') <> (g.home_sets > g.away_sets)) AS lost
+            FROM game g
+            JOIN team_match m ON m.id = g.match_id
+            JOIN competition c ON c.id = m.competition_id
+            JOIN game_player a ON a.game_id = g.id AND a.slot = 1
+            JOIN game_player b ON b.game_id = g.id AND b.slot = 2 AND b.side = a.side
+            WHERE c.season_id = :season AND g.type = 'double' AND g.status = 'played' AND m.status IN (:finished)
+                AND a.player_id IS NOT NULL AND b.player_id IS NOT NULL
+            GROUP BY 1, 2
+        )
+        SELECT d.player1, p1.first_name || ' ' || p1.last_name AS name1,
+            d.player2, p2.first_name || ' ' || p2.last_name AS name2, d.won, d.lost
+        FROM pairs d
+        JOIN player pl1 ON pl1.id = d.player1 JOIN person p1 ON p1.id = pl1.person_id
+        JOIN player pl2 ON pl2.id = d.player2 JOIN person p2 ON p2.id = pl2.person_id
+        WHERE d.won > d.lost
+        ORDER BY d.won - d.lost DESC, d.lost, p1.last_name, p1.first_name, p2.last_name, p2.first_name
+        LIMIT 1
+        SQL;
+
     public function __construct(
         private Connection $connection,
     ) {}
@@ -145,6 +175,7 @@ final readonly class SeasonOverviewQuery
             $risingStar,
             $mostActive,
             (int) $this->connection->fetchOne(self::GAMES_PLAYED, ['season' => $id]),
+            $this->bestDoubles($id),
         );
     }
 
@@ -251,6 +282,28 @@ final readonly class SeasonOverviewQuery
             null !== ($rising[0] ?? null) && $rising[0]->change > 0 ? $rising[0] : null,
             false === $active ? null : self::standout($active, 0),
         ];
+    }
+
+    private function bestDoubles(string $season): ?SeasonBestDoubles
+    {
+        $row = $this->connection->fetchAssociative(
+            self::BEST_DOUBLES,
+            ['season' => $season, 'finished' => self::FINISHED],
+            ['finished' => ArrayParameterType::STRING],
+        );
+
+        return (
+            false === $row
+                ? null
+                : new SeasonBestDoubles(
+                    [
+                        (string) $row['player1'] => (string) $row['name1'],
+                        (string) $row['player2'] => (string) $row['name2'],
+                    ],
+                    (int) $row['won'],
+                    (int) $row['lost'],
+                )
+        );
     }
 
     /**

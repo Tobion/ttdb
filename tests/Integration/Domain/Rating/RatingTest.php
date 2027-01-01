@@ -186,6 +186,37 @@ final class RatingTest extends KernelTestCase
     }
 
     #[Test]
+    public function theSeasonOverviewNamesTheBestDoublesPair(): void
+    {
+        $season = SeasonFactory::new()->forYear(2031)->create();
+        $query = self::getContainer()->get(SeasonOverviewQuery::class);
+        self::assertInstanceOf(SeasonOverviewQuery::class, $query);
+        self::assertNull($query->forSeason($season)->bestDoubles, 'no doubles yet');
+        // The home team wins every doubles; the same pair in either order
+        [, $home] = $this->match($season, '2031-10-06 19:30');
+        $this->match($season, '2031-10-13 19:30', home: [$home[1], $home[0], $home[2]]);
+
+        $best = $query->forSeason($season)->bestDoubles;
+
+        self::assertSame([2, 0], [$best?->won, $best?->lost]);
+        self::assertEqualsCanonicalizing(
+            [$home[0]->id->toRfc4122(), $home[1]->id->toRfc4122()],
+            array_keys($best->players ?? []),
+        );
+
+        // They lose one: 2:1 is the same difference as the 1:0 of their opponents, who have fewer defeats
+        [, $winners] = $this->match($season, '2031-10-20 19:30', away: $home);
+
+        $best = $query->forSeason($season)->bestDoubles;
+
+        self::assertSame([1, 0], [$best?->won, $best?->lost]);
+        self::assertEqualsCanonicalizing(
+            [$winners[0]->id->toRfc4122(), $winners[1]->id->toRfc4122()],
+            array_keys($best->players ?? []),
+        );
+    }
+
+    #[Test]
     public function careerShowsTheSeasonFromStartToEnd(): void
     {
         $season = SeasonFactory::new()->forYear(2031)->create();
