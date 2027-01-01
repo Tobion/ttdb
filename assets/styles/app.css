@@ -479,6 +479,14 @@
             column-gap: 0.4em;
         }
 
+        /* Narrow screens: the theme switch beside the organisation, the links below. */
+        @media (width < 30rem) {
+            & nav {
+                order: 1;
+                inline-size: 100%;
+            }
+        }
+
         /* "SFFS": the full name as tooltip, without the dotted underline. */
         & abbr[title] {
             text-decoration: none;
@@ -509,6 +517,45 @@
         &[aria-pressed='true'] {
             color: var(--color-text);
             font-weight: 600;
+        }
+    }
+
+    .theme-switch__icon {
+        display: none;
+    }
+
+    /* Below the full page width (--container-width plus the margins): icons instead of words, which also lets the
+       switch fit beside the organisation on narrow screens. */
+    @media (width < 74rem) {
+        .theme-switch {
+            gap: 0.15em;
+        }
+
+        .theme-switch__label {
+            display: none;
+        }
+
+        .theme-switch__option {
+            display: inline-flex;
+            padding: 0.2em;
+            border-radius: var(--radius);
+
+            &[aria-pressed='true'] {
+                background: var(--color-border);
+            }
+        }
+
+        .theme-switch__icon {
+            display: block;
+        }
+
+        .theme-switch__text {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
         }
     }
 

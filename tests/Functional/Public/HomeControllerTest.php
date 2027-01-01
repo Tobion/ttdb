@@ -110,6 +110,14 @@ final class HomeControllerTest extends WebTestCase
                 ->filter('.theme-switch button')
                 ->each(static fn($button): string => $button->text()),
         );
+        // Narrow screens show only icons: the words stay as tooltip.
+        self::assertSame(
+            ['Automatisch', 'Hell', 'Dunkel'],
+            $client
+                ->getCrawler()
+                ->filter('.theme-switch button:has(svg.theme-switch__icon)')
+                ->each(static fn($button): ?string => $button->attr('title')),
+        );
         self::assertSelectorExists('head script[nonce][data-turbo-eval="false"]');
         // The browser bars in the colour of the header, per scheme; the switch sets them to the chosen one.
         self::assertSame(

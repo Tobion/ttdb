@@ -154,12 +154,21 @@
                         <li><a href="{{ path('app_privacy') }}">{{ 'privacy.title'|trans }}</a></li>
                     </ul>
                 </nav>
-                {# Light/dark mode: automatic (system setting), light or dark; hidden without JavaScript. #}
+                {# Light/dark mode: automatic (system setting), light or dark; hidden without JavaScript.
+                   Narrow screens show icons instead of the words (which stay for screen readers and as tooltip). #}
+                {% set theme_icons = {
+                    auto: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+                    light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+                    dark: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+                } %}
                 <div class="theme-switch" role="group" aria-label="{{ 'layout.theme'|trans }}" data-controller="theme" hidden>
-                    <span aria-hidden="true">{{ 'layout.theme'|trans }}:</span>
-                    {% for theme in ['auto', 'light', 'dark'] %}
-                        <button type="button" class="theme-switch__option" aria-pressed="false"
-                                data-theme-target="option" data-theme-value-param="{{ theme }}" data-action="theme#choose">{{ ('layout.theme_' ~ theme)|trans }}</button>
+                    <span class="theme-switch__label" aria-hidden="true">{{ 'layout.theme'|trans }}:</span>
+                    {% for theme, icon in theme_icons %}
+                        <button type="button" class="theme-switch__option" aria-pressed="false" title="{{ ('layout.theme_' ~ theme)|trans }}"
+                                data-theme-target="option" data-theme-value-param="{{ theme }}" data-action="theme#choose">
+                            <svg class="theme-switch__icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ icon|raw }}</svg>
+                            <span class="theme-switch__text">{{ ('layout.theme_' ~ theme)|trans }}</span>
+                        </button>
                     {% endfor %}
                 </div>
             </div>
