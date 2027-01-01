@@ -37,6 +37,16 @@ final readonly class RankingRecord
         return $record;
     }
 
+    public function setDifference(): int
+    {
+        return $this->setsWon - $this->setsLost;
+    }
+
+    public function ballDifference(): int
+    {
+        return $this->ballsWon - $this->ballsLost;
+    }
+
     public function plus(self $other): self
     {
         return new self(

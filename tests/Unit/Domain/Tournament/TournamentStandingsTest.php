@@ -64,6 +64,15 @@ final class TournamentStandingsTest extends TestCase
         self::assertSame(0, $standings[1]->record->setsWon, 'annulled games are not counted');
     }
 
+    #[Test]
+    public function aRecordHasSetAndBallDifferences(): void
+    {
+        $record = new RankingRecord(2, 1, 7, 4, 180, 195);
+
+        self::assertSame(3, $record->setDifference());
+        self::assertSame(-15, $record->ballDifference());
+    }
+
     private static function line(string $entry, int $rank, int $points, int $setsWon, int $setsLost): GroupStanding
     {
         return new GroupStanding($entry, new RankingRecord(0, 0, $setsWon, $setsLost), $rank, $points);

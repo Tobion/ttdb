@@ -3136,6 +3136,20 @@
         }
     }
 
+    /* Tournament tables on phones (the breakpoint of the standings): without club and balls, narrower gaps. */
+    @container (inline-size < 36rem) {
+        table.tournament-table {
+            .tournament-table__club,
+            .tournament-table__balls {
+                display: none;
+            }
+
+            :is(th, td) {
+                padding-inline: var(--space-1);
+            }
+        }
+    }
+
     /* Tournament pages: finalists and annulled lines marked. */
     tr.qualified td:first-child {
         box-shadow: inset 3px 0 0 var(--color-success);

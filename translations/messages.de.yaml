@@ -738,6 +738,7 @@ tournament:
     wins: Siege
     sets: Sätze
     balls: Bälle
+    details_label: '%player%: Sätze %sets%, Satzdifferenz und Bälle anzeigen'
     points: Punkte
     qualified: Final
     table: Tabelle

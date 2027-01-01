@@ -40,14 +40,15 @@
     {% if standings is empty %}
         <p class="hint">{{ 'tournament.no_results'|trans }}</p>
     {% else %}
+        {# On phones without the club column (app.css: .tournament-table). #}
         <div class="table-scroll">
-            <table>
+            <table class="tournament-table">
                 <thead>
                     <tr>
                         <th class="numeric">{{ 'tournament.rank'|trans }}</th>
                         <th>{{ 'tournament.player'|trans }}</th>
-                        <th>{{ 'tournament.club'|trans }}</th>
-                        {% for r in rounds|filter(r => not r.final) %}<th class="numeric">{{ ui.abbr(r.round.number ~ '.', r.round.name) }}</th>{% endfor %}
+                        <th class="tournament-table__club">{{ 'tournament.club'|trans }}</th>
+                        {% for r in rounds|filter(r => not r.final) %}<th class="numeric">{{ ui.abbr(r.round.number ~ '.', r.round.name, plain: true) }}</th>{% endfor %}
                         <th class="numeric">{{ 'tournament.points'|trans }}</th>
                         <th class="numeric">{{ 'tournament.sets'|trans }}</th>
                     </tr>
@@ -60,10 +61,19 @@
                             <td class="numeric">{{ s.rank }}{% if s.tied %}*{% endif %}</td>
                             <td>{% if entry %}<a href="{{ path('app_player_show', {id: entry.player.id, season: tournament.season.slug}) }}">{{ entry.player.person.sortName }}</a>{% endif %}
                                 {% if finalist %}<span class="badge">{{ 'tournament.qualified'|trans }}</span>{% endif %}</td>
-                            <td>{{ clubs[s.entry] ?? '' }}</td>
+                            <td class="tournament-table__club">{{ clubs[s.entry] ?? '' }}</td>
                             {% for r in rounds|filter(r => not r.final) %}<td class="numeric">{{ s.roundPoints[r.round.number] ?? '–' }}</td>{% endfor %}
                             <td class="numeric"><strong>{{ s.points }}</strong></td>
-                            <td class="numeric nowrap">{{ s.record.setsWon }}:{{ s.record.setsLost }}</td>
+                            {# The set difference and the balls on tap, as the games of the league standings. #}
+                            {% set details = 'ranking-details-' ~ s.entry %}
+                            <td class="numeric nowrap">
+                                <button type="button" class="details-trigger" popovertarget="{{ details }}" aria-label="{{ 'tournament.details_label'|trans({'%player%': entry ? entry.player.person.fullName : '', '%sets%': s.record.setsWon ~ ':' ~ s.record.setsLost}) }}">{{ s.record.setsWon }}:{{ s.record.setsLost }}</button>
+                                <div id="{{ details }}" popover class="details-popover">
+                                    {{ 'tournament.sets'|trans }} {{ s.record.setsWon }}:{{ s.record.setsLost }} ({{ ui.signed(s.record.setDifference) }})
+                                    {#- Imported results have set counts only: no balls without any. #}
+                                    {%- if s.record.ballsWon + s.record.ballsLost > 0 %} · {{ 'tournament.balls'|trans }} {{ s.record.ballsWon }}:{{ s.record.ballsLost }} ({{ ui.signed(s.record.ballDifference) }}){% endif %}
+                                </div>
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

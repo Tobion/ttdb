@@ -368,6 +368,9 @@ final class TournamentPagesTest extends WebTestCase
         self::assertSelectorNotExists('main .hint:contains("Vorläufige")');
         self::assertSelectorTextContains('main', 'entschuldigt');
         self::assertSelectorExists('tr.annulled');
+        // Club and balls are marked to be hidden on phones (app.css: .tournament-table).
+        self::assertSelectorExists('table.tournament-table td.tournament-table__club');
+        self::assertSelectorExists('table.tournament-table th.tournament-table__balls');
         $this->client->getCookieJar()->clear();
         $this->client->request('GET', $url);
         self::assertSelectorTextNotContains('main', 'Melde dich an', 'all games entered');
@@ -380,6 +383,12 @@ final class TournamentPagesTest extends WebTestCase
         ));
         self::assertSelectorExists('main table tbody tr');
         self::assertSelectorNotExists('tr.qualified');
+        // The club column is marked to be hidden on phones (app.css: .tournament-table).
+        self::assertSelectorExists('table.tournament-table td.tournament-table__club');
+        // The sets open the set difference (and the balls where entered: here set counts only).
+        $details = $this->client->getCrawler()->filter('table.tournament-table td [popover]')->first();
+        self::assertMatchesRegularExpression('/^Sätze \d+:\d+ \([+−±]\d+\)$/u', $details->text());
+        self::assertSelectorExists(sprintf('table.tournament-table button[popovertarget="%s"]', $details->attr('id')));
     }
 
     #[Test]
