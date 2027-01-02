@@ -2021,9 +2021,17 @@
             inline-size: 11%;
         }
 
-        /* On phones without won/drawn/lost and with narrower gaps: the table fits without scrolling. */
+        /* The club logo in front of the team name, on the same line (images are blocks by default). */
+        .standings__logo {
+            display: inline-block;
+            vertical-align: middle;
+            margin-inline-end: var(--space-2);
+        }
+
+        /* On phones without won/drawn/lost, club logo and with narrower gaps: the table fits without scrolling. */
         @container (inline-size < 36rem) {
-            .standings__record {
+            .standings__record,
+            .standings__logo {
                 display: none;
             }
 

@@ -42,6 +42,7 @@
                     <tr id="team-{{ entry.team.id }}" class="{{ [entry.withdrawn ? 'withdrawn', zone ? 'standings__row--' ~ zone]|filter(c => c)|join(' ') }}"{% if zone %} title="{{ ('standings.zone_' ~ zone)|trans }}"{% endif %}>
                         <td class="numeric">{{ entry.rank }}</td>
                         <td>
+                            {%- if entry.team.club.logo %}<img class="club-logo club-logo--small standings__logo" src="{{ club_logo_url(entry.team.club) }}" alt="" loading="lazy">{% endif %}
                             {{ m.team_link(entry.team) }}
                             {% if entry.withdrawn %}<span class="badge">{{ 'standings.withdrawn'|trans }}</span>{% endif %}
                         </td>

@@ -9,6 +9,7 @@ use App\Domain\Match\MatchFormat;
 use App\Domain\Match\MatchReport;
 use App\Domain\Match\MatchReporter;
 use App\Entity\MatchGroup;
+use App\Entity\Team;
 use App\Factory\AppUserFactory;
 use App\Factory\CompetitionFactory;
 use App\Factory\PersonFactory;
@@ -152,6 +153,8 @@ final class CompetitionPagesTest extends WebTestCase
         self::assertSelectorTextContains('table.standings thead', 'Bg.');
         // No zones set: no markers
         self::assertSelectorNotExists('table.standings tr[class*="standings__row--"]');
+        // No club logo: nothing in front of the team name.
+        self::assertCount(0, $rows->filter('.standings__logo'));
 
         // One promotion and one relegation place (WR 11.3: decided by the TK)
         $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
@@ -159,9 +162,13 @@ final class CompetitionPagesTest extends WebTestCase
         $stored = $entityManager->find(MatchGroup::class, $group->id);
         \assert($stored instanceof MatchGroup, description: 'group');
         $stored->changeZones(1, 1);
+        $storedHome = $entityManager->find(Team::class, $home->id);
+        \assert($storedHome instanceof Team, description: 'home team');
+        $storedHome->club->changeLogo('heim.png');
         $entityManager->flush();
         $crawler = $this->client->request('GET', '/group/' . $group->id->toRfc4122());
         $rows = $crawler->filter('table.standings tbody tr');
+        self::assertStringEndsWith('/heim.png', (string) $rows->eq(0)->filter('img.standings__logo')->attr('src'));
         self::assertStringContainsString('standings__row--promotion', (string) $rows->eq(0)->attr('class'));
         self::assertStringContainsString('standings__row--relegation', (string) $rows->eq(1)->attr('class'));
         self::assertSame('Aufstieg', $rows->eq(0)->attr('title'), 'explained on hover');
