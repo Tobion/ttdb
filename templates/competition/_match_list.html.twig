@@ -35,29 +35,32 @@
                                     {%- if show_region|default(false) %} <span class="hint">({{ group.round.competition.season.region.shortName }})</span>{% endif %}
                                 </td>
                             {% endif %}
-                            {# A group has no home and away side: its players in one cell. #}
+                            {# A group has no home and away side: its players in one cell – once games are entered ranked
+                               ("1. Frischknecht, 2. Haas"; provisional until all are in), the first place in bold like a
+                               winning team. Players whose games are annulled last, without a rank. #}
                             <td class="match-list__players" colspan="2">
                                 {%- for membership in match.players -%}
-                                    <span{% if not membership.status.counts() %} class="hint"{% endif %} title="{{ membership.entry.player.person.fullName }}">{{ membership.entry.player.person.lastName }}</span>{% if not loop.last %}, {% endif %}
+                                    {% set rank = match.rankOf(membership) %}
+                                    {%
+                                        set classes = [
+                                            not membership.status.counts() ? 'hint',
+                                            rank == 1 ? 'match-winner'
+                                        ]|filter(c => c)
+                                    %}
+                                    <span{% if classes is not empty %} class="{{ classes|join(' ') }}"{% endif %} title="{{ membership.entry.player.person.fullName }}">{% if rank %}{{ rank }}. {% endif %}{{ membership.entry.player.person.lastName }}</span>{% if not loop.last %}, {% endif %}
                                 {%- endfor -%}
                             </td>
+                            {# The state only, as short as a team match's result: the ranks are with the players. #}
                             <td class="match-list__result numeric">
-                                <a href="{{ path('app_tournament_group', {id: group.id}) }}">
-                                    {%- if match.hasResult() -%}
-                                        {{
-                                            'home.group_winner'|trans(
-                                                {
-                                                    '%players%': match.winners|map(e => e.player.person.lastName)|join(
-                                                        ' / '
-                                                    )
-                                                }
-                                            )
-                                        }}
-                                    {%- else -%}
+                                <a href="{{ path('app_tournament_group', {id: group.id}) }}"{% if match.hasResult() and not match.complete %} title="{{ 'tournament.provisional'|trans }}"{% endif %}>
+                                    {%- if not match.hasResult() -%}
                                         {{ 'match.state.scheduled'|trans }}
+                                    {%- elseif match.complete -%}
+                                        {{ 'match.state.played'|trans }}
+                                    {%- else -%}
+                                        {{ 'home.provisional'|trans }}
                                     {%- endif -%}
                                 </a>
-                                {% if match.hasResult() and not match.complete %}<span class="hint" title="{{ 'tournament.provisional'|trans }}">({{ 'home.provisional'|trans }})</span>{% endif %}
                             </td>
                         </tr>
                     {% else %}

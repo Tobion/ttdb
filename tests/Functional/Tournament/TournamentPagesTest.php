@@ -726,8 +726,52 @@ final class TournamentPagesTest extends WebTestCase
         $entityManager->flush();
         $crawler = $this->client->request('GET', '/');
         self::assertCount(0, $crawler->filterXPath('//main//h2[.="Resultat ausstehend"]'));
-        $result = $crawler->filterXPath('//main//h2[.="7-Tage-Rückschau"]/following-sibling::div[1]//tbody/tr/td[4]');
-        self::assertSame('Sieger: ' . $entries[0]->player->person->lastName . ' (vorläufig)', $result->text());
+        $row = $crawler->filterXPath('//main//h2[.="7-Tage-Rückschau"]/following-sibling::div[1]//tbody/tr');
+        // The players ranked, the first place in bold; the result column only the state.
+        self::assertSame(
+            ['1. ' . $entries[0]->player->person->lastName],
+            $row->filter('.match-list__players .match-winner')->each(
+                static fn(Crawler $player): string => $player->text(),
+            ),
+        );
+        self::assertSame('vorläufig', $row->filter('td.match-list__result')->text());
+        self::assertSame(
+            'Vorläufige Tabelle – die Punkte werden vergeben, sobald alle Spiele der Gruppe erfasst sind.',
+            $row->filter('td.match-list__result a')->attr('title'),
+        );
+
+        // All games entered: played, the winner still in bold.
+        $stored = $entityManager->find(TournamentGroup::class, $group->id);
+        \assert($stored instanceof TournamentGroup, description: 'group');
+        $stored->recordGame(2, 3, 1, GameResult::fromSetCount(0, 3, 3));
+        $stored->recordGame(3, 2, 3, GameResult::fromSetCount(3, 0, 3));
+        $entityManager->flush();
+        $crawler = $this->client->request('GET', '/');
+        $row = $crawler->filterXPath('//main//h2[.="7-Tage-Rückschau"]/following-sibling::div[1]//tbody/tr');
+        self::assertSame('gespielt', $row->filter('td.match-list__result')->text());
+        self::assertNull($row->filter('td.match-list__result a')->attr('title'));
+        // Ranked by the group table: position 1 won both games, position 2 beat position 3.
+        self::assertSame(
+            [
+                [
+                    '1. ' . $stored->atPosition(1)->player->person->lastName,
+                    $stored->atPosition(1)->player->person->fullName,
+                ],
+                [
+                    '2. ' . $stored->atPosition(2)->player->person->lastName,
+                    $stored->atPosition(2)->player->person->fullName,
+                ],
+                [
+                    '3. ' . $stored->atPosition(3)->player->person->lastName,
+                    $stored->atPosition(3)->player->person->fullName,
+                ],
+            ],
+            $row->filter('.match-list__players > span')->each(static fn(Crawler $player): array => [
+                $player->text(),
+                (string) $player->attr('title'),
+            ]),
+        );
+        self::assertSame('1. ' . $entries[0]->player->person->lastName, $row->filter('.match-winner')->text());
 
         // A week later: no longer listed.
         self::mockTime('2027-09-11 10:00');
@@ -777,10 +821,8 @@ final class TournamentPagesTest extends WebTestCase
         self::assertNoMissingTranslations($this->client);
         self::assertCount(3, $all);
         self::assertSame([$first, $second], [$all[0], $all[2]]);
-        self::assertSelectorTextContains(
-            'table.match-list tbody tr:first-child td:last-child',
-            'Sieger: ' . $winner . ' (vorläufig)',
-        );
+        self::assertSelectorTextSame('table.match-list tbody tr:first-child .match-winner', '1. ' . $winner);
+        self::assertSelectorTextSame('table.match-list tbody tr:first-child td:last-child', 'vorläufig');
 
         $category = $this->fixture->categories[1]->id->toRfc4122();
         self::assertSame([$first], $this->scheduledGroups(['category' => $category]));

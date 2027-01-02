@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Schedule;
 
-use App\Domain\Tournament\GroupStanding;
 use App\Domain\Tournament\TournamentScoring;
 use App\Entity\TeamMatch;
 use App\Entity\TournamentGroup;
+use App\Entity\TournamentGroupEntry;
 
 /**
  * Rows of the match lists with league and cup matches and tournament groups (home page, season schedule).
@@ -24,30 +24,28 @@ final readonly class MatchListItems
     public function ofGroup(TournamentGroup $group): GroupListItem
     {
         $scheduledAt = $group->scheduledAt ?? throw new \LogicException('Only scheduled groups are listed.');
-        $winners = [];
+        $players = $group->byPosition();
+        $ranks = [];
 
+        // Once games are entered: the players in the order of the group table, with their ranks.
         if (!$group->games->isEmpty()) {
-            $first = array_map(
-                static fn(GroupStanding $standing): string => $standing->entry,
-                array_filter($this->scoring->groupTable($group), static fn(GroupStanding $s): bool => 1 === $s->rank),
-            );
+            $order = [];
 
-            foreach ($group->byPosition() as $membership) {
-                if (!in_array($membership->entry->id->toRfc4122(), $first, strict: true)) {
-                    continue;
-                }
-
-                $winners[] = $membership->entry;
+            foreach ($this->scoring->groupTable($group) as $index => $standing) {
+                $ranks[$standing->entry] = $standing->rank;
+                $order[$standing->entry] = $index;
             }
+
+            usort(
+                $players,
+                static fn(TournamentGroupEntry $a, TournamentGroupEntry $b): int => (
+                    ($order[$a->entry->id->toRfc4122()] ?? PHP_INT_MAX)
+                    <=> ($order[$b->entry->id->toRfc4122()] ?? PHP_INT_MAX)
+                ),
+            );
         }
 
-        return new GroupListItem(
-            $group,
-            $scheduledAt,
-            $group->byPosition(),
-            $winners,
-            TournamentScoring::isComplete($group),
-        );
+        return new GroupListItem($group, $scheduledAt, $players, $ranks, TournamentScoring::isComplete($group));
     }
 
     /**

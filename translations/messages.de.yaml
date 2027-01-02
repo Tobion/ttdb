@@ -73,7 +73,6 @@ home:
     upcoming: 7-Tage-Vorschau
     no_upcoming: Keine Spiele in den nächsten 7 Tagen.
     provisional: vorläufig
-    group_winner: 'Sieger: %players%'
 
 error:
     title: Es ist ein Fehler aufgetreten

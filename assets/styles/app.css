@@ -1121,8 +1121,13 @@
     }
 
     table.games td.game-winner,
-    table.match-list td.match-winner {
+    table.match-list .match-winner {
         font-weight: 600;
+    }
+
+    /* A tournament group's players: "4. Eberle" never broken between rank and name. */
+    .match-list__players > span {
+        white-space: nowrap;
     }
 
     table.games {
