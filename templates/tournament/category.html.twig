@@ -45,7 +45,7 @@
             <table class="tournament-table">
                 <thead>
                     <tr>
-                        <th class="numeric">{{ 'tournament.rank'|trans }}</th>
+                        <th class="numeric">{{ ui.abbr('standings.rank_short'|trans, 'standings.rank'|trans, plain: true) }}</th>
                         <th>{{ 'tournament.player'|trans }}</th>
                         <th class="tournament-table__club">{{ 'tournament.club'|trans }}</th>
                         {% for r in rounds|filter(r => not r.final) %}<th class="numeric">{{ ui.abbr(r.round.number ~ '.', r.round.name, plain: true) }}</th>{% endfor %}

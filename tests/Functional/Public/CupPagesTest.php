@@ -76,10 +76,11 @@ final class CupPagesTest extends WebTestCase
     {
         $this->fixture->cup->changeNotes('1. Runde bis 31. Oktober spielen.');
         self::service(CupDraw::class)->publish($this->fixture->category);
+        $this->fixture->teams[1]->club->changeLogo('team2.png');
         $this->entityManager()->flush();
 
         $this->client->enableProfiler();
-        $this->client->request('GET', $this->cupUrl());
+        $crawler = $this->client->request('GET', $this->cupUrl());
 
         self::assertResponseIsSuccessful();
         self::assertNoMissingTranslations($this->client);
@@ -129,6 +130,15 @@ final class CupPagesTest extends WebTestCase
         self::assertSelectorNotExists('.bracket-team span.hint:not(.bracket-origin)', 'no plain «offen»');
         self::assertSelectorTextContains('.seeding tbody tr:first-child', 'Team2 1');
         self::assertSelectorTextContains('.seeding tbody tr:first-child', '20');
+        // The club's logo in front of the team name; none for clubs without one.
+        self::assertStringEndsWith(
+            '/team2.png',
+            (string) $crawler->filter('.seeding tbody tr:first-child img.club-logo')->attr('src'),
+        );
+        self::assertSelectorCount(1, '.seeding img.club-logo');
+        // Abbreviated headings (full text on hover): the list fits on phones.
+        self::assertSelectorExists('.seeding thead abbr[title="Setzung"]');
+        self::assertSelectorTextSame('.seeding thead abbr[title="Klassierungssumme"] [aria-hidden]', 'Kl.-Summe');
         // The players link to their page of the cup's season (not the current one).
         $player = $this->fixture->teams[2]->players()[0];
         self::assertSelectorExists(sprintf(

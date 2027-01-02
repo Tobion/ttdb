@@ -617,6 +617,7 @@ final class TournamentPagesTest extends WebTestCase
 
         self::assertSelectorTextContains('main table thead', 'Sätze');
         self::assertSelectorTextNotContains('main table thead', 'Bälle');
+        self::assertSelectorExists('main table thead abbr[title="Rang"]', 'abbreviated like in the league standings');
 
         $this->client->request('GET', sprintf(
             '/tournament/%s/category/%s',
@@ -624,6 +625,7 @@ final class TournamentPagesTest extends WebTestCase
             $this->fixture->categories[1]->id->toRfc4122(),
         ));
         self::assertSelectorTextNotContains('main', 'Bälle');
+        self::assertSelectorTextSame('main table thead th:first-child abbr[title="Rang"] [aria-hidden]', 'Rg.');
     }
 
     #[Test]

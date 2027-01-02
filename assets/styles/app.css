@@ -2021,17 +2021,10 @@
             inline-size: 11%;
         }
 
-        /* The club logo in front of the team name, on the same line (images are blocks by default). */
-        .standings__logo {
-            display: inline-block;
-            vertical-align: middle;
-            margin-inline-end: var(--space-2);
-        }
-
         /* On phones without won/drawn/lost, club logo and with narrower gaps: the table fits without scrolling. */
         @container (inline-size < 36rem) {
             .standings__record,
-            .standings__logo {
+            .club-logo {
                 display: none;
             }
 
@@ -2787,6 +2780,13 @@
         block-size: 1.5rem;
     }
 
+    /* In front of a team name in a table, on the same line (images are blocks by default). */
+    .club-logo--inline {
+        display: inline-block;
+        vertical-align: middle;
+        margin-inline-end: var(--space-2);
+    }
+
     .club-logo--large {
         inline-size: 6rem;
         block-size: 6rem;
@@ -3323,6 +3323,12 @@
         }
     }
 
+    /* In a table's last column towards the start: it stays inside the table (no scrolling on phones). */
+    :is(th, td):last-child .tip.is-open::after {
+        inset-inline-start: auto;
+        inset-inline-end: 0;
+    }
+
     /* Touch targets of at least 24px (WCAG 2.5.8) for links in dense tables and lists. */
     [data-tournament-group-target='player'] a,
     .search-results__teams a {
@@ -3519,6 +3525,31 @@
         margin-block-start: var(--space-4);
     }
 
+    /* Short headings (abbreviations) stay on one line. */
+    .seeding-table th {
+        white-space: nowrap;
+    }
+
+    /* On phones without club logos, with narrower gaps (like the standings) and none at the edges: the list fits
+       without scrolling. */
+    @container (inline-size < 36rem) {
+        .seeding-table .club-logo {
+            display: none;
+        }
+
+        .seeding-table :is(th, td) {
+            padding-inline: var(--space-1);
+
+            &:first-child {
+                padding-inline-start: 0;
+            }
+
+            &:last-child {
+                padding-inline-end: 0;
+            }
+        }
+    }
+
     /* The lineup of a match report, folded away below the games' players. */
     .lineups-details {
         margin-block: var(--space-4);
@@ -3565,6 +3596,8 @@
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
+        /* Takes no room: no overflow where it follows text at the edge of a scroll container. */
+        margin: -1px;
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;

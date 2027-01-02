@@ -42,21 +42,25 @@
     their page of the cup's "season".
 #}
 {% macro teams(teams, registered, season) %}
+    {% import '_ui.html.twig' as ui %}
     <div class="table-scroll">
         <table class="seeding-table">
             <thead>
                 <tr>
-                    {% if not registered %}<th class="numeric">{{ 'cup.seed'|trans }}</th>{% endif %}
+                    {% if not registered %}<th class="numeric">{{ ui.abbr('cup.seed_short'|trans, 'cup.seed'|trans, plain: true) }}</th>{% endif %}
                     <th>{{ 'cup.team'|trans }}</th>
                     <th>{{ 'cup.players'|trans }}</th>
-                    {% if not registered %}<th class="numeric">{{ 'cup.points'|trans }}</th>{% endif %}
+                    {% if not registered %}<th class="numeric">{{ ui.abbr('cup.points_short'|trans, 'cup.points'|trans, plain: true) }}</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
                 {% for team in registered ? teams|sort((a, b) => a.name <=> b.name) : teams %}
                     <tr{% if registered %} id="team-{{ team.id }}"{% endif %}>
                         {% if not registered %}<td class="numeric">{{ team.seed ?? '–' }}</td>{% endif %}
-                        <td>{{ team.name }}{% if team.withdrawnAt %} <span class="badge">{{ 'cup.withdrawn'|trans }}</span>{% endif %}</td>
+                        <td>
+                            {%- if team.club.logo %}<img class="club-logo club-logo--small club-logo--inline" src="{{ club_logo_url(team.club) }}" alt="" loading="lazy">{% endif -%}
+                            {{ team.name }}{% if team.withdrawnAt %} <span class="badge">{{ 'cup.withdrawn'|trans }}</span>{% endif %}
+                        </td>
                         <td>
                             {%- for player in team.players() -%}
                                 <a href="{{ path('app_player_show', {id: player.id, season: season.slug}) }}">{{ player.person.fullName }}</a>{% if not loop.last %}, {% endif %}

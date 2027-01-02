@@ -154,7 +154,7 @@ final class CompetitionPagesTest extends WebTestCase
         // No zones set: no markers
         self::assertSelectorNotExists('table.standings tr[class*="standings__row--"]');
         // No club logo: nothing in front of the team name.
-        self::assertCount(0, $rows->filter('.standings__logo'));
+        self::assertCount(0, $rows->filter('.club-logo'));
 
         // One promotion and one relegation place (WR 11.3: decided by the TK)
         $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
@@ -168,7 +168,7 @@ final class CompetitionPagesTest extends WebTestCase
         $entityManager->flush();
         $crawler = $this->client->request('GET', '/group/' . $group->id->toRfc4122());
         $rows = $crawler->filter('table.standings tbody tr');
-        self::assertStringEndsWith('/heim.png', (string) $rows->eq(0)->filter('img.standings__logo')->attr('src'));
+        self::assertStringEndsWith('/heim.png', (string) $rows->eq(0)->filter('img.club-logo')->attr('src'));
         self::assertStringContainsString('standings__row--promotion', (string) $rows->eq(0)->attr('class'));
         self::assertStringContainsString('standings__row--relegation', (string) $rows->eq(1)->attr('class'));
         self::assertSame('Aufstieg', $rows->eq(0)->attr('title'), 'explained on hover');
