@@ -122,6 +122,15 @@ final class TournamentGroupPhotoTest extends WebTestCase
             'Die Resultate wurden aus dem Foto erkannt und gespeichert. Bitte prüfe sie – Änderungen sind bis 23:30 Uhr möglich.',
         );
         self::assertSelectorTextContains('table.games tr[data-tournament-group-target="game"]', '11:9, 11:7, 11:3');
+        // The cells are named for the phone layout (a block per game, app.css: .games--list).
+        $game = 'table.games--list tr[data-tournament-group-target="game"]';
+        self::assertSelectorTextSame($game . ' .games__result', '3:0');
+        self::assertSelectorTextSame($game . ' .games__sets', '11:9, 11:7, 11:3');
+        self::assertSelectorExists($game . ' .games__home + .games__away');
+        // The winner (3:0 for the home player) in bold.
+        $first = $this->client->getCrawler()->filter($game)->first();
+        self::assertCount(1, $first->filter('.games__home.game-winner'));
+        self::assertCount(0, $first->filter('.games__away.game-winner'));
         self::assertSelectorTextContains('main', 'Erfasst von');
         $context = FakeScoresheetReader::$lastGroupContext;
         self::assertSame([1 => '1 Alpha', 2 => '1 Beta', 3 => '2 Alpha'], $context?->players);

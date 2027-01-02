@@ -1164,6 +1164,88 @@
     }
 
     /*
+     * The games of a tournament group on phones (the breakpoint of the standings): each game a block without
+     * scrolling – number, the players below each other, the set result beside them, the set scores small below.
+     */
+    @container (inline-size < 36rem) {
+        table.games--list {
+            &,
+            tbody {
+                display: block;
+            }
+
+            tr {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                grid-template-areas:
+                    'number home result'
+                    'number away result'
+                    'number sets sets';
+                column-gap: var(--space-3);
+                padding-block: var(--space-2);
+                border-block-end: 1px solid var(--color-border);
+            }
+
+            td {
+                padding: 0;
+                border: 0;
+            }
+
+            .games__number {
+                grid-area: number;
+                min-inline-size: 1.5em;
+            }
+
+            .games__home {
+                grid-area: home;
+            }
+
+            .games__away {
+                grid-area: away;
+            }
+
+            .games__result {
+                grid-area: result;
+                align-self: center;
+            }
+
+            .games__sets {
+                grid-area: sets;
+                font-size: 0.8125rem;
+                white-space: normal;
+            }
+
+            /* The passes: the line over the whole width, the label on it above the pass's first game. */
+            tbody + tbody {
+                border-block-start: 2px solid var(--color-text-muted);
+            }
+
+            /* (The wide layout's line over each cell of the first game: the tbody has it here.) */
+            tbody + tbody tr:first-child > * {
+                border: 0;
+            }
+
+            tbody tr:first-child {
+                position: relative;
+                padding-block-start: var(--space-3);
+
+                > :first-child:has(.games__pass) {
+                    position: static;
+                }
+            }
+
+            tbody tr:last-child {
+                border-block-end: 0;
+            }
+
+            /* Highlighted games (tournament_group_controller.js): the whole block, not just the cells. */
+            tr.is-highlighted {
+                background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+            }
+        }
+    }
+
+    /*
      * A game in a result form: label, first names (game_players_controller.js) and sets won so far
      * (game_state_controller.js) on one line, in columns that are the same for all games. Two lines of names are no higher
      * than the fields beside them and the widths are fixed: nothing moves when players are selected or sets entered.

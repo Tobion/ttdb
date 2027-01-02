@@ -79,9 +79,10 @@
     {% endfor %}
 
     <h2 id="games-title">{{ 'tournament.games'|trans }}</h2>
-    {# Focusable, so the table can be scrolled with the keyboard on narrow screens. #}
+    {# Focusable, so the table can be scrolled with the keyboard on narrow screens. On phones each game is a block
+       (app.css: .games--list): number, the players below each other, the result beside them, the sets below. #}
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="games-title">
-        <table class="games">
+        <table class="games games--list">
             {% for pass in passes %}
                 {# Every pass has the same number of games. #}
                 {% set offset = loop.index0 * pass|length %}
@@ -94,12 +95,14 @@
                             or statuses[item.away.id.toRfc4122()].value != 'played'
                     %}
                     <tr{% if annulled %} class="annulled"{% endif %} data-tournament-group-target="game" data-entries="{{ item.home.id }} {{ item.away.id }}">
-                        <td class="numeric">{% if loop.first %}<span class="games__pass">{{ pass_label }}</span>{% endif %}{{ offset + loop.index }}</td>
-                        <td>{{ item.home.player.person.sortName }}</td>
-                        <td>{{ item.away.player.person.sortName }}</td>
+                        <td class="numeric games__number">{% if loop.first %}<span class="games__pass">{{ pass_label }}</span>{% endif %}{{ offset + loop.index }}</td>
                         {% set not_played = g and g.status.value == 'not_played' %}
-                        <td class="numeric nowrap">{{ g and not not_played ? g.homeSets ~ ':' ~ g.awaySets : '–' }}</td>
-                        <td class="hint nowrap">{% if not_played %}{{ 'match.not_played'|trans }}{% elseif g %}{{ g.setScores()|map(s => s|trim)|join(', ') }}{% if g.status.value == 'walkover' %} (w.o.){% endif %}{% endif %}</td>
+                        {# The winner in bold, as in the league match report (no winner: not played yet or not at all). #}
+                        {% set winner = g and not not_played ? g.winner().value|default(null) : null %}
+                        <td class="games__home{{ winner == 'home' ? ' game-winner' }}">{{ item.home.player.person.sortName }}</td>
+                        <td class="games__away{{ winner == 'away' ? ' game-winner' }}">{{ item.away.player.person.sortName }}</td>
+                        <td class="numeric nowrap games__result">{{ g and not not_played ? g.homeSets ~ ':' ~ g.awaySets : '–' }}</td>
+                        <td class="hint nowrap games__sets">{% if not_played %}{{ 'match.not_played'|trans }}{% elseif g %}{{ g.setScores()|map(s => s|trim)|join(', ') }}{% if g.status.value == 'walkover' %} (w.o.){% endif %}{% endif %}</td>
                     </tr>
                 {% endfor %}
                 </tbody>
